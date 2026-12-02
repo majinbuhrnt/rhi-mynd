@@ -13,9 +13,10 @@ calibration — and honest limits below. Nothing is validated, and no
 **Author:** Bryan L Buhrman.
 
 **Framework:** [docs/RHI_Mynd_Working_Framework.md](docs/RHI_Mynd_Working_Framework.md).
-**Trio roadmap:** [docs/TRIO_ROADMAP.md](docs/TRIO_ROADMAP.md) — RHI Mynd
-ships now; RCAP and 15D are linked by their Zenodo records and are
-planned to join this repo eventually.
+**Trio roadmap:** [docs/TRIO_ROADMAP.md](docs/TRIO_ROADMAP.md) and
+[docs/TRIO_INTEGRATION.md](docs/TRIO_INTEGRATION.md). The v0.5.0 tag is
+the RHI Mynd brain package; `main` now also carries the trio source
+folders: [rcap/](rcap/) and [15d/](15d/).
 
 **New users:** start with [USER_GUIDE.md](USER_GUIDE.md). Requirements:
 Python 3.11+, no packages, no internet. Try

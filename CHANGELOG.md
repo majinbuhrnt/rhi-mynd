@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — after v0.5.0
+
+- Added trio source folders to `main`: `rcap/` (RCAP300 PDF,
+  extracted questions, construct registry, measurement specification,
+  and fix-package drafts) and `15d/` (15D v3 paper and scoring sheet
+  with checksums).
+- Added `docs/TRIO_INTEGRATION.md` describing the evidence bridge:
+  RHI Mynd produces the record, RCAP elicits it, 15D reads it.
+- The v0.5.0 tag/zip remain the RHI Mynd brain package. No 15D
+  composite score ships; scoring stays gated.
+
 ## 0.5.0 — 2026-12-02
 
 - Brain core C1-C10: symbolic memory, SOAR, ACT-R, CLARION, loop

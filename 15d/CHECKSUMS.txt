@@ -1,0 +1,4 @@
+e4ce852421d51d1ba2253dcd610c41393cf0ea21a24790279ce5a2f61751bda3  15d/paper/15D_A_Universal_Biomarker_for_Symbolic_Cognition_v3.docx
+6d240270c1f979ae700b2dc37f129e99  15d/paper/15D_A_Universal_Biomarker_for_Symbolic_Cognition_v3.docx (md5)
+554db1d6261204809b9a61f6bc38ca76f5c5e405cf5746d94449a49c1a99b1ee  15d/scoring/15D_Scoring_Sheet_v3.xlsx
+b5aa0e8cbc4dca8227dd2d53c81737cc  15d/scoring/15D_Scoring_Sheet_v3.xlsx (md5)

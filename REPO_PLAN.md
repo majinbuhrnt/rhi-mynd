@@ -1,8 +1,10 @@
 # RHI Mynd — repo plan
 
 Prepared 2026-12-02; updated after B's release decisions the same day.
-Nothing here is published yet. B chose the Zenodo DOI route first, with
-a repo to follow and all three trio parts eventually in one repo.
+B chose the Zenodo DOI route first, with a repo to follow and all
+three trio parts eventually in one repo. The GitHub repo now exists;
+after the v0.5.0 brain tag, `main` adds the `rcap/` and `15d/` source
+folders. Zenodo DOI publishing for RHI Mynd remains B's explicit go.
 
 ## What would ship
 
@@ -14,7 +16,9 @@ rhi-mynd/
   examples/            sample input for first run
   pyproject.toml       pip install -e .  ->  `mynd` command (zero dependencies)
   rhi_mynd/            the package (brain C1-C10 + shell S1-S4 + gate + 9D)
-  docs/                working framework + trio roadmap
+  docs/                working framework + trio roadmap/integration
+  rcap/                RCAP300 PDF, sources, and fix-package drafts
+  15d/                 15D v3 paper and scoring sheet
   CITATION.cff         citation metadata for Zenodo/GitHub
   tests/               85 tests (unittest, stdlib only)
   demo_*.py            Stage B / C / D / S4 acceptance demos
@@ -68,11 +72,10 @@ The working framework ships in `docs/` by B's decision.
   Bryan L Buhrman with an anonymous noreply email.
 - Zenodo first: B signs in himself and publishes only on his explicit
   go. Muse prepares the zip and metadata.
-- Repo next: B creates the repo (his account, his credentials — Muse
-  never handles his password), then either pushes from his PC after
-  downloading, or Muse pushes via a token B provides through the
-  secure flow. The trio roadmap in `docs/TRIO_ROADMAP.md` records the
-  plan to add RCAP and 15D eventually.
+- Repo: GitHub repo `majinbuhrnt/rhi-mynd` exists and is public. B
+  pushed the v0.5.0 brain history/tag from his PC by bundle; the
+  v0.5.0 pre-release carries the zip. Trio source folders were added
+  to `main` after the v0.5.0 tag.
 - Release: tag v0.5.0, attach the zip as the downloadable build.
 
 ## Download for B's PC (today, no repo needed)
