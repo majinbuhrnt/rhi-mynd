@@ -35,7 +35,8 @@ rhi export brain.md       # export canons/status/metrics
 rhi world                 # show world-interface policy
 ```
 
-Without installing: `python3 -m rhi_mind <command>`. State lives in
+Without installing: `python -m rhi_mind <command>` (Windows:
+`py -m rhi_mind` if `python` doesn't respond — see USER_GUIDE.md). State lives in
 `~/.rhi-mind` (override with `--home` or `$RHI_HOME`): `ledger.jsonl`
 (the provenance record), `savepoint.json` + rotated backups,
 `config.json`, plus `inbox/` and `outbox/` for the world interface.
@@ -70,14 +71,17 @@ suite. The standalone shell (S1–S4) is complete.
 
 ## Run it
 
+On Windows, use `py` in place of `python` if `python` doesn't respond
+(see USER_GUIDE.md).
+
 ```
-python3 -m unittest discover -s tests -v   # 85 tests
-python3 demo_rebirth.py                    # Stage B core demo
-python3 demo_stage_c.py                    # full brain, calibrated vs chain config
-python3 demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
-python3 demo_s4.py                         # world interface acceptance (inbox, denials, outbox)
-python3 calibrate.py                       # OCT-1 calibration grid (80 cells)
-python3 confirm.py                         # multi-seed confirmation
+python -m unittest discover -s tests -v   # 85 tests
+python demo_rebirth.py                    # Stage B core demo
+python demo_stage_c.py                    # full brain, calibrated vs chain config
+python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
+python demo_s4.py                         # world interface acceptance (inbox, denials, outbox)
+python calibrate.py                       # OCT-1 calibration grid (80 cells)
+python confirm.py                         # multi-seed confirmation
 ```
 
 Logs, ledgers, save points, and calibration reports land in `runs/`.
