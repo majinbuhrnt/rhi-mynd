@@ -5,7 +5,9 @@ produces the record.
 
 The trio is:
 
-- **RHI Mynd** — produces the record (this repo, v0.5.0).
+- **RHI Mynd** — produces the record (this repo, v0.5.0). Zenodo
+  record: DOI 10.5281/zenodo.24762732 (all versions:
+  10.5281/zenodo.24762731).
 - **RCAP** — elicits the record. RCAP300 record: DOI
   10.5281/zenodo.24315494.
 - **15D** — scores the record. 15D v3 record: DOI
@@ -18,10 +20,10 @@ sources, and fix-package drafts; and `15d/` with the 15D v3 paper and
 scoring sheet. The Zenodo DOIs remain the canonical published records
 for RCAP300 and 15D v3.
 
-Next build step: an evidence bridge — RCAP elicitation over RHI Mynd
-ledger records, then 15D dimension-level evidence mapping. Composite
-scoring stays off until the scoring gate is lifted by B. See
-`docs/TRIO_INTEGRATION.md`.
+Next build step: the evidence bridge is on `main` — RCAP elicitation
+packets over RHI Mynd ledger records, then 15D dimension-level
+evidence mapping. Composite scoring stays off until the scoring gate
+is lifted by B. See `docs/TRIO_INTEGRATION.md`.
 
 Rules that stay in force as the trio is joined:
 

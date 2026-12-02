@@ -6,11 +6,15 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 85 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 90 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
 **Author:** Bryan L Buhrman.
+
+**Zenodo:** RHI Mynd v0.5.0, DOI
+[10.5281/zenodo.24762732](https://doi.org/10.5281/zenodo.24762732)
+(all versions: 10.5281/zenodo.24762731).
 
 **Framework:** [docs/RHI_Mynd_Working_Framework.md](docs/RHI_Mynd_Working_Framework.md).
 **Trio roadmap:** [docs/TRIO_ROADMAP.md](docs/TRIO_ROADMAP.md) and
