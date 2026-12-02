@@ -112,6 +112,12 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd export brain.md --outbox` | Export through the outbox gate. |
 | `mynd trio rcap-export --out rcap-packet.json` | Export an RCAP evidence packet: ledger evidence pointers plus blank reviewer slots. |
 | `mynd trio 15d-map --packet rcap-packet.json --out 15d-evidence-map.json` | Build a gated 15D evidence map. No scores are computed. |
+| `mynd savepoint create <name> --reason "..."` | Save a named checkpoint at a decision point. |
+| `mynd savepoint list` | List named checkpoints. |
+| `mynd savepoint restore <name>` | Restore a named checkpoint as the live state (checksum-checked). |
+| `mynd savepoint show` | Print the SAVE POINT summary (LIST / WORK / SAVE / SHRINK). |
+| `mynd savepoint audit` | Check every savepoint on disk for corruption. |
+| `mynd conformance --out report.json` | Run the built-in conformance suite and write its report. |
 | `mynd outbox` | List files the brain has written to the outbox. |
 | `mynd world` | Show inbox/outbox/HTTP policy. |
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rhi-mynd"
-version = "0.5.0"
+version = "0.6.0"
 description = "RHI Mynd — a local-first, offline-capable cognitive core (the brain of the RHI Mynd/RCAP/15D trio). Pure stdlib Python, zero LLM tokens."
 requires-python = ">=3.11"
 authors = [{ name = "Bryan L Buhrman" }]

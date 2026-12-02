@@ -44,8 +44,9 @@ brain until the gates below are lifted by B.
   a validated instrument release.
 - RCAP elicitation and 15D scoring must read from records with
   evidence, not from self-report alone.
-- 9D metrics computed by RHI Mynd are candidate operational inputs,
-  not 15D scores.
+- 9D metrics computed by RHI Mynd are ancestor candidate operational
+  inputs (B, 2026-12-02: 9D preceded and evolved into 15D), not 15D
+  scores. The dimension-by-dimension mapping is future validation work.
 
 ## Evidence bridge
 

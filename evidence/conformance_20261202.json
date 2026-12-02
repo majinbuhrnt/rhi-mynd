@@ -1,0 +1,81 @@
+{
+  "checks": [
+    {
+      "evidence": {
+        "events_compared": 35,
+        "memory_equal": true,
+        "oct_C": 5.0,
+        "oct_M": 2
+      },
+      "name": "determinism",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "ancestry_seq": 36,
+        "ledger_entries": 39,
+        "memory_preserved": true
+      },
+      "name": "restart_continuity",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "edit_caught_at": 2,
+        "truncation_caught_by_anchor": true
+      },
+      "name": "ledger_tamper_evidence",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "corrupt_latest_reported": true,
+        "recovery_ledgered": true,
+        "rotated_clean": 2
+      },
+      "name": "savepoint_corruption_recovery",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "http_off_by_default": true,
+        "outbox_no_overwrite": true,
+        "symlink_escape_denied": true
+      },
+      "name": "gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "composite_null": true,
+        "dimensions": 15,
+        "reviewer_slots_null": true
+      },
+      "name": "trio_gates",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "core_ran_without_sockets": true
+      },
+      "name": "offline_core",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "idle_pulses": 200,
+        "ledger_entries": 1860,
+        "unresolved_collapses": 0
+      },
+      "name": "stability_smoke",
+      "ok": true
+    }
+  ],
+  "failed": 0,
+  "ok": true,
+  "passed": 8,
+  "ran_at": "2026-12-02T23:33:26.097451+00:00",
+  "report_sha256": "41c226bae0556d81387b18baeda6fe193fed9ff34266e0b1809418b4c845a1ea",
+  "schema": "rhi-mynd/conformance@1",
+  "suite": "C12 conformance (determinism, reliability, fault injection, gates, stability)"
+}

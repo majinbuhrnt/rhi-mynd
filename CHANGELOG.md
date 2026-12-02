@@ -1,19 +1,32 @@
 # Changelog
 
-## Unreleased — after v0.5.0
+## 0.6.0 — 2026-12-02
 
-- Added trio source folders to `main`: `rcap/` (RCAP300 PDF,
-  extracted questions, construct registry, measurement specification,
-  and fix-package drafts) and `15d/` (15D v3 paper and scoring sheet
+- Trio source folders in-repo: `rcap/` (RCAP300 PDF, extracted
+  questions, construct registry, measurement specification, and
+  fix-package drafts) and `15d/` (15D v3 paper and scoring sheet
   with checksums).
-- Added `docs/TRIO_INTEGRATION.md` describing the evidence bridge:
-  RHI Mynd produces the record, RCAP elicits it, 15D reads it.
-- Added the trio evidence bridge (`rhi_mynd/trio.py`): RCAP packet
-  export and gated 15D evidence map via `mynd trio rcap-export` and
+- Trio evidence bridge (`rhi_mynd/trio.py`): RCAP packet export and
+  gated 15D evidence map via `mynd trio rcap-export` and
   `mynd trio 15d-map`, with tests and `demo_trio.py`. No 15D scores,
-  labels, or invented RCAP answers are produced.
-- The v0.5.0 tag/zip remain the RHI Mynd brain package. No 15D
-  composite score ships; scoring stays gated.
+  labels, or invented RCAP answers are produced. Bridge rulings
+  recorded: lens slots stay lens-level (examiner assigns question
+  IDs); six dimensions stay candidate operational links.
+- C11 save-point store hardening (`rhi_mynd/savepoints.py`):
+  schema-tagged SHA-256-checksummed savepoints (tamper refused,
+  legacy v1 still loads), named decision-point savepoints with
+  index/checked restore, Anti-Drift SAVE POINT text, full savepoint
+  audit. CLI: `mynd savepoint create/list/restore/show/audit`.
+- C12 conformance suite (`rhi_mynd/conformance.py`): runnable checks
+  for determinism, restart continuity, ledger tamper/truncation
+  evidence, savepoint-corruption recovery, gate discipline, trio
+  gates, offline core, and a 200-pulse stability smoke. JSON report
+  with its own SHA-256; v0.6.0 evidence in
+  `evidence/conformance_20261202.json` (8/8 pass).
+- 9D/15D lineage resolved (B, 2026-12-02): 9D preceded and evolved
+  into 15D. 15D v3 remains the only scoring scale.
+- 100 tests. PRE-TRIAL stands: no pilot, no validated scores, no
+  labels; the 15D scoring gate stays closed.
 
 ## 0.5.0 — 2026-12-02
 

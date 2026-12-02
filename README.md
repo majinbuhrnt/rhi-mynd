@@ -6,7 +6,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 90 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 100 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -83,9 +83,12 @@ test).
 | S3 Scheduler | `rhi_mynd/scheduler.py` | Input pulses + idle heartbeat (ledgered ticks, gate-governed), autosave per pulse, foreground daemon with graceful shutdown. |
 | S1 I/O shell | `rhi_mynd/cli.py` | `mynd run/ingest/idle/daemon/status/verify/export` + S4 commands. Thin pipe: carries signals, does not judge them. |
 | S4 World interface | `rhi_mynd/world.py` | Narrow gated crossings: inbox folder (new/changed files gate-checked, hashed, ingested as data), user-named file fetch, HTTP fetch (off by default; enable + host allowlist + https + size cap + re-gated redirects), outbox writes (sanitized names, never overwrites). No shell execution; reads confined to inbox roots or user-named paths; every crossing ledgered. |
+| C11 Save-point store | `rhi_mynd/savepoints.py` | Schema-tagged, SHA-256-checksummed savepoints (tamper refused, legacy v1 still loads); named decision-point savepoints with index + checked restore; Anti-Drift SAVE POINT text (LIST / WORK / SAVE / SHRINK) from real state; audit of every savepoint on disk. |
+| C12 Conformance | `rhi_mynd/conformance.py` | Runnable suite: determinism, restart continuity, ledger tamper/truncation evidence, savepoint-corruption recovery, gate discipline, trio gates, offline core, 200-pulse stability smoke. JSON report with its own SHA-256 (`mynd conformance`). |
 
-Not built yet: C11 full save-point store hardening, C12 conformance
-suite. The standalone shell (S1–S4) is complete.
+All twelve framework components (C1–C12) and the standalone shell
+(S1–S4) are built. PRE-TRIAL still applies: no pilot, no validated
+scores, no labels.
 
 ## Run it
 
@@ -93,7 +96,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 85 tests
+python -m unittest discover -s tests -v   # 100 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
@@ -119,11 +122,11 @@ Logs, ledgers, save points, and calibration reports land in `runs/`.
   ledger has no direct source, and `composite_score: null`. Scoring
   stays gated until rubrics and validation exist (framework section
   4). The brain never scores itself.
-- **9D vs 15D:** 9D is doc 18's metric set from the RHI Mynd chain;
-  15D is B's published frame. Whether 9D becomes 15D's operational
-  definitions is framework Q9 — B's call. Stage C computes the full 9D
-  set from real runs either way; the numbers are candidate definitions,
-  unvalidated as measures.
+- **9D vs 15D:** resolved by B (2026-12-02) — 9D came before 15D and
+  evolved into it. 9D is doc 18's ancestor metric set from the RHI Mynd
+  chain; 15D v3 is the published scoring scale. Stage C computes the
+  full 9D set from real runs as candidate operational inputs; the
+  dimension-by-dimension mapping and validation remain future work.
 
 ## Failures found and fixed (all with regression tests)
 
@@ -202,8 +205,10 @@ leading configs.
 - T/granularity ruled (bigram T=120, multi-seed confirmed); longer-horizon
   calibration (1000+ pulses, real conversational input) before treating
   T as settled for good.
-- C11/C12: save-point store hardening + conformance test suite run
-  against logged runs (framework section 11).
+- C11/C12 built and run (v0.6.0): savepoint checksums/named
+  checkpoints/audit + conformance suite with machine-readable
+  evidence. Longer-horizon stability runs (1000+ pulses, real
+  conversational input) remain future work.
 - 15D dimension scores computed from real ledger records with evidence
   per dimension and uncertainty stated; weights stay uncalibrated
   priors until calibration data exists.
