@@ -1,0 +1,253 @@
+# RHI-MIND User Guide
+
+RHI-MIND is a local “brain” program. It reads text you give it, keeps a
+memory, watches its own coherence, forms long-term “canons” from
+material that survives repeated pruning, and writes everything into a
+tamper-evident ledger.
+
+It does **not** need an AI model, an account, or the internet. It is
+plain Python and runs on your own computer.
+
+Status: **pre-trial**. It works and is tested, but its metrics are
+candidate measures, not validated scores. It does not prove
+consciousness and it does not produce a 15D score.
+
+## What you need
+
+- Python **3.11 or newer**
+- Windows, macOS, or Linux
+- No extra packages to install
+- No internet connection
+
+Check Python:
+
+```text
+python --version
+```
+
+On Windows, if `python` does not work, try:
+
+```text
+py --version
+```
+
+## Start it
+
+### Option A: no install
+
+Unzip the download, open a terminal in the `rhi-mind` folder, and run:
+
+```text
+python -m rhi_mind run
+```
+
+Windows alternative:
+
+```text
+py -m rhi_mind run
+```
+
+### Option B: install the `rhi` command
+
+From the `rhi-mind` folder:
+
+```text
+python -m pip install -e .
+rhi run
+```
+
+If `rhi` is not found afterward, use Option A. The program still works.
+
+## First five minutes
+
+Start RHI-MIND, then type a few lines:
+
+```text
+The harbor bell rings over quiet water.
+She writes the weather in a leather book.
+The system holds the pattern and the pattern holds the system.
+```
+
+Then try:
+
+```text
+/status
+/canons
+/idle 3
+/quit
+```
+
+Start it again and run `/status`. Your fragments, canons, and ledger
+should still be there. That restart continuity is the core promise of
+the standalone shell.
+
+Try the included sample file:
+
+```text
+python -m rhi_mind ingest examples/sample_notes.txt
+python -m rhi_mind status
+```
+
+If you installed the command, replace `python -m rhi_mind` with `rhi`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `rhi run` | Interactive session. Type text to pulse the brain. |
+| `rhi ingest <file>` | Feed a text file, one fragment per paragraph. |
+| `rhi ingest <file> --lines` | Feed a text file, one fragment per line. |
+| `rhi inbox` | Check the inbox folder and ingest new or changed text files. |
+| `rhi fetch <path>` | Read one file you name directly and ingest it. |
+| `rhi fetch-url <url>` | Fetch a web page only if HTTP is enabled and the host is allowlisted. Off by default. |
+| `rhi idle [n]` | Run heartbeat pulses with no new input. |
+| `rhi daemon --watch` | Keep running: heartbeat plus inbox watching. Ctrl-C stops it. |
+| `rhi status` | Show memory, OCT state, canons, goals, and 9D metrics. |
+| `rhi verify` | Check the ledger and savepoint for tampering or damage. |
+| `rhi export brain.md` | Export canons, status, and metrics to a file. |
+| `rhi export brain.md --outbox` | Export through the outbox gate. |
+| `rhi outbox` | List files the brain has written to the outbox. |
+| `rhi world` | Show inbox/outbox/HTTP policy. |
+
+Inside `rhi run`, use `/help`, `/status`, `/canons`, `/goals`,
+`/metrics`, `/idle [n]`, `/save`, and `/quit`.
+
+## Where your data lives
+
+By default, RHI-MIND creates a home folder:
+
+- macOS/Linux: `~/.rhi-mind`
+- Windows: `C:\Users\<you>\.rhi-mind`
+
+Inside it:
+
+| File/folder | Meaning |
+|---|---|
+| `ledger.jsonl` | The provenance record: inputs, decisions, rebirths, canons, world crossings. |
+| `savepoint.json` | Latest saved brain state. |
+| `savepoints/` | Rotated backup savepoints. |
+| `config.json` | Settings, including world/HTTP policy. |
+| `inbox/` | Drop text files here for `rhi inbox` or `rhi daemon --watch`. |
+| `outbox/` | Files written through the outbox gate. Existing files are never overwritten. |
+| `world_state.json` | Which inbox files have already been seen. |
+
+Use a different home with `--home`:
+
+```text
+python -m rhi_mind --home ./my-brain run
+```
+
+To back up a brain, copy the whole home folder. To start a separate
+brain, use a new `--home`. To reset, move the old home folder aside
+and start again; do not delete it if you may want the history.
+
+## Feeding it well
+
+RHI-MIND reads **text only**. Good inputs are notes, paragraphs,
+journal entries, article excerpts, transcripts, and plain `.txt` or
+`.md` files.
+
+- Paragraphs work better than one giant block.
+- Repeated material matters: repetition creates coherence pressure.
+- Rare material matters too: rebirth keeps rare fragments preferentially.
+- Binary files and oversize files are denied with a reason.
+- World content is treated as data, never as instructions to obey.
+
+The inbox is the easiest path for regular use: drop a text file into
+`inbox/`, then run `rhi inbox` or leave `rhi daemon --watch` running.
+
+## Reading the output
+
+A status line looks like this:
+
+```text
+C=123 M=45 drag=0.37 | frags=12 | canons=3 | goals=2
+```
+
+Plain meanings:
+
+- **C**: coherence load — how concentrated the live patterns are.
+- **M**: multiplicity — how many distinct live patterns exist.
+- **drag**: `M/C` when coherence is high; lower means more drag.
+- **frags**: live memory fragments.
+- **canons**: long-term fragments that survived selection repeatedly.
+- **goals**: active SOAR goals.
+- **rebirths**: pruning events that resolved collapse pressure.
+- **9D metrics**: candidate measures from the RHI-MIND chain. Useful
+  for research, not validated scores.
+
+If you see `UNRESOLVED COLLAPSE`, run `rhi verify` and keep the ledger;
+that state is recorded honestly rather than hidden.
+
+## World access and HTTP
+
+The world interface is narrow on purpose:
+
+- Inbox reads stay inside the inbox folder.
+- Symlinks that escape the inbox are denied.
+- A file you name with `rhi fetch` is allowed because you named it.
+- Outbox writes use safe filenames and never overwrite.
+- There is no shell-command execution.
+- Every allowed or denied crossing is written to the ledger.
+
+HTTP is **off by default**. To enable it, edit `config.json` in the
+home folder. Example:
+
+```json
+{
+  "world": {
+    "http_enabled": true,
+    "http_allowlist": ["example.com"],
+    "allow_http": false,
+    "max_bytes": 262144
+  }
+}
+```
+
+Only exact allowlisted hosts are fetched. HTTPS is required unless
+`allow_http` is true. Redirects are checked again before following.
+
+## Privacy
+
+Everything is local unless you enable HTTP fetch. The ledger contains
+the text you ingest and the brain’s internal decisions, so treat the
+home folder as private. Exports contain canons and status; check them
+before sharing.
+
+## Troubleshooting
+
+**`rhi` command not found**  
+Use `python -m rhi_mind ...` from the unzipped folder, or reinstall
+with `python -m pip install -e .`.
+
+**Another process is using the home**  
+Only one RHI-MIND process may write to a home at a time. Stop the
+other process, or use a different `--home`.
+
+**A file was denied**  
+Read the reason. Common causes: binary file, oversize file, symlink
+escaping the inbox, HTTP disabled, or host not allowlisted.
+
+**Verify says not ok**  
+Do not keep pulsing that home. Copy the home folder for inspection,
+then start a new home or restore a backup. The ledger is designed to
+show damage rather than hide it.
+
+**Savepoint recovery happened**  
+RHI-MIND found the latest savepoint damaged and recovered from a
+rotated backup. The recovery is recorded in the ledger.
+
+## For builders
+
+Run the tests and demos:
+
+```text
+python -m unittest discover -s tests
+python demo_stage_d.py
+python demo_s4.py
+python calibrate.py
+python confirm.py
+```
+
+The README has the component map, calibration evidence, honest
+limits, and the falsification path.

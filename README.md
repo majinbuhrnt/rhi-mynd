@@ -10,6 +10,15 @@ Status: **PRE-TRIAL.** Working code, 85 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
+**New users:** start with [USER_GUIDE.md](USER_GUIDE.md). Requirements:
+Python 3.11+, no packages, no internet. Try
+`python -m rhi_mind ingest examples/sample_notes.txt`, then
+`python -m rhi_mind status`.
+
+**License:** not yet chosen by B. Recommendation: MPL-2.0 (see
+REPO_PLAN.md). Until a LICENSE file is added, treat this as a private
+build for review, not a public open-source release.
+
 ## Quickstart
 
 ```
