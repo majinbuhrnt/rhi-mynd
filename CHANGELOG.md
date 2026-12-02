@@ -11,5 +11,6 @@
   collapse rule C > T.
 - 85 tests, acceptance demos for Stages B/C/D and S4.
 - User guide, sample input, calibration and confirmation evidence.
+- License: MPL-2.0.
 - Status: pre-trial. No 15D score ships; 9D metrics are candidate
   definitions, unvalidated as measures.

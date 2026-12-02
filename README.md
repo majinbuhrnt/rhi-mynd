@@ -15,9 +15,10 @@ Python 3.11+, no packages, no internet. Try
 `python -m rhi_mind ingest examples/sample_notes.txt`, then
 `python -m rhi_mind status`.
 
-**License:** not yet chosen by B. Recommendation: MPL-2.0 (see
-REPO_PLAN.md). Until a LICENSE file is added, treat this as a private
-build for review, not a public open-source release.
+**License:** MPL-2.0. See [LICENSE](LICENSE). In plain terms: people
+can use RHI-MIND in their own projects, including paid products, and
+combine it with other code; changes to RHI-MIND's own files that are
+shared must stay under MPL-2.0.
 
 ## Quickstart
 
