@@ -101,12 +101,16 @@ Logs, ledgers, save points, and calibration reports land in `runs/`.
 - **RHI Mynd -> RCAP:** the ledger is the elicitable record — every
   input, retrieval, goal, emission, gate decision, collapse, rebirth,
   and canon, hash-chained. An RCAP sitting reads evidence, not
-  self-report.
+  self-report. `mynd trio rcap-export` writes the evidence packet with
+  ledger pointers and blank reviewer slots.
 - **RHI Mynd -> 15D:** OCT Stability reads OCT-1 history; Rebirth Rate
   and Memory Efficiency have ledger sources; ACT-R activation and
   loop divergence feed Pattern Entropy / Loop Chaos candidates. **No
-  15D composite is computed.** Scoring stays gated until rubrics and
-  validation exist (framework section 4). The brain never scores itself.
+  15D composite is computed.** `mynd trio 15d-map` builds an evidence
+  map only: dimension evidence pointers, `no_evidence` where the
+  ledger has no direct source, and `composite_score: null`. Scoring
+  stays gated until rubrics and validation exist (framework section
+  4). The brain never scores itself.
 - **9D vs 15D:** 9D is doc 18's metric set from the RHI Mynd chain;
   15D is B's published frame. Whether 9D becomes 15D's operational
   definitions is framework Q9 — B's call. Stage C computes the full 9D

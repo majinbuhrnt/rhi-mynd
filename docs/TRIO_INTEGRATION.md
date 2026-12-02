@@ -46,14 +46,67 @@ brain until the gates below are lifted by B.
 - 9D metrics computed by RHI Mynd are candidate operational inputs,
   not 15D scores.
 
-## Next build step
+## Evidence bridge
 
-The next code step is an evidence bridge, not a score button:
+The evidence bridge is implemented in `rhi_mynd/trio.py`. It reads a
+RHI Mynd home without starting a new brain session, so exporting
+evidence does not append a session event to the record being exported.
 
-1. RCAP runner reads an RHI Mynd ledger/savepoint and produces an
-   elicitation record with question IDs, evidence pointers, and
-   reviewer notes.
-2. 15D worksheet maps that evidence to dimension-level observations
-   with source links back to ledger events.
-3. Composite scoring stays off until rubrics, reliability checks, and
-   B's explicit go exist.
+Commands:
+
+```text
+mynd trio rcap-export --out rcap-packet.json
+mynd trio 15d-map --packet rcap-packet.json --out 15d-evidence-map.json
+```
+
+What the RCAP packet contains:
+
+- Source ledger head, savepoint head, and ledger integrity status.
+- Evidence summary: event counts by type, canon entries, OCT history,
+  collapse/rebirth evidence counts, gate-decision evidence counts, and
+  pattern evidence counts from the savepoint memory.
+- Evidence groups with pointers into real ledger entries (`seq` +
+  `hash` + event + summary).
+- Four RCAP lens sections — IN, BETWEEN, DOWN, THROUGH — with prompts
+  tied to evidence pointers and reviewer fields left blank/null.
+
+What the 15D evidence map contains:
+
+- One entry for each 15D v3 dimension, using the dimension names and
+  symbols from the 15D v3 paper table.
+- `evidence_status`: `evidence_found` or `no_evidence`.
+- Evidence pointers and a rationale tied to specific ledger event
+  types.
+- `composite_score: null` and a scoring-gate message. No dimension
+  scores and no labels are produced.
+
+Limits:
+
+- Counts are evidence counts only. They are not scores, grades, or
+  validation.
+- RCAP answers are not invented. Reviewer slots stay blank until a
+  reviewer fills them.
+- Dimensions are mapped only where the ledger has a direct source.
+  Multimodal Integration stays `no_evidence` for the current text/file/
+  loop record. Rebirth Rate and Lineage Fidelity stay `no_evidence`
+  until rebirth events exist; Archetype Cohesion stays `no_evidence`
+  until canon ratification events exist.
+- Pattern Entropy, Semantic Load, Loop Chaos, and Self-Reference use
+  direct ledger material only, with conservative thresholds: pattern
+  distribution needs at least two distinct input records + OCT history; semantic load needs inputs plus retrieval hits; loop chaos
+  needs jitter/failure evidence or at least two loop emissions;
+  self-reference needs loop emissions, not retrieval alone. Whether
+  those candidate operational links should count as settled 15D
+  evidence definitions is B's call; the bridge does not compute their
+  15D formulas.
+
+Demo:
+
+```text
+python demo_trio.py
+```
+
+The demo builds a small home from `examples/sample_notes.txt`, writes
+`runs/trio_demo/rcap-packet.json` and
+`runs/trio_demo/15d-evidence-map.json`, and prints evidence counts
+only.

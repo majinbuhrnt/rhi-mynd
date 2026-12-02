@@ -8,6 +8,10 @@
   with checksums).
 - Added `docs/TRIO_INTEGRATION.md` describing the evidence bridge:
   RHI Mynd produces the record, RCAP elicits it, 15D reads it.
+- Added the trio evidence bridge (`rhi_mynd/trio.py`): RCAP packet
+  export and gated 15D evidence map via `mynd trio rcap-export` and
+  `mynd trio 15d-map`, with tests and `demo_trio.py`. No 15D scores,
+  labels, or invented RCAP answers are produced.
 - The v0.5.0 tag/zip remain the RHI Mynd brain package. No 15D
   composite score ships; scoring stays gated.
 
