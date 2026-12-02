@@ -15,6 +15,8 @@ S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
     rhi status              current state + 9D metrics
     rhi verify              ledger + savepoint integrity
     rhi export <file>       export canons/status/metrics (.md or .json)
+    rhi trio rcap-export    export RCAP evidence packet JSON
+    rhi trio 15d-map        build gated 15D evidence map JSON
 
 All commands accept --home (default ~/.rhi-mynd or $RHI_HOME).
 """
@@ -29,6 +31,7 @@ import sys
 from .metrics9d import compute_9d
 from .scheduler import Scheduler
 from .store import Store, StoreError
+from .trio import TrioError, build_15d_evidence_map, build_rcap_packet, load_packet, write_json
 
 
 def _status_line(result, mind) -> str:
@@ -169,11 +172,21 @@ def main(argv: list[str] | None = None) -> int:
     p_fetch_url.add_argument("url")
     sub.add_parser("outbox", help="list S4 outbox files")
     sub.add_parser("world", help="show S4 world policy (inbox/outbox/http)")
+    p_trio = sub.add_parser("trio", help="trio evidence bridge (RCAP packet / 15D evidence map)")
+    trio_sub = p_trio.add_subparsers(dest="trio_command", required=True)
+    p_rcap = trio_sub.add_parser("rcap-export", help="export RCAP elicitation packet JSON")
+    p_rcap.add_argument("--out", default="rcap-packet.json", help="output JSON path")
+    p_15d = trio_sub.add_parser("15d-map", help="build gated 15D evidence map JSON")
+    p_15d.add_argument("--packet", default="rcap-packet.json", help="RCAP packet JSON path")
+    p_15d.add_argument("--out", default="15d-evidence-map.json", help="output JSON path")
 
     args = parser.parse_args(argv)
     try:
         return _dispatch(args)
     except StoreError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except TrioError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
@@ -185,6 +198,34 @@ def _dispatch(args) -> int:
         for key, value in report.items():
             print(f"{key}: {value}")
         return 0 if report.get("ok") else 1
+
+    if args.command == "trio":
+        if args.trio_command == "rcap-export":
+            packet = build_rcap_packet(args.home)
+            write_json(args.out, packet)
+            head = packet["source"]["ledger_head"]
+            summary = packet["evidence_summary"]
+            print(f"RCAP packet written to {args.out}")
+            print(f"Ledger head: seq {head['seq']} hash {head['hash'][:16]}...")
+            print(f"Ledger entries (evidence count): {summary['ledger_entries_evidence_count']}")
+            print("Reviewer slots are blank; no RCAP answers were invented.")
+            if not packet["source"]["ledger_integrity"]["ok"]:
+                print("Warning: ledger integrity check failed; packet records that status.")
+                return 1
+            return 0
+        if args.trio_command == "15d-map":
+            packet = load_packet(args.packet)
+            evidence_map = build_15d_evidence_map(packet)
+            write_json(args.out, evidence_map)
+            coverage = evidence_map["evidence_coverage"]
+            print(f"15D evidence map written to {args.out}")
+            print(
+                "Dimensions with evidence (evidence count only): "
+                f"{coverage['dimensions_with_evidence_count']}/{coverage['dimensions_total']}"
+            )
+            print("Composite score: null (scoring gate closed; no dimension scores computed).")
+            return 0
+        return 2
 
     store, scheduler = _open(args.home)
     mind = scheduler.mind
