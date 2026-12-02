@@ -25,6 +25,10 @@ Check Python:
 python --version
 ```
 
+If Python is missing or older than 3.11, install it from
+`https://www.python.org/downloads/`. On Windows, tick **Add
+python.exe to PATH** during install if offered.
+
 On Windows, if `python` does not work, try:
 
 ```text
