@@ -16,6 +16,10 @@ calibration — and honest limits below. Nothing is validated, and no
 [10.5281/zenodo.24762732](https://doi.org/10.5281/zenodo.24762732)
 (all versions: 10.5281/zenodo.24762731).
 
+**Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
+— 15D v3, RCAP300, RHI Mynd Working Framework, and the trio overview.
+Zenodo DOIs remain canonical.
+
 **Framework:** [docs/RHI_Mynd_Working_Framework.md](docs/RHI_Mynd_Working_Framework.md).
 **Trio roadmap:** [docs/TRIO_ROADMAP.md](docs/TRIO_ROADMAP.md) and
 [docs/TRIO_INTEGRATION.md](docs/TRIO_INTEGRATION.md). The v0.5.0 tag is
