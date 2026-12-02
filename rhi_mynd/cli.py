@@ -17,6 +17,12 @@ S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
     rhi export <file>       export canons/status/metrics (.md or .json)
     rhi trio rcap-export    export RCAP evidence packet JSON
     rhi trio 15d-map        build gated 15D evidence map JSON
+    rhi savepoint create    named decision-point savepoint (C11)
+    rhi savepoint list      list named savepoints
+    rhi savepoint restore   restore a named savepoint (checked)
+    rhi savepoint show      Anti-Drift SAVE POINT text (LIST/WORK/SAVE/SHRINK)
+    rhi savepoint audit     audit every savepoint on disk
+    rhi conformance         run the C12 conformance suite (JSON report)
 
 All commands accept --home (default ~/.rhi-mynd or $RHI_HOME).
 """
@@ -28,7 +34,9 @@ import json
 import os
 import sys
 
+from .conformance import run_conformance
 from .metrics9d import compute_9d
+from .savepoints import SavepointError, SavepointStore, render_save_point_text
 from .scheduler import Scheduler
 from .store import Store, StoreError
 from .trio import TrioError, build_15d_evidence_map, build_rcap_packet, load_packet, write_json
@@ -179,6 +187,19 @@ def main(argv: list[str] | None = None) -> int:
     p_15d = trio_sub.add_parser("15d-map", help="build gated 15D evidence map JSON")
     p_15d.add_argument("--packet", default="rcap-packet.json", help="RCAP packet JSON path")
     p_15d.add_argument("--out", default="15d-evidence-map.json", help="output JSON path")
+    p_sp = sub.add_parser("savepoint", help="C11 save-point store (named checkpoints + audit)")
+    sp_sub = p_sp.add_subparsers(dest="savepoint_command", required=True)
+    p_sp_create = sp_sub.add_parser("create", help="create a named savepoint")
+    p_sp_create.add_argument("name")
+    p_sp_create.add_argument("--reason", default="", help="why this checkpoint exists")
+    sp_sub.add_parser("list", help="list named savepoints")
+    p_sp_restore = sp_sub.add_parser("restore", help="restore a named savepoint as the live state")
+    p_sp_restore.add_argument("name")
+    sp_sub.add_parser("show", help="print the Anti-Drift SAVE POINT text")
+    p_sp_audit = sp_sub.add_parser("audit", help="audit all savepoints (checksum + ancestry)")
+    p_sp_audit.add_argument("--json", action="store_true", help="print the full JSON audit")
+    p_conf = sub.add_parser("conformance", help="run the C12 conformance suite")
+    p_conf.add_argument("--out", default=None, help="write the JSON report to this path")
 
     args = parser.parse_args(argv)
     try:
@@ -187,6 +208,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except TrioError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except SavepointError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
@@ -198,6 +222,46 @@ def _dispatch(args) -> int:
         for key, value in report.items():
             print(f"{key}: {value}")
         return 0 if report.get("ok") else 1
+
+    if args.command == "conformance":
+        report = run_conformance()
+        for check in report["checks"]:
+            print(f"{'PASS' if check['ok'] else 'FAIL'}  {check['name']}")
+            if not check["ok"]:
+                print(f"      {check['evidence'].get('error', check['evidence'])}")
+        print(f"Conformance: {report['passed']} passed, {report['failed']} failed")
+        print(f"Report SHA-256: {report['report_sha256']}")
+        if args.out:
+            write_json(args.out, report)
+            print(f"Report written to {args.out}")
+        return 0 if report["ok"] else 1
+
+    if args.command == "savepoint" and args.savepoint_command in ("list", "audit"):
+        store = Store(args.home)
+        sps = SavepointStore(store.home)
+        if args.savepoint_command == "list":
+            named = sps.list_named()
+            if not named:
+                print("No named savepoints yet. Create one: mynd savepoint create <name>")
+            for rec in named:
+                print(f"{rec['slug']}  {rec['created_at']}  "
+                      f"ledger seq {rec['ledger_head']['seq']}  {rec.get('reason', '')}")
+            return 0
+        audit = sps.audit()
+        if args.json:
+            print(json.dumps(audit, indent=2))
+        else:
+            print(f"Ledger: {'ok' if audit['ledger_ok'] else 'FAILED'} "
+                  f"({audit['ledger_entries']} entries)")
+            for rec in audit["savepoints"]:
+                mark = "ok" if rec["ok"] else "CORRUPT"
+                label = rec.get("name") or rec["file"]
+                print(f"[{mark}] {rec['kind']}: {label} "
+                      f"checksum={rec.get('checksum', rec.get('error', '?'))} "
+                      f"ancestry={rec.get('ancestry_ok', '?')}")
+            print(f"Audit: {'ok' if audit['ok'] else 'FAILED'} "
+                  f"({audit['corrupt_count']} corrupt)")
+        return 0 if audit["ok"] else 1
 
     if args.command == "trio":
         if args.trio_command == "rcap-export":
@@ -305,6 +369,25 @@ def _dispatch(args) -> int:
             print(f"Plain http: {'allowed' if policy.allow_http else 'not allowed (https only)'}")
             print(f"Max bytes per crossing: {policy.max_bytes}")
             return 0
+        if args.command == "savepoint":
+            sps = SavepointStore(store.home)
+            if args.savepoint_command == "create":
+                record = sps.save_named(mind, args.name, reason=args.reason)
+                print(f"Named savepoint '{record['slug']}' created "
+                      f"(ledger seq {record['ledger_head']['seq']}, "
+                      f"checksum {record['checksum'][:16]}...)")
+                return 0
+            if args.savepoint_command == "restore":
+                restored = sps.restore_named(args.name)
+                scheduler.mind = restored
+                store.save(restored)
+                print(f"Restored named savepoint '{args.name}' as the live state. "
+                      "Restore ledgered; previous latest rotated.")
+                return 0
+            if args.savepoint_command == "show":
+                print(render_save_point_text(mind, store.home))
+                return 0
+            return 2
         if args.command == "status":
             if args.json:
                 payload = {

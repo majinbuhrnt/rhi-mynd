@@ -25,6 +25,7 @@ Determinism: loop RNG seeded (seed ledgered); ACT-R uses logical
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from dataclasses import dataclass, field
@@ -42,6 +43,13 @@ from .soar import CONDITIONS, Production, Soar
 
 MAX_REBIRTHS_PER_PULSE = 10
 STAGE = "C"
+
+
+def _snapshot_checksum(snapshot: dict) -> str:
+    """SHA-256 over the canonical snapshot body (checksum field excluded)."""
+    body = {k: v for k, v in snapshot.items() if k != "checksum"}
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 COMPONENTS = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"]
 
 
@@ -237,6 +245,7 @@ class RhiMynd:
 
     def save_point(self, path: str) -> dict:
         snapshot = {
+            "schema": "rhi-mynd/savepoint@2",
             "saved_at": datetime.now(timezone.utc).isoformat(),
             "stage": STAGE,
             "threshold": self.threshold,
@@ -266,15 +275,20 @@ class RhiMynd:
                 "extracted": list(self.clarion.extracted),
             },
         }
+        snapshot["checksum"] = _snapshot_checksum(snapshot)
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(snapshot, fh, sort_keys=True)
-        self.ledger.append("save_point", {"path": os.path.basename(path)})
+        self.ledger.append("save_point", {"path": os.path.basename(path),
+                                          "checksum": snapshot["checksum"]})
         return snapshot
 
     @classmethod
     def load(cls, snapshot_path: str, ledger_path: str) -> "RhiMynd":
         with open(snapshot_path, "r", encoding="utf-8") as fh:
             snapshot = json.load(fh)
+        checksum = snapshot.get("checksum")
+        if checksum is not None and checksum != _snapshot_checksum(snapshot):
+            raise ValueError("savepoint checksum mismatch (corrupt or tampered savepoint)")
         mind = cls.__new__(cls)
         mind.ledger = Ledger(ledger_path)
         mind.threshold = float(snapshot["threshold"])

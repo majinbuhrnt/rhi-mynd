@@ -205,7 +205,7 @@ class WorldInterface:
         opener = urllib.request.build_opener(
             _GatedRedirectHandler(self.gate, self.policy, triggered_by))
         request = urllib.request.Request(
-            url, headers={"User-Agent": "RHI-Mynd/0.5 (local; user-enabled fetch)"})
+            url, headers={"User-Agent": "RHI-Mynd/0.6 (local; user-enabled fetch)"})
         try:
             with opener.open(request, timeout=10) as resp:
                 ctype = resp.headers.get_content_type()
