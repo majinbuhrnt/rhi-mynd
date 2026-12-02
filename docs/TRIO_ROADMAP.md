@@ -5,8 +5,8 @@ produces the record.
 
 The trio is:
 
-- **RHI Mynd** — produces the record (this repo, v0.5.0). Zenodo
-  record: DOI 10.5281/zenodo.24762732 (all versions:
+- **RHI Mynd** — produces the record (this repo, v0.6.0). Zenodo
+  record: DOI 10.5281/zenodo.24764423 (all versions:
   10.5281/zenodo.24762731).
 - **RCAP** — elicits the record. RCAP300 record: DOI
   10.5281/zenodo.24315494.

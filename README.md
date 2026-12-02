@@ -12,8 +12,8 @@ calibration — and honest limits below. Nothing is validated, and no
 
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v0.5.0, DOI
-[10.5281/zenodo.24762732](https://doi.org/10.5281/zenodo.24762732)
+**Zenodo:** RHI Mynd v0.6.0, DOI
+[10.5281/zenodo.24764423](https://doi.org/10.5281/zenodo.24764423)
 (all versions: 10.5281/zenodo.24762731).
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
