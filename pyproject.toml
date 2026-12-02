@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rhi-mind"
+version = "0.5.0"
+description = "RHI-MIND — a local-first, offline-capable cognitive core (the brain of the RHI-MIND/RCAP/15D trio). Pure stdlib Python, zero LLM tokens."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+rhi = "rhi_mind.cli:main"
+
+[tool.setuptools]
+packages = ["rhi_mind"]

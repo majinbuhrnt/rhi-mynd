@@ -1,0 +1,348 @@
+"""RHI-MIND core assembly — Stage C (C9 orchestrator).
+
+Wires the full Stage C brain into one pulse cycle:
+
+    external input
+      -> ledger input -> memory add -> OCT-1 update
+      -> ACT-R retrieval (context for the input's cues)
+      -> SOAR production cycles (goals; gate-checked writes)
+      -> CLARION bottom-up extraction (gate-checked)
+      -> loop emissions (Wicker proposes; Lattice gate disposes;
+         allowed emissions ingest as loop inputs)
+      -> OCT-1 update -> rebirth if collapsed (+ loop jitter)
+      -> SOAR contradiction check against real memory
+
+C9 is the adapter registry: each component registers its capabilities,
+and the orchestrator routes work by capability in the fixed order above.
+Every crossing (gate decision, production firing, retrieval, emission,
+extraction, contradiction) is attested in the provenance ledger.
+
+Stage B API preserved: ingest / status / canons / save_point / load.
+The brain never scores itself: no 15D composite is computed here.
+Determinism: loop RNG seeded (seed ledgered); ACT-R uses logical
+(ledger-seq) time. Same inputs + same seed -> same run.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+from . import actr
+from .clarion import Clarion
+from .lattice import Gate, LatticeFailure
+from .ledger import Ledger
+from .loops import LoopEngine
+from .memory import SymbolicMemory, tokenize
+from .oct1 import DEFAULT_THRESHOLD, OctMonitor, OctState
+from .rebirth import execute_rebirth
+from .soar import CONDITIONS, Production, Soar
+
+MAX_REBIRTHS_PER_PULSE = 10
+STAGE = "C"
+COMPONENTS = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"]
+
+
+@dataclass
+class PulseResult:
+    oct_state: OctState
+    rebirths: int = 0
+    new_canons: list[str] = field(default_factory=list)
+    unresolved_collapse: bool = False
+    emissions: list[str] = field(default_factory=list)
+    gate_denials: list[dict] = field(default_factory=list)
+    fired_productions: list[str] = field(default_factory=list)
+    extracted_rules: list[str] = field(default_factory=list)
+    contradictions: list[dict] = field(default_factory=list)
+    retrieved: list[str] = field(default_factory=list)
+    idle: bool = False
+
+
+class RhiMind:
+    # Calibrated framework default (2026-12-02, B's product constraints:
+    # free for everyone, average-user defaults, token-frugal, offline):
+    # bigram patterns, T=120, chain rule C>T — multi-seed confirmed
+    # balanced point (retention + working memory + calm metabolism).
+    # Chain-historical config (token, T=15) remains available.
+    def __init__(self, ledger_path: str, threshold: float = 120.0,
+                 pattern_mode: str = "bigram", require_drag: bool = False,
+                 loop_seed: int = 20261202, emissions_per_pulse: int = 2):
+        self.ledger = Ledger(ledger_path)
+        self.memory = SymbolicMemory(pattern_mode=pattern_mode)
+        self.oct = OctMonitor(threshold, require_drag)
+        self.threshold = threshold
+        self.require_drag = require_drag
+        self.emissions_per_pulse = emissions_per_pulse
+        self.loops = LoopEngine(seed=loop_seed)
+        self.soar = Soar()
+        self.clarion = Clarion()
+        self.gate = Gate()
+        self.adapters: dict[str, dict] = {}
+        self._register_adapters()
+        self.ledger.append("session_start", {
+            "stage": STAGE, "components": COMPONENTS,
+            "threshold": threshold, "pattern_mode": pattern_mode,
+            "require_drag": require_drag, "loop_seed": loop_seed,
+            "adapters": sorted(self.adapters.keys()),
+        })
+
+    # -- C9 adapter registry ---------------------------------------------------
+
+    def register_adapter(self, name: str, capabilities: list[str], obj) -> None:
+        self.adapters[name] = {"capabilities": capabilities, "obj": obj}
+
+    def _register_adapters(self) -> None:
+        self.register_adapter("embed", ["similarity", "novelty_distance"], None)
+        self.register_adapter("loops", ["emission"], self.loops)
+        self.register_adapter("actr", ["retrieval", "activation"], None)
+        self.register_adapter("soar", ["goals", "contradiction_check"], self.soar)
+        self.register_adapter("clarion", ["rule_extraction", "implicit_metrics"], self.clarion)
+        self.register_adapter("gate", ["authorization"], self.gate)
+
+    # -- pulse cycle -------------------------------------------------------------
+
+    def ingest(self, text: str, kind: str = "text") -> PulseResult:
+        input_entry = self.ledger.append("input", {"kind": kind, "text": text})
+        triggered_by = int(input_entry["seq"])
+        self.memory.add(text, kind=kind)
+        state = self.oct.update(self.memory)
+        self.ledger.append("oct_update", state.to_json())
+        result = PulseResult(oct_state=state)
+        cues = list(tokenize(text))[:4]
+        return self._run_cycle(triggered_by, state, result, cues)
+
+    def pulse_idle(self) -> PulseResult:
+        """One heartbeat pulse with no external input (Stage D scheduler).
+
+        The tick is the shell's user-authorized heartbeat, ledgered as
+        the triggering event; every brain-internal write still passes
+        the Lattice gate. Loops rehearse memory, goals cycle, extraction
+        observes loop-emission exposure, rebirth resolves collapse —
+        autonomous metabolism, bounded and attested.
+        """
+        tick = self.ledger.append("tick", {"kind": "scheduler"})
+        triggered_by = int(tick["seq"])
+        state = self.oct.update(self.memory)
+        counts = self.memory.pattern_counts()
+        cues = [tok for tok, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:4]]
+        result = PulseResult(oct_state=state, idle=True)
+        return self._run_cycle(triggered_by, state, result, cues)
+
+    def _run_cycle(self, triggered_by: int, state: OctState,
+                   result: PulseResult, cues: list[str]) -> PulseResult:
+        try:
+            # ACT-R retrieval: context for the cues.
+            hits = actr.retrieve(self.memory, self.ledger, cues)
+            result.retrieved = [f.hash for f, _ in hits]
+            self.ledger.append("retrieval", {
+                "cues": cues,
+                "hits": [{"hash": f.hash, "activation": round(a, 4)} for f, a in hits],
+            })
+
+            # SOAR production cycles (gate-checked writes).
+            result.fired_productions = self.soar.run_cycles(
+                self.memory, state, self.gate, self.ledger, triggered_by)
+
+            # CLARION bottom-up extraction.
+            result.extracted_rules = self.clarion.observe(
+                self.memory, self.soar, self.gate, self.ledger, triggered_by, state)
+
+            # Loop emissions: Wicker proposes, Lattice disposes.
+            emissions = self.loops.pulse(self.memory, self.emissions_per_pulse)
+            for failure in self.loops.failures:
+                self.ledger.append("loop_failure", failure)
+            self.loops.failures = []
+            for emission in emissions:
+                allowed, reason = self.gate.decide(
+                    kind="emit", effect="write", source=f"loop:{emission.loop_name}",
+                    triggered_by=triggered_by, oct_state=state)
+                self.ledger.append("gate_decision", {
+                    "kind": "emit", "source": f"loop:{emission.loop_name}",
+                    "allowed": allowed, "reason": reason,
+                })
+                if not allowed:
+                    result.gate_denials.append(
+                        {"source": emission.loop_name, "reason": reason})
+                    continue
+                self.ledger.append("input", {
+                    "kind": f"loop:{emission.loop_name}", "text": emission.text})
+                self.memory.add(emission.text, kind=f"loop:{emission.loop_name}")
+                result.emissions.append(emission.text)
+            if emissions:
+                state = self.oct.update(self.memory)
+                self.ledger.append("oct_update", state.to_json())
+        except LatticeFailure:
+            self.ledger.append("lattice_failure", {"during": "pulse", "input_seq": triggered_by})
+            raise
+
+        # Contradiction check while the input is still live — before
+        # rebirth can prune the very fragment that carries the
+        # contradiction (Stage C demo failure, 2026-12-02).
+        result.contradictions = self.soar.check_contradictions(self.memory, self.ledger)
+
+        # Rebirth cycle (Stage B core, unchanged semantics).
+        while state.collapsed and result.rebirths < MAX_REBIRTHS_PER_PULSE:
+            summary = execute_rebirth(
+                self.memory, self.ledger, state, self.threshold, self.require_drag)
+            result.rebirths += 1
+            result.new_canons.extend(summary["new_canons"])
+            self.loops.jitter_on_rebirth(self.ledger)
+            state = self.oct.update(self.memory)
+            self.ledger.append("oct_update", state.to_json())
+
+        if state.collapsed:
+            result.unresolved_collapse = True
+            self.ledger.append("collapse_unresolved",
+                               {"C": state.C, "M": state.M, "rebirths": result.rebirths})
+        result.oct_state = state
+        return result
+
+    # -- status --------------------------------------------------------------------
+
+    def canons(self) -> list[dict]:
+        return [
+            {"hash": f.hash, "text": f.text, "survivals": f.rebirths_survived}
+            for f in self.memory.fragments()
+            if f.canon
+        ]
+
+    def status(self) -> dict:
+        state = self.oct.state
+        status = {
+            "stage": STAGE,
+            "components": COMPONENTS,
+            "oct": state.to_json(),
+            "fragments": len(self.memory),
+            "patterns": len(self.memory.pattern_counts()),
+            "archive_patterns": len(self.memory.archive_counts()),
+            "canons": self.canons(),
+            "goals": [
+                {"id": g.id, "kind": g.kind, "target": g.target, "priority": g.priority}
+                for g in self.soar.active_goals()
+            ],
+            "goal_strength": self.soar.goal_strength(),
+            "loops": self.loops.stats(),
+            "clarion": self.clarion.metrics(self.memory, self.soar),
+            "adapters": sorted(self.adapters.keys()),
+            "ledger_head": self.ledger.head(),
+        }
+        complete, missing = self.gate.check_response(status)
+        if not complete:
+            self.ledger.append("response_incomplete", {"missing": missing})
+        return status
+
+    # -- save points ------------------------------------------------------------------
+
+    def save_point(self, path: str) -> dict:
+        snapshot = {
+            "saved_at": datetime.now(timezone.utc).isoformat(),
+            "stage": STAGE,
+            "threshold": self.threshold,
+            "require_drag": self.require_drag,
+            "memory": self.memory.to_json(),
+            "oct": self.oct.state.to_json(),
+            "ledger_head": self.ledger.head(),
+            "goals": [
+                {"id": g.id, "kind": g.kind, "target": g.target,
+                 "priority": g.priority, "status": g.status}
+                for g in self.soar.goals
+            ],
+            "next_goal_id": self.soar._next_goal_id,
+            "loops": [
+                {"name": l.name, "weight": l.weight, "enabled": l.enabled,
+                 "emissions": l.emissions}
+                for l in self.loops.loops
+            ],
+            "loop_stats": {
+                "total_emitted_tokens": self.loops.total_emitted_tokens,
+                "unique_emitted_tokens": sorted(self.loops.unique_emitted_tokens),
+            },
+            "clarion": {
+                "streaks": dict(self.clarion._streaks),
+                "cumulative": dict(self.clarion._cumulative),
+                "last_seq": self.clarion._last_seq,
+                "extracted": list(self.clarion.extracted),
+            },
+        }
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(snapshot, fh, sort_keys=True)
+        self.ledger.append("save_point", {"path": os.path.basename(path)})
+        return snapshot
+
+    @classmethod
+    def load(cls, snapshot_path: str, ledger_path: str) -> "RhiMind":
+        with open(snapshot_path, "r", encoding="utf-8") as fh:
+            snapshot = json.load(fh)
+        mind = cls.__new__(cls)
+        mind.ledger = Ledger(ledger_path)
+        mind.threshold = float(snapshot["threshold"])
+        mind.require_drag = bool(snapshot.get("require_drag", False))
+        mind.emissions_per_pulse = 2
+        mind.memory = SymbolicMemory.from_json(snapshot["memory"])
+        mind.oct = OctMonitor(mind.threshold, mind.require_drag)
+        mind.oct.update(mind.memory)
+        mind.loops = LoopEngine(seed=20261202)
+        mind.soar = Soar()
+        mind.clarion = Clarion()
+        mind.gate = Gate()
+        mind.adapters = {}
+        mind._register_adapters()
+
+        # Restore goals.
+        from .soar import Goal
+        mind.soar.goals = [
+            Goal(id=g["id"], kind=g["kind"], target=g["target"],
+                 priority=g["priority"], status=g["status"])
+            for g in snapshot.get("goals", [])
+        ]
+        mind.soar._next_goal_id = int(snapshot.get("next_goal_id", 1))
+
+        # Restore loop weights/state.
+        for saved in snapshot.get("loops", []):
+            loop = mind.loops.get(saved["name"])
+            if loop is not None:
+                loop.weight = float(saved["weight"])
+                loop.enabled = bool(saved["enabled"])
+                loop.emissions = int(saved["emissions"])
+        stats = snapshot.get("loop_stats", {})
+        mind.loops.total_emitted_tokens = int(stats.get("total_emitted_tokens", 0))
+        mind.loops.unique_emitted_tokens = set(stats.get("unique_emitted_tokens", []))
+
+        # Restore CLARION state + re-register extracted rule conditions.
+        clarion_state = snapshot.get("clarion", {})
+        mind.clarion._streaks = {str(k): int(v) for k, v in clarion_state.get("streaks", {}).items()}
+        mind.clarion._cumulative = {str(k): int(v) for k, v in clarion_state.get("cumulative", {}).items()}
+        mind.clarion._last_seq = int(clarion_state.get("last_seq", -1))
+        for rule_name in clarion_state.get("extracted", []):
+            token = rule_name.removeprefix("attend_")
+            CONDITIONS[rule_name] = (
+                lambda wm, t=token: wm.counts.get(t, 0) >= 8
+                and not any(
+                    g.kind == "maintain_pattern" and g.target == t and g.status == "active"
+                    for g in wm.goals
+                )
+            )
+            mind.soar.productions.append(Production(
+                name=rule_name, priority=3.0, condition=rule_name,
+                action={"type": "push_goal", "kind": "maintain_pattern",
+                        "target": token, "priority": 1.0},
+                patterns=[token],
+            ))
+            mind.clarion.extracted.append(rule_name)
+
+        ok, bad = mind.ledger.verify()
+        if not ok:
+            raise ValueError(f"ledger verification failed at entry {bad}")
+        entries = mind.ledger.entries()
+        saved_head = snapshot["ledger_head"]
+        saved_seq = int(saved_head["seq"])
+        if saved_seq >= 0:
+            if saved_seq >= len(entries) or entries[saved_seq]["hash"] != saved_head["hash"]:
+                raise ValueError("snapshot ledger head does not match ledger on disk")
+        mind.ledger.append("session_resumed", {
+            "from_snapshot": os.path.basename(snapshot_path),
+            "saved_at": snapshot["saved_at"],
+        })
+        return mind

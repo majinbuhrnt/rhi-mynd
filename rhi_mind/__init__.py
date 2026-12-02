@@ -1,0 +1,32 @@
+"""RHI-MIND — Stage B core (C1, C6, C7, C10)."""
+
+from . import actr
+from .clarion import Clarion
+from .lattice import Gate, LatticeFailure
+from .ledger import Ledger
+from .loops import LoopEngine
+from .memory import Fragment, SymbolicMemory
+from .metrics9d import compute_9d
+from .mind import RhiMind
+from .oct1 import OctMonitor, OctState, compute
+from .rebirth import execute_rebirth, plan_rebirth
+from .soar import Soar
+
+__all__ = [
+    "Ledger",
+    "Fragment",
+    "SymbolicMemory",
+    "RhiMind",
+    "OctMonitor",
+    "OctState",
+    "compute",
+    "execute_rebirth",
+    "plan_rebirth",
+    "compute_9d",
+    "LoopEngine",
+    "Soar",
+    "Clarion",
+    "Gate",
+    "LatticeFailure",
+    "actr",
+]

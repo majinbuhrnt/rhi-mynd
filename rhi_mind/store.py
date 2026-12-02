@@ -1,0 +1,306 @@
+"""S2 — Persistence store: the brain's home on disk.
+
+Framework: RHI-MIND Working Framework v0.3, section 2 (standalone
+shell, Q16 order: S2 persistence first). B's product constraints
+(2026-12-02): free for everyone, average-user defaults, token-frugal,
+offline-capable. This store is local files only — no network, no
+accounts, no services.
+
+Home layout (default ~/.rhi-mind, override with --home / RHI_HOME):
+    config.json          calibrated defaults (threshold, pattern mode, ...)
+    ledger.jsonl         provenance ledger (C10) + ledger.jsonl.head anchor
+    savepoint.json       latest save point (atomic writes)
+    savepoints/          rotated previous save points (last 5 kept)
+    .lock                single-writer lock (pid); stale locks recovered
+
+Guarantees:
+- Atomic saves (temp file + os.replace): a crash mid-save never leaves
+  a torn savepoint.
+- Crash recovery: a corrupt latest savepoint falls back to the newest
+  valid rotated savepoint; the recovery is ledgered.
+- Continuity: loading verifies the ledger chain and that the
+  savepoint's ledger head is an ancestor of the ledger on disk.
+- Single writer: a live lock refuses a second opener with a plain
+  message; a dead pid's lock is taken over and ledgered.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+
+from .mind import RhiMind
+
+DEFAULT_CONFIG = {
+    "threshold": 120.0,
+    "pattern_mode": "bigram",
+    "require_drag": False,
+    "emissions_per_pulse": 2,
+    "idle_interval_s": 60,
+    # S4 world interface. Offline-safe defaults: HTTP off, no
+    # allowlisted hosts; inbox/outbox default inside the home.
+    "world": {
+        "inbox_dir": None,
+        "outbox_dir": None,
+        "http_enabled": False,
+        "http_allowlist": [],
+        "allow_http": False,
+        "max_bytes": 262144,
+    },
+}
+KEEP_ROTATED = 5
+
+
+class StoreError(Exception):
+    """Plain-language store failure (shown to the user as-is)."""
+
+
+def default_home() -> str:
+    env = os.environ.get("RHI_HOME")
+    if env:
+        return env
+    return os.path.join(os.path.expanduser("~"), ".rhi-mind")
+
+
+class Store:
+    def __init__(self, home: str | None = None):
+        self.home = home or default_home()
+        self.ledger_path = os.path.join(self.home, "ledger.jsonl")
+        self.savepoint_path = os.path.join(self.home, "savepoint.json")
+        self.rotated_dir = os.path.join(self.home, "savepoints")
+        self.config_path = os.path.join(self.home, "config.json")
+        self.lock_path = os.path.join(self.home, ".lock")
+        self._locked = False
+
+    # -- setup ----------------------------------------------------------------
+
+    def _ensure_dirs(self) -> None:
+        os.makedirs(self.rotated_dir, exist_ok=True)
+
+    def config(self) -> dict:
+        if os.path.exists(self.config_path):
+            try:
+                with open(self.config_path, "r", encoding="utf-8") as fh:
+                    cfg = json.load(fh)
+                merged = dict(DEFAULT_CONFIG)
+                merged.update(cfg)
+                world = dict(DEFAULT_CONFIG["world"])
+                world.update(cfg.get("world") or {})
+                merged["world"] = world
+                return merged
+            except (json.JSONDecodeError, OSError):
+                pass
+        return dict(DEFAULT_CONFIG)
+
+    def world_policy(self):
+        """S4 policy from config; inbox/outbox default inside the home."""
+        from .lattice import WorldPolicy
+
+        w = self.config()["world"]
+        inbox = w.get("inbox_dir") or os.path.join(self.home, "inbox")
+        outbox = w.get("outbox_dir") or os.path.join(self.home, "outbox")
+        return WorldPolicy(
+            inbox_roots=[inbox],
+            outbox_dir=outbox,
+            http_enabled=bool(w.get("http_enabled")),
+            http_allowlist=list(w.get("http_allowlist") or []),
+            allow_http=bool(w.get("allow_http")),
+            max_bytes=int(w.get("max_bytes") or 262144),
+        )
+
+    def open_world(self, mind):
+        """Build the S4 interface bound to this store's mind."""
+        from .world import WorldInterface
+
+        world = WorldInterface(self.home, self.world_policy(), mind.gate, mind.ledger)
+        world.ensure_dirs()
+        return world
+
+    def _write_config(self, cfg: dict) -> None:
+        self._atomic_write(self.config_path, json.dumps(cfg, indent=2, sort_keys=True))
+
+    # -- locking ----------------------------------------------------------------
+
+    def _acquire_lock(self) -> None:
+        self._ensure_dirs()
+        if os.path.exists(self.lock_path):
+            try:
+                with open(self.lock_path, "r", encoding="utf-8") as fh:
+                    pid = int(fh.read().strip())
+            except (ValueError, OSError):
+                pid = None
+            if pid is not None and pid != os.getpid() and _pid_alive(pid):
+                raise StoreError(
+                    f"Another RHI-MIND process (pid {pid}) is using {self.home}. "
+                    "Stop it first, or use a different --home."
+                )
+        with open(self.lock_path, "w", encoding="utf-8") as fh:
+            fh.write(str(os.getpid()))
+        self._locked = True
+
+    def release_lock(self) -> None:
+        if self._locked and os.path.exists(self.lock_path):
+            try:
+                os.remove(self.lock_path)
+            except OSError:
+                pass
+        self._locked = False
+
+    # -- atomic writes -------------------------------------------------------------
+
+    @staticmethod
+    def _atomic_write(path: str, text: str) -> None:
+        directory = os.path.dirname(path) or "."
+        fd, tmp = tempfile.mkstemp(dir=directory, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(text)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
+
+    # -- open / save ------------------------------------------------------------
+
+    def open(self) -> RhiMind:
+        """Load-or-create the mind in this home. Crash-safe."""
+        self._acquire_lock()
+        cfg = self.config()
+        if not os.path.exists(self.config_path):
+            self._write_config(cfg)
+
+        candidates = []
+        if os.path.exists(self.savepoint_path):
+            candidates.append(self.savepoint_path)
+        candidates.extend(self._rotated_paths())
+
+        last_error: Exception | None = None
+        for i, path in enumerate(candidates):
+            try:
+                mind = RhiMind.load(path, self.ledger_path)
+            except Exception as exc:  # corrupt savepoint or continuity break
+                last_error = exc
+                continue
+            if i > 0:
+                mind.ledger.append("store_recovery", {
+                    "recovered_from": os.path.basename(path),
+                    "failed_latest": os.path.basename(candidates[0]),
+                    "error": repr(last_error),
+                })
+            return mind
+
+        if candidates and os.path.exists(self.ledger_path):
+            # Savepoints exist but none load: refuse rather than silently
+            # starting over on top of a real history.
+            self.release_lock()
+            raise StoreError(
+                f"Save points in {self.home} could not be loaded ({last_error!r}). "
+                "Your ledger is untouched. Restore a savepoint backup or "
+                "start a new home with --home."
+            )
+
+        mind = RhiMind(
+            self.ledger_path,
+            threshold=float(cfg["threshold"]),
+            pattern_mode=str(cfg["pattern_mode"]),
+            require_drag=bool(cfg["require_drag"]),
+            emissions_per_pulse=int(cfg["emissions_per_pulse"]),
+        )
+        self.save(mind)
+        return mind
+
+    def _rotated_paths(self) -> list[str]:
+        if not os.path.isdir(self.rotated_dir):
+            return []
+        names = sorted(
+            (n for n in os.listdir(self.rotated_dir) if n.endswith(".json")),
+            reverse=True,
+        )
+        return [os.path.join(self.rotated_dir, n) for n in names]
+
+    def save(self, mind: RhiMind) -> None:
+        """Atomic save with rotation of the previous savepoint."""
+        self._ensure_dirs()
+        if os.path.exists(self.savepoint_path):
+            rotated = self._rotated_paths()
+            seq = 1
+            if rotated:
+                base = os.path.basename(rotated[0])
+                try:
+                    seq = int(base.split("_")[1].split(".")[0]) + 1
+                except (IndexError, ValueError):
+                    seq = len(rotated) + 1
+            target = os.path.join(self.rotated_dir, f"savepoint_{seq:06d}.json")
+            os.replace(self.savepoint_path, target)
+            for old in self._rotated_paths()[KEEP_ROTATED:]:
+                try:
+                    os.remove(old)
+                except OSError:
+                    pass
+        # RhiMind.save_point writes the file and ledgers the event; write
+        # via temp+replace by saving to a temp path in the same dir.
+        fd, tmp = tempfile.mkstemp(dir=self.home, suffix=".tmp")
+        os.close(fd)
+        try:
+            mind.save_point(tmp)
+            os.replace(tmp, self.savepoint_path)
+        except BaseException:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
+
+    # -- verify -------------------------------------------------------------------
+
+    def verify(self) -> dict:
+        """Integrity report without opening a session."""
+        from .ledger import Ledger
+
+        report: dict = {"home": self.home}
+        if not os.path.exists(self.ledger_path):
+            report["ledger"] = "missing (no sessions yet)"
+            report["ok"] = False
+            return report
+        ledger = Ledger(self.ledger_path)
+        ok, bad = ledger.verify()
+        report["ledger_entries"] = len(ledger.entries())
+        report["ledger_ok"] = ok
+        if not ok:
+            report["ledger_first_bad"] = bad
+        save_ok = False
+        if os.path.exists(self.savepoint_path):
+            try:
+                with open(self.savepoint_path, "r", encoding="utf-8") as fh:
+                    snap = json.load(fh)
+                head = snap["ledger_head"]
+                entries = ledger.entries()
+                seq = int(head["seq"])
+                save_ok = seq < 0 or (
+                    seq < len(entries) and entries[seq]["hash"] == head["hash"]
+                )
+                report["savepoint_saved_at"] = snap.get("saved_at")
+            except Exception as exc:
+                report["savepoint_error"] = repr(exc)
+        report["savepoint_ok"] = save_ok
+        report["rotated_savepoints"] = len(self._rotated_paths())
+        report["ok"] = bool(ok and save_ok)
+        return report
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True

@@ -1,0 +1,320 @@
+"""S1 — I/O shell: the command-line interface.
+
+Framework: RHI-MIND Working Framework v0.3, section 2 (Q16 order:
+S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
+
+    rhi run                 interactive session (type, it pulses)
+    rhi ingest <file>       batch-ingest a text file (paragraphs)
+    rhi idle [n]            run n heartbeat pulses
+    rhi daemon [--watch]    foreground heartbeat loop (watch = scan inbox)
+    rhi inbox               scan the S4 inbox once (gate + ingest)
+    rhi fetch <path>        gated read of a file you name
+    rhi fetch-url <url>     gated HTTP fetch (off by default)
+    rhi outbox              list S4 outbox files
+    rhi world               show S4 policy
+    rhi status              current state + 9D metrics
+    rhi verify              ledger + savepoint integrity
+    rhi export <file>       export canons/status/metrics (.md or .json)
+
+All commands accept --home (default ~/.rhi-mind or $RHI_HOME).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+from .metrics9d import compute_9d
+from .scheduler import Scheduler
+from .store import Store, StoreError
+
+
+def _status_line(result, mind) -> str:
+    st = result.oct_state
+    parts = [
+        f"C={st.C:.0f} M={st.M} drag={st.drag:.2f}",
+        f"frags={len(mind.memory)}",
+        f"canons={len(mind.canons())}",
+        f"goals={len(mind.soar.active_goals())}",
+    ]
+    if result.rebirths:
+        parts.append(f"rebirths={result.rebirths}")
+    if result.new_canons:
+        parts.append(f"NEW CANON x{len(result.new_canons)}")
+    if result.extracted_rules:
+        parts.append("learned: " + ",".join(result.extracted_rules))
+    if result.contradictions:
+        parts.append("contradiction: " + ",".join(c["type"] for c in result.contradictions))
+    if result.gate_denials:
+        parts.append(f"gate held {len(result.gate_denials)} emission(s)")
+    if result.unresolved_collapse:
+        parts.append("UNRESOLVED COLLAPSE")
+    return " | ".join(parts)
+
+
+def _open(home: str | None) -> tuple[Store, Scheduler]:
+    store = Store(home)
+    mind = store.open()
+    world = store.open_world(mind)
+    return store, Scheduler(store, mind, world=world)
+
+
+def _print_status(mind, out) -> None:
+    status = mind.status()
+    metrics = compute_9d(mind.memory, mind.oct.state, soar=mind.soar,
+                         clarion=mind.clarion, loops=mind.loops, ledger=mind.ledger)
+    out(f"Fragments: {status['fragments']}  Patterns: {status['patterns']}  "
+        f"Archive patterns: {status['archive_patterns']}")
+    octs = status["oct"]
+    out(f"OCT-1: C={octs['C']:.0f} M={octs['M']} drag={octs['drag']:.2f} "
+        f"collapsed={octs['collapsed']}")
+    out(f"Canons: {len(status['canons'])}")
+    for c in status["canons"]:
+        out(f"  [{c['hash'][:12]}] survivals={c['survivals']} :: {c['text']}")
+    out(f"Goals: {len(status['goals'])} (strength {status['goal_strength']:.1f})")
+    for g in status["goals"]:
+        out(f"  [{g['id']}] {g['kind']} target={g['target']} priority={g['priority']}")
+    out("9D metrics (candidate definitions, unvalidated):")
+    for name, value in metrics["values"].items():
+        out(f"  {name}: {value}")
+    if metrics["missing"]:
+        out(f"  missing: {metrics['missing']}")
+    out(f"Ledger: {status['ledger_head']['seq'] + 1} entries, "
+        f"head {status['ledger_head']['hash'][:16]}...")
+
+
+def run_repl(store: Store, scheduler: Scheduler, input_fn=input, out=print) -> int:
+    mind = scheduler.mind
+    out("RHI-MIND — type to pulse. /help for commands, /quit to stop.")
+    out(f"Home: {store.home}")
+    while True:
+        try:
+            line = input_fn("rhi> ")
+        except (EOFError, KeyboardInterrupt):
+            out("")
+            break
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("/"):
+            cmd, _, arg = line[1:].partition(" ")
+            cmd = cmd.lower()
+            if cmd in ("quit", "exit"):
+                break
+            if cmd == "help":
+                out("/status /canons /goals /metrics /idle [n] /save /quit")
+            elif cmd == "status" or cmd == "metrics":
+                _print_status(mind, out)
+            elif cmd == "canons":
+                for c in mind.canons():
+                    out(f"[{c['hash'][:12]}] survivals={c['survivals']} :: {c['text']}")
+                if not mind.canons():
+                    out("(no canons yet)")
+            elif cmd == "goals":
+                for g in mind.soar.active_goals():
+                    out(f"[{g.id}] {g.kind} target={g.target} priority={g.priority}")
+                if not mind.soar.active_goals():
+                    out("(no active goals)")
+            elif cmd == "idle":
+                n = int(arg) if arg.strip().isdigit() else 1
+                for _ in range(n):
+                    result = scheduler.pulse_idle()
+                    out("[idle] " + _status_line(result, mind))
+            elif cmd == "save":
+                store.save(mind)
+                out("Saved.")
+            else:
+                out(f"Unknown command: /{cmd} (try /help)")
+            continue
+        result = scheduler.pulse_input(line)
+        out(_status_line(result, mind))
+    scheduler.close()
+    out("Saved. Bye.")
+    return 0
+
+
+def _split_paragraphs(text: str) -> list[str]:
+    return [p.strip() for p in text.split("\n\n") if p.strip()]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="rhi", description="RHI-MIND standalone shell")
+    parser.add_argument("--home", default=None, help="brain home directory (default ~/.rhi-mind)")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("run", help="interactive session")
+    p_ingest = sub.add_parser("ingest", help="batch-ingest a text file")
+    p_ingest.add_argument("file")
+    p_ingest.add_argument("--lines", action="store_true", help="one fragment per line")
+    p_idle = sub.add_parser("idle", help="run heartbeat pulses")
+    p_idle.add_argument("n", nargs="?", type=int, default=1)
+    p_daemon = sub.add_parser("daemon", help="foreground heartbeat loop")
+    p_daemon.add_argument("--interval", type=float, default=60.0)
+    p_daemon.add_argument("--max-pulses", type=int, default=None)
+    p_daemon.add_argument("--watch", action="store_true",
+                          help="scan the S4 inbox each heartbeat")
+    p_status = sub.add_parser("status", help="current state + 9D metrics")
+    p_status.add_argument("--json", action="store_true")
+    sub.add_parser("verify", help="ledger + savepoint integrity")
+    p_export = sub.add_parser("export", help="export canons/status/metrics")
+    p_export.add_argument("file")
+    p_export.add_argument("--outbox", action="store_true",
+                          help="write the export through the S4 outbox gate")
+    sub.add_parser("inbox", help="scan the S4 inbox once (gate + ingest new files)")
+    p_fetch = sub.add_parser("fetch", help="fetch a file you name (gated read + ingest)")
+    p_fetch.add_argument("path")
+    p_fetch_url = sub.add_parser("fetch-url", help="fetch an allowlisted URL (HTTP off by default)")
+    p_fetch_url.add_argument("url")
+    sub.add_parser("outbox", help="list S4 outbox files")
+    sub.add_parser("world", help="show S4 world policy (inbox/outbox/http)")
+
+    args = parser.parse_args(argv)
+    try:
+        return _dispatch(args)
+    except StoreError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _dispatch(args) -> int:
+    if args.command == "verify":
+        store = Store(args.home)
+        report = store.verify()
+        for key, value in report.items():
+            print(f"{key}: {value}")
+        return 0 if report.get("ok") else 1
+
+    store, scheduler = _open(args.home)
+    mind = scheduler.mind
+    try:
+        if args.command == "run":
+            return run_repl(store, scheduler)
+        if args.command == "ingest":
+            with open(args.file, "r", encoding="utf-8") as fh:
+                text = fh.read()
+            chunks = ([ln.strip() for ln in text.splitlines() if ln.strip()]
+                      if args.lines else _split_paragraphs(text))
+            rebirths = 0
+            canons_before = len(mind.canons())
+            for chunk in chunks:
+                rebirths += scheduler.pulse_input(chunk, kind="file").rebirths
+            print(f"Ingested {len(chunks)} fragment(s); rebirths={rebirths}; "
+                  f"canons {canons_before} -> {len(mind.canons())}")
+            print(f"Fragments: {len(mind.memory)}  Patterns: {len(mind.memory.pattern_counts())}")
+            return 0
+        if args.command == "idle":
+            for _ in range(args.n):
+                result = scheduler.pulse_idle()
+                print("[idle] " + _status_line(result, mind))
+            return 0
+        if args.command == "daemon":
+            print(f"Heartbeat every {args.interval:.0f}s"
+                  f"{' + inbox watch' if args.watch else ''}. Ctrl-C to stop.")
+
+            def _on_world(records):
+                for rec in records:
+                    mark = "ingested" if rec["ok"] else f"DENIED ({rec['reason']})"
+                    print(f"[world] {rec['path']}: {mark}")
+
+            ran = scheduler.run_daemon(
+                interval_s=args.interval, max_pulses=args.max_pulses,
+                on_pulse=lambda r: print("[idle] " + _status_line(r, mind)),
+                watch=args.watch, on_world=_on_world)
+            print(f"Stopped after {ran} pulse(s). Saved.")
+            return 0
+        if args.command == "inbox":
+            records = scheduler.world_pulse(origin="cli")
+            if not records:
+                print("Inbox: nothing new.")
+            for rec in records:
+                if rec["ok"]:
+                    print(f"Ingested {rec['path']} ({rec['pulses']} pulse(s))")
+                else:
+                    print(f"Denied {rec['path']}: {rec['reason']}")
+            return 0
+        if args.command == "fetch":
+            rec = scheduler.fetch_file(args.path)
+            if rec["ok"]:
+                print(f"Ingested {args.path} ({rec['pulses']} pulse(s))")
+                return 0
+            print(f"Denied: {rec['reason']}")
+            return 1
+        if args.command == "fetch-url":
+            rec = scheduler.fetch_url(args.url)
+            if rec["ok"]:
+                print(f"Ingested {args.url} ({rec['pulses']} pulse(s))")
+                return 0
+            print(f"Denied: {rec['reason']}")
+            return 1
+        if args.command == "outbox":
+            files = scheduler.world.outbox_files() if scheduler.world else []
+            if not files:
+                print("Outbox is empty.")
+            for name in files:
+                print(name)
+            return 0
+        if args.command == "world":
+            policy = scheduler.world.policy
+            print(f"Inbox: {', '.join(policy.inbox_roots)}")
+            print(f"Outbox: {policy.outbox_dir}")
+            print(f"HTTP: {'enabled' if policy.http_enabled else 'disabled (offline default)'}")
+            print(f"Allowlist: {policy.http_allowlist or '(none)'}")
+            print(f"Plain http: {'allowed' if policy.allow_http else 'not allowed (https only)'}")
+            print(f"Max bytes per crossing: {policy.max_bytes}")
+            return 0
+        if args.command == "status":
+            if args.json:
+                payload = {
+                    "status": mind.status(),
+                    "metrics9d": compute_9d(mind.memory, mind.oct.state,
+                                            soar=mind.soar, clarion=mind.clarion,
+                                            loops=mind.loops, ledger=mind.ledger),
+                }
+                print(json.dumps(payload, indent=2, default=str))
+            else:
+                _print_status(mind, print)
+            return 0
+        if args.command == "export":
+            metrics = compute_9d(mind.memory, mind.oct.state, soar=mind.soar,
+                                 clarion=mind.clarion, loops=mind.loops,
+                                 ledger=mind.ledger)
+            if args.file.endswith(".json"):
+                payload = {"status": mind.status(), "metrics9d": metrics}
+                text = json.dumps(payload, indent=2, default=str)
+            else:
+                lines = ["# RHI-MIND export", ""]
+                status = mind.status()
+                lines.append(f"Fragments: {status['fragments']}  "
+                             f"Patterns: {status['patterns']}  "
+                             f"Canons: {len(status['canons'])}")
+                lines.append("")
+                lines.append("## Canons")
+                for c in status["canons"]:
+                    lines.append(f"- [{c['hash'][:12]}] survivals={c['survivals']} :: {c['text']}")
+                lines.append("")
+                lines.append("## 9D metrics (candidate definitions, unvalidated)")
+                for name, value in metrics["values"].items():
+                    lines.append(f"- {name}: {value}")
+                text = "\n".join(lines) + "\n"
+            if args.outbox:
+                rec = scheduler.write_note(os.path.basename(args.file), text,
+                                           origin="cli_export")
+                if rec["ok"]:
+                    print(f"Exported to outbox: {rec['source']}")
+                    return 0
+                print(f"Denied: {rec['reason']}")
+                return 1
+            with open(args.file, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            print(f"Exported to {args.file}")
+            return 0
+    finally:
+        if args.command != "run":
+            scheduler.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
