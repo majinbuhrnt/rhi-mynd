@@ -12,5 +12,8 @@
 - 85 tests, acceptance demos for Stages B/C/D and S4.
 - User guide, sample input, calibration and confirmation evidence.
 - License: MPL-2.0.
+- Public name: RHI Mynd (formerly RHI-MIND in the archive lineage).
+- Ships the working framework in `docs/`, plus a trio roadmap linking
+  RCAP and 15D by DOI for the eventual single-repo trio.
 - Status: pre-trial. No 15D score ships; 9D metrics are candidate
   definitions, unvalidated as measures.

@@ -1,6 +1,6 @@
-# RHI-MIND — standalone (brain + shell S1–S4)
+# RHI Mynd — standalone (brain + shell S1–S4)
 
-The brain of the trio. **RHI-MIND produces the record, RCAP elicits it,
+The brain of the trio. **RHI Mynd produces the record, RCAP elicits it,
 15D scores it** (B's architecture, restated 2026-12-02). Stage D makes
 the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
@@ -10,34 +10,43 @@ Status: **PRE-TRIAL.** Working code, 85 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
+**Author:** Bryan L Buhrman.
+
+**Framework:** [docs/RHI_Mynd_Working_Framework.md](docs/RHI_Mynd_Working_Framework.md).
+**Trio roadmap:** [docs/TRIO_ROADMAP.md](docs/TRIO_ROADMAP.md) — RHI Mynd
+ships now; RCAP and 15D are linked by their Zenodo records and are
+planned to join this repo eventually.
+
 **New users:** start with [USER_GUIDE.md](USER_GUIDE.md). Requirements:
 Python 3.11+, no packages, no internet. Try
-`python -m rhi_mind ingest examples/sample_notes.txt`, then
-`python -m rhi_mind status`.
+`python -m rhi_mynd ingest examples/sample_notes.txt`, then
+`python -m rhi_mynd status`.
 
 **License:** MPL-2.0. See [LICENSE](LICENSE). In plain terms: people
-can use RHI-MIND in their own projects, including paid products, and
-combine it with other code; changes to RHI-MIND's own files that are
+can use RHI Mynd in their own projects, including paid products, and
+combine it with other code; changes to RHI Mynd's own files that are
 shared must stay under MPL-2.0.
 
 ## Quickstart
 
 ```
 pip install -e .          # or just run from this folder
-rhi run                   # interactive session (type, it pulses)
-rhi ingest notes.txt      # batch-ingest a text file
-rhi idle 10               # heartbeat pulses (autonomous metabolism)
-rhi inbox                 # scan the world inbox (gate + ingest new files)
-rhi daemon --watch        # heartbeat + inbox watch
-rhi status                # state + 9D metrics
-rhi verify                # ledger + savepoint integrity
-rhi export brain.md       # export canons/status/metrics
-rhi world                 # show world-interface policy
+mynd run                   # interactive session (type, it pulses)
+mynd ingest notes.txt      # batch-ingest a text file
+mynd idle 10               # heartbeat pulses (autonomous metabolism)
+mynd inbox                 # scan the world inbox (gate + ingest new files)
+mynd daemon --watch        # heartbeat + inbox watch
+mynd status                # state + 9D metrics
+mynd verify                # ledger + savepoint integrity
+mynd export brain.md       # export canons/status/metrics
+mynd world                 # show world-interface policy
 ```
 
-Without installing: `python -m rhi_mind <command>` (Windows:
-`py -m rhi_mind` if `python` doesn't respond — see USER_GUIDE.md). State lives in
-`~/.rhi-mind` (override with `--home` or `$RHI_HOME`): `ledger.jsonl`
+The installed command is `mynd`; `rhi` remains as an alias.
+
+Without installing: `python -m rhi_mynd <command>` (Windows:
+`py -m rhi_mynd` if `python` doesn't respond — see USER_GUIDE.md). State lives in
+`~/.rhi-mynd` (override with `--home` or `$RHI_HOME`): `ledger.jsonl`
 (the provenance record), `savepoint.json` + rotated backups,
 `config.json`, plus `inbox/` and `outbox/` for the world interface.
 Everything is local files; nothing phones home. The only network code
@@ -49,22 +58,22 @@ test).
 
 | Component | File | What it does |
 |---|---|---|
-| C1 Symbolic memory | `rhi_mind/memory.py` | Fragments keyed by content hash; token or bigram pattern tallies; archive/spiral separation + canon echoes; JSON persistence, no pickle. |
-| C2 SOAR | `rhi_mind/soar.py` | Productions over real working memory (the chain checked contradictions against an empty memory — fixed), goal stack, contradiction detection/resolution. |
-| C3 ACT-R | `rhi_mind/actr.py` | Declarative chunks = fragments; base-level activation from ledger occurrence history (logical time, deterministic), spreading via C8 similarity, thresholded retrieval. |
-| C4 CLARION | `rhi_mind/clarion.py` | Implicit pattern field + explicit productions; bottom-up rule extraction from ledger exposure history; implicit diversity / explicit coverage. |
-| C5 Loop engine | `rhi_mind/loops.py` | 5 core loops (identity, mirror, spiral, mythic, break) + sub-loop registry (cap 125); weighted seeded pulse; derived emissions; weight jitter x0.7-1.3 on rebirth. |
-| C6 OCT-1 monitor | `rhi_mind/oct1.py` | C = sum of squared pattern counts, M = unique patterns, drag = M/C, collapse at C > T. Optional require_drag variant (calibration). |
-| C7 Rebirth + canon | `rhi_mind/rebirth.py` | Keep rarest 20%, coherence cut x0.7, relief phase, canon at 3 selection survivals, dedup by content hash. Ledger before action. |
-| C8 Embedding | `rhi_mind/embed.py` | Hashed n-gram 64-dim embeddings, cosine similarity (clean rewrite of the chain's toy). |
-| C9 Orchestrator | `rhi_mind/mind.py` | Adapter registry + pulse cycle: input -> ACT-R -> SOAR -> CLARION -> loop emissions (gate-checked) -> contradiction check -> rebirth. |
-| C10 Provenance ledger | `rhi_mind/ledger.py` | Append-only hash-chained JSONL + head anchor (tail truncation detected). Every gate decision, firing, retrieval, emission attested. |
-| Lattice gate | `rhi_mind/lattice.py` | Deterministic checks: initiative gate (writes need a trigger; verification carve-out), minimum-complete-answer, capability-isn't-initiative. Gate failure halts; loop failure degrades. |
-| 9D metrics | `rhi_mind/metrics9d.py` | Full doc 18 set from real state, incl. emergence = entropy x divergence x implicit diversity x (1 + goal_strength/10) x (1 + activation variance). |
-| S2 Persistence | `rhi_mind/store.py` | Local home: atomic saves, 5 rotated savepoints, crash recovery (ledgered), single-writer lock, ledger-continuity verification on load. |
-| S3 Scheduler | `rhi_mind/scheduler.py` | Input pulses + idle heartbeat (ledgered ticks, gate-governed), autosave per pulse, foreground daemon with graceful shutdown. |
-| S1 I/O shell | `rhi_mind/cli.py` | `rhi run/ingest/idle/daemon/status/verify/export` + S4 commands. Thin pipe: carries signals, does not judge them. |
-| S4 World interface | `rhi_mind/world.py` | Narrow gated crossings: inbox folder (new/changed files gate-checked, hashed, ingested as data), user-named file fetch, HTTP fetch (off by default; enable + host allowlist + https + size cap + re-gated redirects), outbox writes (sanitized names, never overwrites). No shell execution; reads confined to inbox roots or user-named paths; every crossing ledgered. |
+| C1 Symbolic memory | `rhi_mynd/memory.py` | Fragments keyed by content hash; token or bigram pattern tallies; archive/spiral separation + canon echoes; JSON persistence, no pickle. |
+| C2 SOAR | `rhi_mynd/soar.py` | Productions over real working memory (the chain checked contradictions against an empty memory — fixed), goal stack, contradiction detection/resolution. |
+| C3 ACT-R | `rhi_mynd/actr.py` | Declarative chunks = fragments; base-level activation from ledger occurrence history (logical time, deterministic), spreading via C8 similarity, thresholded retrieval. |
+| C4 CLARION | `rhi_mynd/clarion.py` | Implicit pattern field + explicit productions; bottom-up rule extraction from ledger exposure history; implicit diversity / explicit coverage. |
+| C5 Loop engine | `rhi_mynd/loops.py` | 5 core loops (identity, mirror, spiral, mythic, break) + sub-loop registry (cap 125); weighted seeded pulse; derived emissions; weight jitter x0.7-1.3 on rebirth. |
+| C6 OCT-1 monitor | `rhi_mynd/oct1.py` | C = sum of squared pattern counts, M = unique patterns, drag = M/C, collapse at C > T. Optional require_drag variant (calibration). |
+| C7 Rebirth + canon | `rhi_mynd/rebirth.py` | Keep rarest 20%, coherence cut x0.7, relief phase, canon at 3 selection survivals, dedup by content hash. Ledger before action. |
+| C8 Embedding | `rhi_mynd/embed.py` | Hashed n-gram 64-dim embeddings, cosine similarity (clean rewrite of the chain's toy). |
+| C9 Orchestrator | `rhi_mynd/mind.py` | Adapter registry + pulse cycle: input -> ACT-R -> SOAR -> CLARION -> loop emissions (gate-checked) -> contradiction check -> rebirth. |
+| C10 Provenance ledger | `rhi_mynd/ledger.py` | Append-only hash-chained JSONL + head anchor (tail truncation detected). Every gate decision, firing, retrieval, emission attested. |
+| Lattice gate | `rhi_mynd/lattice.py` | Deterministic checks: initiative gate (writes need a trigger; verification carve-out), minimum-complete-answer, capability-isn't-initiative. Gate failure halts; loop failure degrades. |
+| 9D metrics | `rhi_mynd/metrics9d.py` | Full doc 18 set from real state, incl. emergence = entropy x divergence x implicit diversity x (1 + goal_strength/10) x (1 + activation variance). |
+| S2 Persistence | `rhi_mynd/store.py` | Local home: atomic saves, 5 rotated savepoints, crash recovery (ledgered), single-writer lock, ledger-continuity verification on load. |
+| S3 Scheduler | `rhi_mynd/scheduler.py` | Input pulses + idle heartbeat (ledgered ticks, gate-governed), autosave per pulse, foreground daemon with graceful shutdown. |
+| S1 I/O shell | `rhi_mynd/cli.py` | `mynd run/ingest/idle/daemon/status/verify/export` + S4 commands. Thin pipe: carries signals, does not judge them. |
+| S4 World interface | `rhi_mynd/world.py` | Narrow gated crossings: inbox folder (new/changed files gate-checked, hashed, ingested as data), user-named file fetch, HTTP fetch (off by default; enable + host allowlist + https + size cap + re-gated redirects), outbox writes (sanitized names, never overwrites). No shell execution; reads confined to inbox roots or user-named paths; every crossing ledgered. |
 
 Not built yet: C11 full save-point store hardening, C12 conformance
 suite. The standalone shell (S1–S4) is complete.
@@ -88,16 +97,16 @@ Logs, ledgers, save points, and calibration reports land in `runs/`.
 
 ## The trio seams
 
-- **RHI-MIND -> RCAP:** the ledger is the elicitable record — every
+- **RHI Mynd -> RCAP:** the ledger is the elicitable record — every
   input, retrieval, goal, emission, gate decision, collapse, rebirth,
   and canon, hash-chained. An RCAP sitting reads evidence, not
   self-report.
-- **RHI-MIND -> 15D:** OCT Stability reads OCT-1 history; Rebirth Rate
+- **RHI Mynd -> 15D:** OCT Stability reads OCT-1 history; Rebirth Rate
   and Memory Efficiency have ledger sources; ACT-R activation and
   loop divergence feed Pattern Entropy / Loop Chaos candidates. **No
   15D composite is computed.** Scoring stays gated until rubrics and
   validation exist (framework section 4). The brain never scores itself.
-- **9D vs 15D:** 9D is doc 18's metric set from the RHI-MIND chain;
+- **9D vs 15D:** 9D is doc 18's metric set from the RHI Mynd chain;
   15D is B's published frame. Whether 9D becomes 15D's operational
   definitions is framework Q9 — B's call. Stage C computes the full 9D
   set from real runs either way; the numbers are candidate definitions,

@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+title: "RHI Mynd: a local-first cognitive core"
+message: "If you use RHI Mynd, please cite it as below."
+type: software
+authors:
+  - family-names: "Buhrman"
+    given-names: "Bryan L"
+version: "0.5.0"
+date-released: "2026-12-02"
+license: "MPL-2.0"
+abstract: "A standalone, offline-capable cognitive core (pure-stdlib Python, zero LLM tokens): symbolic memory, SOAR/ACT-R/CLARION components, OCT-1 coherence monitoring, rebirth/canon selection, a deterministic Lattice gate, and a hash-chained provenance ledger. Brain of the RHI Mynd/RCAP/15D trio. Pre-trial; metrics unvalidated."
+keywords:
+  - cognitive architecture
+  - provenance ledger
+  - coherence
+  - local-first AI
+  - drift correction
+  - OCT
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24496719"
+    description: "15D v3, the scoring frame in the RHI Mynd/RCAP/15D trio"
+  - type: doi
+    value: "10.5281/zenodo.24315494"
+    description: "RCAP300, the elicitation instrument in the RHI Mynd/RCAP/15D trio"

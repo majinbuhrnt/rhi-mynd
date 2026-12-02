@@ -1,6 +1,6 @@
-# RHI-MIND User Guide
+# RHI Mynd User Guide
 
-RHI-MIND is a local “brain” program. It reads text you give it, keeps a
+RHI Mynd is a local “brain” program. It reads text you give it, keeps a
 memory, watches its own coherence, forms long-term “canons” from
 material that survives repeated pruning, and writes everything into a
 tamper-evident ledger.
@@ -39,32 +39,32 @@ py --version
 
 ### Option A: no install
 
-Unzip the download, open a terminal in the `rhi-mind` folder, and run:
+Unzip the download, open a terminal in the `rhi-mynd` folder, and run:
 
 ```text
-python -m rhi_mind run
+python -m rhi_mynd run
 ```
 
 Windows alternative:
 
 ```text
-py -m rhi_mind run
+py -m rhi_mynd run
 ```
 
 ### Option B: install the `rhi` command
 
-From the `rhi-mind` folder:
+From the `rhi-mynd` folder:
 
 ```text
 python -m pip install -e .
-rhi run
+mynd run
 ```
 
 If `rhi` is not found afterward, use Option A. The program still works.
 
 ## First five minutes
 
-Start RHI-MIND, then type a few lines:
+Start RHI Mynd, then type a few lines:
 
 ```text
 The harbor bell rings over quiet water.
@@ -88,40 +88,40 @@ the standalone shell.
 Try the included sample file:
 
 ```text
-python -m rhi_mind ingest examples/sample_notes.txt
-python -m rhi_mind status
+python -m rhi_mynd ingest examples/sample_notes.txt
+python -m rhi_mynd status
 ```
 
-If you installed the command, replace `python -m rhi_mind` with `rhi`.
+If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `rhi run` | Interactive session. Type text to pulse the brain. |
-| `rhi ingest <file>` | Feed a text file, one fragment per paragraph. |
-| `rhi ingest <file> --lines` | Feed a text file, one fragment per line. |
-| `rhi inbox` | Check the inbox folder and ingest new or changed text files. |
-| `rhi fetch <path>` | Read one file you name directly and ingest it. |
-| `rhi fetch-url <url>` | Fetch a web page only if HTTP is enabled and the host is allowlisted. Off by default. |
-| `rhi idle [n]` | Run heartbeat pulses with no new input. |
-| `rhi daemon --watch` | Keep running: heartbeat plus inbox watching. Ctrl-C stops it. |
-| `rhi status` | Show memory, OCT state, canons, goals, and 9D metrics. |
-| `rhi verify` | Check the ledger and savepoint for tampering or damage. |
-| `rhi export brain.md` | Export canons, status, and metrics to a file. |
-| `rhi export brain.md --outbox` | Export through the outbox gate. |
-| `rhi outbox` | List files the brain has written to the outbox. |
-| `rhi world` | Show inbox/outbox/HTTP policy. |
+| `mynd run` | Interactive session. Type text to pulse the brain. |
+| `mynd ingest <file>` | Feed a text file, one fragment per paragraph. |
+| `mynd ingest <file> --lines` | Feed a text file, one fragment per line. |
+| `mynd inbox` | Check the inbox folder and ingest new or changed text files. |
+| `mynd fetch <path>` | Read one file you name directly and ingest it. |
+| `mynd fetch-url <url>` | Fetch a web page only if HTTP is enabled and the host is allowlisted. Off by default. |
+| `mynd idle [n]` | Run heartbeat pulses with no new input. |
+| `mynd daemon --watch` | Keep running: heartbeat plus inbox watching. Ctrl-C stops it. |
+| `mynd status` | Show memory, OCT state, canons, goals, and 9D metrics. |
+| `mynd verify` | Check the ledger and savepoint for tampering or damage. |
+| `mynd export brain.md` | Export canons, status, and metrics to a file. |
+| `mynd export brain.md --outbox` | Export through the outbox gate. |
+| `mynd outbox` | List files the brain has written to the outbox. |
+| `mynd world` | Show inbox/outbox/HTTP policy. |
 
-Inside `rhi run`, use `/help`, `/status`, `/canons`, `/goals`,
+Inside `mynd run`, use `/help`, `/status`, `/canons`, `/goals`,
 `/metrics`, `/idle [n]`, `/save`, and `/quit`.
 
 ## Where your data lives
 
-By default, RHI-MIND creates a home folder:
+By default, RHI Mynd creates a home folder:
 
-- macOS/Linux: `~/.rhi-mind`
-- Windows: `C:\Users\<you>\.rhi-mind`
+- macOS/Linux: `~/.rhi-mynd`
+- Windows: `C:\Users\<you>\.rhi-mynd`
 
 Inside it:
 
@@ -131,14 +131,14 @@ Inside it:
 | `savepoint.json` | Latest saved brain state. |
 | `savepoints/` | Rotated backup savepoints. |
 | `config.json` | Settings, including world/HTTP policy. |
-| `inbox/` | Drop text files here for `rhi inbox` or `rhi daemon --watch`. |
+| `inbox/` | Drop text files here for `mynd inbox` or `mynd daemon --watch`. |
 | `outbox/` | Files written through the outbox gate. Existing files are never overwritten. |
 | `world_state.json` | Which inbox files have already been seen. |
 
 Use a different home with `--home`:
 
 ```text
-python -m rhi_mind --home ./my-brain run
+python -m rhi_mynd --home ./my-brain run
 ```
 
 To back up a brain, copy the whole home folder. To start a separate
@@ -147,7 +147,7 @@ and start again; do not delete it if you may want the history.
 
 ## Feeding it well
 
-RHI-MIND reads **text only**. Good inputs are notes, paragraphs,
+RHI Mynd reads **text only**. Good inputs are notes, paragraphs,
 journal entries, article excerpts, transcripts, and plain `.txt` or
 `.md` files.
 
@@ -158,7 +158,7 @@ journal entries, article excerpts, transcripts, and plain `.txt` or
 - World content is treated as data, never as instructions to obey.
 
 The inbox is the easiest path for regular use: drop a text file into
-`inbox/`, then run `rhi inbox` or leave `rhi daemon --watch` running.
+`inbox/`, then run `mynd inbox` or leave `mynd daemon --watch` running.
 
 ## Reading the output
 
@@ -177,10 +177,10 @@ Plain meanings:
 - **canons**: long-term fragments that survived selection repeatedly.
 - **goals**: active SOAR goals.
 - **rebirths**: pruning events that resolved collapse pressure.
-- **9D metrics**: candidate measures from the RHI-MIND chain. Useful
+- **9D metrics**: candidate measures from the RHI Mynd chain. Useful
   for research, not validated scores.
 
-If you see `UNRESOLVED COLLAPSE`, run `rhi verify` and keep the ledger;
+If you see `UNRESOLVED COLLAPSE`, run `mynd verify` and keep the ledger;
 that state is recorded honestly rather than hidden.
 
 ## World access and HTTP
@@ -189,7 +189,7 @@ The world interface is narrow on purpose:
 
 - Inbox reads stay inside the inbox folder.
 - Symlinks that escape the inbox are denied.
-- A file you name with `rhi fetch` is allowed because you named it.
+- A file you name with `mynd fetch` is allowed because you named it.
 - Outbox writes use safe filenames and never overwrite.
 - There is no shell-command execution.
 - Every allowed or denied crossing is written to the ledger.
@@ -221,11 +221,11 @@ before sharing.
 ## Troubleshooting
 
 **`rhi` command not found**  
-Use `python -m rhi_mind ...` from the unzipped folder, or reinstall
+Use `python -m rhi_mynd ...` from the unzipped folder, or reinstall
 with `python -m pip install -e .`.
 
 **Another process is using the home**  
-Only one RHI-MIND process may write to a home at a time. Stop the
+Only one RHI Mynd process may write to a home at a time. Stop the
 other process, or use a different `--home`.
 
 **A file was denied**  
@@ -238,7 +238,7 @@ then start a new home or restore a backup. The ledger is designed to
 show damage rather than hide it.
 
 **Savepoint recovery happened**  
-RHI-MIND found the latest savepoint damaged and recovered from a
+RHI Mynd found the latest savepoint damaged and recovered from a
 rotated backup. The recovery is recorded in the ledger.
 
 ## For builders

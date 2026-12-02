@@ -1,7 +1,7 @@
 import unittest
 
-from rhi_mind.lattice import Gate
-from rhi_mind.oct1 import OctState
+from rhi_mynd.lattice import Gate
+from rhi_mynd.oct1 import OctState
 
 
 def state(collapsed=False):

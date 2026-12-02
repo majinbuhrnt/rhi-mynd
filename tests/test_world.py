@@ -4,8 +4,8 @@ import tempfile
 import threading
 import unittest
 
-from rhi_mind.scheduler import Scheduler
-from rhi_mind.store import Store
+from rhi_mynd.scheduler import Scheduler
+from rhi_mynd.store import Store
 
 TEXT_A = "the harbor bell rings over quiet water\n\nshe writes the weather in a leather book"
 TEXT_B = "a new note about winter roads and lantern light"

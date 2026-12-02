@@ -1,4 +1,4 @@
-"""Run the RHI-MIND shell: python3 -m rhi_mind <command>."""
+"""Run the RHI Mynd shell: python -m rhi_mynd <command>."""
 
 from .cli import main
 

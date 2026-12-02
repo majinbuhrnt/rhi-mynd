@@ -1,6 +1,6 @@
 """S3 — Pulse scheduler: input pulses, idle heartbeat, autosave.
 
-Framework: RHI-MIND Working Framework v0.3, section 2 (Q16 order:
+Framework: RHI Mynd Working Framework v0.3, section 2 (Q16 order:
 S3 after S2 persistence). The scheduler owns *when* pulses happen;
 the mind owns *what* a pulse does; the store owns durability.
 
@@ -20,12 +20,12 @@ from __future__ import annotations
 import signal
 import time
 
-from .mind import PulseResult, RhiMind
+from .mynd import PulseResult, RhiMynd
 from .store import Store
 
 
 class Scheduler:
-    def __init__(self, store: Store, mind: RhiMind, world=None):
+    def __init__(self, store: Store, mind: RhiMynd, world=None):
         self.store = store
         self.mind = mind
         self.world = world

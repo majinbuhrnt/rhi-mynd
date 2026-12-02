@@ -1,6 +1,6 @@
 """C7 — Rebirth + canon engine.
 
-Framework: RHI-MIND Working Framework v0.2, section 5.
+Framework: RHI Mynd Working Framework v0.2, section 5.
 Sources: Batch 4 doc 01 (cleanest collapse/rebirth loop; keep rarest 20%,
 strengthen survivors, ratify a canon at 3+ rebirth survivals), doc 02
 (canon governance narrative: constitution not goal; archive vs spiral),

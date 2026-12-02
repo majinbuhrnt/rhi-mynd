@@ -20,8 +20,8 @@ import io
 import os
 from datetime import datetime, timezone
 
-from rhi_mind import cli
-from rhi_mind.ledger import Ledger
+from rhi_mynd import cli
+from rhi_mynd.ledger import Ledger
 
 NOTE = """\
 The harbor bell rings over quiet water at dawn.
@@ -57,7 +57,7 @@ def main() -> int:
         lines.append(line)
         print(line)
 
-    log("RHI-MIND S4 demo — world interface acceptance")
+    log("RHI Mynd S4 demo — world interface acceptance")
     log(f"Run: {ts}  |  home: runs/home_s4_{ts}")
     log("")
 

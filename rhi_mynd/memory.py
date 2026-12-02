@@ -1,6 +1,6 @@
 """C1 — Symbolic memory.
 
-Framework: RHI-MIND Working Framework v0.2, section 2 (C1).
+Framework: RHI Mynd Working Framework v0.2, section 2 (C1).
 Stores fragments as hashed tokens with counts; pattern tallies; thread-safe
 append; dump of recent entries.
 

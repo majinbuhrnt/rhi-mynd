@@ -3,10 +3,10 @@ import os
 import tempfile
 import unittest
 
-from rhi_mind.memory import SymbolicMemory
-from rhi_mind.metrics9d import compute_9d
-from rhi_mind.mind import RhiMind
-from rhi_mind.oct1 import compute
+from rhi_mynd.memory import SymbolicMemory
+from rhi_mynd.metrics9d import compute_9d
+from rhi_mynd.mynd import RhiMynd
+from rhi_mynd.oct1 import compute
 
 
 class TestMetrics9d(unittest.TestCase):
@@ -38,7 +38,7 @@ class TestMetrics9d(unittest.TestCase):
 
     def test_full_wiring_computes_emergence(self):
         tmp = tempfile.TemporaryDirectory()
-        mind = RhiMind(os.path.join(tmp.name, "l.jsonl"))
+        mind = RhiMynd(os.path.join(tmp.name, "l.jsonl"))
         inputs = [
             "quartz lantern flickers beside frozen harbors",
             "velvet compass points toward unmapped orchards",

@@ -1,6 +1,6 @@
 """C3 — ACT-R declarative memory: activation and retrieval.
 
-Framework: RHI-MIND Working Framework v0.2, section 2 (C3). Chunks are
+Framework: RHI Mynd Working Framework v0.2, section 2 (C3). Chunks are
 C1 fragments (slots = tokens). Activation follows ACT-R's shape:
 
     A_i = B_i + S_i

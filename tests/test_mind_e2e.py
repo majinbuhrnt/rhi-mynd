@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from rhi_mind.mind import RhiMind
+from rhi_mynd.mynd import RhiMynd
 
 RARE = [
     "quartz lantern flickers beside the frozen harbor",
@@ -25,7 +25,7 @@ class TestMindE2E(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.ledger_path = os.path.join(self.tmp.name, "ledger.jsonl")
-        self.mind = RhiMind(self.ledger_path)
+        self.mind = RhiMynd(self.ledger_path)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -89,7 +89,7 @@ class TestMindE2E(unittest.TestCase):
         before = self.mind.status()
         snap = os.path.join(self.tmp.name, "save.json")
         self.mind.save_point(snap)
-        loaded = RhiMind.load(snap, self.ledger_path)
+        loaded = RhiMynd.load(snap, self.ledger_path)
         after = loaded.status()
         self.assertEqual(after["fragments"], before["fragments"])
         self.assertEqual(after["patterns"], before["patterns"])
@@ -106,7 +106,7 @@ class TestMindE2E(unittest.TestCase):
         # Shape only: emissions off so loop self-amplification (Stage C
         # dynamics, covered in test_stage_c_e2e) doesn't refuse the
         # fragment before we can read the status.
-        mind = RhiMind(self.ledger_path, emissions_per_pulse=0)
+        mind = RhiMynd(self.ledger_path, emissions_per_pulse=0)
         mind.ingest("a single quiet fragment")
         status = mind.status()
         self.assertEqual(status["stage"], "C")

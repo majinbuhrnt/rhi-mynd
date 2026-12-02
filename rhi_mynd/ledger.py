@@ -1,6 +1,6 @@
 """C10 — Provenance ledger.
 
-Framework: RHI-MIND Working Framework v0.2, section 2 (C10) and section 6.
+Framework: RHI Mynd Working Framework v0.2, section 2 (C10) and section 6.
 Append-only, hash-chained JSONL record of every input, gate crossing,
 correction, collapse, and rebirth, with timestamps and sources.
 

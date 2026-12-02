@@ -1,6 +1,6 @@
 """S1 — I/O shell: the command-line interface.
 
-Framework: RHI-MIND Working Framework v0.3, section 2 (Q16 order:
+Framework: RHI Mynd Working Framework v0.3, section 2 (Q16 order:
 S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
 
     rhi run                 interactive session (type, it pulses)
@@ -16,7 +16,7 @@ S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
     rhi verify              ledger + savepoint integrity
     rhi export <file>       export canons/status/metrics (.md or .json)
 
-All commands accept --home (default ~/.rhi-mind or $RHI_HOME).
+All commands accept --home (default ~/.rhi-mynd or $RHI_HOME).
 """
 
 from __future__ import annotations
@@ -87,7 +87,7 @@ def _print_status(mind, out) -> None:
 
 def run_repl(store: Store, scheduler: Scheduler, input_fn=input, out=print) -> int:
     mind = scheduler.mind
-    out("RHI-MIND — type to pulse. /help for commands, /quit to stop.")
+    out("RHI Mynd — type to pulse. /help for commands, /quit to stop.")
     out(f"Home: {store.home}")
     while True:
         try:
@@ -140,8 +140,8 @@ def _split_paragraphs(text: str) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="rhi", description="RHI-MIND standalone shell")
-    parser.add_argument("--home", default=None, help="brain home directory (default ~/.rhi-mind)")
+    parser = argparse.ArgumentParser(prog="rhi", description="RHI Mynd standalone shell")
+    parser.add_argument("--home", default=None, help="brain home directory (default ~/.rhi-mynd)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("run", help="interactive session")
@@ -284,7 +284,7 @@ def _dispatch(args) -> int:
                 payload = {"status": mind.status(), "metrics9d": metrics}
                 text = json.dumps(payload, indent=2, default=str)
             else:
-                lines = ["# RHI-MIND export", ""]
+                lines = ["# RHI Mynd export", ""]
                 status = mind.status()
                 lines.append(f"Fragments: {status['fragments']}  "
                              f"Patterns: {status['patterns']}  "

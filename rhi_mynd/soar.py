@@ -1,6 +1,6 @@
 """C2 — SOAR: production rules, goal stack, contradiction checks.
 
-Framework: RHI-MIND Working Framework v0.2, section 2 (C2). Working
+Framework: RHI Mynd Working Framework v0.2, section 2 (C2). Working
 memory is a view over REAL C1 memory — the chain's SOAR checked
 contradictions against a fresh empty memory (docs 30/12/18), so its
 checks could never fire. That bug is fixed here by construction:

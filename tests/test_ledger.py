@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 
-from rhi_mind.ledger import Ledger
+from rhi_mynd.ledger import Ledger
 
 
 class TestLedger(unittest.TestCase):

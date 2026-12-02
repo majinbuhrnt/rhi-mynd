@@ -1,7 +1,7 @@
 import threading
 import unittest
 
-from rhi_mind.memory import SymbolicMemory, content_hash
+from rhi_mynd.memory import SymbolicMemory, content_hash
 
 
 class TestMemory(unittest.TestCase):

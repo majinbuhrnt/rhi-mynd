@@ -5,9 +5,9 @@ import os
 import tempfile
 import unittest
 
-from rhi_mind import cli
-from rhi_mind.scheduler import Scheduler
-from rhi_mind.store import Store, StoreError
+from rhi_mynd import cli
+from rhi_mynd.scheduler import Scheduler
+from rhi_mynd.store import Store, StoreError
 
 INPUTS = [
     "quartz lantern flickers beside frozen harbors",
@@ -159,7 +159,7 @@ class TestShell(unittest.TestCase):
     def test_offline_audit(self):
         """Offline by default (B's rule): network code exists only in
         world.py (S4), gated behind config that defaults to off."""
-        pkg_dir = os.path.join(os.path.dirname(__file__), "..", "rhi_mind")
+        pkg_dir = os.path.join(os.path.dirname(__file__), "..", "rhi_mynd")
         banned = ("import socket", "import urllib", "import requests",
                   "http.client", "import http", "urlopen")
         offenders = []
@@ -172,7 +172,7 @@ class TestShell(unittest.TestCase):
                 if marker in text:
                     offenders.append(f"{name}: {marker}")
         self.assertEqual(offenders, [])
-        from rhi_mind.store import DEFAULT_CONFIG
+        from rhi_mynd.store import DEFAULT_CONFIG
         self.assertFalse(DEFAULT_CONFIG["world"]["http_enabled"])
         self.assertEqual(DEFAULT_CONFIG["world"]["http_allowlist"], [])
 

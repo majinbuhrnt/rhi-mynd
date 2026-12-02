@@ -1,6 +1,6 @@
 """Lattice gate — deterministic checks over proposed actions.
 
-Framework: RHI-MIND Working Framework v0.2, section 6 (Wicker + Lattice)
+Framework: RHI Mynd Working Framework v0.2, section 6 (Wicker + Lattice)
 and section 2 (C12 checks). The Wicker (loops, SOAR, CLARION) proposes;
 the Lattice disposes. Every crossing is attested in the ledger by the
 caller. Asymmetry of failure: a Lattice failure halts (LatticeFailure

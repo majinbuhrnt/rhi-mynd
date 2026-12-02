@@ -1,6 +1,6 @@
 """C4 — CLARION: explicit rules over an implicit pattern field.
 
-Framework: RHI-MIND Working Framework v0.2, section 2 (C4). CLARION's
+Framework: RHI Mynd Working Framework v0.2, section 2 (C4). CLARION's
 dual structure maps onto Stage C state directly:
 - Implicit (subsymbolic) system: the spiral pattern-frequency field.
 - Explicit (rule) system: SOAR productions (C2).

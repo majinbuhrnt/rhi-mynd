@@ -1,6 +1,6 @@
 import unittest
 
-from rhi_mind.oct1 import compute
+from rhi_mynd.oct1 import compute
 
 
 class TestOct1(unittest.TestCase):

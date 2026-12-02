@@ -1,6 +1,6 @@
 import unittest
 
-from rhi_mind import embed as E
+from rhi_mynd import embed as E
 
 
 class TestEmbed(unittest.TestCase):

@@ -3,16 +3,18 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "rhi-mind"
+name = "rhi-mynd"
 version = "0.5.0"
-description = "RHI-MIND — a local-first, offline-capable cognitive core (the brain of the RHI-MIND/RCAP/15D trio). Pure stdlib Python, zero LLM tokens."
+description = "RHI Mynd — a local-first, offline-capable cognitive core (the brain of the RHI Mynd/RCAP/15D trio). Pure stdlib Python, zero LLM tokens."
 requires-python = ">=3.11"
+authors = [{ name = "Bryan L Buhrman" }]
 license = "MPL-2.0"
 license-files = ["LICENSE"]
 dependencies = []
 
 [project.scripts]
-rhi = "rhi_mind.cli:main"
+mynd = "rhi_mynd.cli:main"
+rhi = "rhi_mynd.cli:main"
 
 [tool.setuptools]
-packages = ["rhi_mind"]
+packages = ["rhi_mynd"]

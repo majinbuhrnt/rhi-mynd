@@ -19,7 +19,7 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone
 
-from rhi_mind.mind import RhiMind
+from rhi_mynd.mynd import RhiMynd
 
 ADJECTIVES = [
     "quartz", "velvet", "silent", "copper", "paper", "amber", "willow",
@@ -69,8 +69,8 @@ def main() -> int:
         lines.append(line)
         print(line)
 
-    mind = RhiMind(ledger_path)
-    log("RHI-MIND Stage B demo — collapse / rebirth / canon sequence")
+    mind = RhiMynd(ledger_path)
+    log("RHI Mynd Stage B demo — collapse / rebirth / canon sequence")
     log(f"Run: {ts}  |  calibrated default (bigram patterns, T=120)  |  ledger: {os.path.basename(ledger_path)}")
     log("")
 
@@ -157,7 +157,7 @@ def main() -> int:
     log(f"Ledger: {len(events)} entries, verify={'OK' if ok else f'FAILED at {bad}'}")
     log(f"Ledger head: seq={status['ledger_head']['seq']} hash={status['ledger_head']['hash'][:16]}...")
 
-    from rhi_mind.metrics9d import compute_9d
+    from rhi_mynd.metrics9d import compute_9d
 
     metrics = compute_9d(mind.memory, mind.oct.state)
     log("")
@@ -171,7 +171,7 @@ def main() -> int:
 
     snap_path = os.path.join(run_dir, f"savepoint_{ts}.json")
     mind.save_point(snap_path)
-    reloaded = RhiMind.load(snap_path, ledger_path)
+    reloaded = RhiMynd.load(snap_path, ledger_path)
     match = (
         reloaded.status()["fragments"] == status["fragments"]
         and {c["hash"] for c in reloaded.canons()} == {c["hash"] for c in status["canons"]}

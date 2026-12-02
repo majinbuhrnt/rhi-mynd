@@ -1,6 +1,6 @@
 """9D emergence metrics — full set (trio seam, Stage C).
 
-Framework: RHI-MIND Working Framework v0.2, section 3. Doc 18's 9D
+Framework: RHI Mynd Working Framework v0.2, section 3. Doc 18's 9D
 candidate definitions, computed from real run state:
 
     entropy (normalized, H / log2(M); raw bits also reported)
@@ -14,7 +14,7 @@ candidate definitions, computed from real run state:
     emergence = entropy x divergence x implicit_diversity
                 x (1 + goal_strength/10) x (1 + activation_variance)
 
-The trio architecture (B, 2026-12-02): RHI-MIND produces the record,
+The trio architecture (B, 2026-12-02): RHI Mynd produces the record,
 RCAP elicits it, 15D scores it. This module is the brain->instrument
 seam. Terms whose components are not wired in are reported as missing
 with reasons — never faked. The emergence number is a candidate

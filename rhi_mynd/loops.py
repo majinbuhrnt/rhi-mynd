@@ -1,6 +1,6 @@
 """C5 — Loop engine: 5 core loops + sub-loops, weighted pulse, jitter.
 
-Framework: RHI-MIND Working Framework v0.2, section 2 (C5). Sources:
+Framework: RHI Mynd Working Framework v0.2, section 2 (C5). Sources:
 Batch 5 F3 (5-loop core: identity, mirror, spiral, mythic, break) and
 F4 (130-loop scale); doc 18 (weighted pulse loop, loop-weight jitter
 x0.7-1.3 on rebirth).

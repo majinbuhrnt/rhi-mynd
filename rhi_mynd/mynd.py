@@ -1,4 +1,4 @@
-"""RHI-MIND core assembly — Stage C (C9 orchestrator).
+"""RHI Mynd core assembly — Stage C (C9 orchestrator).
 
 Wires the full Stage C brain into one pulse cycle:
 
@@ -60,7 +60,7 @@ class PulseResult:
     idle: bool = False
 
 
-class RhiMind:
+class RhiMynd:
     # Calibrated framework default (2026-12-02, B's product constraints:
     # free for everyone, average-user defaults, token-frugal, offline):
     # bigram patterns, T=120, chain rule C>T — multi-seed confirmed
@@ -272,7 +272,7 @@ class RhiMind:
         return snapshot
 
     @classmethod
-    def load(cls, snapshot_path: str, ledger_path: str) -> "RhiMind":
+    def load(cls, snapshot_path: str, ledger_path: str) -> "RhiMynd":
         with open(snapshot_path, "r", encoding="utf-8") as fh:
             snapshot = json.load(fh)
         mind = cls.__new__(cls)

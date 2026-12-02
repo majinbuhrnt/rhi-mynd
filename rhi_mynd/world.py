@@ -1,6 +1,6 @@
 """S4 — World interface: narrow, gated crossings to the outside.
 
-Framework: RHI-MIND Working Framework v0.3, section 2 (S4, built last
+Framework: RHI Mynd Working Framework v0.3, section 2 (S4, built last
 by ruling; precondition — Lattice checks running as code — met in
 Stage C). B's product constraints: offline-capable by default, free
 for everyone, average-user safe. So S4 is:
@@ -205,7 +205,7 @@ class WorldInterface:
         opener = urllib.request.build_opener(
             _GatedRedirectHandler(self.gate, self.policy, triggered_by))
         request = urllib.request.Request(
-            url, headers={"User-Agent": "RHI-MIND/0.5 (local; user-enabled fetch)"})
+            url, headers={"User-Agent": "RHI-Mynd/0.5 (local; user-enabled fetch)"})
         try:
             with opener.open(request, timeout=10) as resp:
                 ctype = resp.headers.get_content_type()

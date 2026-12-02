@@ -2,11 +2,11 @@ import os
 import tempfile
 import unittest
 
-from rhi_mind.lattice import Gate
-from rhi_mind.ledger import Ledger
-from rhi_mind.memory import SymbolicMemory
-from rhi_mind.oct1 import compute
-from rhi_mind.soar import Soar
+from rhi_mynd.lattice import Gate
+from rhi_mynd.ledger import Ledger
+from rhi_mynd.memory import SymbolicMemory
+from rhi_mynd.oct1 import compute
+from rhi_mynd.soar import Soar
 
 COMMON = "the system holds the pattern and the pattern holds the system"
 

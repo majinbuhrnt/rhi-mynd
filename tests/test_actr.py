@@ -2,9 +2,9 @@ import os
 import tempfile
 import unittest
 
-from rhi_mind import actr
-from rhi_mind.ledger import Ledger
-from rhi_mind.memory import SymbolicMemory
+from rhi_mynd import actr
+from rhi_mynd.ledger import Ledger
+from rhi_mynd.memory import SymbolicMemory
 
 
 class TestActr(unittest.TestCase):

@@ -1,6 +1,6 @@
 """Stage C demo — the full brain on one pulse cycle.
 
-Drives RhiMind (C1-C10 wired) through mixed input: rare fragments, a
+Drives RhiMynd (C1-C10 wired) through mixed input: rare fragments, a
 hammered common phrase, a persistent token (CLARION extraction), and a
 negation probe against a canon (SOAR contradiction check). Logs OCT
 state, loop emissions, gate decisions, goals, rebirths, canons, and
@@ -15,8 +15,8 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone
 
-from rhi_mind.metrics9d import compute_9d
-from rhi_mind.mind import RhiMind
+from rhi_mynd.metrics9d import compute_9d
+from rhi_mynd.mynd import RhiMynd
 
 RARE = [
     "quartz lantern flickers beside frozen harbors",
@@ -35,7 +35,7 @@ BEACON = "beacon beacon beacon signal"
 
 
 def run_once(ledger_path: str, log, threshold: float = 120.0, pattern_mode: str = "bigram"):
-    mind = RhiMind(ledger_path, threshold=threshold, pattern_mode=pattern_mode)
+    mind = RhiMynd(ledger_path, threshold=threshold, pattern_mode=pattern_mode)
     pulse = 0
     mid_metrics = None
 
@@ -112,7 +112,7 @@ def main() -> int:
         lines.append(line)
         print(line)
 
-    log("RHI-MIND Stage C demo — full pulse cycle (C1-C10)")
+    log("RHI Mynd Stage C demo — full pulse cycle (C1-C10)")
     log(f"Run: {ts}  |  ledger: {os.path.basename(ledger_path)}")
     log("")
     log("=== Run A: calibrated default (bigram patterns, T=120) ===")
@@ -151,7 +151,7 @@ def main() -> int:
 
     snap_path = os.path.join(run_dir, f"savepoint_c_{ts}.json")
     mind.save_point(snap_path)
-    reloaded = RhiMind.load(snap_path, ledger_path)
+    reloaded = RhiMynd.load(snap_path, ledger_path)
     match = (
         reloaded.status()["fragments"] == status["fragments"]
         and {c["hash"] for c in reloaded.canons()} == {c["hash"] for c in status["canons"]}

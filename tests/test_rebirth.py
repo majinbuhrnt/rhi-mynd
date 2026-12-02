@@ -2,10 +2,10 @@ import os
 import tempfile
 import unittest
 
-from rhi_mind.ledger import Ledger
-from rhi_mind.memory import SymbolicMemory
-from rhi_mind.oct1 import compute
-from rhi_mind.rebirth import execute_rebirth, plan_rebirth
+from rhi_mynd.ledger import Ledger
+from rhi_mynd.memory import SymbolicMemory
+from rhi_mynd.oct1 import compute
+from rhi_mynd.rebirth import execute_rebirth, plan_rebirth
 
 RARE = [
     "quartz lantern flickers beside the frozen harbor",

@@ -1,6 +1,6 @@
 """C6 — OCT-1 coherence monitor.
 
-Framework: RHI-MIND Working Framework v0.2, section 5.
+Framework: RHI Mynd Working Framework v0.2, section 5.
 OCT-1 is the framework's canonical OCT (ruled 2026-12-02, Q5):
 
     C = sum of squared pattern counts

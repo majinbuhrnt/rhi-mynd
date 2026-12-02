@@ -19,8 +19,8 @@ import os
 import shutil
 from datetime import datetime, timezone
 
-from rhi_mind import cli
-from rhi_mind.store import Store
+from rhi_mynd import cli
+from rhi_mynd.store import Store
 
 TEXT = """\
 The river runs cold under the bridge in winter, and the town keeps its
@@ -72,7 +72,7 @@ def main() -> int:
         lines.append(line)
         print(line)
 
-    log("RHI-MIND Stage D demo — standalone shell acceptance")
+    log("RHI Mynd Stage D demo — standalone shell acceptance")
     log(f"Run: {ts}  |  home: runs/home_d_{ts}  |  offline, stdlib only")
     log("")
 
@@ -105,7 +105,7 @@ def main() -> int:
     code, _ = run_cli(["--home", home, "status"], log)
     assert code == 0
     store2 = Store(home)
-    from rhi_mind.ledger import Ledger
+    from rhi_mynd.ledger import Ledger
     entries = Ledger(store2.ledger_path).entries()
     recovered = any(e["event"] == "store_recovery" for e in entries)
     log(f"  recovery ledgered: {recovered}")

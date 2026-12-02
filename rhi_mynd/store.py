@@ -1,12 +1,12 @@
 """S2 — Persistence store: the brain's home on disk.
 
-Framework: RHI-MIND Working Framework v0.3, section 2 (standalone
+Framework: RHI Mynd Working Framework v0.3, section 2 (standalone
 shell, Q16 order: S2 persistence first). B's product constraints
 (2026-12-02): free for everyone, average-user defaults, token-frugal,
 offline-capable. This store is local files only — no network, no
 accounts, no services.
 
-Home layout (default ~/.rhi-mind, override with --home / RHI_HOME):
+Home layout (default ~/.rhi-mynd, override with --home / RHI_HOME):
     config.json          calibrated defaults (threshold, pattern mode, ...)
     ledger.jsonl         provenance ledger (C10) + ledger.jsonl.head anchor
     savepoint.json       latest save point (atomic writes)
@@ -30,7 +30,7 @@ import json
 import os
 import tempfile
 
-from .mind import RhiMind
+from .mynd import RhiMynd
 
 DEFAULT_CONFIG = {
     "threshold": 120.0,
@@ -60,7 +60,7 @@ def default_home() -> str:
     env = os.environ.get("RHI_HOME")
     if env:
         return env
-    return os.path.join(os.path.expanduser("~"), ".rhi-mind")
+    return os.path.join(os.path.expanduser("~"), ".rhi-mynd")
 
 
 class Store:
@@ -132,7 +132,7 @@ class Store:
                 pid = None
             if pid is not None and pid != os.getpid() and _pid_alive(pid):
                 raise StoreError(
-                    f"Another RHI-MIND process (pid {pid}) is using {self.home}. "
+                    f"Another RHI Mynd process (pid {pid}) is using {self.home}. "
                     "Stop it first, or use a different --home."
                 )
         with open(self.lock_path, "w", encoding="utf-8") as fh:
@@ -168,7 +168,7 @@ class Store:
 
     # -- open / save ------------------------------------------------------------
 
-    def open(self) -> RhiMind:
+    def open(self) -> RhiMynd:
         """Load-or-create the mind in this home. Crash-safe."""
         self._acquire_lock()
         cfg = self.config()
@@ -183,7 +183,7 @@ class Store:
         last_error: Exception | None = None
         for i, path in enumerate(candidates):
             try:
-                mind = RhiMind.load(path, self.ledger_path)
+                mind = RhiMynd.load(path, self.ledger_path)
             except Exception as exc:  # corrupt savepoint or continuity break
                 last_error = exc
                 continue
@@ -205,7 +205,7 @@ class Store:
                 "start a new home with --home."
             )
 
-        mind = RhiMind(
+        mind = RhiMynd(
             self.ledger_path,
             threshold=float(cfg["threshold"]),
             pattern_mode=str(cfg["pattern_mode"]),
@@ -224,7 +224,7 @@ class Store:
         )
         return [os.path.join(self.rotated_dir, n) for n in names]
 
-    def save(self, mind: RhiMind) -> None:
+    def save(self, mind: RhiMynd) -> None:
         """Atomic save with rotation of the previous savepoint."""
         self._ensure_dirs()
         if os.path.exists(self.savepoint_path):
@@ -243,7 +243,7 @@ class Store:
                     os.remove(old)
                 except OSError:
                     pass
-        # RhiMind.save_point writes the file and ledgers the event; write
+        # RhiMynd.save_point writes the file and ledgers the event; write
         # via temp+replace by saving to a temp path in the same dir.
         fd, tmp = tempfile.mkstemp(dir=self.home, suffix=".tmp")
         os.close(fd)

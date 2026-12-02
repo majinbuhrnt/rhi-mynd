@@ -1,7 +1,7 @@
 """OCT-1 calibration experiments (Stage C).
 
 Question: what should T be, at what pattern granularity, under which
-collapse rule — for a loop-driven RHI-MIND? The framework default
+collapse rule — for a loop-driven RHI Mynd? The framework default
 (T=15, token patterns, chain rule C>T) is the chain's value, never
 calibrated against a running system. This grid measures it.
 
@@ -32,9 +32,9 @@ import random
 import tempfile
 from datetime import datetime, timezone
 
-from rhi_mind.memory import content_hash
-from rhi_mind.metrics9d import compute_9d
-from rhi_mind.mind import RhiMind
+from rhi_mynd.memory import content_hash
+from rhi_mynd.metrics9d import compute_9d
+from rhi_mynd.mynd import RhiMynd
 
 PULSES = 120
 THRESHOLDS = [15.0, 30.0, 60.0, 120.0, 240.0]
@@ -141,7 +141,7 @@ def run_cell(regime: str, threshold: float, granularity: str, require_drag: bool
     inputs = regime_inputs(regime, seed=seed)
     emissions = 3 if regime == "loop_driven" else 2
     with tempfile.TemporaryDirectory() as tmp:
-        mind = RhiMind(
+        mind = RhiMynd(
             os.path.join(tmp, "ledger.jsonl"),
             threshold=threshold,
             pattern_mode=granularity,

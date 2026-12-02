@@ -1,6 +1,6 @@
 """C8 — Embedding layer (clean rewrite of the chain's stdlib toy).
 
-Framework: RHI-MIND Working Framework v0.2, section 2 (C8). The chain's
+Framework: RHI Mynd Working Framework v0.2, section 2 (C8). The chain's
 embed toy (Batch 4 docs 21/25/26) is the most real ML in the archive:
 hashed character n-grams into 64 dimensions with cosine similarity.
 This rewrite keeps that honest core, stdlib-only and deterministic:

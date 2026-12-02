@@ -2,8 +2,8 @@ import os
 import tempfile
 import unittest
 
-from rhi_mind.metrics9d import compute_9d
-from rhi_mind.mind import RhiMind
+from rhi_mynd.metrics9d import compute_9d
+from rhi_mynd.mynd import RhiMynd
 
 INPUTS = [
     "quartz lantern flickers beside frozen harbors",
@@ -25,7 +25,7 @@ class TestStageCE2E(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.ledger_path = os.path.join(self.tmp.name, "ledger.jsonl")
-        self.mind = RhiMind(self.ledger_path)
+        self.mind = RhiMynd(self.ledger_path)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -67,7 +67,7 @@ class TestStageCE2E(unittest.TestCase):
         before = self.mind.status()
         snap = os.path.join(self.tmp.name, "save.json")
         self.mind.save_point(snap)
-        loaded = RhiMind.load(snap, self.ledger_path)
+        loaded = RhiMynd.load(snap, self.ledger_path)
         after = loaded.status()
         self.assertEqual(after["fragments"], before["fragments"])
         self.assertEqual(
@@ -85,7 +85,7 @@ class TestStageCE2E(unittest.TestCase):
 
     def test_deterministic_replay(self):
         other_path = os.path.join(self.tmp.name, "other.jsonl")
-        other = RhiMind(other_path)
+        other = RhiMynd(other_path)
         for text in INPUTS:
             self.mind.ingest(text)
             other.ingest(text)
