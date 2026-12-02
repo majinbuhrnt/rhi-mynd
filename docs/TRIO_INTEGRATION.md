@@ -69,12 +69,22 @@ What the RCAP packet contains:
   `hash` + event + summary).
 - Four RCAP lens sections — IN, BETWEEN, DOWN, THROUGH — with prompts
   tied to evidence pointers and reviewer fields left blank/null.
+- Question mapping status: lens slots are not auto-mapped to exact
+  RCAP300 question or construct IDs. B delegated this call on
+  2026-12-02; the bridge ruling is examiner review against the RCAP300
+  construct records before any question IDs are assigned. Keyword
+  auto-mapping would be fluff, so slots carry empty
+  `rcap_question_ids` / `rcap_construct_ids` fields for the reviewer.
 
 What the 15D evidence map contains:
 
 - One entry for each 15D v3 dimension, using the dimension names and
   symbols from the 15D v3 paper table.
 - `evidence_status`: `evidence_found` or `no_evidence`.
+- `operational_link_status`: `direct_ledger_source` where the ledger
+  event type is the dimension's direct material, or
+  `candidate_operational_link` where the ledger material is a proxy
+  input to the 15D formula rather than the formula itself.
 - Evidence pointers and a rationale tied to specific ledger event
   types.
 - `composite_score: null` and a scoring-gate message. No dimension
@@ -95,10 +105,12 @@ Limits:
   direct ledger material only, with conservative thresholds: pattern
   distribution needs at least two distinct input records + OCT history; semantic load needs inputs plus retrieval hits; loop chaos
   needs jitter/failure evidence or at least two loop emissions;
-  self-reference needs loop emissions, not retrieval alone. Whether
-  those candidate operational links should count as settled 15D
-  evidence definitions is B's call; the bridge does not compute their
-  15D formulas.
+  self-reference needs loop emissions, not retrieval alone. B delegated
+  this call on 2026-12-02; the bridge ruling is that these links, plus
+  Loop Conflict and Constitutional Complexity, stay
+  `candidate_operational_link` until their 15D formulas are computed
+  and validated. `evidence_found` means direct material meets the
+  threshold, not that the 15D evidence definition is settled.
 
 Demo:
 

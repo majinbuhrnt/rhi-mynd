@@ -77,10 +77,16 @@ class TestTrioBridge(unittest.TestCase):
         self.assertEqual([lens["lens"] for lens in packet["lenses"]],
                          ["IN", "BETWEEN", "DOWN", "THROUGH"])
         self.assertIsNone(packet["reviewer"]["reviewer_name"])
+        self.assertEqual(packet["rcap"]["question_mapping"]["status"],
+                         "not_mapped_examiner_review_required")
         for lens in packet["lenses"]:
             for slot in lens["slots"]:
                 self.assertIsNone(slot["reviewer_response"])
                 self.assertIsNone(slot["evidence_sufficient"])
+                self.assertEqual(slot["rcap_question_ids"], [])
+                self.assertEqual(slot["rcap_construct_ids"], [])
+                self.assertEqual(slot["question_mapping_status"],
+                                 "not_mapped_examiner_review_required")
 
         entries = Ledger(os.path.join(self.home, "ledger.jsonl")).entries()
         by_seq = {e["seq"]: e for e in entries}
@@ -109,6 +115,8 @@ class TestTrioBridge(unittest.TestCase):
                          [name for _, name, _ in FIFTEEN_D_DIMENSIONS])
         by_name = {d["dimension_name"]: d for d in dims}
         self.assertEqual(by_name["OCT Stability"]["evidence_status"], "evidence_found")
+        self.assertEqual(by_name["OCT Stability"]["operational_link_status"], "direct_ledger_source")
+        self.assertEqual(by_name["Pattern Entropy"]["operational_link_status"], "candidate_operational_link")
         self.assertEqual(by_name["Memory Efficiency"]["evidence_status"], "evidence_found")
         self.assertEqual(by_name["Multimodal Integration"]["evidence_status"], "no_evidence")
         self.assertEqual(by_name["Multimodal Integration"]["evidence_pointers"], [])

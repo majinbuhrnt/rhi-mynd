@@ -346,6 +346,9 @@ def _lens_slots(evidence: dict) -> list[dict]:
                 "evidence_group_counts": group_counts,
                 "evidence_pointers": pointers,
                 "instruction": "Reviewer completes this slot from the evidence pointers. RHI Mynd does not answer it.",
+                "rcap_question_ids": [],
+                "rcap_construct_ids": [],
+                "question_mapping_status": "not_mapped_examiner_review_required",
                 "reviewer_response": None,
                 "reviewer_notes": None,
                 "evidence_sufficient": None,
@@ -374,6 +377,16 @@ def build_rcap_packet(home: str | None = None, evidence: dict | None = None) -> 
             "instrument": "RCAP300",
             "doi": "10.5281/zenodo.24315494",
             "lenses": [lens["lens"] for lens in RCAP_LENSES],
+            "question_mapping": {
+                "status": "not_mapped_examiner_review_required",
+                "ruling": (
+                    "Lens slots stay lens-level in the bridge. Exact RCAP300 "
+                    "question and construct IDs are assigned only by examiner "
+                    "review against the RCAP300 construct records; the bridge "
+                    "does not auto-map by keyword."
+                ),
+                "reviewer_assigns": ["rcap_question_ids", "rcap_construct_ids"],
+            },
             "note": "This packet exposes ledger evidence and reviewer slots. It does not answer RCAP questions.",
         },
         "gates": {
@@ -509,6 +522,18 @@ def _loop_emission_count(groups: dict) -> int:
     return count
 
 
+def _operational_link_status(dimension_name: str) -> str:
+    candidate_links = {
+        "Loop Conflict",
+        "Pattern Entropy",
+        "Loop Chaos",
+        "Semantic Load",
+        "Constitutional Complexity",
+        "Self-Reference",
+    }
+    return "candidate_operational_link" if dimension_name in candidate_links else "direct_ledger_source"
+
+
 def _dimension_found(name: str, rule: dict, groups: dict, packet: dict, total: int) -> bool:
     if rule.get("force_missing"):
         return False
@@ -574,6 +599,7 @@ def build_15d_evidence_map(packet: dict) -> dict:
             "dimension_name": name,
             "symbol": symbol,
             "evidence_status": "evidence_found" if found else "no_evidence",
+            "operational_link_status": _operational_link_status(name),
             "evidence_count": total if found else 0,
             "evidence_pointers": shown if found else [],
             "pointers_truncated": truncated if found else False,
