@@ -5,7 +5,7 @@
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-informational.svg)](CHANGELOG.md)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24797828-blue.svg)](https://doi.org/10.5281/zenodo.24797828)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24799339-blue.svg)](https://doi.org/10.5281/zenodo.24799339)
 [![Tests](https://img.shields.io/badge/tests-680%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
@@ -101,8 +101,8 @@ takes real questions from the first minute.
 
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v1.5.0, DOI
-[10.5281/zenodo.24797828](https://doi.org/10.5281/zenodo.24797828)
+**Zenodo:** RHI Mynd v1.5.1, DOI
+[10.5281/zenodo.24799339](https://doi.org/10.5281/zenodo.24799339)
 (all versions: 10.5281/zenodo.24762731). v1.5.1 ships
 GitHub-first; the Zenodo record catches up in the next
 batch.
