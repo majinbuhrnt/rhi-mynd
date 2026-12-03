@@ -162,6 +162,7 @@ class RhiMynd:
             for failure in self.loops.failures:
                 self.ledger.append("loop_failure", failure)
             self.loops.failures = []
+            allowed_emissions = []
             for emission in emissions:
                 allowed, reason = self.gate.decide(
                     kind="emit", effect="write", source=f"loop:{emission.loop_name}",
@@ -178,6 +179,10 @@ class RhiMynd:
                     "kind": f"loop:{emission.loop_name}", "text": emission.text})
                 self.memory.add(emission.text, kind=f"loop:{emission.loop_name}")
                 result.emissions.append(emission.text)
+                allowed_emissions.append(emission)
+            # Adaptive loop learning: record this pulse's allowed
+            # emissions for outcome evaluation at the next rebirth.
+            self.loops.record_emissions(allowed_emissions, self.memory)
             if emissions:
                 state = self.oct.update(self.memory)
                 self.ledger.append("oct_update", state.to_json())
@@ -197,6 +202,11 @@ class RhiMynd:
             result.rebirths += 1
             result.new_canons.extend(summary["new_canons"])
             self.loops.jitter_on_rebirth(self.ledger)
+            # Adaptive learning evaluates the emissions that led here
+            # against what actually survived (after jitter, so the
+            # learned signal is what selection sees next pulse).
+            self.loops.learn_on_rebirth(
+                self.ledger, self.memory, set(summary["kept"]))
             state = self.oct.update(self.memory)
             self.ledger.append("oct_update", state.to_json())
 
@@ -268,6 +278,7 @@ class RhiMynd:
                 "total_emitted_tokens": self.loops.total_emitted_tokens,
                 "unique_emitted_tokens": sorted(self.loops.unique_emitted_tokens),
             },
+            "loop_learning": self.loops.learning_state(),
             "clarion": {
                 "streaks": dict(self.clarion._streaks),
                 "cumulative": dict(self.clarion._cumulative),
@@ -313,16 +324,21 @@ class RhiMynd:
         ]
         mind.soar._next_goal_id = int(snapshot.get("next_goal_id", 1))
 
-        # Restore loop weights/state.
+        # Restore loop weights/state (clamped to the learning bounds;
+        # pre-v0.6.1 jitter could drift weights outside them).
+        from .loops import WEIGHT_MAX, WEIGHT_MIN
         for saved in snapshot.get("loops", []):
             loop = mind.loops.get(saved["name"])
             if loop is not None:
-                loop.weight = float(saved["weight"])
+                loop.weight = min(WEIGHT_MAX, max(WEIGHT_MIN, float(saved["weight"])))
                 loop.enabled = bool(saved["enabled"])
                 loop.emissions = int(saved["emissions"])
         stats = snapshot.get("loop_stats", {})
         mind.loops.total_emitted_tokens = int(stats.get("total_emitted_tokens", 0))
         mind.loops.unique_emitted_tokens = set(stats.get("unique_emitted_tokens", []))
+        # Adaptive-learning state (absent in pre-v0.6.1 savepoints:
+        # weights above already default per-loop; pending defaults empty).
+        mind.loops.restore_learning_state(snapshot.get("loop_learning"))
 
         # Restore CLARION state + re-register extracted rule conditions.
         clarion_state = snapshot.get("clarion", {})

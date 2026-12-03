@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+- Embedding API (`rhi_mynd/api.py`): `MyndSession` host surface for
+  devs and AI hosts — open/close, ingest with pulse summary, `ask`
+  (read-only ACT-R retrieval, ledgered as `host_query`), status,
+  plain-language explain (moved from the CLI, shared), named
+  savepoint/restore, trio packet, verify. No shell/network surface;
+  world crossings still go through S4 + the Lattice gate. Docs in
+  `docs/EMBEDDING_API.md`; runnable fake-host example in
+  `examples/host_adapter.py`.
+- Adaptive loop learning (`rhi_mynd/loops.py`): gate-allowed
+  emissions are recorded per pulse; at rebirth, emissions whose
+  patterns survive earn +0.05 weight and emissions from the pulse
+  preceding the collapse pay -0.05 (clamped to [0.25, 2.0]; jitter
+  now clamps to the same bounds). Every change is ledgered as
+  `loop_weight`. Weights + learning state persist in savepoints
+  (older savepoints load with defaults) and are exposed in
+  `loops.stats()` / status. Weight adaptation, not gradient
+  learning; determinism preserved (no RNG in the learning rule).
+- 119 tests. PRE-TRIAL stands; the 15D scoring gate stays closed.
+
 ## 0.6.0 — 2026-12-02
 
 - Trio source folders in-repo: `rcap/` (RCAP300 PDF, extracted

@@ -1,6 +1,7 @@
 """RHI Mynd — Stage B core (C1, C6, C7, C10)."""
 
 from . import actr
+from .api import MyndSession
 from .clarion import Clarion
 from .lattice import Gate, LatticeFailure
 from .ledger import Ledger
@@ -13,6 +14,7 @@ from .rebirth import execute_rebirth, plan_rebirth
 from .soar import Soar
 
 __all__ = [
+    "MyndSession",
     "Ledger",
     "Fragment",
     "SymbolicMemory",

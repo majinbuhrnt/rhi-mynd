@@ -18,6 +18,12 @@ Design:
 - Weighted choice per pulse via a seeded RNG. The seed is ledgered at
   session start, so runs reproduce exactly.
 - On rebirth, loop weights jitter x0.7-1.3 (doc 18), ledgered.
+- Adaptive learning (v0.6.1): gate-allowed emissions are recorded per
+  pulse; at rebirth, emissions whose patterns survive earn +0.05 and
+  emissions from the pulse preceding the collapse pay -0.05 (clamped
+  to [0.25, 2.0], every change ledgered as loop_weight). Weight
+  adaptation, not gradient learning; weights bias the seeded weighted
+  choice, so selection itself learns.
 - Wicker failure handling: a loop that raises is disabled and reported;
   the pulse continues (degrade and log, framework section 6).
 - Emission statistics (total / unique emitted tokens) feed 9D
@@ -34,6 +40,25 @@ from .memory import Fragment, SymbolicMemory, content_hash
 
 MAX_LOOPS = 125
 JITTER_LOW, JITTER_HIGH = 0.7, 1.3
+
+# Adaptive loop learning (v0.6.1): outcome-driven weight adaptation.
+# This is weight adaptation, not gradient learning — two fixed rules:
+# an emission whose patterns survive a rebirth earns +LEARN_STEP; an
+# emission from the pulse immediately preceding a collapse pays
+# -LEARN_STEP. Weights are clamped to [WEIGHT_MIN, WEIGHT_MAX] and
+# every change is ledgered. No RNG is involved, so determinism holds:
+# same seed + same inputs -> same weight trajectory.
+WEIGHT_MIN = 0.25
+WEIGHT_MAX = 2.0
+LEARN_STEP = 0.05
+
+
+def patterns_of_tokens(tokens: tuple[str, ...], pattern_mode: str) -> set[str]:
+    """Pattern set of a token sequence under a memory pattern mode."""
+    if pattern_mode == "bigram":
+        pats = {f"{tokens[i]} {tokens[i + 1]}" for i in range(len(tokens) - 1)}
+        return pats or set(tokens)
+    return set(tokens)
 
 
 @dataclass
@@ -88,6 +113,13 @@ class LoopEngine:
         self.total_emitted_tokens = 0
         self.unique_emitted_tokens: set[str] = set()
         self.failures: list[dict] = []
+        # Adaptive learning state: gate-allowed emissions since the
+        # last rebirth, tagged by pulse, awaiting outcome evaluation.
+        self._pending: list[dict] = []
+        self._pulse_index = 0
+        self.weight_changes = 0
+        self.rewards = 0
+        self.penalties = 0
         for name in ("identity", "mirror", "spiral", "mythic", "break"):
             self.loops.append(Loop(name=name, strategy=name))
         starter_subs = [
@@ -205,12 +237,87 @@ class LoopEngine:
                 self.failures.append({"loop": loop.name, "error": repr(exc)})
         return emissions
 
+    # -- adaptive learning ----------------------------------------------------
+
+    def record_emissions(self, emissions: list[Emission], memory: SymbolicMemory) -> None:
+        """Record one pulse's gate-allowed emissions for outcome learning.
+
+        Called by the orchestrator once per pulse (even when empty, so
+        pulse numbering stays honest). Only emissions the Lattice gate
+        allowed — and that therefore entered memory — are recorded;
+        denied emissions never touched the pattern field and earn
+        neither reward nor penalty.
+        """
+        self._pulse_index += 1
+        for emission in emissions:
+            self._pending.append({
+                "loop": emission.loop_name,
+                "hash": content_hash(emission.text),
+                "patterns": sorted(patterns_of_tokens(emission.tokens, memory.pattern_mode)),
+                "pulse": self._pulse_index,
+            })
+
+    def adjust_weight(self, loop_name: str, delta: float, reason: str, ledger) -> bool:
+        """Move one loop's weight by delta, clamped; ledger the change."""
+        loop = self.get(loop_name)
+        if loop is None:
+            return False
+        old = loop.weight
+        new = min(WEIGHT_MAX, max(WEIGHT_MIN, old + delta))
+        if new == old:
+            return False
+        loop.weight = new
+        self.weight_changes += 1
+        ledger.append("loop_weight", {
+            "loop": loop_name, "old": round(old, 4), "new": round(new, 4),
+            "reason": reason,
+        })
+        return True
+
+    def learn_on_rebirth(self, ledger, memory: SymbolicMemory,
+                         kept_hashes: set[str]) -> dict:
+        """Evaluate pending emissions against a rebirth outcome.
+
+        Penalty: emissions from the most recent emission pulse before
+        the collapse (the pulse immediately preceding collapse_detected
+        in the common case) pay LEARN_STEP. Reward: emissions whose
+        fragment survived, or whose full pattern set appears among the
+        survivors/canons, earn LEARN_STEP. Penalty applies first, then
+        reward; each actual change is ledgered as loop_weight. Pending
+        emissions are consumed by the rebirth either way.
+        """
+        survivor_patterns: set[str] = set()
+        for frag in memory.fragments():
+            if frag.hash in kept_hashes:
+                survivor_patterns.update(
+                    patterns_of_tokens(frag.tokens, memory.pattern_mode))
+        penalized: list[str] = []
+        rewarded: list[str] = []
+        if self._pending:
+            last_pulse = max(p["pulse"] for p in self._pending)
+            for p in self._pending:
+                if p["pulse"] == last_pulse:
+                    if self.adjust_weight(p["loop"], -LEARN_STEP,
+                                          "emission_preceded_collapse", ledger):
+                        self.penalties += 1
+                        penalized.append(p["loop"])
+            for p in self._pending:
+                pats = set(p["patterns"])
+                survived = p["hash"] in kept_hashes or (bool(pats) and pats <= survivor_patterns)
+                if survived:
+                    if self.adjust_weight(p["loop"], LEARN_STEP,
+                                          "emission_survived_rebirth", ledger):
+                        self.rewards += 1
+                        rewarded.append(p["loop"])
+        self._pending = []
+        return {"penalized": penalized, "rewarded": rewarded}
+
     def jitter_on_rebirth(self, ledger) -> dict:
         changed = 0
         factors = []
         for loop in self.loops:
             factor = self.rng.uniform(JITTER_LOW, JITTER_HIGH)
-            loop.weight *= factor
+            loop.weight = min(WEIGHT_MAX, max(WEIGHT_MIN, loop.weight * factor))
             factors.append(factor)
             changed += 1
         summary = {
@@ -237,4 +344,40 @@ class LoopEngine:
             "unique_emitted_tokens": len(self.unique_emitted_tokens),
             "divergence": self.divergence(),
             "failures": list(self.failures),
+            "weights": {l.name: round(l.weight, 4) for l in self.loops},
+            "learning": {
+                "weight_changes": self.weight_changes,
+                "rewards": self.rewards,
+                "penalties": self.penalties,
+                "pending_emissions": len(self._pending),
+                "weight_min": WEIGHT_MIN,
+                "weight_max": WEIGHT_MAX,
+                "learn_step": LEARN_STEP,
+            },
         }
+
+    # -- persistence ------------------------------------------------------------
+
+    def learning_state(self) -> dict:
+        """Adaptive-learning state for the savepoint snapshot."""
+        return {
+            "pending": list(self._pending),
+            "pulse_index": self._pulse_index,
+            "weight_changes": self.weight_changes,
+            "rewards": self.rewards,
+            "penalties": self.penalties,
+        }
+
+    def restore_learning_state(self, state: dict | None) -> None:
+        """Restore learning state; absent keys (old savepoints) default."""
+        state = state or {}
+        self._pending = [
+            {"loop": str(p["loop"]), "hash": str(p["hash"]),
+             "patterns": [str(x) for x in p.get("patterns", [])],
+             "pulse": int(p.get("pulse", 0))}
+            for p in state.get("pending", [])
+        ]
+        self._pulse_index = int(state.get("pulse_index", 0))
+        self.weight_changes = int(state.get("weight_changes", 0))
+        self.rewards = int(state.get("rewards", 0))
+        self.penalties = int(state.get("penalties", 0))

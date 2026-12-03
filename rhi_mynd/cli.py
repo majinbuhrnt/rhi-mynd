@@ -34,6 +34,7 @@ import json
 import os
 import sys
 
+from .api import plain_status as _plain_status
 from .conformance import run_conformance
 from .metrics9d import compute_9d
 from .savepoints import SavepointError, SavepointStore, render_save_point_text
@@ -217,40 +218,6 @@ def main(argv: list[str] | None = None) -> int:
     except SavepointError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-
-
-def _plain_status(mind) -> list[str]:
-    """Plain-language status for average users (no jargon wall)."""
-    status = mind.status()
-    octs = status["oct"]
-    lines = []
-    lines.append(f"Your Mynd has read {status['fragments']} pieces of text "
-                 f"and found {status['patterns']} patterns in them.")
-    canons = status["canons"]
-    if canons:
-        lines.append(f"{len(canons)} idea(s) proved durable enough to become "
-                     f"canons — the things it keeps through every reset:")
-        for c in canons[:5]:
-            text = c.get("text", str(c)) if isinstance(c, dict) else str(c)
-            lines.append(f"  - {text}")
-    else:
-        lines.append("No canons yet — canons are ideas that survive resets. "
-                     "Feed it more text and some will form.")
-    if octs["collapsed"]:
-        lines.append("Right now it is in a reset (collapse): coherence got "
-                     "too tangled, so it is rebuilding around its canons. "
-                     "This is normal and self-correcting.")
-    else:
-        lines.append(f"Coherence is {octs['C']:.0f} of a {octs['threshold']:.0f} reset "
-                     f"threshold — {'calm' if octs['C'] < octs['threshold'] / 2 else 'getting tangled; a reset may come soon'}.")
-    rebirths = sum(1 for e in mind.ledger.entries() if e["event"] == "rebirth_complete")
-    lines.append(f"It has reset and rebuilt {rebirths} time(s), "
-                 f"and every step is recorded in a tamper-evident ledger "
-                 f"({status['ledger_head']['seq'] + 1} entries). "
-                 f"Run `mynd verify` any time to check the record.")
-    lines.append("Nothing here leaves your machine, and the core uses no "
-                 "AI tokens — it is plain local computation.")
-    return lines
 
 
 def _cmd_start(args) -> int:

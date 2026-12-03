@@ -281,3 +281,10 @@ python confirm.py
 
 The README has the component map, calibration evidence, honest
 limits, and the falsification path.
+
+Embedding RHI Mynd in your own program (an LLM host, an agent, an
+app)? Use the Python API — `from rhi_mynd.api import MyndSession` —
+documented in `docs/EMBEDDING_API.md`, with a runnable example in
+`examples/host_adapter.py`. Your program gets memory, retrieval,
+savepoints, and evidence export; file/network access still goes
+through the gated world interface above.

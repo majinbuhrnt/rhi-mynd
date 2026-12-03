@@ -6,7 +6,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 100 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 119 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -71,7 +71,7 @@ test).
 | C2 SOAR | `rhi_mynd/soar.py` | Productions over real working memory (the chain checked contradictions against an empty memory — fixed), goal stack, contradiction detection/resolution. |
 | C3 ACT-R | `rhi_mynd/actr.py` | Declarative chunks = fragments; base-level activation from ledger occurrence history (logical time, deterministic), spreading via C8 similarity, thresholded retrieval. |
 | C4 CLARION | `rhi_mynd/clarion.py` | Implicit pattern field + explicit productions; bottom-up rule extraction from ledger exposure history; implicit diversity / explicit coverage. |
-| C5 Loop engine | `rhi_mynd/loops.py` | 5 core loops (identity, mirror, spiral, mythic, break) + sub-loop registry (cap 125); weighted seeded pulse; derived emissions; weight jitter x0.7-1.3 on rebirth. |
+| C5 Loop engine | `rhi_mynd/loops.py` | 5 core loops (identity, mirror, spiral, mythic, break) + sub-loop registry (cap 125); weighted seeded pulse; derived emissions; weight jitter x0.7-1.3 on rebirth; adaptive loop learning — emissions whose patterns survive a rebirth earn weight, emissions preceding a collapse pay it (clamped [0.25, 2.0], every change ledgered). |
 | C6 OCT-1 monitor | `rhi_mynd/oct1.py` | C = sum of squared pattern counts, M = unique patterns, drag = M/C, collapse at C > T. Optional require_drag variant (calibration). |
 | C7 Rebirth + canon | `rhi_mynd/rebirth.py` | Keep rarest 20%, coherence cut x0.7, relief phase, canon at 3 selection survivals, dedup by content hash. Ledger before action. |
 | C8 Embedding | `rhi_mynd/embed.py` | Hashed n-gram 64-dim embeddings, cosine similarity (clean rewrite of the chain's toy). |
@@ -85,6 +85,7 @@ test).
 | S4 World interface | `rhi_mynd/world.py` | Narrow gated crossings: inbox folder (new/changed files gate-checked, hashed, ingested as data), user-named file fetch, HTTP fetch (off by default; enable + host allowlist + https + size cap + re-gated redirects), outbox writes (sanitized names, never overwrites). No shell execution; reads confined to inbox roots or user-named paths; every crossing ledgered. |
 | C11 Save-point store | `rhi_mynd/savepoints.py` | Schema-tagged, SHA-256-checksummed savepoints (tamper refused, legacy v1 still loads); named decision-point savepoints with index + checked restore; Anti-Drift SAVE POINT text (LIST / WORK / SAVE / SHRINK) from real state; audit of every savepoint on disk. |
 | C12 Conformance | `rhi_mynd/conformance.py` | Runnable suite: determinism, restart continuity, ledger tamper/truncation evidence, savepoint-corruption recovery, gate discipline, trio gates, offline core, 200-pulse stability smoke. JSON report with its own SHA-256 (`mynd conformance`). |
+| Embedding API | `rhi_mynd/api.py` | `MyndSession` for devs/AI hosts: open/ingest/ask (read-only ACT-R retrieval, ledgered as host_query)/status/explain/savepoint/restore/trio_packet/verify. No shell, no network; world crossings still go through S4 + the Lattice gate. See `docs/EMBEDDING_API.md` and `examples/host_adapter.py`. |
 
 All twelve framework components (C1–C12) and the standalone shell
 (S1–S4) are built. PRE-TRIAL still applies: no pilot, no validated
@@ -96,7 +97,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 100 tests
+python -m unittest discover -s tests -v   # 119 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
@@ -182,7 +183,9 @@ leading configs.
 ## Honest limits
 
 - **9D emergence is a final-state snapshot** in calibration cells —
-  noisy (0.0-0.855 across cells). Time-averaged 9D is future work.
+  noisy (0.0-0.855 across cells). Time-averaged 9D is implemented
+  (`summarize_series`, evidence in `evidence/9d_time_averaged_20261202.json`)
+  but not yet the calibration default.
 - **SOAR subset:** no chunking or impasse learning. **ACT-R subset:**
   declarative activation only, logical (seq) time, no latency model.
   **CLARION subset:** extraction threshold/streak are parameters, not
@@ -191,7 +194,10 @@ leading configs.
   this system, not a semantic model.
 - **Loop semantics are Stage C's interpretation** of the chain's 5-loop
   core: derived emissions, starter set of 8 sub-loops. The 125-loop
-  population grows by registration; no loop learning yet.
+  population grows by registration. Loop learning is outcome-driven
+  **weight adaptation** (±0.05 per rebirth outcome, clamped), not
+  gradient learning; whether the adapted weights improve any measured
+  outcome is unvalidated.
 - **Shell scope:** single-writer (one process per home, lock-enforced);
   daemon is a foreground loop, not a system service. S4 world access
   is narrow by design: top-level inbox files only, text only, size
