@@ -31,7 +31,7 @@ brain until the gates below are lifted by B.
 - RHI Mynd v0.5.0: GitHub tag `v0.5.0` in this repo. The v0.5.0 tag
   and zip are the brain package; RCAP and 15D source folders were added
   to `main` after that tag.
-- RHI Mynd v0.8.1 (hardening patch on v0.8.0): DOI 10.5281/zenodo.24769357 (v0.8.0: 10.5281/zenodo.24768741; all versions:
+- RHI Mynd v0.8.2 (provisional canons, measured negative result): DOI 10.5281/zenodo.24769835 (v0.8.1: 10.5281/zenodo.24769357; v0.8.0: 10.5281/zenodo.24768741; all versions:
   10.5281/zenodo.24762731; v0.7.0: 10.5281/zenodo.24767268;
   v0.6.1: 10.5281/zenodo.24766394; v0.6.0:
   10.5281/zenodo.24764423; v0.5.0: 10.5281/zenodo.24762732).
