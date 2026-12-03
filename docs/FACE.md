@@ -31,6 +31,18 @@ instance, pulses, canons, rebirths. Nothing in it is invented.
   queues a research goal — it does not guess. If you have
   enabled the language organ, it may voice the answer; the
   citations ride along either way.
+  Since v1.1, chat verifies before it answers: a doubtful hit
+  (single-source, contested, stale, or unverified owner
+  memory) is cross-checked against the catalog first. Agreement
+  answers with combined provenance; contradiction leads with
+  the disagreement, marks the memory contested, and shows both
+  sides; settled knowledge (fresh canons, corroborated learned
+  claims) answers from memory with zero fetches — claims show
+  where they were learned from. A question-shape gate also
+  applies: claims that don't carry the asked-for attribute (a
+  figure for a population question, a temperature for weather)
+  are shown as labeled related material, never as the answer;
+  if nothing answers, the turn abstains and says so.
 - **Status** — fragments, patterns, coherence (OCT-1 C against
   its reset threshold), ledger head, open claim counts, and
   whether the catalog is installed/enabled.

@@ -64,6 +64,8 @@ from urllib.parse import quote, quote_plus, urlparse
 
 from .memory import tokenize
 from .research import registrable_domain, shingle_overlap
+from .shape import ATTRIBUTE_LABELS, classify as classify_shape
+from .shape import gate_claims as shape_gate_claims
 
 TRUST_TIERS = ("reference", "scholarly", "primary_data", "news", "community",
                "model")
@@ -89,6 +91,10 @@ DEFAULT_CATALOG_CONFIG = {
     "max_fetches_per_ask": 6,
     "max_claims_per_source": 5,
     "approved_proposals": [],
+    # Question-shape gating (v1.1): claims must carry the
+    # asked-for attribute (a person, a number, a temperature),
+    # not merely share tokens with the question.
+    "shape_gating": True,
 }
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
@@ -1981,6 +1987,11 @@ class CatalogOrgan:
                     "Mynd consult its sources."),
                 "claims": [], "abstained": True, "routes": [],
                 "goal_id": goal_id, "catalog_enabled": False,
+                "disagreements": [],
+                "shape_gate": {"shape": "none", "attribute": "",
+                               "passed": 0, "failed": 0,
+                               "enabled": False},
+                "related_claims": [],
             }
         weights = self.weights()
         top_k = int(self.config.get("top_k", 3))
@@ -2012,14 +2023,53 @@ class CatalogOrgan:
         all_claims = deduped
         relevant = [c for c in all_claims
                     if claim_relevant(c["text"], question)]
+        # Question-shape gate (v1.1): token overlap is not
+        # answering. Claims must carry the asked-for attribute
+        # bound to the asked-about entity; failures are demoted
+        # to a labeled related set, and if nothing passes the
+        # answer abstains with the goal left open.
+        shape_info = classify_shape(question)
+        shape_gate = {"shape": shape_info["shape"],
+                      "attribute": shape_info["attribute"],
+                      "passed": len(relevant), "failed": 0,
+                      "enabled": bool(self.config.get(
+                          "shape_gating", True))}
+        related_claims = []
+        if shape_gate["enabled"] and shape_info["shape"] != "none":
+            passed, failed = shape_gate_claims(shape_info, relevant)
+            shape_gate["passed"] = len(passed)
+            shape_gate["failed"] = len(failed)
+            related_claims = [{
+                "text": c["text"], "source": c["catalog_id"],
+                "source_name": c["source_name"], "tier": c["tier"],
+                "url": c["url"], "hash": c["hash"],
+                "answers_question": False,
+            } for c in failed]
+            relevant = passed
+        ledger.append("catalog_shape_gate", {
+            "question": question, "shape": shape_gate["shape"],
+            "attribute": shape_gate["attribute"],
+            "claims_passed": shape_gate["passed"],
+            "claims_failed": shape_gate["failed"],
+            "enabled": shape_gate["enabled"],
+            "triggered_by": triggered_by,
+        })
         answer_claims, disagreements = self._compose(
             relevant, promoted, question)
         for disagreement in disagreements:
             ledger.append("catalog_disagreement", disagreement)
         abstained = not answer_claims
         if abstained:
-            answer = ("I don't have a sourced answer for that yet. "
-                      "The question stays open as a research goal.")
+            if related_claims:
+                label = ATTRIBUTE_LABELS.get(
+                    shape_info["shape"], "attribute asked for")
+                answer = (
+                    "I found related material, but nothing that "
+                    f"answers the {label}. The question stays "
+                    "open as a research goal.")
+            else:
+                answer = ("I don't have a sourced answer for that yet. "
+                          "The question stays open as a research goal.")
         else:
             parts = []
             for disagreement in disagreements[:1]:
@@ -2044,6 +2094,8 @@ class CatalogOrgan:
             "routes": route_records, "goal_id": goal_id,
             "catalog_enabled": True,
             "disagreements": disagreements,
+            "shape_gate": shape_gate,
+            "related_claims": related_claims,
         }
 
     def _compose(self, claims, promoted_hashes, question=""):
@@ -2100,7 +2152,9 @@ class CatalogOrgan:
                 })
             for claim in group:
                 frag = self.mind.memory.get(claim["hash"])
-                if contested:
+                if contested or (frag is not None and frag.contested):
+                    # A contested fragment (incl. a demoted canon,
+                    # v1.1) never presents as corroborated.
                     status = "contested"
                 elif corroborated or claim["hash"] in promoted_hashes \
                         or (frag is not None and frag.tier in

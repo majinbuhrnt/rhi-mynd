@@ -277,9 +277,179 @@ class MyndSession:
                 "contested": f.contested,
                 "stale": f.stale,
                 "source": (f.provenance or {}).get("url") if f.provenance else None,
+                # Learn-on-verify provenance (v1.1): where a
+                # corroborated claim was learned from, so answers
+                # can cite it without re-fetching.
+                "learned_from": list(
+                    (f.provenance or {}).get("learned_from") or []),
+                "learned_at": (f.provenance or {}).get("learned_at"),
+                "subject": (f.provenance or {}).get("catalog_subject", ""),
+                "predicate": (f.provenance or {}).get("catalog_predicate", ""),
+                "value": (f.provenance or {}).get("catalog_value", ""),
             }
             for f, a in hits
         ]
+
+    def _hit_settled(self, frag) -> bool:
+        """Settled knowledge needs no cross-check: a fresh,
+        uncontested canon, or a corroborated canon-eligible
+        claim (learned and verified). Everything else — owner
+        memory not yet verified, single-source claims, contested
+        or stale canons — is doubt (v1.1 verify-and-learn)."""
+        if frag is None or frag.contested:
+            return False
+        if frag.canon and not frag.stale:
+            return True
+        return frag.tier == "canon_eligible" and bool(frag.corroborated_by)
+
+    def _settled_scan_hits(self, shape_info: dict, hits: list) -> list:
+        """Merge settled, shape-answering fragments that ACT-R
+        answering candidates missed (v1.1). Verified knowledge
+        must be findable by the questions it answers."""
+        from .shape import claim_answers_shape
+        seen = {h["hash"] for h in hits}
+        merged = list(hits)
+        for frag in self.mind.memory.fragments():
+            if frag.hash in seen or frag.archived:
+                continue
+            if not self._hit_settled(frag):
+                continue
+            prov = frag.provenance or {}
+            if claim_answers_shape(
+                    shape_info, frag.text,
+                    subject=prov.get("catalog_subject", ""),
+                    predicate=prov.get("catalog_predicate", ""),
+                    value=prov.get("catalog_value", "")):
+                merged.append({
+                    "text": frag.text, "strength": frag.strength,
+                    "hash": frag.hash, "activation": 0.0,
+                    "canon": frag.canon, "tier": frag.tier,
+                    "contested": frag.contested, "stale": frag.stale,
+                    "source": prov.get("url"),
+                    "learned_from": list(prov.get("learned_from") or []),
+                    "learned_at": prov.get("learned_at"),
+                    "subject": prov.get("catalog_subject", ""),
+                    "predicate": prov.get("catalog_predicate", ""),
+                    "value": prov.get("catalog_value", ""),
+                    "settled_scan": True,
+                })
+        return merged
+
+    def ask_verified(self, question: str, k: int = 5) -> dict:
+        """Ask memory, verifying doubtful hits against the
+        catalog before answering (v1.1 verify-and-learn).
+
+        Doubt triggers: no hit, a weak hit (cue-match below the
+        research margin), or a top hit that is not settled
+        knowledge (single-source claim, contested, stale canon,
+        unverified owner memory). Settled answers skip the
+        catalog entirely — no fetch cost, which is what makes
+        repeat questions free once a fact is learned.
+
+        Outcomes: "corroborated" (catalog agrees; combined
+        provenance), "contradicted" (catalog carries a different
+        attribute value for the same entity; the memory fragment
+        is marked contested — a canon also goes stale — and the
+        disagreement must lead the answer), "catalog_abstained"
+        (answer from memory, labeled unverified), "not_needed"
+        (settled hit), "catalog_disabled" (offline behavior
+        unchanged). Plain `ask` keeps pure retrieval semantics
+        for benchmarks and hosts that want them.
+        """
+        from .shape import classify as classify_shape
+        from .shape import values_contradict
+        self._require_open()
+        shape_info = classify_shape(question)
+        hits = self._settled_scan_hits(shape_info, self.ask(question, k=k))
+        crosscheck = {"performed": False, "outcome": "not_needed",
+                      "memory_hash": None, "catalog_claims": 0}
+        catalog_result = None
+        top_frag = self.mind.memory.get(hits[0]["hash"]) if hits else None
+        weak = False
+        if hits and top_frag is not None:
+            research_cfg = research_config_from(self.store.config())
+            margin = float(research_cfg.get("weak_hit_margin", 0.5))
+            if margin > 0:
+                cues = list(tokenize(question))[:8]
+                weak = actr.match_quality(top_frag, cues) < margin
+        # Doubt = no settled hit that answers the question's
+        # shape. A settled corroborated claim anywhere in the
+        # top hits grounds the answer; an unsettled echo above
+        # it does not force a re-fetch.
+        from .shape import claim_answers_shape
+        settled_answering = False
+        for hit in hits:
+            frag = self.mind.memory.get(hit["hash"])
+            if self._hit_settled(frag) and claim_answers_shape(
+                    shape_info, hit["text"],
+                    subject=hit.get("subject", ""),
+                    predicate=hit.get("predicate", ""),
+                    value=hit.get("value", "")):
+                settled_answering = True
+                break
+        doubt = not settled_answering
+        if weak and not settled_answering:
+            doubt = True
+        # Settled claims lead; contested ones stay visible below
+        # them, never as the unqualified answer.
+        def _order(hit):
+            frag = self.mind.memory.get(hit["hash"])
+            return (bool(hit.get("contested")),
+                    not self._hit_settled(frag))
+        hits.sort(key=_order)
+        if not doubt:
+            return {"hits": hits, "shape": shape_info,
+                    "crosscheck": crosscheck, "catalog": None}
+        organ = self._catalog_organ()
+        if not organ.enabled:
+            crosscheck["outcome"] = "catalog_disabled"
+            return {"hits": hits, "shape": shape_info,
+                    "crosscheck": crosscheck, "catalog": None}
+        pre_top = top_frag
+        catalog_result = self.ask_catalog(question)
+        crosscheck["performed"] = True
+        crosscheck["catalog_claims"] = len(catalog_result.get("claims") or [])
+        outcome = "catalog_abstained" if catalog_result.get("abstained") \
+            else "corroborated"
+        if pre_top is not None and catalog_result.get("claims"):
+            contradicted = False
+            for claim in catalog_result["claims"]:
+                if values_contradict(shape_info, pre_top.text,
+                                     claim.get("text", "")):
+                    contradicted = True
+                    break
+            if contradicted:
+                outcome = "contradicted"
+                crosscheck["memory_hash"] = pre_top.hash
+                pre_top.contested = True
+                self.mind.ledger.append("claim_contested", {
+                    "hash": pre_top.hash,
+                    "trigger": "catalog_crosscheck",
+                    "question": question,
+                })
+                if pre_top.canon:
+                    pre_top.stale = True
+                    self.mind.ledger.append("canon_contested", {
+                        "canon_hash": pre_top.hash,
+                        "trigger": "catalog_crosscheck",
+                        "question": question,
+                    })
+                self.store.save(self.mind)
+        crosscheck["outcome"] = outcome
+        # Re-ask: catalog claims ingested during the consult are
+        # now memory (promoted ones carry learned provenance).
+        hits = self._settled_scan_hits(shape_info, self.ask(question, k=k))
+        hits.sort(key=_order)
+        if outcome == "contradicted" and pre_top is not None:
+            # The contradicted fragment must not lead as settled:
+            # demote it below verified claims and flag it.
+            for hit in hits:
+                if hit["hash"] == pre_top.hash:
+                    hit["contradicted"] = True
+                    hit["contested"] = True
+            hits.sort(key=lambda h: bool(h.get("contradicted")))
+        return {"hits": hits, "shape": shape_info,
+                "crosscheck": crosscheck, "catalog": catalog_result}
 
     def status(self) -> dict:
         """The full status dict (fragments, OCT-1, canons, goals,

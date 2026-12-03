@@ -770,6 +770,42 @@ class ResearchOrgan:
                 break
         return conflicts
 
+    def _norm_catalog_value(self, value) -> str:
+        """Normalize a structured catalog value for comparison
+        (shared by match and conflict checks)."""
+        text = " ".join(str(value).lower().split()).strip(" .,;:")
+        text = "".join(
+            ch for ch in unicodedata.normalize("NFKD", text)
+            if not unicodedata.combining(ch))
+        try:
+            number = float(text.replace(",", ""))
+            return str(int(number)) if number == int(number) else repr(number)
+        except ValueError:
+            pass
+        tokens = tokenize(text)
+        if 1 < len(tokens) <= 4:
+            return " ".join(sorted(tokens))
+        return text
+
+    def _structured_conflict(self, frag, other) -> bool:
+        """Two catalog-structured claims about the same
+        subject+predicate carrying different values: a
+        contradiction, not corroboration (v1.1)."""
+        a = frag.provenance or {}
+        b = other.provenance or {}
+        for key in ("catalog_subject", "catalog_predicate",
+                    "catalog_value"):
+            if not a.get(key) or not b.get(key):
+                return False
+        if " ".join(sorted(set(tokenize(str(a["catalog_subject"]))))) != \
+                " ".join(sorted(set(tokenize(str(b["catalog_subject"]))))):
+            return False
+        if str(a["catalog_predicate"]).strip().lower() != \
+                str(b["catalog_predicate"]).strip().lower():
+            return False
+        return self._norm_catalog_value(a["catalog_value"]) != \
+            self._norm_catalog_value(b["catalog_value"])
+
     def _structured_match(self, frag, other) -> bool:
         """Catalog structured corroboration (v1.0): two claims from
         independent sources whose extracted subject/predicate/value
@@ -792,22 +828,7 @@ class ResearchOrgan:
             return False
 
         def norm(value) -> str:
-            text = " ".join(str(value).lower().split()).strip(" .,;:")
-            # Diacritic-insensitive (Brasília == Brasilia).
-            text = "".join(
-                ch for ch in unicodedata.normalize("NFKD", text)
-                if not unicodedata.combining(ch))
-            try:
-                number = float(text.replace(",", ""))
-                return str(int(number)) if number == int(number) else repr(number)
-            except ValueError:
-                pass
-            # Short values compare as token sets (name order:
-            # "Austen, Jane" == "Jane Austen").
-            tokens = tokenize(text)
-            if 1 < len(tokens) <= 4:
-                return " ".join(sorted(tokens))
-            return text
+            return self._norm_catalog_value(value)
 
         return norm(a["catalog_value"]) == norm(b["catalog_value"])
 
@@ -934,11 +955,54 @@ class ResearchOrgan:
                     "domain": corr["domain"], "source_tier": corr["source_tier"],
                 }
             frag.corroborated_by = [merged[k] for k in sorted(merged)]
+            # Learn-on-verify (v1.1): a corroborated claim becomes
+            # durable knowledge with its learning provenance
+            # attached, and gains retrieval protection so it can
+            # complete the canon ladder (3 survivals) without
+            # owner ratification. Owner ratify/reject still
+            # overrides. Repeat questions then answer from memory
+            # instead of re-fetching.
+            learned_from = sorted({
+                str((frag.provenance or {}).get("url", "")),
+                *(c["url"] for c in corroborators if c["url"]),
+            } - {""})
+            if frag.provenance is not None:
+                frag.provenance["learned_from"] = learned_from
+                frag.provenance["learned_at"] = _utc_now_iso()
+                frag.provenance["learned_via"] = via
+            self.mind.grant_retrieval_protection(
+                [frag.hash], "learn_on_verify")
             ledger.append("claim_promoted", {
                 "hash": frag.hash, "via": via,
                 "sources": frag.corroborated_by,
                 "was_contested": was_contested,
+                "learned_from": learned_from,
             })
+            # Contradiction demotion (v1.1): a corroborated claim
+            # that structured-conflicts with an existing canon
+            # flags that canon contested + stale — it leaves
+            # unqualified answers until re-corroborated or
+            # owner-ratified. The canon is never deleted.
+            for other in self.mind.memory.fragments():
+                if other.canon and other.hash != frag.hash \
+                        and self._structured_conflict(frag, other):
+                    other.contested = True
+                    other.stale = True
+                    ledger.append("canon_contested", {
+                        "canon_hash": other.hash,
+                        "claim_hash": frag.hash,
+                        "subject": (frag.provenance or {}).get(
+                            "catalog_subject", ""),
+                        "predicate": (frag.provenance or {}).get(
+                            "catalog_predicate", ""),
+                        "canon_value": (other.provenance or {}).get(
+                            "catalog_value", ""),
+                        "claim_value": (frag.provenance or {}).get(
+                            "catalog_value", ""),
+                        "trigger": "corroborated_catalog_claim",
+                    })
+                    outcome.setdefault("canons_contested", []).append(
+                        other.hash)
             if was_contested:
                 for conflict in conflicts:
                     for canon_hash in conflict["canon_hashes"]:

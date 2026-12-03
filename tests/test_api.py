@@ -43,7 +43,11 @@ class TestMyndSession(unittest.TestCase):
                                             "activation", "canon",
                                             # v0.8 research trust marking
                                             "tier", "contested", "stale",
-                                            "source"})
+                                            "source",
+                                            # v1.1 learn-on-verify provenance
+                                            "learned_from", "learned_at",
+                                            "subject", "predicate",
+                                            "value"})
             self.assertEqual(hits[0]["tier"], "memory")
             self.assertFalse(hits[0]["contested"])
             self.assertFalse(hits[0]["stale"])

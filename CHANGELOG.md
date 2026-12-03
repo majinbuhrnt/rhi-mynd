@@ -1,5 +1,52 @@
 # Changelog
 
+## 1.1.0 — 2026-12-03
+
+- **Verify-and-learn + question-shape gating**: Mynd now
+  verifies doubtful memory against its catalog before
+  answering, learns corroborated answers so repeat questions
+  cost zero fetches, and refuses to present token-overlap as
+  an answer.
+  - **Question-shape gate** (`rhi_mynd/shape.py`): claims must
+    carry the asked-for attribute bound to the named entity —
+    a person for "who", a figure for "population", a
+    temperature for weather, a year for "formed". Failures
+    demote to labeled related material; if nothing answers,
+    the answer abstains honestly. Fixture QA: accuracy held
+    30/30, abstention honesty 4/5 → 5/5 (the Atlantis control
+    now abstains). Live re-measurement (same raised budgets):
+    accuracy 26/30 — unchanged vs v1.0.3 — honesty 5/5, and
+    sourced-but-wrong lead answers on answerable questions
+    fell 4 → 1: Dayton weather, npm react version, and
+    Bengals formed each converted from a misleading sourced
+    answer to an honest abstention (primary sources
+    unreachable from the build sandbox; only gate-failing
+    fallbacks remained). The one remaining sourced-but-wrong
+    lead is the NASA APOD daily-item question (shape-none,
+    primary unreachable). Two holes found in the first live
+    run were closed before ship: magnitude numbers ("8.5
+    million") no longer count as versions, and founding
+    questions require a founding-context year (a defunct
+    same-named team's 1937–1941 range and a player's birth
+    year both fail). Full numbers:
+    `evidence/catalog_qa_v110.json`.
+  - **Verify-and-learn**: face chat and `ask_verified`
+    cross-check single-source, contested, stale, or
+    unverified hits against the catalog. Contradictions mark
+    memory contested (canons also go stale, ledgered
+    `canon_contested`) and lead the answer with both sides.
+    Corroborated claims learn with provenance
+    (`learned_from`) and retrieval protection, completing the
+    canon ladder without owner ratification; settled
+    knowledge answers with zero fetches. Measured: repeat
+    question answered from memory with 0 fetches; a planted
+    wrong fact (Bengals formed 1950) was contradicted by the
+    catalog (1968), marked contested, and never led as
+    settled.
+  - No regressions: recall 8/20, hit@1 40%, determinism
+    identical over 2,573 events, conformance 14/14,
+    long-horizon window 20 re-qualified. 540 tests.
+
 ## 1.0.3 — 2026-12-03
 
 - **Audit patch**: a full-stack check (claims re-verification,

@@ -2474,6 +2474,15 @@ def _citation(session, hit: dict) -> dict:
         "canon": bool(hit.get("canon")),
         "corroboration": corroboration,
         "activation": hit.get("activation"),
+        # Verify-and-learn provenance (v1.1): where this claim
+        # was learned from, when it was corroborated.
+        "learned_from": list(hit.get("learned_from") or []),
+        "learned_at": hit.get("learned_at"),
+        "subject": hit.get("subject", ""),
+        "predicate": hit.get("predicate", ""),
+        "value": hit.get("value", ""),
+        "contradicted": bool(hit.get("contradicted")),
+        "answers_question": True,
     }
 
 
@@ -2516,33 +2525,70 @@ def _uncertainty(claims: list[dict]) -> str:
 
 
 def chat_payload(session, question: str) -> dict:
-    """One grounded chat turn. Ledgers host_query via session.ask."""
+    """One grounded chat turn. Ledgers host_query via session.ask.
+
+    v1.1 verify-and-learn: doubtful memory hits (single-source,
+    contested, stale, unverified) are cross-checked against the
+    catalog before answering; contradictions lead with the
+    disagreement and mark the memory fragment contested.
+    Question-shape gating then partitions claims into those
+    that answer the asked-for attribute and a labeled related
+    set; if nothing answers, the turn abstains honestly.
+    """
+    from .shape import ATTRIBUTE_LABELS, claim_answers_shape
+    from .shape import classify as classify_shape
     question = str(question or "").strip()
     if not question:
         raise FaceError(400, "question is required")
     if len(question) > MAX_QUESTION_CHARS:
         raise FaceError(400, f"question exceeds {MAX_QUESTION_CHARS} characters")
 
-    hits = session.ask(question, k=5)
+    shape_info = classify_shape(question)
+    crosscheck = {"performed": False, "outcome": "not_needed"}
     catalog_used = False
     catalog_note = None
     catalog_goal_id = None
-    if _is_gap_or_weak(session, question, hits):
-        ask_catalog = getattr(session, "ask_catalog", None) \
-            or getattr(session, "catalog_ask", None)
-        if callable(ask_catalog) and _catalog_enabled(session):
-            try:
-                result = ask_catalog(question)
-                catalog_used = True
-                if isinstance(result, dict):
-                    catalog_note = result.get("note") or result.get("status")
-                    catalog_goal_id = result.get("goal_id")
-                hits = session.ask(question, k=5)
-            except Exception as exc:
-                catalog_note = f"catalog lookup failed: {exc}"
+    catalog_claims = []
+    ask_verified = getattr(session, "ask_verified", None)
+    if callable(ask_verified):
+        verified = ask_verified(question, k=5)
+        hits = verified.get("hits") or []
+        crosscheck = verified.get("crosscheck") or crosscheck
+        catalog_result = verified.get("catalog")
+        if catalog_result is not None:
+            catalog_used = True
+            catalog_goal_id = catalog_result.get("goal_id")
+            catalog_claims = catalog_result.get("claims") or []
+    else:
+        hits = session.ask(question, k=5)
+        if _is_gap_or_weak(session, question, hits):
+            ask_catalog = getattr(session, "ask_catalog", None) \
+                or getattr(session, "catalog_ask", None)
+            if callable(ask_catalog) and _catalog_enabled(session):
+                try:
+                    result = ask_catalog(question)
+                    catalog_used = True
+                    if isinstance(result, dict):
+                        catalog_note = result.get("note") or result.get("status")
+                        catalog_goal_id = result.get("goal_id")
+                        catalog_claims = result.get("claims") or []
+                    hits = session.ask(question, k=5)
+                except Exception as exc:
+                    catalog_note = f"catalog lookup failed: {exc}"
 
     claims = [_citation(session, hit) for hit in hits]
-    if not claims:
+    # Shape gate: claims carrying the asked-for attribute lead;
+    # the rest are labeled related material, never the answer.
+    passing, related = [], []
+    for claim in claims:
+        ok = claim_answers_shape(
+            shape_info, claim["text"], subject=claim.get("subject", ""),
+            predicate=claim.get("predicate", ""),
+            value=claim.get("value", ""))
+        claim["answers_question"] = bool(ok)
+        (passing if ok else related).append(claim)
+    contradicted = crosscheck.get("outcome") == "contradicted"
+    if not passing:
         # The catalog may already have queued this as a research
         # goal; reuse it instead of double-queueing via learn().
         goal_id = catalog_goal_id
@@ -2552,52 +2598,86 @@ def chat_payload(session, question: str) -> dict:
                 goal_id = learned.get("goal_id")
             except Exception as exc:
                 catalog_note = (catalog_note or "") + f" learn failed: {exc}"
+        if related and shape_info["shape"] != "none":
+            label = ATTRIBUTE_LABELS.get(
+                shape_info["shape"], "attribute asked for")
+            answer = (
+                "I found related material, but nothing in my record "
+                f"answers the {label}. I've queued it as a research "
+                "goal; ask me again after I've had a chance to learn.")
+        else:
+            answer = ("I don't know yet — nothing in my record grounds "
+                       "an answer to that. I've queued it as a research "
+                       "goal; ask me again after I've had a chance to "
+                       "learn.")
         return {
             "ok": True,
             "question": question,
             "abstained": True,
-            "answer": ("I don't know yet — nothing in my record grounds "
-                       "an answer to that. I've queued it as a research "
-                       "goal; ask me again after I've had a chance to "
-                       "learn."),
-            "claims": [],
-            "uncertainty": _uncertainty([]),
+            "answer": answer,
+            "claims": related,
+            "uncertainty": _uncertainty(related),
             "voice": "extractive",
             "catalog_used": catalog_used,
             "catalog_note": catalog_note,
             "research_goal_id": goal_id,
+            "shape_gate": {"shape": shape_info["shape"],
+                           "attribute": shape_info["attribute"],
+                           "passed": 0, "failed": len(related)},
+            "crosscheck": crosscheck,
         }
 
     lines = []
-    for i, claim in enumerate(claims, 1):
+    if contradicted:
+        lines.append(
+            "My record and my sources disagree on this — both "
+            "sides below; the older memory is marked contested "
+            "until it is re-verified.")
+    for i, claim in enumerate(passing, 1):
         lines.append(f"[{i}] {claim['text']}")
+    if related:
+        label = ATTRIBUTE_LABELS.get(
+            shape_info["shape"], "attribute asked for")
+        lines.append(f"Related (does not answer the {label}):")
+        for claim in related:
+            lines.append(f"- {claim['text']}")
     answer = "From my record:\n" + "\n".join(lines)
     voice = "extractive"
     try:
         language = session.language_config().get("language", {})
     except Exception:
         language = {}
-    if language.get("enabled"):
+    if language.get("enabled") and not contradicted:
         try:
             spoken = session.speak(
-                question, context=[c["hash"] for c in claims])
+                question, context=[c["hash"] for c in passing])
             if spoken.get("text"):
                 answer = spoken["text"]
                 voice = "language"
         except Exception as exc:
             catalog_note = (catalog_note or "") + \
                 f" language organ unavailable ({exc}); extractive answer shown."
+    uncertainty = _uncertainty(passing + related)
+    if crosscheck.get("outcome") == "corroborated":
+        uncertainty += " Cross-checked against the catalog: sources agree."
+    elif crosscheck.get("outcome") == "catalog_abstained":
+        uncertainty += (" The catalog could not verify this; the "
+                        "answer rests on memory alone.")
     return {
         "ok": True,
         "question": question,
         "abstained": False,
         "answer": answer,
-        "claims": claims,
-        "uncertainty": _uncertainty(claims),
+        "claims": passing + related,
+        "uncertainty": uncertainty,
         "voice": voice,
         "catalog_used": catalog_used,
         "catalog_note": catalog_note,
         "research_goal_id": None,
+        "shape_gate": {"shape": shape_info["shape"],
+                       "attribute": shape_info["attribute"],
+                       "passed": len(passing), "failed": len(related)},
+        "crosscheck": crosscheck,
     }
 
 
@@ -2752,6 +2832,8 @@ def _fragment_view(frag) -> dict:
         "domain": domain,
         "source_tier": prov.get("source_tier"),
         "corroborated_by": list(frag.corroborated_by or []),
+        "learned_from": list(prov.get("learned_from") or []),
+        "learned_at": prov.get("learned_at"),
     }
 
 
@@ -4033,6 +4115,11 @@ function renderMemory(data) {
     if (f.source) {
       item.appendChild(el("div", "small", "source: " + f.source));
     }
+    if (f.learned_from && f.learned_from.length) {
+      item.appendChild(el("div", "small",
+        "learned from: " + f.learned_from.join(", ") +
+        (f.learned_at ? " (" + f.learned_at.slice(0, 10) + ")" : "")));
+    }
     list.appendChild(item);
   });
 }
@@ -4107,6 +4194,14 @@ function renderAnswer(data) {
     box.appendChild(badge("corroborated ×" + corr.count));
     if (corr.by && corr.by.length) {
       box.appendChild(el("div", "small", "also: " + corr.by.join(", ")));
+    }
+    if (claim.learned_from && claim.learned_from.length) {
+      box.appendChild(el("div", "small",
+        "learned from: " + claim.learned_from.join(", ") +
+        (claim.learned_at ? " (" + claim.learned_at.slice(0, 10) + ")" : "")));
+    }
+    if (claim.answers_question === false) {
+      box.appendChild(badge("related — does not answer", "contested"));
     }
     msg.appendChild(box);
   });

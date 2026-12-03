@@ -449,3 +449,62 @@ Live catalog re-measurement after these fixes is pending
 (integration runs it); the v1.0.0 live numbers stand until
 then, with their corrected boundaries in
 `EVIDENCE_REGISTER.yaml`.
+
+## v1.1.0 verify-and-learn measurements
+
+Two stages, each gated. Full data:
+`evidence/catalog_qa_v110.json`,
+`evidence/benchmarks_v110.json`,
+`evidence/conformance_v110.json`,
+`evidence/provisional_long_horizon_v110.json`.
+
+**Stage 1 — question-shape gating.** A claim must carry
+the asked-for attribute bound to the named entity, or it
+demotes to labeled related material; no passing claim →
+honest abstention.
+
+| Metric | v1.0.3 | v1.1.0 |
+|---|---|---|
+| Fixture accuracy | 30/30 | 30/30 |
+| Fixture abstention honesty | 4/5 | **5/5** |
+| Live accuracy (raised budgets) | 26/30 | 26/30 |
+| Live abstention honesty | 4/5 | **5/5** |
+| Live sourced-but-wrong leads (answerable) | 4 | **1** |
+| Live answerable abstentions | 0 | 3 |
+
+The three new live abstentions are itemized: Dayton
+weather, npm react version, and Bengals formed each lost
+their primary source to sandbox fetch failures and had
+only gate-failing fallbacks (geocode-only claims; a
+"8.5 million downloads" magnitude posing as a version;
+a defunct same-named team's 1937–1941 range and a
+player's birth year posing as a founding year). At
+v1.0.3 those same three questions were sourced-but-wrong
+answers, so accuracy is unchanged and the failure mode
+improved. The one remaining sourced-but-wrong lead is
+the NASA APOD daily-item question (shape "none" — no
+gated attribute; primary source unreachable). The first
+v1.1.0 live run exposed the magnitude-as-version and
+bare-year-as-founding holes; both were closed and
+re-measured before ship.
+
+**Stage 2 — verify-and-learn.** Gates, all measured by
+tests (`tests/test_verify_learn.py`):
+
+- Repeat question: second answer from memory, **0
+  fetches** (asserted via ledger fetch events), carrying
+  learned-from provenance.
+- Planted error: owner-taught "Bengals formed 1950"
+  contradicted by the catalog (1968) — fragment marked
+  contested, disagreement leads, wrong fact never
+  presented as settled.
+- Canon demotion on structured conflict: ledgered
+  `canon_contested`, canon stale until re-corroborated
+  or owner-ratified.
+- Catalog disabled: offline behavior unchanged.
+
+**No-regression gates:** full suite 540 tests green;
+conformance 14/14; recall 8/20, hit@1 40%; determinism
+identical over 2,573 events; long-horizon window 20
+re-qualified (20/20 vs baseline 18/20, 38 demotions,
+full canons 29 vs 55).

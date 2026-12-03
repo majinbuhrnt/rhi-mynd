@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.0.3](https://img.shields.io/badge/version-1.0.3-informational.svg)](CHANGELOG.md)
+[![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24783917-blue.svg)](https://doi.org/10.5281/zenodo.24783917)
-[![Tests](https://img.shields.io/badge/tests-512%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-540%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,16 +30,29 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 512 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 540 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
+**Relevance is a trust feature (v1.1).** A sourced-but-wrong answer
+is worse than "I don't know" — it wears receipts while misleading.
+So Mynd gates answers by question shape: a claim must carry the
+attribute asked for (a figure for population, a temperature for
+weather, a founding year for "formed"), bound to the entity asked
+about, or it is labeled related material and the answer abstains.
+And it verifies before answering: doubtful memory is cross-checked
+against the catalog, contradictions lead with both sides, and
+corroborated answers are learned so repeat questions cost zero
+fetches. Measured per release in `evidence/catalog_qa_v110.json`.
+
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v1.0.3, DOI
+**Zenodo:** RHI Mynd v1.1.0, DOI
 [10.5281/zenodo.24783917](https://doi.org/10.5281/zenodo.24783917)
 (all versions: 10.5281/zenodo.24762731).
-*DOI note: 24783917 is the v1.0.3 record.*
+*DOI note: 24783917 is the v1.0.3 record; the v1.1.0 Zenodo
+record replaces it at ship — integration updates this line
+and the DOI badge after publish.*
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
 — 15D v3, RCAP300, RHI Mynd Working Framework, and the trio overview.
@@ -149,6 +162,8 @@ the offline core is audited by test.
 | Reasoning loop | `rhi_mynd/reason.py` | Grounded episodes: plan (SOAR-style productions; language organ may propose steps as data) -> Lattice gate per step -> act via tools -> verify outcome -> ledger; denials replan or stop; outcomes feed CLARION/loop learning. |
 | Local-mind preset | `rhi_mynd/preset.py` | `mynd start --detect` finds a local Ollama and, on owner acceptance, wires language + embeddings to it and enables research budgets — a self-owned mind unit on local hardware. |
 | Card catalog | `rhi_mynd/catalog.py` | 67-source seed catalog (reference, scholarly, news, primary data, search, AI services): deterministic routing, fetches only through S4, claims corroborated across independent sources or labeled single-source/contested; model-tier (AI) claims never corroborate. Owner add/remove/enable; every change ledgered. |
+| Question-shape gate | `rhi_mynd/shape.py` | Deterministic relevance layer (v1.1): an answer claim must carry the asked-for attribute bound to the asked-about entity — a person for "who", a figure for "population", a temperature for weather — or it is demoted to labeled related material and the answer abstains. Token overlap is not answering. |
+| Verify-and-learn | `rhi_mynd/api.py` (`ask_verified`), `rhi_mynd/research.py` | Doubtful memory (single-source, contested, stale, unverified) is cross-checked against the catalog before answering; corroborated claims are learned with provenance and protection so repeat questions answer from memory with zero fetches; contradictions mark memory contested and demote conflicting canons. Settled knowledge skips the check. |
 | Soul | `rhi_mynd/soul.py` | Persistent self-model: name (owner-set or self-naming ritual), origin from lineage, commitments (mechanical ones name their enforcement point), preferences as record statistics, relationships from interaction history, and a whoami self-report recomputable from the ledger. |
 | Face | `rhi_mynd/face.py` | Local web face (`mynd face`): grounded chat with citations, live status/canons/goals/catalog panels, soul + memory editing. Loopback by default; LAN requires a token. Stdlib http.server only. |
 | Coherence Δ | `rhi_mynd/coherence.py` | Agreement measure over declared versioned surfaces (MVS-1 properties P1–P5 proven by tests; bands declared but uncalibrated — gates nothing). |
@@ -165,7 +180,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 512 tests
+python -m unittest discover -s tests -v   # 540 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)

@@ -52,10 +52,84 @@ question
   -> trust      research pipeline: corroboration across independent
                 domains promotes; canon conflicts contest; the rest
                 stay uncorroborated claims
-  -> answer     relevant claims only, each marked corroborated /
-                single-source / contested, with its source named —
-                or a plain abstention
+  -> shape      question-shape gate (v1.1): a claim must carry the
+                asked-for attribute bound to the asked-about
+                entity, or it is related material, not an answer
+  -> answer     relevant, shape-passing claims only, each marked
+                corroborated / single-source / contested, with its
+                source named — or a plain abstention
 ```
+
+### Question-shape gating (v1.1)
+
+Token overlap is not answering. The 2026-12-03 audit found the
+catalog's remaining failure family: when primary sources fail to
+fetch, fallback claims share tokens with the question and answer
+*adjacently* — Atlantis-myth text for a population question,
+geocode-only claims (a place name and coordinates) for a weather
+question. Sourced, cited, and wrong in substance.
+
+The shape gate (`rhi_mynd/shape.py`, stdlib only, no model)
+classifies the asked-for attribute — person, quantity, date,
+place, weather, color, formula, definition, or none — and
+requires candidate claims to carry it, bound to the entity the
+question names:
+
+- **person**: a person-name span distinct from the entity itself
+  (the book title is not its author), or a structured
+  author/person value.
+- **quantity**: a number, with the named context where the
+  question names one (population, version, magnitude, price…).
+- **date**: a year, full date, weekday, month, or time.
+- **place**: a place span distinct from the entity, or a
+  structured capital/location value.
+- **weather**: a temperature value, or condition content with
+  numeric weather data. Geocode-only claims never satisfy.
+- **definition**: the entity mentioned with content beyond
+  echoing the question.
+
+Unknown shapes impose no gate. Claims failing the gate are
+returned as labeled `related_claims` ("related, does not
+answer"); if no claim passes, the answer abstains — "I found
+related material, but nothing that answers the quantity asked
+for" — and the research goal stays open. Every gate decision is
+ledgered (`catalog_shape_gate` with shape, attribute, and
+passed/failed counts). Config: `catalog.shape_gating` (default
+on). Corroboration and disagreement logic are unchanged for
+claims that pass.
+
+### Verify-and-learn (v1.1)
+
+The catalog also verifies memory. In face chat (and
+`MyndSession.ask_verified`), a doubtful top hit — single-source
+claim, contested, stale canon, or unverified owner memory — is
+cross-checked against the catalog before answering:
+
+- **Corroborated**: the answer carries combined provenance.
+- **Contradicted**: the catalog carries a different attribute
+  value for the same entity (compared via the shape layer). The
+  memory fragment is marked contested (a canon also goes stale,
+  ledgered `canon_contested`), and the disagreement leads the
+  answer with both sides visible.
+- **Catalog abstains**: the answer rests on memory, labeled
+  unverified.
+- **Settled knowledge skips the check**: a fresh uncontested
+  canon, or a corroborated canon-eligible claim, answers with
+  zero fetches.
+
+Learning is the other half. When a catalog claim corroborates
+(two independent domains, a trusted source, or canon agreement —
+the existing trust rules, model claims still never corroborate),
+it promotes to canon-eligible *and* gains retrieval protection
+with its learning provenance attached (`learned_from`,
+`learned_at` — visible in answer citations and the face memory
+panel). It can then complete the canon ladder (3 rebirth
+survivals) without owner ratification; owner ratify/reject still
+overrides. A corroborated claim that structured-conflicts with
+an existing canon demotes that canon to contested + stale —
+never deleted, out of unqualified answers until re-corroborated
+or owner-ratified. The net effect: ask once with a lookup, ask
+again from memory.
 
 ### Routing
 
@@ -422,11 +496,16 @@ Nothing Mynd proposes ever fetches until you say so.
 - **News cards yield headlines and snippets**, not full articles.
   A headline claim is evidence a headline ran, with the article
   link attached for the human to read.
-- **Relevance is token-based.** A claim sharing one specific token
-  with the question counts as relevant, so a sourced-but-off-topic
-  claim can occasionally answer (the benchmark's Atlantis control
-  shows this). Numeric tokens are guarded; topical drift is not
-  fully solved.
+- **Relevance is token-based, shape-gated since v1.1.** Token
+  overlap alone no longer answers: the shape gate requires the
+  asked-for attribute (a figure, a person, a temperature) bound
+  to the named entity. The gate is lexical, not semantic — a
+  same-named different entity (the 1937–41 Bengals for a 1968
+  question) can still pass it when the primary source is
+  unreachable, and attribute values are not compared against
+  each other at answer time beyond corroboration grouping.
+  Sourced-but-wrong remains possible; it is measured per release
+  in the QA evidence rather than assumed away.
 - **Live availability varies.** robots.txt, rate limits, API keys,
   slow networks, and provider outages all produce honest denials,
   ledgered with reasons. Cards marked `robots: "api_terms"` (see
@@ -449,7 +528,9 @@ Nothing Mynd proposes ever fetches until you say so.
 `benchmarks/catalog_qa.py` runs 30 fixed questions plus 5
 unanswerable controls against a deterministic fixture transport
 and, when the network allows, live. Results are published as
-measured in `evidence/catalog_qa_v100.json` — accuracy,
+measured in `evidence/catalog_qa_v100.json` (v1.0.0),
+`evidence/catalog_qa_v103.json` (v1.0.3 re-measurement), and
+`evidence/catalog_qa_v110.json` (v1.1.0, shape gating) — accuracy,
 provenance completeness, corroboration rate, abstention honesty,
 and per-question routes/denials. Gate discipline (disabled
 fetches nothing, rate limits, model-tier rules, abstention) is
