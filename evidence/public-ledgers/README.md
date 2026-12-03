@@ -106,3 +106,12 @@ conversational input (corpora are repo documents, cycled), validated
 unvalidated), or RCAP reliability (no pilot has run). Break the
 claims above by re-running the build script or auditing the
 ledgers — that is what they are published for.
+
+## Version boundary
+
+These ledgers were produced by RHI Mynd v0.6.0. v0.6.1 added
+adaptive loop learning, which changes loop-weight trajectories
+after the first rebirth; re-running `build_public_ledgers.py` on
+v0.6.1 will not reproduce these event sequences exactly. The
+published ledgers remain verifiable as-is (hash chain + head
+anchor + SHA-256 above).

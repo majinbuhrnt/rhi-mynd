@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 — 2026-12-02
 
-- Embedding API (`rhi_mynd/api.py`): `MyndSession` host surface for
+- Guided first run: `mynd start` (plain-language welcome, sample or
+  `--text`/`--file` ingest, plain status, next steps) and
+  `mynd explain` (plain-language status, no jargon).
   devs and AI hosts — open/close, ingest with pulse summary, `ask`
   (read-only ACT-R retrieval, ledgered as `host_query`), status,
   plain-language explain (moved from the CLI, shared), named
@@ -20,6 +22,17 @@
   `loops.stats()` / status. Weight adaptation, not gradient
   learning; determinism preserved (no RNG in the learning rule).
 - 119 tests. PRE-TRIAL stands; the 15D scoring gate stays closed.
+- Time-averaged 9D (`summarize_series` + evidence over the three
+  public corpora) and the 9D→15D operational mapping
+  (`docs/9D_TO_15D_MAPPING.md`).
+- Public ledgers: three 1,201-pulse runs with falsifiable claims
+  (`evidence/public-ledgers/`). Version boundary: the published
+  ledgers were produced by v0.6.0; v0.6.1's loop learning changes
+  weight trajectories after the first rebirth, so re-running the
+  build script on v0.6.1 will not reproduce the v0.6.0 event
+  sequences exactly.
+- RCAP ledger-excerpt pilot protocol + frozen excerpts
+  (`rcap/pilot/`).
 
 ## 0.6.0 — 2026-12-02
 
