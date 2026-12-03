@@ -1,0 +1,50 @@
+name: Build standalone binaries
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            asset: mynd-windows.exe
+          - os: macos-latest
+            asset: mynd-macos
+          - os: ubuntu-latest
+            asset: mynd-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+      - name: Build one-file binary
+        shell: bash
+        run: |
+          SEP=":"
+          if [ "$RUNNER_OS" = "Windows" ]; then SEP=";"; fi
+          pyinstaller --onefile --name mynd --add-data "rhi_mynd/catalog_seed.json${SEP}rhi_mynd" -y mynd_app.py
+          mkdir -p out
+          if [ "$RUNNER_OS" = "Windows" ]; then cp dist/mynd.exe "out/${{ matrix.asset }}"; else cp dist/mynd "out/${{ matrix.asset }}"; fi
+          cp LICENSE NOTICE out/
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: out/
+      - name: Attach to release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "out/${{ matrix.asset }}" --clobber
