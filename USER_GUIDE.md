@@ -106,6 +106,8 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd fetch-url <url>` | Fetch a web page only if HTTP is enabled and the host is allowlisted. Off by default. |
 | `mynd idle [n]` | Run heartbeat pulses with no new input. |
 | `mynd daemon --watch` | Keep running: heartbeat plus inbox watching. Ctrl-C stops it. |
+| `mynd start` | Guided first run in plain language (sample text, or `--text` / `--file`). |
+| `mynd explain` | Plain-language status — what it read, what it keeps, how coherent it is. |
 | `mynd status` | Show memory, OCT state, canons, goals, and 9D metrics. |
 | `mynd verify` | Check the ledger and savepoint for tampering or damage. |
 | `mynd export brain.md` | Export canons, status, and metrics to a file. |

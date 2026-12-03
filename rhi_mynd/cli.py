@@ -156,6 +156,10 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("run", help="interactive session")
+    p_start = sub.add_parser("start", help="guided first run (plain language)")
+    p_start.add_argument("--text", default=None, help="text to read first")
+    p_start.add_argument("--file", default=None, help="text file to read first")
+    sub.add_parser("explain", help="plain-language status, no jargon")
     p_ingest = sub.add_parser("ingest", help="batch-ingest a text file")
     p_ingest.add_argument("file")
     p_ingest.add_argument("--lines", action="store_true", help="one fragment per line")
@@ -215,7 +219,96 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
+def _plain_status(mind) -> list[str]:
+    """Plain-language status for average users (no jargon wall)."""
+    status = mind.status()
+    octs = status["oct"]
+    lines = []
+    lines.append(f"Your Mynd has read {status['fragments']} pieces of text "
+                 f"and found {status['patterns']} patterns in them.")
+    canons = status["canons"]
+    if canons:
+        lines.append(f"{len(canons)} idea(s) proved durable enough to become "
+                     f"canons — the things it keeps through every reset:")
+        for c in canons[:5]:
+            text = c.get("text", str(c)) if isinstance(c, dict) else str(c)
+            lines.append(f"  - {text}")
+    else:
+        lines.append("No canons yet — canons are ideas that survive resets. "
+                     "Feed it more text and some will form.")
+    if octs["collapsed"]:
+        lines.append("Right now it is in a reset (collapse): coherence got "
+                     "too tangled, so it is rebuilding around its canons. "
+                     "This is normal and self-correcting.")
+    else:
+        lines.append(f"Coherence is {octs['C']:.0f} of a {octs['threshold']:.0f} reset "
+                     f"threshold — {'calm' if octs['C'] < octs['threshold'] / 2 else 'getting tangled; a reset may come soon'}.")
+    rebirths = sum(1 for e in mind.ledger.entries() if e["event"] == "rebirth_complete")
+    lines.append(f"It has reset and rebuilt {rebirths} time(s), "
+                 f"and every step is recorded in a tamper-evident ledger "
+                 f"({status['ledger_head']['seq'] + 1} entries). "
+                 f"Run `mynd verify` any time to check the record.")
+    lines.append("Nothing here leaves your machine, and the core uses no "
+                 "AI tokens — it is plain local computation.")
+    return lines
+
+
+def _cmd_start(args) -> int:
+    """Guided first run for average users."""
+    store = Store(args.home)
+    mind = store.open()
+    print("Welcome to RHI Mynd — a local-first cognitive core.")
+    print("It reads text you give it, finds patterns, keeps what proves")
+    print("durable, and records every step in a ledger you can verify.")
+    print("It runs entirely on this machine. No account, no tokens.\n")
+    if args.text:
+        mind.ingest(args.text, kind="user")
+        print("Read your text.")
+    elif args.file:
+        text = open(args.file, encoding="utf-8").read()
+        n = 0
+        for para in text.split("\n\n"):
+            para = " ".join(para.split())
+            if len(para) >= 20:
+                mind.ingest(para, kind="user-file"); n += 1
+        print(f"Read {n} paragraph(s) from {args.file}.")
+    else:
+        sample = [
+            "Patterns repeat in nature: tides, seasons, heartbeats.",
+            "Memory is not storage; it is reconstruction.",
+            "A system that cannot reset will eventually jam.",
+            "Patterns repeat in language: rhythm, rhyme, refrain.",
+            "What survives a reset is what was load-bearing.",
+            "Patterns repeat in thought: habits, loops, returns.",
+        ]
+        for line in sample:
+            mind.ingest(line, kind="sample")
+        print("No text given, so I fed it a small sample about patterns.")
+        print("Next time:  mynd start --text \"your words\"  or  mynd start --file notes.txt")
+    for _ in range(5):
+        mind.pulse_idle()
+    print("\nHere's where your Mynd stands:\n")
+    for line in _plain_status(mind):
+        print(line)
+    store.save(mind)
+    print("\nSaved. Try next:")
+    print("  mynd status          full status with metrics")
+    print("  mynd verify          check the ledger's integrity")
+    print("  mynd run             interactive session — type and watch it think")
+    print("  mynd savepoint create first --reason \"my first checkpoint\"")
+    return 0
+
+
 def _dispatch(args) -> int:
+    if args.command == "start":
+        return _cmd_start(args)
+
+    if args.command == "explain":
+        store = Store(args.home)
+        mind = store.open()
+        for line in _plain_status(mind):
+            print(line)
+        return 0
     if args.command == "verify":
         store = Store(args.home)
         report = store.verify()
