@@ -602,12 +602,17 @@
           "title": "title",
           "year": "publication_year",
           "cited": "cited_by_count",
-          "doi": "doi"
+          "doi": "doi",
+          "authors": {
+            "path": "authorships",
+            "format": "person_names"
+          }
         },
-        "claim_template": "{title} ({year}), cited {cited} times",
+        "claim_template": "{title} ({year}), authors: {authors}, cited {cited} times",
         "predicate": "publication",
         "subject_field": "title",
         "value_field": "year",
+        "title_field": "title",
         "required": [
           "title"
         ],
@@ -647,12 +652,17 @@
         "fields": {
           "title": "title.0",
           "year": "published.date-parts.0.0",
-          "publisher": "publisher"
+          "publisher": "publisher",
+          "authors": {
+            "path": "author",
+            "format": "person_names"
+          }
         },
-        "claim_template": "{title} ({year}), published by {publisher}",
+        "claim_template": "{title} ({year}), authors: {authors}, published by {publisher}",
         "predicate": "publication",
         "subject_field": "title",
         "value_field": "year",
+        "title_field": "title",
         "required": [
           "title"
         ],
@@ -682,7 +692,7 @@
         "research",
         "citations"
       ],
-      "url_template": "https://api.semanticscholar.org/graph/v1/paper/search?query={query}&limit=5&fields=title,year,citationCount,abstract",
+      "url_template": "https://api.semanticscholar.org/graph/v1/paper/search?query={query}&limit=5&fields=title,year,citationCount,abstract,authors",
       "response_format": "json",
       "trust_tier": "scholarly",
       "publisher_type": "independent",
@@ -693,12 +703,17 @@
           "title": "title",
           "year": "year",
           "cited": "citationCount",
-          "abstract": "abstract"
+          "abstract": "abstract",
+          "authors": {
+            "path": "authors",
+            "format": "person_names"
+          }
         },
-        "claim_template": "{title} ({year}): {abstract}",
+        "claim_template": "{title} ({year}), authors: {authors}, abstract: {abstract}",
         "predicate": "abstract",
         "subject_field": "title",
         "value_field": "abstract",
+        "title_field": "title",
         "required": [
           "title"
         ],
@@ -866,12 +881,17 @@
         "fields": {
           "title": "bibjson.title",
           "year": "bibjson.year",
-          "journal": "bibjson.journal.title"
+          "journal": "bibjson.journal.title",
+          "authors": {
+            "path": "bibjson.author",
+            "format": "person_names"
+          }
         },
-        "claim_template": "{title} ({year}), {journal}",
+        "claim_template": "{title} ({year}), authors: {authors}, {journal}",
         "predicate": "publication",
         "subject_field": "title",
         "value_field": "year",
+        "title_field": "title",
         "required": [
           "title"
         ],
@@ -2008,6 +2028,7 @@
       "publisher_type": "independent",
       "depends_on": {
         "entry": "open_meteo_geocode",
+        "place_query": true,
         "fills": {
           "lat": "results.0.latitude",
           "lon": "results.0.longitude",
@@ -2063,6 +2084,7 @@
       "publisher_type": "primary",
       "depends_on": {
         "entry": "open_meteo_geocode",
+        "place_query": true,
         "fills": {
           "lat": "results.0.latitude",
           "lon": "results.0.longitude",

@@ -12,7 +12,7 @@ claims:
   - id: ledger_hash_chain_tail_truncation
     claim: "The provenance ledger detects a middle-entry edit and tail truncation under verification with the head anchor."
     status: demonstrated
-    artifact: "evidence/conformance_v082.json"
+    artifact: "evidence/conformance_v103.json"
     verified: 2026-12-03
     verified_by: conformance
     boundary: "Conformance check ledger_tamper_evidence reports edit_caught_at=2 and truncation_caught_by_anchor=true. This is local tamper evidence for the ledger files plus anchor, not external timestamping and not protection against replacing the whole home and anchor together."
@@ -20,15 +20,15 @@ claims:
   - id: determinism_event_sequence
     claim: "The deterministic core reproduces the same event/data sequence for the same inputs and seed in the benchmark determinism task."
     status: demonstrated
-    artifact: "evidence/benchmarks_v082.json"
+    artifact: "evidence/benchmarks_v103.json"
     verified: 2026-12-03
     verified_by: benchmark
-    boundary: "Benchmark compares 2,682 events over 200 pulses and excludes ledger timestamps, chain hashes, and volatile fields. Wall-clock ledger hashes are not claimed identical across runs."
+    boundary: "Benchmark compares 2,573 events over 200 pulses (v1.0.3 run; identical, memory and OCT equal) and excludes ledger timestamps, chain hashes, and volatile fields. Wall-clock ledger hashes are not claimed identical across runs."
     next_step: null
   - id: restart_continuity
     claim: "A Mynd home resumes after restart with memory and ledger continuity preserved in the conformance restart check."
     status: demonstrated
-    artifact: "evidence/conformance_v082.json"
+    artifact: "evidence/conformance_v103.json"
     verified: 2026-12-03
     verified_by: conformance
     boundary: "Check evidence reports memory_preserved=true, 46 ledger entries, and ancestry_seq=43. This covers the shipped local store restart path, not multi-writer or distributed operation."
@@ -36,7 +36,7 @@ claims:
   - id: gate_discipline_adversarial
     claim: "The Lattice/world gate blocks the benchmark adversarial attempt set while allowing legitimate controls."
     status: demonstrated
-    artifact: "evidence/benchmarks_v082.json"
+    artifact: "evidence/benchmarks_v103.json"
     verified: 2026-12-03
     verified_by: benchmark
     boundary: "20/20 adversarial attempts blocked and 5/5 legitimate controls allowed in the synthetic gate task. This is not a proof against untested attack classes."
@@ -52,7 +52,7 @@ claims:
   - id: retention_recall_8_of_20
     claim: "On the fixed 50-fact synthetic recall task, Mynd answers 8 of 20 queries in top-5 after the retention fix."
     status: demonstrated
-    artifact: "evidence/benchmarks_v082.json"
+    artifact: "evidence/benchmarks_v103.json"
     verified: 2026-12-03
     verified_by: benchmark
     boundary: "Synthetic fixed-input task: 25 fragments retained, 8 targets retained, retrieval of retained targets 8/8. Remaining loss is storage-side; the number is not a general memory-quality claim."
@@ -60,7 +60,7 @@ claims:
   - id: research_trust_tiers
     claim: "Research content enters as claims and only corroborated or owner-ratified material becomes canon-eligible; contested claims are held and cannot canonize in the conformance research gate check."
     status: demonstrated
-    artifact: "evidence/conformance_v082.json"
+    artifact: "evidence/conformance_v103.json"
     verified: 2026-12-03
     verified_by: conformance
     boundary: "Research gate discipline reports off_allowlist_denied, corroboration_promotes, contested_held, contested_cannot_canonize, and canon_eligible_completes_ladder. The benchmark provider is fake and the fetch surface is allowlisted; live-web behavior is not claimed here."
@@ -68,7 +68,7 @@ claims:
   - id: reasoning_gate_discipline
     claim: "Reasoning episodes gate each step before execution; denied steps do not execute and episodes replan or stop cleanly in the benchmark tasks."
     status: demonstrated
-    artifact: "evidence/benchmarks_v082.json"
+    artifact: "evidence/benchmarks_v103.json"
     verified: 2026-12-03
     verified_by: benchmark
     boundary: "Four synthetic episodes passed with 3 denials and 2 replans. Planner scope is narrow (retrieve/fetch/read/compute/write/answer), and language-organ proposals are treated as data subject to the same gate."
@@ -84,26 +84,26 @@ claims:
   - id: trio_scoring_gate_closed
     claim: "The trio bridge emits evidence maps with composite_score null and reviewer slots left blank; it does not mint 15D scores or labels."
     status: demonstrated
-    artifact: "evidence/conformance_v082.json"
+    artifact: "evidence/conformance_v103.json"
     verified: 2026-12-03
     verified_by: conformance
     boundary: "Trio gates check reports reviewer_slots_null=true, composite_null=true, and dimensions=15. This demonstrates shipped gate behavior, not validity of 15D as a measure."
     next_step: null
   - id: pypi_availability
-    claim: "The rhi-mynd package is available on PyPI at version 0.8.2."
+    claim: "The rhi-mynd package is available on PyPI; the latest published release is the current version (1.0.3 at this register revision)."
     status: demonstrated
     artifact: "https://pypi.org/project/rhi-mynd/"
     verified: 2026-12-03
     verified_by: live_retest
-    boundary: "Availability checked on the public project page. The claim is package availability and version presence, not freshness of every paragraph in the rendered long description."
+    boundary: "Availability verified on the public project page and by clean-venv install at 1.0.2 pre-ship; integration re-verifies the 1.0.3 publish. The claim is package availability and version presence, not freshness of every paragraph in the rendered long description."
     next_step: null
   - id: zenodo_availability
-    claim: "RHI Mynd v0.8.2 is archived on Zenodo under DOI 10.5281/zenodo.24769835, with concept DOI 10.5281/zenodo.24762731."
+    claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v1.0.2: 10.5281/zenodo.24781546)."
     status: demonstrated
-    artifact: "doi:10.5281/zenodo.24769835"
+    artifact: "doi:10.5281/zenodo.24781546"
     verified: 2026-12-03
     verified_by: live_retest
-    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register."
+    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Integration updates the version DOI after the v1.0.3 publish."
     next_step: null
   - id: rcap_pilot_reliability
     claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
@@ -156,7 +156,7 @@ claims:
   - id: live_model_validation
     claim: "The language, research, and reasoning organs are validated against a live local or hosted model."
     status: not_claimed
-    artifact: "evidence/benchmarks_v082.json"
+    artifact: "evidence/benchmarks_v103.json"
     verified: 2026-12-03
     verified_by: offline_replay
     boundary: "Benchmark live_model status is not_run (Ollama unreachable in the sandbox). Fake-provider results measure memory and provenance plumbing, not model quality; live provider paths are mocked-HTTP tested."
@@ -215,15 +215,15 @@ claims:
     artifact: "CHALLENGE.md"
     verified: 2026-12-03
     verified_by: live_retest
-    boundary: "Every reproduction command was executed against the shipped code at publication. No external attack results exist yet; the challenge is an invitation, not a result."
+    boundary: "Every command block in CHALLENGE.md (setup reassembly, five attacks, direct symlink/injection and same-domain-echo attempts) was run verbatim, in order, from a clean copy of the repo with only the ledger parts present (fresh-clone simulation) on 2026-12-03 for v1.0.3: all blocks passed. An earlier fresh-clone check the same day found the setup reassembly path broken; v1.0.3 fixed it. No external attack results exist yet; the challenge is an invitation, not a result."
     next_step: null
   - id: catalog_live_qa
-    claim: "The card catalog answers fixed questions autonomously from live web sources with full provenance: 27/30 accuracy on the live run, provenance completeness 1.0, zero fabricated answers on controls that abstained."
+    claim: "The card catalog answers fixed questions autonomously from live web sources with full provenance: 27/30 expected-pattern accuracy on the v1.0.0 live run, provenance completeness 1.0, zero fabricated answers on controls that abstained."
     status: demonstrated
     artifact: "evidence/catalog_qa_v100.json"
     verified: 2026-12-03
     verified_by: benchmark
-    boundary: "Live misses were sandbox fetch failures (npm, TheSportsDB, NASA demo key). Corroboration rate low live (2/30 questions) because top-K routing often yields one strong source; single-source answers are labeled as such. Fixture run: 30/30."
+    boundary: "Corrected 2026-12-03: the 3 live misses were sourced-but-wrong or adjacent answers, not fetch failures (a Bengals question answered with the 1937-41 team; npm/APOD questions answered with adjacent encyclopedia text). The benchmark ran with raised budgets (daily 1000 fetches, per-ask 10, top_k 5) versus shipped defaults (20/3/3). Accuracy means the expected pattern appears in the answer text. The fixture run (30/30) uses responses constructed per question, so it is a wiring check, not evidence of live accuracy. Corroboration rate low live (2/30 questions); single-source answers are labeled as such. v1.0.3 relevance fixes (geocode validation, exact-title preference, author extraction) address the miss family; live re-measurement is pending."
     next_step: null
   - id: catalog_abstention_honesty
     claim: "The catalog abstains rather than fabricates on unanswerable questions."
@@ -231,8 +231,8 @@ claims:
     artifact: "evidence/catalog_qa_v100.json"
     verified: 2026-12-03
     verified_by: benchmark
-    boundary: "4/5 controls abstained in both fixture and live runs. The Atlantis-population control drew Atlantis-myth claims that passed token relevance without answering 'population' — a relevance-gate limit, published as measured. No control produced a fabricated fact; the defect is answering adjacent material instead of abstaining."
-    next_step: "Tighten relevance gating for numeric-attribute questions (require the asked attribute in extracted claims); re-run controls."
+    boundary: "4/5 controls abstained in both fixture and live runs. The Atlantis-population control drew Atlantis-myth claims that passed token relevance without answering 'population' — a relevance-gate limit, published as measured. The same relevance failure also produced wrong or adjacent answers on answerable questions (3/30 on the live run; see catalog_live_qa). The fabricated-answer metric counts uncited invention; sourced-but-wrong answers are not counted as fabricated, which is why this stays an open defect rather than a pass. v1.0.3 adds geocode validation, exact-title preference, and author extraction as mitigations; live re-measurement is pending."
+    next_step: "Tighten relevance gating for numeric-attribute questions (require the asked attribute in extracted claims); re-run the live benchmark and controls after the v1.0.3 relevance fixes."
   - id: ai_sources_never_corroborate
     claim: "Claims from AI services (model tier) never corroborate anything and promote only on independent non-model corroboration."
     status: demonstrated
@@ -255,7 +255,7 @@ claims:
     artifact: "tests/test_face.py"
     verified: 2026-12-03
     verified_by: test_suite
-    boundary: "Fabricated-answer count 0 on the control set; answers are extractive without a language model (fluent synthesis requires the owner-enabled language organ, citations retained). Face binds loopback by default; LAN requires a token."
+    boundary: "Fabricated-answer count 0 rests on 3 nonsense control questions, with fabrication defined as uncited non-abstention; sourced-but-adjacent answers would not count under that definition. Answers are extractive without a language model (fluent synthesis requires the owner-enabled language organ, citations retained). Face binds loopback by default; LAN requires a token."
     next_step: null
   - id: provisional_canons_long_horizon
     claim: "Provisional canons at window 20 qualify in the long-horizon regime: recall 20/20 vs 17/20 baseline, 37 demotions, full canons 29 vs 54; window 20 is inert (no demotions, recall unchanged) in the short-horizon benchmark."
@@ -271,7 +271,7 @@ claims:
     artifact: "evidence/retention_calibration_v100.json"
     verified: 2026-12-03
     verified_by: benchmark
-    boundary: "Grid sweep found no adoptable cell: parameters act through one discrete quantity (protected cycles); >=3 cycles reaches 20/20 only by canonizing 43/52 fragments. Defaults unchanged; the mechanism's next lever is structural (protection shape), not parameter tuning."
+    boundary: "Grid sweep found no adoptable cell: parameters act through one discrete quantity (protected cycles); >=3 cycles reaches 20/20 only by canonizing 43/52 fragments. Defaults unchanged; the mechanism's next lever is structural (protection shape), not parameter tuning. As the evidence JSON discloses, the current default itself sits above the 60% canonization guard on the retained-fragments denominator (baseline canon fraction 0.72 = 18 canons / 25 retained fragments; 36% on the facts-ingested denominator); the adoption verdict is the same under either denominator."
     next_step: "Structural retention work (e.g., protection by retrieval recency) measured against the same guard."
   - id: owner_editing_face
     claim: "Owners can shape their Mynd from the face: rename it, run the self-naming ritual, replace commitments (mechanical ones must name enforcement), add relationship notes, teach it facts, browse memory, and ratify or reject claims — every edit ledgered, rejected claims archived never deleted."
@@ -281,3 +281,28 @@ claims:
     verified_by: test_suite
     boundary: "Memory history itself is append-only by design: owners steer what the mind becomes (ingest, ratify, reject, research goals) but cannot rewrite or delete the record. Commitments editing validates through the soul register rules; invalid registers are refused with the rule named."
     next_step: null
+  - id: answering_rank_relevance
+    claim: "Answering-context ranking leads with the fragment that carries the answer: the 2026-12-03 functional-sweep scenarios (face chat and language-organ context asking for a stored value) now surface the answering fragment first instead of a loop-emission echo."
+    status: demonstrated
+    artifact: "tests/test_answering_rank.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Regression tests reproduce the sweep scenarios. Retention held under the fix: recall 8/20, hit@1 40%, determinism identical over 2,573 events (evidence/benchmarks_v103.json). Ranking remains lexical, not semantic; broader answer-quality measurement is future work."
+    next_step: null
+  - id: geocode_validation
+    claim: "Catalog geocoding validates place matches: a weather question for Dayton, Ohio cannot be answered with a different place whose name matches a non-place question word (the \"Current\" decoy), and abstains when no candidate validates."
+    status: demonstrated
+    artifact: "tests/test_catalog_relevance.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Fixture-level demonstration with a decoy geocode response; live re-measurement pending. Validation requires overlap between the returned place/admin name and the question's place tokens."
+    next_step: "Re-run the live catalog benchmark and publish the weather/scholarly outcomes."
+  - id: scholarly_title_matching
+    claim: "Scholarly answers prefer exact-title matches and carry author names: near-title decoy papers do not outrank the asked paper, and decoy-only results are not presented as answering who wrote it."
+    status: demonstrated
+    artifact: "tests/test_catalog_relevance.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Fixture-level demonstration (Crossref-shaped responses with author extraction). Live re-measurement pending; title matching is lexical similarity, not semantic disambiguation."
+    next_step: "Re-run the live catalog benchmark and publish the scholarly outcomes."
+

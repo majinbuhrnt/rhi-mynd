@@ -219,6 +219,136 @@ def retrieve(memory: SymbolicMemory, ledger, cues: list[str],
     return scored[:k]
 
 
+# ---------------------------------------------------------------------------
+# Answering rank (v1.0.3 audit fix, cluster 1)
+#
+# ACT-R activation models human retrieval: rehearsal and recency
+# decide what comes to mind. That is the right dynamics for the
+# pulse cycle, but the wrong ordering for answering a host's
+# question from the record. The 2026-12-03 functional audit found
+# the failure concretely: loop-derived echo fragments (kind
+# "loop:*", produced by loops._derive dropping a fragment's
+# dominant token — sometimes the answer-bearing one) accumulate
+# occurrence times through re-emission and pulse retrieval, while
+# a single-presentation fact's base level decays with ledger age.
+# Pure activation ranking then leads answers with a truncated
+# echo of the query ("the face audit marker is") and can push the
+# answering fact below threshold entirely.
+#
+# Answering rank therefore orders candidates by relevance first:
+# cue-match quality (rehearsal-independent), whether the fragment
+# carries content beyond the query itself (an echo cannot answer
+# anything the query did not already say), derived-fragment
+# demotion (the mind's own echoes are weaker evidence than
+# ingested/ratified fragments), canon standing, and only then
+# activation as a tiebreak. Candidate widening admits fragments
+# whose exact cue coverage is strong even when base-level decay
+# put them under the ACT-R threshold — for answering, a matching
+# record should not be unreachable merely because it is old.
+# The pulse cycle keeps pure ACT-R retrieval (mynd.py); this
+# layer serves host-facing reads (api.ask, speak context).
+
+STOPWORDS = frozenset({
+    "the", "a", "an", "is", "are", "was", "were", "be", "been",
+    "what", "who", "whom", "when", "where", "why", "how",
+    "of", "in", "on", "at", "to", "for", "and", "or", "it",
+    "its", "this", "that", "with", "as", "by", "does", "do",
+    "did", "i", "you", "he", "she", "we", "they",
+})
+
+# Answering-score weights. Match quality spans [0, 1]; the novel-
+# content term must outweigh small cosine advantages a short echo
+# fragment gets from being query-shaped, without letting a
+# content-rich but cue-poor fragment beat a strong match.
+ANSWER_NOVEL_WEIGHT = 0.30
+ANSWER_NONDERIVED_WEIGHT = 0.10
+ANSWER_CANON_WEIGHT = 0.10
+# Candidate widening: a fragment joins the answering candidate set
+# when at least this fraction of cues appear exactly in it, even
+# below the ACT-R threshold.
+ANSWER_WIDEN_COVERAGE = 0.5
+
+
+def novel_content_tokens(fragment: Fragment, cues: list[str]) -> set[str]:
+    """Fragment tokens that say something the query did not.
+
+    Tokens in the cue set or the stopword set are not content: a
+    fragment with no novel content tokens is a query echo — it
+    can be cited, but it cannot answer the question."""
+    cue_set = set(cues)
+    return {t for t in fragment.tokens
+            if t not in cue_set and t not in STOPWORDS}
+
+
+def exact_coverage(fragment: Fragment, cues: list[str]) -> float:
+    """Fraction of cues appearing exactly as fragment tokens."""
+    if not cues:
+        return 0.0
+    chunk_tokens = set(fragment.tokens)
+    return sum(1 for c in cues if c in chunk_tokens) / len(cues)
+
+
+def answer_score(fragment: Fragment, cues: list[str]) -> float:
+    """Relevance score for ordering answering candidates.
+
+    match_quality (cue coverage, rehearsal-independent) plus
+    standing terms: novel content, non-derived provenance, canon.
+    Activation is deliberately not in the score — it breaks ties
+    in rank_for_answering, so rehearsal can order equals but
+    cannot promote an echo over the fragment that answers."""
+    score = match_quality(fragment, cues)
+    if novel_content_tokens(fragment, cues):
+        score += ANSWER_NOVEL_WEIGHT
+    if not fragment.kind.startswith("loop:"):
+        score += ANSWER_NONDERIVED_WEIGHT
+    if fragment.canon:
+        score += ANSWER_CANON_WEIGHT
+    return score
+
+
+def rank_for_answering(
+        candidates: list[tuple[Fragment, float]],
+        cues: list[str], k: int) -> list[tuple[Fragment, float]]:
+    """Order (fragment, activation) candidates for answering.
+
+    Primary: answer_score. Tiebreak: activation (recency/
+    frequency among equals), then hash for determinism."""
+    ranked = sorted(
+        candidates,
+        key=lambda pair: (-answer_score(pair[0], cues), -pair[1],
+                          pair[0].hash))
+    return ranked[:k]
+
+
+def answering_candidates(
+        memory: SymbolicMemory, ledger, cues: list[str],
+        threshold: float = DEFAULT_THRESHOLD, k: int = 5,
+        stale_factor: float = DEFAULT_STALE_FACTOR
+) -> list[tuple[Fragment, float]]:
+    """Top-k fragments for answering `cues`, relevance-ranked.
+
+    Candidates are the ACT-R above-threshold set (wide k) unioned
+    with fragments whose exact cue coverage clears
+    ANSWER_WIDEN_COVERAGE regardless of base-level decay. Each
+    candidate carries its true ACT-R activation (possibly below
+    threshold for widened candidates) for reporting and
+    tiebreaking. With no cues there is nothing to match, so this
+    falls back to plain ACT-R retrieval."""
+    if not cues:
+        return retrieve(memory, ledger, cues, threshold=threshold, k=k,
+                        stale_factor=stale_factor)
+    times = occurrence_times(ledger)
+    now = ledger.head()["seq"]
+    fans = cue_fans(memory, cues)
+    candidates: list[tuple[Fragment, float]] = []
+    for frag in memory.fragments():
+        a = activation(frag, times, now, cues, stale_factor=stale_factor,
+                       fans=fans)
+        if a > threshold or exact_coverage(frag, cues) >= ANSWER_WIDEN_COVERAGE:
+            candidates.append((frag, a))
+    return rank_for_answering(candidates, cues, k)
+
+
 def activation_variance(memory: SymbolicMemory, ledger) -> float:
     """Population variance of base-level activations across chunks."""
     times = occurrence_times(ledger)

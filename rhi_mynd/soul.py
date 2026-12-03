@@ -226,7 +226,7 @@ def default_commitments() -> list[dict]:
             "mechanical": True,
             "enforcement": "OCT-1 monitor detects C > T and "
                            "executes rebirth with canon "
-                           "ratification (oct.py, rebirth.py); "
+                           "ratification (oct1.py, rebirth.py); "
                            "coherence delta is available as an "
                            "independent agreement check "
                            "(coherence.py)",

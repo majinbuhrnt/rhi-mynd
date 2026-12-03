@@ -764,16 +764,29 @@ def _dispatch(args) -> int:
         return 0
 
     if args.command == "research":
+        pulse = None
         with MyndSession.open(args.home) as session:
             if args.run:
                 pulse = session.research_pulse()
-                print(f"Research pulse: goals created={len(pulse['goals_created'])} "
-                      f"done={len(pulse['goals_done'])} "
-                      f"failed={len(pulse['goals_failed'])} "
-                      f"fetches={pulse['fetches']} "
-                      f"claims={len(pulse['claims'])}")
+                if not args.json:
+                    print(f"Research pulse: goals created={len(pulse['goals_created'])} "
+                          f"done={len(pulse['goals_done'])} "
+                          f"failed={len(pulse['goals_failed'])} "
+                          f"fetches={pulse['fetches']} "
+                          f"claims={len(pulse['claims'])}")
             status = session.research_status()
         if args.json:
+            # --json means stdout is pure JSON: the pulse summary
+            # rides inside the object, never as a human line
+            # before it (v1.0.3 audit fix, cluster 3).
+            if pulse is not None:
+                status = dict(status, pulse={
+                    "goals_created": pulse["goals_created"],
+                    "goals_done": pulse["goals_done"],
+                    "goals_failed": pulse["goals_failed"],
+                    "fetches": pulse["fetches"],
+                    "claims": pulse["claims"],
+                })
             print(json.dumps(status, indent=2, default=str))
             return 0
         budgets = status["budgets"]

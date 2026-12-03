@@ -93,9 +93,11 @@ No window met the gate: demotion during ingest removes
 load-bearing retention (demoted facts rejoin the spiral and
 are pruned), and only 4 of 18 canons are ever reused during
 ingest, so "earned over time" cannot be earned in this
-regime. The mechanism ships disabled by default (window 0,
-v0.8.1 behavior bit-identical) for longer-horizon regimes
-where reuse actually occurs. Negative result, published.
+regime. At v0.8.2 the mechanism therefore shipped disabled
+by default (window 0). The long-horizon test in v1.0.0
+(below) later qualified window 20, which is the default
+since v1.0.0; this short-horizon negative result stands as
+measured.
 
 ### Research loop (g) — method and findings
 
@@ -408,3 +410,42 @@ token; recall is measured on the durable set only.
 - **PRE-TRIAL stands.** These benchmarks are measurements of a
   working system, not validation of the framework. No 15D scores,
   no labels, no pilot claims follow from them.
+
+## v1.0.3 audit-patch measurements
+
+A 159-check functional sweep on 2026-12-03 found six
+relevance failures (153/159 checks passed). v1.0.3 fixes,
+each measured before/after:
+
+- **Answering rank:** loop-emission echo fragments (e.g.
+  "the face audit marker is") outranked the ingested fact
+  carrying the answer ("…is violet"), so face chat and
+  language-organ context led with a non-answer. Fix:
+  answering-context ranking prefers answer-bearing
+  fragments. Audit scenarios now pass (the answering value
+  leads). Retention held: recall 8/20, hit@1 40%,
+  determinism identical over 2,573 events
+  (`evidence/benchmarks_v103.json`).
+- **Geocode validation:** "weather in Dayton, Ohio"
+  answered for a place named "Current" (the geocoder
+  matched the word "current"). Fix: geocode queries are
+  built from place-bearing tokens and results must overlap
+  the question's place tokens, else the dependency
+  abstains. Fixture tests cover the decoy case and the
+  no-valid-candidate abstention.
+- **Scholarly title matching:** "Who wrote Attention Is
+  All You Need?" returned near-title decoy papers with no
+  authors. Fix: Crossref extraction includes author names;
+  exact/near-exact title matches outrank decoys, and
+  decoy-only results are not presented as answering "who".
+  Fixture tests cover both.
+- **Long-horizon re-run at v1.0.3:** window 20 recall
+  20/20 (baseline 18/20), 38 demotions, full canons 29
+  vs baseline 55 — the v1.0.0 qualification holds on
+  current code.
+- `research --run --json` now emits pure JSON on stdout.
+
+Live catalog re-measurement after these fixes is pending
+(integration runs it); the v1.0.0 live numbers stand until
+then, with their corrected boundaries in
+`EVIDENCE_REGISTER.yaml`.

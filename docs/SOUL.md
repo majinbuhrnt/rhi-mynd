@@ -105,6 +105,25 @@ Each commitment is `{id, text, mechanical, enforcement}`.
   - `brain_never_scores_itself` — the trio bridge ships
     `composite_score: null`; no scoring code exists in the
     core.
+  - `repetition_is_not_corroboration` — research promotion
+    requires ≥2 independent domains or a trusted source;
+    search results dedupe by result URL so one page
+    surfaced twice never double-counts; model-tier claims
+    never corroborate anything (`catalog.py`, `research.py`).
+  - `fact_hypothesis_motive_lanes` — answers label every
+    claim corroborated / single-source / contested with
+    provenance, disagreements lead the answer, and
+    unanswerable questions abstain (`catalog.ask_catalog`,
+    `soul.ground_claims`).
+  - `drift_check_self` — the OCT-1 monitor detects C > T
+    and executes rebirth with canon ratification
+    (`oct1.py`, `rebirth.py`); coherence delta is available
+    as an independent agreement check (`coherence.py`).
+  - `admit_and_fix_the_record` — the ledger is append-only
+    and hash-chained with a head anchor; no code path edits
+    or deletes ledger history (`ledger.py`); demotions,
+    rejections, and corrections are new events, never
+    rewrites.
 - **Stated** (non-mechanical) commitments are intentions:
   recorded, shown in the self-report, `enforcement: null`,
   and never claimed as enforced.

@@ -237,6 +237,9 @@ def validate_entry(entry) -> list[str]:
                     errors.append(f"depends_on.fills: bad placeholder name {ph!r}")
                 if not _path_syntax_ok(str(path)):
                     errors.append(f"depends_on.fills[{ph}]: bad JSON path")
+            if "place_query" in depends \
+                    and not isinstance(depends["place_query"], bool):
+                errors.append("depends_on.place_query: must be a boolean")
 
     extraction = entry.get("extraction")
     if not isinstance(extraction, dict):
@@ -274,7 +277,19 @@ def validate_entry(entry) -> list[str]:
                           "of name -> JSON path")
             fields = {}
         for fname, fpath in fields.items():
-            if not _path_syntax_ok(str(fpath)) or "*" in str(fpath):
+            if isinstance(fpath, dict):
+                # Formatted field: {"path": ..., "format": ...}.
+                # person_names renders an author list as readable
+                # names (Crossref/OpenAlex/Semantic Scholar shapes).
+                if set(fpath) - {"path", "format"} \
+                        or fpath.get("format") != "person_names" \
+                        or not _path_syntax_ok(str(fpath.get("path", ""))) \
+                        or "*" in str(fpath.get("path", "")):
+                    errors.append(
+                        f"extraction.fields[{fname}]: formatted fields "
+                        "must be {path, format: 'person_names'} with a "
+                        "wildcard-free JSON path")
+            elif not _path_syntax_ok(str(fpath)) or "*" in str(fpath):
                 errors.append(f"extraction.fields[{fname}]: bad JSON path "
                               "(wildcards not allowed in field paths)")
         template_text = extraction.get("claim_template")
@@ -290,7 +305,8 @@ def validate_entry(entry) -> list[str]:
                 errors.append(
                     f"extraction.claim_template: unknown field(s) {sorted(bad)}; "
                     f"fields are {sorted(fields)} plus query/lat/lon/joined")
-        for name in ("subject_field", "value_field", "join_field"):
+        for name in ("subject_field", "value_field", "join_field",
+                     "title_field"):
             value = extraction.get(name)
             if value is not None and value not in fields:
                 errors.append(f"extraction.{name}: {value!r} is not a field")
@@ -516,6 +532,242 @@ def _title_query(question: str) -> str:
     return "_".join(t.capitalize() for t in tokens)
 
 
+# -- place queries + title relevance (v1.0.3 audit fix, cluster 2) -------------
+#
+# The 2026-12-03 functional audit found two relevance failures in
+# the catalog: a weather question geocoded to "Current" (Bahamas)
+# because the geocoding query carried the word "current" and the
+# dependency fills blindly took results[0]; and a scholarly
+# "who wrote" question answered with near-title decoy papers
+# because extraction carried no authors and no title matching.
+# Place dependencies now query by place-bearing tokens and
+# validate the chosen result against them; title-bearing entries
+# prefer exact title matches and abstain on title queries that
+# only decoys match.
+
+_PLACE_DROP = _STOPWORDS | {
+    "today", "tomorrow", "now", "right", "current", "currently",
+    "weather", "forecast", "temperature", "outside", "like",
+}
+_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._'-]*")
+
+
+def _capitalized_runs(question: str) -> list[list[str]]:
+    """Runs of consecutive capitalized word tokens.
+
+    The sentence-initial token is skipped when it is a stopword
+    ("What..."), so question words do not start a run."""
+    tokens = _WORD_RE.findall(question)
+    runs: list[list[str]] = []
+    current: list[str] = []
+    for i, tok in enumerate(tokens):
+        capitalized = tok[:1].isupper() and not tok.isupper()
+        if i == 0 and tok.lower() in _STOPWORDS:
+            capitalized = False
+        if capitalized:
+            current.append(tok)
+        elif current:
+            runs.append(current)
+            current = []
+    if current:
+        runs.append(current)
+    return runs
+
+
+def _place_query(question: str) -> str:
+    """Reduce a question to its place phrase, or "" if none found.
+
+    Prefers the tokens after the last in/at/near ("weather in
+    Dayton, Ohio" -> "Dayton Ohio"), then the longest
+    capitalized run. Generic weather/time words are dropped so
+    "current" can never become the place."""
+    matches = list(re.finditer(r"\b(?:in|at|near)\b", question,
+                               re.IGNORECASE))
+    if matches:
+        tail = question[matches[-1].end():]
+        kept = [tok for tok in _WORD_RE.findall(tail)
+                if tok.lower() not in _PLACE_DROP]
+        if kept:
+            return " ".join(kept)
+    runs = _capitalized_runs(question)
+    if runs:
+        best = max(runs, key=len)
+        kept = [tok for tok in best if tok.lower() not in _PLACE_DROP]
+        if kept:
+            return " ".join(kept)
+    return ""
+
+
+def _looks_like_title_query(question: str) -> bool:
+    """True when the question names a work by a capitalized
+    multi-word title ("Attention Is All You Need")."""
+    return any(len(run) >= 3 for run in _capitalized_runs(question))
+
+
+def _title_coverage(title: str, question: str) -> float:
+    """Fraction of the title's content tokens named in the question."""
+    title_tokens = _content_tokens(title)
+    if not title_tokens:
+        return 0.0
+    return len(title_tokens & _content_tokens(question)) / len(title_tokens)
+
+
+TITLE_MATCH_COVERAGE = 0.8
+TITLE_QUERY_COVERAGE = 0.65
+
+
+def _contiguous(needle: tuple, haystack: tuple) -> bool:
+    """True when `needle` appears as a contiguous run in `haystack`."""
+    if not needle or len(needle) > len(haystack):
+        return False
+    n = len(needle)
+    return any(haystack[i:i + n] == needle
+               for i in range(len(haystack) - n + 1))
+
+
+def _title_filter(items: list, titles: list, question: str,
+                  abstain_on_half_match: bool = True) -> list:
+    """Keep title-matched items; abstain on decoy-only title queries.
+
+    `items` and `titles` are parallel. Matching is two-tier:
+
+    Tier 1 (exact): the title's token sequence appears
+    contiguously in the question, and — when the question names
+    a capitalized title — that named sequence appears in the
+    title. Contiguity is what separates "Attention Is All You
+    Need" from the subset decoy "Is Attention All You Need?",
+    whose content tokens are identical but whose word order the
+    question never said.
+
+    Tier 2 (coverage): at least 0.8 of the title's content
+    tokens are named in the question. Tier 2 applies only when
+    the question does not name a capitalized title; on a named-
+    title query a coverage match can still be a subset decoy.
+
+    When the question is a title query (a capitalized title, or
+    — for work-search APIs — some item covering >= 0.65) but
+    nothing matches, the entry abstains: presenting a decoy as
+    the answer to "who wrote X" is a sourced falsehood. Topic
+    searches (no title named) keep every item. News feeds pass
+    abstain_on_half_match=False: a headline half-matching a
+    question is ordinary news relevance, not a decoy work."""
+    if not items:
+        return items
+    q_seq = tokenize(question)
+    runs = _capitalized_runs(question)
+    named_seq = tuple(tokenize(" ".join(max(runs, key=len)))) if runs else ()
+    coverages = [_title_coverage(t, question) for t in titles]
+    tier1 = []
+    tier2 = []
+    for item, title, cov in zip(items, titles, coverages):
+        t_seq = tokenize(title)
+        if len(t_seq) >= 2 and _contiguous(t_seq, q_seq) and (
+                not named_seq or _contiguous(named_seq, t_seq)):
+            tier1.append(item)
+        elif cov >= TITLE_MATCH_COVERAGE:
+            tier2.append(item)
+    if tier1:
+        return tier1
+    named_title_query = bool(named_seq) and len(named_seq) >= 3
+    if tier2 and not named_title_query:
+        return tier2
+    if named_title_query or (
+            abstain_on_half_match
+            and max(coverages, default=0.0) >= TITLE_QUERY_COVERAGE):
+        return []
+    return items
+
+
+def _person_names(value) -> str:
+    """Render an author list as readable names.
+
+    Handles the scholarly API shapes: Crossref
+    [{given, family}], Semantic Scholar/DOAJ [{name}], OpenAlex
+    [{author: {display_name}}]. Caps at six names + et al."""
+    if not isinstance(value, list):
+        return coerce(value)
+    names = []
+    for item in value:
+        name = ""
+        if isinstance(item, dict):
+            name = str(item.get("name") or item.get("literal") or "")
+            if not name:
+                given = str(item.get("given") or "")
+                family = str(item.get("family") or "")
+                name = f"{given} {family}".strip()
+            if not name and isinstance(item.get("author"), dict):
+                name = str(item["author"].get("display_name")
+                           or item["author"].get("name") or "")
+            if not name:
+                name = str(item.get("display_name") or "")
+        else:
+            name = coerce(item)
+        name = " ".join(name.split())
+        if name:
+            names.append(name)
+    if len(names) > 6:
+        return ", ".join(names[:6]) + ", et al."
+    return ", ".join(names)
+
+
+_PLACE_NAME_FIELDS = ("name", "display_name", "city")
+_PLACE_ADMIN_FIELDS = ("admin1", "admin2", "admin3", "state", "region",
+                       "country", "country_code")
+
+
+def _indexed_list_prefix(paths: dict):
+    """(prefix, index) when every fill path indexes one list.
+
+    "results.0.latitude" + "results.0.name" -> ("results", 0).
+    Returns None when paths do not share an indexed prefix."""
+    prefix = None
+    index = None
+    for path in paths.values():
+        segs = str(path).split(".")
+        digit_at = next((i for i, s in enumerate(segs) if s.isdigit()),
+                        None)
+        if digit_at is None or digit_at == 0:
+            return None
+        this_prefix = ".".join(segs[:digit_at])
+        if prefix is None:
+            prefix, index = this_prefix, int(segs[digit_at])
+        elif this_prefix != prefix or int(segs[digit_at]) != index:
+            return None
+    if prefix is None:
+        return None
+    return prefix, index
+
+
+def _validated_place_index(results, place_tokens: set):
+    """Index of the geocode result that matches the place tokens.
+
+    A candidate validates when its name shares a place token, or
+    its name+admin+country fields share two. Highest score wins;
+    ties keep provider order. None when nothing validates."""
+    if not isinstance(results, list) or not results:
+        return None
+    best_index = None
+    best_score = 0
+    for i, item in enumerate(results):
+        if not isinstance(item, dict):
+            continue
+        name_tokens = set()
+        for field_name in _PLACE_NAME_FIELDS:
+            name_tokens |= set(tokenize(str(item.get(field_name) or "")))
+        admin_tokens = set()
+        for field_name in _PLACE_ADMIN_FIELDS:
+            admin_tokens |= set(tokenize(str(item.get(field_name) or "")))
+        name_overlap = len(place_tokens & name_tokens)
+        total_overlap = len(place_tokens & (name_tokens | admin_tokens))
+        if name_overlap < 1 and total_overlap < 2:
+            continue
+        score = total_overlap * 2 + name_overlap
+        if score > best_score:
+            best_score = score
+            best_index = i
+    return best_index
+
+
 # -- JSON path + coercion ---------------------------------------------------------
 
 
@@ -647,9 +899,21 @@ def _claim(entry: CatalogEntry, text: str, subject: str, predicate: str,
 
 
 def _fill_template(template: str, values: dict) -> str:
-    out = template
-    for name in _PLACEHOLDER_RE.findall(template):
+    # Drop ", "-separated segments whose placeholders all resolved
+    # empty, so optional fields (authors, population) leave no
+    # dangling label ("..., authors: , published by ...").
+    segments = []
+    for segment in template.split(", "):
+        placeholders = _PLACEHOLDER_RE.findall(segment)
+        if placeholders and all(not values.get(p) for p in placeholders):
+            continue
+        segments.append(segment)
+    out = ", ".join(segments)
+    for name in _PLACEHOLDER_RE.findall(out):
         out = out.replace("{" + name + "}", values.get(name, ""))
+    out = re.sub(r"\s+([,;:])", r"\1", out)
+    out = re.sub(r",\s*,", ",", out)
+    out = re.sub(r":\s*,", ",", out)
     return " ".join(out.split()).strip(" ,;:")
 
 
@@ -694,22 +958,31 @@ def _extract_json(entry, spec, text, question, url, fills) -> ExtractResult:
     fields = spec.get("fields") or {}
     if spec.get("follow_field") and spec.get("follow_template") and items:
         first = items[0]
-        ident = coerce(resolve_value(first, fields[spec["follow_field"]]))
+        follow_spec = fields[spec["follow_field"]]
+        follow_path = follow_spec.get("path") \
+            if isinstance(follow_spec, dict) else follow_spec
+        ident = coerce(resolve_value(first, follow_path))
         if ident:
             result.follow_url = spec["follow_template"].replace(
                 "{id}", quote(ident, safe=""))
             subject_field = spec.get("subject_field")
             if subject_field:
+                subject_spec = fields[subject_field]
+                subject_path = subject_spec.get("path") \
+                    if isinstance(subject_spec, dict) else subject_spec
                 result.follow_subject = coerce(
-                    resolve_value(first, fields[subject_field]))
+                    resolve_value(first, subject_path))
             return result
     required = spec.get("required") or []
     max_items = int(spec.get("max_items", 5))
     if spec.get("join_field"):
+        join_spec = fields[spec["join_field"]]
+        join_path = join_spec.get("path") if isinstance(join_spec, dict) \
+            else join_spec
         joined = ", ".join(
-            coerce(resolve_value(item, fields[spec["join_field"]]))
+            coerce(resolve_value(item, join_path))
             for item in items[:12]
-            if coerce(resolve_value(item, fields[spec["join_field"]])))
+            if coerce(resolve_value(item, join_path)))
         if joined:
             values = {"query": question, "joined": joined}
             values.update({k: str(v) for k, v in fills.items()})
@@ -718,17 +991,26 @@ def _extract_json(entry, spec, text, question, url, fills) -> ExtractResult:
                 entry, text_out, question, spec.get("predicate", ""),
                 joined, url))
         return result
+    # Resolve every item's fields first so title relevance can
+    # filter decoys before claims are built (cluster 2b).
+    resolved = []
     for item in items[:max_items]:
         values = {"query": question}
         values.update({k: str(v) for k, v in fills.items()})
-        missing = False
         for fname, fpath in fields.items():
-            values[fname] = coerce(resolve_value(item, fpath))
-        for name in required:
-            if not values.get(name):
-                missing = True
-        if missing:
+            if isinstance(fpath, dict):
+                raw = resolve_value(item, fpath.get("path"))
+                values[fname] = _person_names(raw)
+            else:
+                values[fname] = coerce(resolve_value(item, fpath))
+        if any(not values.get(name) for name in required):
             continue
+        resolved.append(values)
+    title_field = spec.get("title_field")
+    if title_field:
+        resolved = _title_filter(
+            resolved, [v.get(title_field, "") for v in resolved], question)
+    for values in resolved:
         text_out = _fill_template(spec["claim_template"], values)
         if len(text_out) < 8:
             continue
@@ -786,14 +1068,34 @@ def _extract_rss(entry, spec, text, question, url) -> ExtractResult:
     for elem in root.iter():
         if _localname(elem.tag) in ("item", "entry"):
             fields = {}
+            authors = []
             for child in elem:
                 name = _localname(child.tag)
                 if name == "link" and child.get("href"):
                     fields["link"] = child.get("href")
+                elif name == "author":
+                    # Atom nests <author><name>; RSS puts text
+                    # directly in <author>/<dc:creator>.
+                    nested = [c.text.strip() for c in child
+                              if _localname(c.tag) == "name"
+                              and c.text and c.text.strip()]
+                    if nested:
+                        authors.extend(nested)
+                    elif child.text and child.text.strip():
+                        authors.append(child.text.strip())
+                elif name == "creator" and child.text and child.text.strip():
+                    authors.append(child.text.strip())
                 elif child.text and child.text.strip():
                     fields[name] = child.text.strip()
+            if authors:
+                fields["authors"] = _person_names(
+                    [{"name": a} for a in authors])
             if fields.get("title"):
                 items.append(fields)
+    # Title relevance: a question naming a work keeps only that
+    # work's items (arXiv decoys); news topic searches keep all.
+    items = _title_filter(items, [it["title"] for it in items], question,
+                          abstain_on_half_match=False)
     q_tokens = _content_tokens(question)
     candidates = []
     for idx, item in enumerate(items):
@@ -803,11 +1105,12 @@ def _extract_rss(entry, spec, text, question, url) -> ExtractResult:
         sentences = _sentences(body) or [title]
         for sentence in sentences:
             score = _score_sentence(title + " " + sentence, q_tokens)
-            candidates.append((-score, idx, title, sentence, link))
+            candidates.append((-score, idx, title, sentence, link,
+                               item.get("authors", "")))
     candidates.sort(key=lambda c: (c[0], c[1], c[3]))
     max_sentences = int(spec.get("max_sentences", 3))
     seen_titles = set()
-    for neg_score, _idx, title, sentence, link in candidates:
+    for neg_score, _idx, title, sentence, link, authors in candidates:
         if len(result.claims) >= max_sentences:
             break
         if title in seen_titles:
@@ -815,7 +1118,9 @@ def _extract_rss(entry, spec, text, question, url) -> ExtractResult:
         if neg_score == 0 and q_tokens:
             continue
         seen_titles.add(title)
-        claim_text = title if sentence == title else f"{title}: {sentence}"
+        byline = f" by {authors}" if authors else ""
+        claim_text = f"{title}{byline}" if sentence == title \
+            else f"{title}{byline}: {sentence}"
         result.claims.append(_claim(
             entry, claim_text, title, "headline", sentence, link))
     return result
@@ -991,8 +1296,7 @@ def route_score(entry: CatalogEntry, question: str, weight: float) -> dict:
     base = 2.0 * len(keyword_hits) + 1.0 * len(domain_hits)
     if entry.general:
         base += 0.15
-    score = base * TRUST_WEIGHTS.get(entry.trust_tier, 0.3) * weight \
-        if base > 0 else 0.0
+    score = 0.0
     if base > 0:
         score = base + TRUST_WEIGHTS.get(entry.trust_tier, 0.3)
         score = round(score * weight, 4)
@@ -1384,25 +1688,39 @@ class CatalogOrgan:
                 self._deny(entry, entry.url_template,
                            "dependency_unavailable", triggered_by)
                 return claims, record
+            # Place dependencies (geocoding) query by the place
+            # phrase, never by the whole question: "current
+            # weather in Dayton, Ohio" must not geocode the word
+            # "current" (v1.0.3 audit fix, cluster 2a).
+            dep_question = question
+            if entry.depends_on.get("place_query"):
+                place = _place_query(question)
+                if place:
+                    dep_question = place
+                    record["place_query"] = place
             dep_cache = ask_state.setdefault("dep_cache", {})
             if dep_id in dep_cache:
                 dep_claims, dep_record, dep_text = dep_cache[dep_id]
                 dep_record = dict(dep_record, cached=True)
             else:
                 dep_claims, dep_record, dep_text = self._fetch_entry_raw(
-                    dep, question, triggered_by, ask_state, goal_id)
+                    dep, dep_question, triggered_by, ask_state, goal_id)
                 dep_cache[dep_id] = (dep_claims, dep_record, dep_text)
             claims.extend(dep_claims)
             record["dependency"] = dep_record
             if dep_text is None:
                 record["denial"] = "dependency_failed"
                 return claims, record
-            fills = self._dependency_fills(entry, dep_text)
+            fills, place_name = self._dependency_fills(
+                entry, dep_text, question)
+            if place_name:
+                record["dependency_place"] = place_name
             if fills is None:
                 # Place-style dependencies (geocoding) often need
                 # the bare entity, not "Dayton Ohio": retry once
-                # with the first token of the reduced entity.
-                entity = dep._entity_query(question)
+                # with the first token of the place/entity phrase.
+                entity = dep_question if dep_question != question \
+                    else dep._entity_query(question)
                 first = entity.split()[0] if entity.split() else ""
                 if first and first.lower() != entity.lower():
                     dep_claims2, dep_record2, dep_text2 = \
@@ -1411,7 +1729,10 @@ class CatalogOrgan:
                     claims.extend(dep_claims2)
                     record["dependency_retry"] = dep_record2
                     if dep_text2 is not None:
-                        fills = self._dependency_fills(entry, dep_text2)
+                        fills, place_name = self._dependency_fills(
+                            entry, dep_text2, question)
+                        if place_name:
+                            record["dependency_place"] = place_name
             if fills is None:
                 record["denial"] = "dependency_no_fill"
                 self._deny(entry, entry.url_template,
@@ -1424,18 +1745,50 @@ class CatalogOrgan:
         return claims, record
 
     @staticmethod
-    def _dependency_fills(entry, dep_text) -> dict | None:
+    def _dependency_fills(entry, dep_text, question=""):
+        """Resolve dependency fills; returns (fills, place_name).
+
+        When every fill path indexes the same result list
+        ("results.0.latitude", ...) and the question carries
+        place tokens, the list index is chosen by validation,
+        not blindly 0: a candidate must share a place token with
+        its name (or two across name/admin/country fields).
+        No validating candidate -> (None, "") and the dependent
+        entry abstains instead of answering for the wrong place
+        (v1.0.3 audit fix, cluster 2a)."""
         try:
             payload = json.loads(dep_text)
         except json.JSONDecodeError:
-            return None
+            return None, ""
+        spec = entry.depends_on.get("fills") or {}
+        paths = dict(spec)
+        place_name = ""
+        indexed = _indexed_list_prefix(paths)
+        if indexed is not None and question:
+            prefix, index = indexed
+            place_tokens = set(tokenize(_place_query(question)))
+            if place_tokens:
+                results = resolve_value(payload, prefix)
+                chosen = _validated_place_index(results, place_tokens)
+                if chosen is None:
+                    return None, ""
+                if chosen != index:
+                    paths = {
+                        ph: ".".join(
+                            [prefix, str(chosen)]
+                            + str(path).split(".")[len(prefix.split(".")) + 1:])
+                        for ph, path in paths.items()}
+                item = results[chosen] if isinstance(results, list) else {}
+                if isinstance(item, dict):
+                    place_name = str(item.get("name")
+                                     or item.get("display_name") or "")
         fills = {}
-        for ph, path in (entry.depends_on.get("fills") or {}).items():
+        for ph, path in paths.items():
             value = resolve_value(payload, path)
             if value is None:
-                return None
+                return None, ""
             fills[ph] = value
-        return fills
+        return fills, place_name
 
     def _fetch_ai(self, entry, question, triggered_by, ask_state):
         """One ai_service query: gated POST, same budgets/rate

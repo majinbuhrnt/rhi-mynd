@@ -199,21 +199,28 @@ class MyndSession:
 
     def ask(self, query: str, k: int = 5,
             threshold: float = actr.DEFAULT_THRESHOLD) -> list[dict]:
-        """Retrieve memories relevant to `query` (ACT-R, read-only).
+        """Retrieve memories relevant to `query` for answering.
 
-        Returns up to `k` fragments ranked by activation:
-        {text, strength, hash, activation, canon}. Memory content
-        is not mutated. The query is ledgered as a `host_query`
-        event with the same {cues, hits} shape the pulse cycle
-        uses for `retrieval` events, so host reads are part of the
-        record. Retrieval practice (v0.8.0): hits above threshold
-        gain rebirth-pruning protection (ledgered as
-        `protection_granted`), so what a host actually uses is
-        what the brain keeps.
+        Returns up to `k` fragments ranked by answering relevance
+        (actr.rank_for_answering): cue-match quality first, then
+        answer-bearing content, non-derived standing, and canon
+        standing, with ACT-R activation as tiebreak. Candidates
+        include strong exact matches whose base level decayed
+        below `threshold` — an old fact that matches the query
+        stays reachable for answering (v1.0.3 audit fix; the pulse
+        cycle keeps pure ACT-R retrieval). Each hit still reports
+        its true ACT-R activation, which may be below threshold
+        for such widened candidates. Memory content is not
+        mutated. The query is ledgered as a `host_query` event
+        with the same {cues, hits} shape the pulse cycle uses for
+        `retrieval` events, so host reads are part of the record.
+        Retrieval practice (v0.8.0): hits gain rebirth-pruning
+        protection (ledgered as `protection_granted`), so what a
+        host actually uses is what the brain keeps.
 
         Activation decays with ledger time (ACT-R base level), so
         content-rich queries retrieve better than terse ones; lower
-        `threshold` to widen recall for older memories.
+        `threshold` to widen the activation-based candidate set.
         """
         self._require_open()
         cues = list(tokenize(query))[:8]
@@ -221,9 +228,9 @@ class MyndSession:
         stale_factor = float(
             research_cfg.get("stale_retrieval_factor",
                              actr.DEFAULT_STALE_FACTOR))
-        hits = actr.retrieve(self.mind.memory, self.mind.ledger, cues,
-                             threshold=threshold, k=k,
-                             stale_factor=stale_factor)
+        hits = actr.answering_candidates(
+            self.mind.memory, self.mind.ledger, cues,
+            threshold=threshold, k=k, stale_factor=stale_factor)
         host_query = self.mind.ledger.append("host_query", {
             "query": query,
             "cues": cues,
@@ -432,10 +439,15 @@ class MyndSession:
         output to canon or score except that machinery.
 
         `context`: "auto" builds context from ask() retrieval plus
-        canons, ranked by embedding similarity (same-embedder rule;
-        hash by default) and capped at language.max_context;
-        "none"/None sends no context; a list of fragment hashes
-        uses exactly those fragments.
+        canons, ranked by answering relevance (actr.
+        rank_for_answering: cue-match quality, answer-bearing
+        content, standing, activation tiebreak) and capped at
+        language.max_context; "none"/None sends no context; a
+        list of fragment hashes uses exactly those fragments.
+        Pure embedding similarity is deliberately not the context
+        order: a short query-shaped echo fragment has the highest
+        cosine to the prompt and would lead the context without
+        carrying the answer (v1.0.3 audit fix).
 
         Returns {text, provider, model, context_used (fragment
         hashes, in the order used), tokens (or None), ingested,
@@ -452,20 +464,29 @@ class MyndSession:
         context_hashes: list[str] = []
         if context == "auto":
             max_context = self._language_config.max_context
-            candidates = []
+            cues = list(tokenize(prompt))[:8]
+            candidates: list[tuple] = []
             seen: set[str] = set()
             for hit in self.ask(prompt, k=max(max_context * 2, max_context)):
                 frag = self.mind.memory.get(hit["hash"])
                 if frag is not None and frag.hash not in seen:
-                    candidates.append(frag)
+                    candidates.append((frag, hit["activation"]))
                     seen.add(frag.hash)
+            extra_canons = []
             for canon in self.mind.canons():
                 frag = self.mind.memory.get(canon["hash"])
                 if frag is not None and frag.hash not in seen:
-                    candidates.append(frag)
+                    extra_canons.append(frag)
                     seen.add(frag.hash)
-            ranked = self._embed_service.rank(prompt, candidates, k=max_context)
-            for frag, _score in ranked:
+            if extra_canons:
+                times = actr.occurrence_times(self.mind.ledger)
+                now = self.mind.ledger.head()["seq"]
+                fans = actr.cue_fans(self.mind.memory, cues)
+                for frag in extra_canons:
+                    candidates.append((frag, actr.activation(
+                        frag, times, now, cues, fans=fans)))
+            ranked = actr.rank_for_answering(candidates, cues, max_context)
+            for frag, _activation in ranked:
                 context_hashes.append(frag.hash)
                 (canon_texts if frag.canon else context_texts).append(frag.text)
         elif context is None or context == "none":

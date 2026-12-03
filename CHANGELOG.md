@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.0.3 — 2026-12-03
+
+- **Audit patch**: a full-stack check (claims re-verification,
+  public surfaces, ledger recomputation, docs-vs-code, and a
+  159-check functional sweep) found the integrity claims
+  intact and the relevance/documentation layer drifted.
+  This release fixes what it found:
+  - **Relevance**: answering-context ranking now leads with
+    the fragment carrying the answer (loop-emission echoes
+    no longer outrank facts); catalog geocoding validates
+    place matches (a "Current"-decoy can no longer answer a
+    Dayton weather question); scholarly answers prefer
+    exact-title matches and carry author names;
+    `research --run --json` emits pure JSON. Retention
+    held: recall 8/20, hit@1 40%, determinism identical
+    over 2,573 events; long-horizon window 20 re-qualified
+    (20/20, 38 demotions, 29 vs 55 full canons).
+  - **Challenge**: CHALLENGE.md's setup reassembly wrote to
+    the wrong path from a fresh clone; fixed, strengthened
+    with direct symlink/injection and same-domain-echo
+    attempts, and re-verified block-by-block from a clean
+    copy.
+  - **Docs/register corrections**: README counts, badges,
+    component table, network and provisional-canon
+    statements brought current; USER_GUIDE covers the v1.0
+    surface; SOUL.md mechanical roster completed (10);
+    evidence-register boundaries corrected where prose was
+    rosier than the evidence (catalog misses were
+    sourced-but-wrong, benchmark budgets and accuracy
+    definition now disclosed); three new claims
+    (answering rank, geocode validation, scholarly title
+    matching). 512 tests, conformance 14/14.
+
 ## 1.0.2 — 2026-12-03
 
 - **Soul + memory editing in the face**: owners can now

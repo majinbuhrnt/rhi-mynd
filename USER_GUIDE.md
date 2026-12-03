@@ -119,7 +119,7 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd savepoint restore <name>` | Restore a named checkpoint as the live state (checksum-checked). |
 | `mynd savepoint show` | Print the SAVE POINT summary (LIST / WORK / SAVE / SHRINK). |
 | `mynd savepoint audit` | Check every savepoint on disk for corruption. |
-| `mynd conformance --out report.json` | Run the built-in conformance suite (10 checks) and write its report. |
+| `mynd conformance --out report.json` | Run the built-in conformance suite (14 checks) and write its report. |
 | `mynd speak "..."` | Ask the language organ (off by default; see `mynd language`). Response is printed; add `--ingest` to feed it back as memory. |
 | `mynd language` | Show language-organ config: provider, model, host allowlist. Never prints keys. |
 | `mynd mcp-serve` | Serve Mynd as an MCP (Model Context Protocol) server over stdio, for AI hosts. |
@@ -140,6 +140,49 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 
 Inside `mynd run`, use `/help`, `/status`, `/canons`, `/goals`,
 `/metrics`, `/idle [n]`, `/save`, and `/quit`.
+
+## Ask it things: the catalog, the face, and its soul (v1.0)
+
+**Standalone app (no Python):** download `mynd-windows.exe`,
+`mynd-macos`, or `mynd-linux` from the GitHub releases page
+and run it. Your Mynd opens in your browser. First-run
+warnings from Windows/macOS are normal for a new unsigned
+app — the README walks through the click-through.
+
+**The face (`mynd face`):** a local web page for your Mynd —
+it only listens on your own machine unless you ask for LAN
+mode (which needs a token). In the face you can:
+
+- **Chat** with it. Answers come from its record with
+  citations showing where each claim came from. If it
+  doesn't know, it says so and queues research instead of
+  guessing.
+- **Shape its soul:** rename it (or let it choose a name),
+  edit its commitments (the rules it holds itself to),
+  and add notes about people it interacts with.
+- **Shape its memory:** teach it facts directly, browse
+  everything it remembers, and ratify (approve) or reject
+  claims it picked up from research. Rejected claims are
+  archived, never deleted — its history stays honest.
+
+**Asking with sources (`mynd ask "…"`):** asks the card
+catalog — a built-in directory of 67 sources (encyclopedias,
+scholarly indexes, news feeds, government data, weather,
+search engines, and more). The catalog is off until you
+enable it (`"catalog": {"enabled": true}` in config.json).
+Answers cite their sources, label single-source claims as
+single-source, and show disagreements when sources fight.
+`mynd catalog` lists sources; `mynd catalog add/remove/
+enable/disable` manages them. Claims from AI services are
+treated as the least trustworthy tier and can never
+corroborate anything on their own.
+
+**Who it thinks it is (`mynd soul`, `mynd whoami`):**
+`mynd soul` shows its name, origin, and commitments;
+`mynd whoami` prints its self-report — every fact in it
+can be recomputed from its ledger. `mynd soul name "…"`
+renames it; `mynd soul name --choose` lets it pick from
+its own record.
 
 ## Trio evidence packet
 
