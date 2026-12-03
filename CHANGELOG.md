@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (toward v0.7.0)
+## 0.7.0 — 2026-12-02
 
 - **Language organ** (`rhi_mynd/language.py`): LLM adapter behind
   the gate — fake (deterministic), local Ollama, OpenAI-compatible
