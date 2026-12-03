@@ -299,5 +299,153 @@ class TestRetentionIntegration(unittest.TestCase):
         self.assertEqual(runs[0][1], runs[1][1])
 
 
+class TestContinuousProtectionDecay(unittest.TestCase):
+    """v1.4.0: protection(t) = grant * exp(-lambda * t), fractional
+    contribution to prune selection and relief."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ledger = Ledger(os.path.join(self.tmp.name, "ledger.jsonl"))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_lambda_ln2_reproduces_old_integer_cycle_values(self):
+        import math
+
+        mem = SymbolicMemory()
+        frag = mem.add("quartz lantern flickers beside the frozen harbor")
+        mem.grant_protection([frag.hash], 1.0)
+        for expected in (0.5, 0.25, 0.125):
+            mem.decay_protection_lambda(math.log(2.0))
+            self.assertAlmostEqual(frag.protection, expected)
+        self.assertEqual(frag.protection_age_cycles, 3)
+
+    def test_arbitrary_lambda_follows_exponential(self):
+        import math
+
+        mem = SymbolicMemory()
+        frag = mem.add("quartz lantern flickers beside the frozen harbor")
+        mem.grant_protection([frag.hash], 1.0)
+        mem.decay_protection_lambda(0.3)
+        mem.decay_protection_lambda(0.3)
+        self.assertAlmostEqual(frag.protection, math.exp(-0.6))
+
+    def test_regrant_refreshes_decay_clock(self):
+        import math
+
+        mem = SymbolicMemory()
+        frag = mem.add("quartz lantern flickers beside the frozen harbor")
+        mem.grant_protection([frag.hash], 1.0)
+        mem.decay_protection_lambda(math.log(2.0))
+        self.assertAlmostEqual(frag.protection, 0.5)
+        # Retrieval at the same grant value refreshes age to 0.
+        mem.grant_protection([frag.hash], 1.0)
+        self.assertEqual(frag.protection_age_cycles, 0)
+        self.assertAlmostEqual(frag.protection, 1.0)
+
+    def test_protection_fraction_mapping(self):
+        from rhi_mynd.rebirth import protection_fraction
+
+        mem = SymbolicMemory()
+        frag = mem.add("quartz lantern flickers beside the frozen harbor")
+        self.assertEqual(protection_fraction(frag, 0.5), 0.0)
+        # Band mapping: half-threshold is spent, threshold is full.
+        frag.protection = 0.25
+        self.assertEqual(protection_fraction(frag, 0.5), 0.0)
+        frag.protection = 0.375
+        self.assertAlmostEqual(protection_fraction(frag, 0.5), 0.5)
+        frag.protection = 0.5
+        self.assertEqual(protection_fraction(frag, 0.5), 1.0)
+        frag.protection = 2.0
+        self.assertEqual(protection_fraction(frag, 0.5), 1.0)
+        # Canon-eligible stays full regardless of retrieval value.
+        frag.protection = 0.0
+        frag.tier = "canon_eligible"
+        self.assertEqual(protection_fraction(frag, 0.5), 1.0)
+
+    def test_fractional_protection_boosts_selection_priority(self):
+        # Two count-1 fragments with identical rarity except
+        # first_seen; the later one would lose by rarity alone.
+        # Fractional protection (0.25 vs threshold 0.5 -> p=0.5)
+        # must move it ahead of an unprotected count-1 fragment.
+        mem = SymbolicMemory()
+        for i in range(8):
+            mem.add(f"filler fragment number {i} holds distinct tokens {i}")
+        plain = mem.add("cedar violin echoes through empty cathedrals")
+        faded = mem.add("marble staircase winds toward quiet observatories")
+        faded.protection = 0.375  # mid-band: p = 0.5 at threshold 0.5
+        faded.protection_grant_value = 1.0
+        faded.protection_age_cycles = 2
+        keep, drop = plan_rebirth(mem)
+        keep_texts = {f.text for f in keep}
+        self.assertIn(faded.text, keep_texts)
+        self.assertNotIn(plain.text, keep_texts)
+
+    def test_fractional_quota_matches_binary_at_endpoints(self):
+        # All p in {0,1}: quota = full + max(1, round(0.2*U)).
+        mem = SymbolicMemory()
+        frags = [mem.add(f"distinct fragment {i} with unique words {i}")
+                 for i in range(10)]
+        mem.grant_protection([frags[0].hash], 1.0)
+        keep, drop = plan_rebirth(mem)
+        self.assertEqual(len(keep), 1 + max(1, round(0.2 * 9)))
+        self.assertIn(frags[0].hash, {f.hash for f in keep})
+
+    def test_fractional_relief_drop_discounts_protection(self):
+        # Relief must drop the unprotected heavy fragment before a
+        # half-protected one of equal load, and the ledger records
+        # the victim's protection fraction.
+        mem = collapsed_memory([
+            ("alpha bravo charlie delta echo foxtrot golf hotel", 3),
+            ("india juliet kilo lima mike november oscar papa", 3),
+        ])
+        faded = next(f for f in mem.fragments() if f.text.startswith("alpha"))
+        faded.protection = 0.375  # mid-band: p = 0.5 at threshold 0.5
+        faded.protection_grant_value = 1.0
+        faded.protection_age_cycles = 2
+        state = compute(mem.pattern_counts())
+        self.assertTrue(state.collapsed)
+        # Drive relief directly: prune would (correctly) keep only
+        # the faded fragment, so relief-drop discounting is
+        # exercised at the relief layer itself.
+        from rhi_mynd.rebirth import _proportional_relief
+
+        _proportional_relief(mem, self.ledger, 15.0, False, 0.5, 8, 0.5)
+        drops = [e["data"] for e in self.ledger.entries()
+                 if e["event"] == "relief_drop"]
+        self.assertTrue(drops)
+        self.assertNotEqual(drops[0]["hash"], faded.hash)
+        self.assertIn("protection_fraction", drops[0])
+        post = compute(mem.pattern_counts())
+        self.assertFalse(post.collapsed)
+
+    def test_age_and_grant_serialization_roundtrip(self):
+        mem = SymbolicMemory()
+        frag = mem.add("quartz lantern flickers beside the frozen harbor")
+        mem.grant_protection([frag.hash], 1.0)
+        mem.decay_protection_lambda(0.6931471805599453)
+        data = mem.to_json()
+        restored = SymbolicMemory.from_json(data)
+        got = restored.get(frag.hash)
+        self.assertAlmostEqual(got.protection, 0.5)
+        self.assertEqual(got.protection_age_cycles, 1)
+        self.assertAlmostEqual(got.protection_grant_value, 1.0)
+
+    def test_legacy_decay_config_maps_to_lambda(self):
+        import math
+
+        mind = RhiMynd(os.path.join(self.tmp.name, "legacy.jsonl"),
+                       retention_protection_decay=0.8)
+        self.assertAlmostEqual(mind.retention_protection_lambda,
+                               -math.log(0.8))
+        self.assertAlmostEqual(mind.retention_protection_decay, 0.8)
+        mind2 = RhiMynd(os.path.join(self.tmp.name, "lambda.jsonl"),
+                        retention_protection_lambda=0.3)
+        self.assertAlmostEqual(mind2.retention_protection_lambda, 0.3)
+        self.assertAlmostEqual(mind2.retention_protection_decay,
+                               math.exp(-0.3))
+
+
 if __name__ == "__main__":
     unittest.main()

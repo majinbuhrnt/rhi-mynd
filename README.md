@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.3.0](https://img.shields.io/badge/version-1.3.0-informational.svg)](CHANGELOG.md)
+[![Version 1.4.0](https://img.shields.io/badge/version-1.4.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24788738-blue.svg)](https://doi.org/10.5281/zenodo.24788738)
-[![Tests](https://img.shields.io/badge/tests-586%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-616%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 586 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 616 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -62,12 +62,28 @@ synonym embedder), direct questions 8/8 in every mode.
 Measured per release in `evidence/catalog_qa_v130.json` and
 `evidence/semantic_paraphrase_v130.json`.
 
+**The mind learns from its own stuck states (v1.4).** When C2
+cannot select an operator — nothing matches, preferences tie,
+every candidate is rejected, or the operator changes nothing —
+it emits a structured impasse naming the missing knowledge, and
+research turns that into a goal; a claim that resolves it closes
+the impasse on the record. Loop learning now pays for next-cycle
+pattern use (retrieval, reoccurrence, corroboration, re-emission)
+instead of mere survival, and penalizes only emissions whose
+patterns carried marginal load in the collapse — reward:penalty
+ratio 0.69 → 0.92 on the v0.8.1 A/B protocol, retention held.
+Retention protection decays continuously (exp(−λt), λ = ln 2 by
+default): the old discrete protected-cycles cliff (8/20 or
+20/20-with-canon-explosion, nothing between) now passes through
+intermediate settings (11, 16) on the λ sweep, with the default
+reproducing prior behavior exactly at integer cycles.
+
 **Author:** Bryan L Buhrman.
 
 **Zenodo:** RHI Mynd v1.1.0, DOI
 [10.5281/zenodo.24788738](https://doi.org/10.5281/zenodo.24788738)
 (all versions: 10.5281/zenodo.24762731).
-*DOI note: 24788738 is the v1.1.0 record. v1.2.0–v1.3.0
+*DOI note: 24788738 is the v1.1.0 record. v1.2.0–v1.4.0
 ship GitHub-first; the Zenodo record catches up in the
 next batch — the DOI above lags the code until then.*
 
@@ -198,7 +214,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 586 tests
+python -m unittest discover -s tests -v   # 616 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
@@ -296,7 +312,10 @@ The checkable register for these limits and the positive claims is [EVIDENCE_REG
   noisy (0.0-0.855 across cells). Time-averaged 9D is implemented
   (`summarize_series`, evidence in `evidence/9d_time_averaged_20261202.json`)
   but not yet the calibration default.
-- **SOAR subset:** no chunking or impasse learning. **ACT-R subset:**
+- **SOAR subset:** preference-based operator selection with
+  impasse emission (v1.4.0), but no chunking — impasses route to
+  research goals, they do not compile into new productions.
+  **ACT-R subset:**
   declarative activation only, logical (seq) time, no latency model.
   **CLARION subset:** extraction threshold/streak are parameters, not
   calibrated constants; stopwords can still extract at high T.
@@ -329,11 +348,12 @@ The checkable register for these limits and the positive claims is [EVIDENCE_REG
   on fake corpora/providers; live-model numbers are reported as
   not run. No external benchmark (SWE-bench etc.) has been run;
   that needs a real model.
-- **Gap detection is proxy-based:** unanswered asks, contradictions,
-  stuck states, owner topics, and (v0.8.1) weak hits — a best
-  retrieval below the match-quality floor ledgers `weak_hit` and
-  becomes a research goal. True SOAR impasse emission from C2 is
-  a designed follow-up, not yet built.
+- **Gap detection:** true SOAR impasses from C2 operator
+  selection (v1.4.0: no_operator / tie / no_change / rejection,
+  ledgered `soar_impasse`, closed by resolving claims) alongside
+  unanswered asks, contradictions, stuck-state proxies, owner
+  topics, and weak hits. Whether impasse-triggered goals beat
+  proxy triggers on precision/recall is unmeasured.
 - **Autonomous learning is gated, not open:** the research organ
   fetches only allowlisted hosts (robots.txt respected), within
   budgets, and only after the owner configures a search provider.

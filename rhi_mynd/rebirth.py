@@ -140,6 +140,16 @@ COHERENCE_CUT = 0.7         # doc 18: historical flat cut; superseded
 DEFAULT_PROTECTION_GRANT = 1.0
 DEFAULT_PROTECTION_DECAY = 0.5
 DEFAULT_PROTECTION_THRESHOLD = 0.5
+# Continuous decay (v1.4.0): protection(t) = grant * exp(-lambda*t).
+# lambda = ln(2) reproduces the old x0.5-per-cycle protection values
+# at integer cycles exactly (1.0, 0.5, 0.25, ...); what changes is
+# that fractional protection now contributes fractionally to prune
+# selection and relief instead of a binary protected/unprotected
+# cut (see protection_fraction). The v1.0.0 calibration showed the
+# binary cut made grant/decay act through one discrete quantity
+# (protected cycles), so intermediate retention settings did not
+# exist; lambda + fractional contribution is the redesign.
+DEFAULT_PROTECTION_LAMBDA = math.log(2.0)
 # Proportional-relief defaults (config: relief_*).
 DEFAULT_RELIEF_MAX_PASSES = 8
 DEFAULT_RELIEF_PROTECTED_EXPONENT = 0.5
@@ -188,6 +198,38 @@ def _is_protected(frag: Fragment, protection_threshold: float) -> bool:
         or frag.tier == "canon_eligible"
         or _grace_active(frag)
     )
+
+
+def protection_fraction(frag: Fragment, protection_threshold: float) -> float:
+    """How much effective protection a fragment carries, in [0, 1].
+
+    Retrieval protection contributes fractionally across the band
+    between half-threshold and threshold:
+    clamp(2 * protection / threshold - 1, 0, 1). Protection at or
+    above the threshold is full (1.0); protection at or below
+    half-threshold is spent (0.0 — residual protection that no
+    longer changes selection); between the two it counts
+    proportionally. The band is what makes the default
+    lambda = ln(2) reproduce the pre-v1.4.0 binary behavior
+    exactly at integer cycles: protection values 1.0 and 0.5 map
+    to full, 0.25 maps to spent — the old protected/unprotected
+    cut — while other lambdas land inside the band and move
+    selection continuously. (A plain protection/threshold mapping
+    was measured first: at the default lambda it granted a
+    semi-protected third survival and retention recall jumped
+    8/20 -> 17/20 with canons 18 -> 34 — canonization-by-retrieval
+    through the fractional back door. The band mapping is the
+    equivalence-preserving form; see docs/BENCHMARKS.md v1.4.0.)
+    Canon-eligible tier and active claim grace are earned
+    protections and stay full (1.0) — trust/grace semantics do
+    not fractionalize. _is_protected(frag, t) is exactly
+    protection_fraction(frag, t) >= 1.0.
+    """
+    if frag.tier == "canon_eligible" or _grace_active(frag):
+        return 1.0
+    if protection_threshold <= 0.0:
+        return 1.0 if frag.protection > 0.0 else 0.0
+    return min(1.0, max(0.0, 2.0 * frag.protection / protection_threshold - 1.0))
 
 
 def _find_merge_target(
@@ -326,32 +368,50 @@ def plan_rebirth(
     """Decide keep/drop for one rebirth. Returns (keep, drop).
 
     Canons are always kept and are not part of the prune pool.
-    Retrieval-protected fragments (protection >= threshold) are
-    also kept unconditionally — selection may not prune a fragment
-    in the cycle it was retrieved, nor while its protection holds.
-    Canon-eligible fragments (claims that earned promotion through
-    corroboration or owner ratification) are kept the same way:
-    promotion is earned survival, and pruning a promoted claim
-    before it can accrue the survivals canonization requires would
-    make the trust ladder unclimbable (research benchmark, v0.8.0).
-    Claim-tier fragments inside their grace window (v0.8.1 Fix 2a)
-    are likewise kept: the grace floor exists so corroboration has
-    time to arrive. From the remaining unprotected pool, the
-    rarest KEEP_FRACTION survive (at least one, if that pool is
-    non-empty).
+    Pool selection is protection-weighted (v1.4.0 continuous
+    retention): each pool fragment carries a protection fraction
+    p in [0, 1] (protection_fraction). The keep quota generalizes
+    the old binary rule: every fully protected fragment (p = 1)
+    is kept, and the partially protected remainder contributes
+    round(KEEP_FRACTION * U + (1 - KEEP_FRACTION) * sum(p)) more
+    survivors (at least one while any partial fragment exists) —
+    which reduces exactly to "all protected + rarest
+    KEEP_FRACTION of the rest" when every p is 0 or 1, and moves
+    continuously between those extremes as protection decays.
+    Ordering is by protection-adjusted rarity: effective count =
+    count * (1 - p), then the old rarity key. A fully protected
+    fragment (retrieval protection at/over threshold,
+    canon-eligible tier, or active claim grace) therefore ranks
+    ahead of every partially protected one and the quota always
+    covers it — selection still may not prune a fragment in the
+    cycle it was retrieved, nor while its protection holds; what
+    is new is that fading protection now fades the fragment's
+    selection priority gradually instead of dropping it off a
+    cliff at the threshold.
     """
     fragments = memory.fragments()
     canons = [f for f in fragments if f.canon]
     pool = [f for f in fragments if not f.canon]
-    protected = [f for f in pool if _is_protected(f, protection_threshold)]
-    unprotected = [f for f in pool if not _is_protected(f, protection_threshold)]
-    if not unprotected:
-        return canons + protected, []
-    ordered = sorted(unprotected, key=_rarity_key)
-    keep_n = max(1, round(KEEP_FRACTION * len(ordered)))
-    keep = canons + protected + ordered[:keep_n]
-    drop = ordered[keep_n:]
-    return keep, drop
+    if not pool:
+        return canons, []
+    fractions = {f.hash: protection_fraction(f, protection_threshold)
+                 for f in pool}
+    full = sum(1 for p in fractions.values() if p >= 1.0)
+    partial = [p for p in fractions.values() if p < 1.0]
+    if partial:
+        partial_quota = (KEEP_FRACTION * len(partial)
+                         + (1.0 - KEEP_FRACTION) * sum(partial))
+        keep_n = full + max(1, round(partial_quota))
+    else:
+        keep_n = full
+    keep_n = min(len(pool), keep_n)
+
+    def selection_key(frag: Fragment):
+        p = fractions[frag.hash]
+        return (frag.count * (1.0 - p),) + _rarity_key(frag)
+
+    ordered = sorted(pool, key=selection_key)
+    return canons + ordered[:keep_n], ordered[keep_n:]
 
 
 def _marginal_contributions(memory: SymbolicMemory) -> dict[str, float]:
@@ -395,16 +455,21 @@ def _proportional_relief(
     continuous counts is sqrt(T / C) (C is quadratic in counts).
     Each spiral fragment's factor deepens with its share of the
     marginal coherence load — factor ** (0.5 + share) — so heavy
-    contributors are cut deepest and light ones barely; protected
-    fragments take a half-depth cut (factor ** protected_exponent)
-    so canon-echo load cannot crowd out recently used fragments.
-    Counts floor at 1. If scaling cannot reach C <= T (all counts
-    at floor, or passes exhausted), relief drops the heaviest
-    unprotected fragment by marginal contribution, repeating until
-    stable; protected fragments drop only as a ledgered last
-    resort when nothing unprotected remains. Termination: every
-    pass either reduces some count or drops a fragment, and an
-    empty spiral has C = 0.
+    contributors are cut deepest and light ones barely. Protection
+    shallows the cut fractionally (v1.4.0): the exponent is
+    1 - p * (1 - protected_exponent) with p the fragment's
+    protection fraction, so a fully protected fragment takes the
+    half-depth cut (factor ** protected_exponent) and fading
+    protection deepens the cut gradually. Counts floor at 1. If
+    scaling cannot reach C <= T (all counts at floor, or passes
+    exhausted), relief drops the fragment with the highest
+    protection-discounted marginal contribution —
+    contribution * (1 - p) — repeating until stable; a fully
+    protected fragment's discounted score is 0, so it drops only
+    as a ledgered last resort when nothing less protected
+    remains (ties at 0 break by raw contribution). Termination:
+    every pass either reduces some count or drops a fragment, and
+    an empty spiral has C = 0.
     """
     relief_dropped: list[Fragment] = []
     scaled_total = 0
@@ -424,8 +489,9 @@ def _proportional_relief(
             for frag in scalable:
                 share = contributions.get(frag.hash, 0.0) / total
                 factor = scale ** (0.5 + share)
-                if _is_protected(frag, protection_threshold):
-                    factor = factor ** protected_exponent
+                p = protection_fraction(frag, protection_threshold)
+                if p > 0.0:
+                    factor = factor ** (1.0 - p * (1.0 - protected_exponent))
                 new_count = max(1, int(frag.count * factor))
                 if new_count == frag.count:
                     new_count = frag.count - 1
@@ -436,16 +502,15 @@ def _proportional_relief(
             state_now = compute(memory.pattern_counts(), threshold, require_drag)
             if changed:
                 continue
-        unprotected = [f for f in spiral if not _is_protected(f, protection_threshold)]
-        pool = unprotected if unprotected else spiral
         contributions = _marginal_contributions(memory)
-        victim = max(
-            pool,
-            key=lambda f: (
-                contributions.get(f.hash, 0.0), f.count,
-                len(f.tokens), f.last_seen_seq,
-            ),
-        )
+
+        def victim_key(frag: Fragment):
+            p = protection_fraction(frag, protection_threshold)
+            contribution = contributions.get(frag.hash, 0.0)
+            return (contribution * (1.0 - p), contribution, frag.count,
+                    len(frag.tokens), frag.last_seen_seq)
+
+        victim = max(spiral, key=victim_key)
         ledger.append(
             "relief_drop",
             {
@@ -454,6 +519,8 @@ def _proportional_relief(
                 "C_before": state_now.C,
                 "relief": "proportional",
                 "protected_override": _is_protected(victim, protection_threshold),
+                "protection_fraction": round(
+                    protection_fraction(victim, protection_threshold), 4),
             },
         )
         memory.prune({f.hash for f in memory.fragments()} - {victim.hash})
@@ -479,7 +546,8 @@ def execute_rebirth(
     threshold: float,
     require_drag: bool = False,
     protection_threshold: float = DEFAULT_PROTECTION_THRESHOLD,
-    protection_decay: float = DEFAULT_PROTECTION_DECAY,
+    protection_lambda: float = DEFAULT_PROTECTION_LAMBDA,
+    protection_decay: float | None = None,
     relief_max_passes: int = DEFAULT_RELIEF_MAX_PASSES,
     relief_protected_exponent: float = DEFAULT_RELIEF_PROTECTED_EXPONENT,
     claim_grace_rebirths: int = DEFAULT_CLAIM_GRACE_REBIRTHS,
@@ -576,6 +644,14 @@ def execute_rebirth(
     grace_kept = sorted(
         f.hash for f in keep if not f.canon and _grace_active(f)
     )
+    # v1.4.0: kept fragments whose protection was fractional
+    # (0 < p < 1) at planning time — evidence the continuous
+    # contribution actually engaged.
+    fractional_kept = sorted(
+        f.hash for f in keep
+        if not f.canon
+        and 0.0 < protection_fraction(f, protection_threshold) < 1.0
+    )
     ledger.append(
         "rebirth_planned",
         {
@@ -585,6 +661,7 @@ def execute_rebirth(
             "drop_count": len(drop),
             "protected_kept": protected_kept,
             "grace_kept": grace_kept,
+            "fractional_kept": fractional_kept,
         },
     )
 
@@ -775,15 +852,22 @@ def execute_rebirth(
     # use evidence attaches to the cycle in which it happened.
     memory.clear_used_cycle()
 
-    # Retrieval protection decays one cycle per rebirth: a fragment
-    # retrieved this pulse was protected through this rebirth at
-    # full grant; without fresh retrieval it fades below threshold
-    # after two cycles at the default decay (1.0 -> 0.5 -> 0.25),
-    # so canon (3 survivals) always requires at least one
-    # unprotected survival. Decay >= ~0.71 would grant three
-    # protected cycles and canonize by retrieval alone — measured
-    # canonization-by-default; see docs/BENCHMARKS.md.
-    protection_decayed = memory.decay_protection(protection_decay)
+    # Retrieval protection decays one cycle per rebirth under
+    # exp(-lambda*t) (v1.4.0): a fragment retrieved this pulse was
+    # protected through this rebirth at full grant; without fresh
+    # retrieval its protection fraction fades continuously. At
+    # the default lambda = ln(2) the values match the old x0.5
+    # decay at integer cycles (1.0 -> 0.5 -> 0.25), so full
+    # protection still spans two cycles and canon (3 survivals)
+    # still requires at least one survival without full
+    # protection. The legacy protection_decay factor, when
+    # passed, maps to lambda = -ln(factor). See
+    # docs/BENCHMARKS.md (v1.4.0 lambda sweep).
+    if protection_decay is not None:
+        lam = -math.log(protection_decay) if protection_decay > 0.0 else 700.0
+    else:
+        lam = protection_lambda
+    protection_decayed = memory.decay_protection_lambda(lam)
 
     post = compute(memory.pattern_counts(), threshold, require_drag)
     summary = {

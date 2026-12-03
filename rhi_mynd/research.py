@@ -39,15 +39,14 @@ ledger is the record of what the brain actually hit:
   ``research.weak_hit_margin`` — a hit occurred, but it only
   partially matched, so the question is still open),
 - unresolved ``contradiction_detected`` findings,
-- SOAR impasse proxies: ``collapse_unresolved`` events and
-  active ``seek_novelty`` goals (the C2 subset has no impasse
-  events of its own; these are its recorded stuck states),
+- SOAR impasses (v1.4.0 Fix 3b): ``soar_impasse`` events from
+  C2 operator selection (no_operator / tie / no_change /
+  rejection) are first-class gaps with the impasse's own topic;
+  the older proxies (``collapse_unresolved`` events and active
+  ``seek_novelty`` goals) remain as additional stuck-state
+  signals. An impasse closes when an ingested, non-contested
+  claim covers its missing knowledge (``impasse_resolved``),
 - explicit owner-queued topics (``mynd learn``).
-
-Fix 3b (true impasse emission from C2) is a designed follow-up
-and is NOT in the v0.8.1 patch: the C2 subset still emits no
-impasse events of its own, so impasse gaps remain proxy-based
-(collapse_unresolved / seek_novelty) plus the weak-hit signal.
 
 Corroboration priority (v0.8.1 Fix 2b): before new-topic goals
 are worked, the organ opens ``corroboration`` goals for existing
@@ -93,6 +92,7 @@ from datetime import datetime, timezone
 from typing import Protocol
 from urllib.parse import quote_plus, urlparse
 
+from .loops import patterns_of_tokens
 from .memory import content_hash, tokenize
 
 DEFAULT_RESEARCH_CONFIG = {
@@ -452,10 +452,21 @@ class ResearchOrgan:
             e["data"].get("fragment") for e in entries
             if e["event"] == "contradiction_resolved"
         }
+        resolved_impasses = {
+            e["data"].get("impasse_seq") for e in entries
+            if e["event"] == "impasse_resolved"
+        }
         for entry in entries:
             data = entry["data"]
             seq = int(entry["seq"])
-            if entry["event"] == "host_query" and not data.get("hits"):
+            if entry["event"] == "soar_impasse":
+                # Fix 3b (v1.4.0): a real C2 impasse is a
+                # first-class gap. Resolved impasses stay closed;
+                # the impasse's own topic is the research topic.
+                if seq in resolved_impasses:
+                    continue
+                add(str(data.get("topic", "")), "soar_impasse", seq)
+            elif entry["event"] == "host_query" and not data.get("hits"):
                 add(str(data.get("query", "")), "unanswered_ask", seq)
             elif entry["event"] == "weak_hit":
                 # Fix 3a: a hit occurred but matched poorly; the
@@ -1034,7 +1045,56 @@ class ResearchOrgan:
                     "domain": corr["domain"], "source_tier": corr["source_tier"],
                 }
             frag.corroborated_by = [merged[k] for k in sorted(merged)]
+        resolved = self._resolve_impasses_for_claim(frag)
+        if resolved:
+            outcome["impasses_resolved"] = resolved
         return outcome
+
+    def _resolve_impasses_for_claim(self, frag) -> list[int]:
+        """Close open impasses this claim resolves (v1.4.0 Fix 3b).
+
+        A claim resolves an impasse when it covers the impasse's
+        missing knowledge: at least half of the impasse's needed
+        patterns appear in the claim (patterns under the memory's
+        pattern mode, plus raw tokens), or — when the impasse
+        names no patterns — at least half its topic tokens do.
+        Contested claims never resolve: disputed knowledge does
+        not close a knowledge gap. Resolution ledgers
+        impasse_resolved linking impasse seq, claim hash, and the
+        research goal that ingested the claim.
+        """
+        if frag.contested or not self.mind.soar.impasses:
+            return []
+        claim_patterns = set(patterns_of_tokens(
+            frag.tokens, self.mind.memory.pattern_mode)) | set(frag.tokens)
+        goal_id = None
+        for entry in self.mind.ledger.entries():
+            if entry["event"] == "research_claim" \
+                    and entry["data"].get("hash") == frag.hash:
+                goal_id = entry["data"].get("goal_id")
+        resolved: list[int] = []
+        for record in list(self.mind.soar.impasses):
+            needed = [str(p) for p in record.get("needed_patterns", [])]
+            if needed:
+                matched = sorted(set(needed) & claim_patterns)
+                coverage = len(matched) / len(set(needed))
+            else:
+                topic_tokens = set(tokenize(str(record.get("topic", ""))))
+                matched = sorted(topic_tokens & set(frag.tokens))
+                coverage = (len(matched) / len(topic_tokens)
+                            if topic_tokens else 0.0)
+            if coverage < 0.5:
+                continue
+            if self.mind.soar.resolve_impasse(
+                    self.mind.ledger, int(record["seq"]), {
+                        "claim_hash": frag.hash,
+                        "goal_id": goal_id,
+                        "matched_patterns": matched[:8],
+                        "coverage": round(coverage, 4),
+                        "basis": "claim_ingest",
+                    }):
+                resolved.append(int(record["seq"]))
+        return resolved
 
     def evaluate_claims(self) -> list[dict]:
         """Public wrapper: contest + promotion pass over all

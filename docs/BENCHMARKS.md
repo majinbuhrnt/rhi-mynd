@@ -135,7 +135,8 @@ even though a hit occurred; regression tests in
 `tests/test_v081_gaps.py`. **Fix 3b — true impasse emission
 from C2 — is a designed follow-up, not in v0.8.1:** impasse
 gaps remain proxy-based (collapse_unresolved / seek_novelty)
-plus the weak-hit signal. **Fix 2b** adds corroboration
+plus the weak-hit signal. *(Superseded at v1.4.0: Fix 3b
+shipped — see the v1.4.0 section.)* **Fix 2b** adds corroboration
 priority: pulses open `corroboration` goals for existing
 unpromoted claims and fetch independent-domain sources for
 them before new-topic goals (this run: 1 corroboration goal;
@@ -394,8 +395,9 @@ token; recall is measured on the durable set only.
   `weak_hit` when the best hit's cue-match quality falls
   below `research.weak_hit_margin` and turns it into a
   research goal. Remaining: pulse-cycle retrieval has no
-  weak-hit signal, and true C2 impasse emission (Fix 3b) is
-  still pending — impasse gaps stay proxy-based.
+  weak-hit signal. True C2 impasse emission (Fix 3b) shipped
+  at v1.4.0 — impasse gaps are first-class alongside the
+  proxies (see the v1.4.0 section).
 - **Reasoning tasks are harness-shaped.** Four episodes with
   stated success criteria over the rule planner + one injected
   proposal; they measure gate/replan/verify mechanics, not
@@ -665,3 +667,191 @@ gate discipline 20/20; research 4/4; reasoning 4/4;
 long-horizon window 20 re-qualified (20/20 vs baseline
 18/20, 38 demotions, full canons 29 vs 55 — canon
 timing unchanged by v1.3, numbers identical to v1.1.0).
+
+## v1.4.0 — The mind (2026-12-03)
+
+Three measurement-gated changes: true C2 impasse emission
+(Fix 3b), the loop-learning reward window (Fix 4b), and
+continuous retention decay. Evidence:
+`evidence/benchmarks_v140.json`,
+`evidence/conformance_v140.json`,
+`evidence/catalog_qa_v140.json`,
+`evidence/loop_learning_ab_v140.json`,
+`evidence/retention_lambda_sweep_v140.json`.
+
+### Fix 3b — true impasse emission
+
+C2 operator selection is preference-based (explicit
+preference, else production priority + action/served-goal
+priority). Selection failure emits a ledgered `soar_impasse`
+with type `no_operator` / `tie` / `no_change` / `rejection`,
+the missing knowledge as topic + needed patterns, and the
+candidate set. Research gap detection routes open impasses
+as first-class goals (trigger `soar_impasse`); an ingested
+non-contested claim covering ≥50% of the needed patterns
+closes the impasse (`impasse_resolved` linking impasse,
+claim, and goal). Impasses dedupe by signature while open
+and persist across save/load. Reasoning episodes emit the
+same impasses for their own selection failures (denied
+essential step → rejection; failed step → no_change; empty
+record with no applicable tool → no_operator;
+python-vs-calculator preference collision → tie with a
+ledgered safety tie-break to internal compute).
+
+Gate (tests/test_impasse.py, 15 tests): each impasse type is
+driven through SOAR selection and through reasoning
+episodes, each ledgering `soar_impasse` and creating a
+research goal; a covering claim closes the impasse and an
+irrelevant claim does not; quiescence without an active
+goal is not an impasse. No regression: reasoning benchmark
+4/4, gate discipline 20/20, determinism identical over
+2,713 events (the count rose from 2,573 because impasse
+events now ledger).
+
+### Fix 4b — loop-learning reward window
+
+Verification of the v0.8.1 causal claims found the window
+narrower than its definition: only ACT-R retrieval counted
+as use, expiry ran before the closing pulse's emissions
+were examined, reasoning retrieval never counted, survival
+gated eligibility, and the causal basis could penalize an
+emission whose fragment had left the spiral while ignoring
+canon-echo load. v1.4.0: an emission earns its reward if
+its pattern is used in the next cycle — retrieval,
+reoccurrence, corroboration, or re-emission, each ledgered
+by `use_kind`, evaluated before expiry; survival is
+recorded but no longer gates. Reasoning retrieval now
+grants protection and counts as use like every other
+retrieval path. Penalties require marginal load: the
+emission's own fragment present in the collapsing field
+(canon echoes included in load, attributed per canon) with
+a concentrated pattern (T² − (T−c)² > 0 at tally ≥ 2).
+
+A/B re-run, v0.8.1 protocol unchanged (48-ingest T=30,
+same seeds; `benchmarks/loop_learning_ab.py`):
+
+| cell | v0.8.1 | v1.4.0 |
+|---|---|---|
+| both off (v0.8.0 rules) | 42R/56P (0.750) | 42R/56P (0.750) |
+| both on | 34R/49P (0.694) | **46R/50P (0.920)** |
+| causal only | 42R/49P (0.857) | 42R/50P (0.840) |
+| use only | 31R/52P (0.596) | 46R/51P (0.902) |
+
+Gate: ratio ≥ 0.85 met (0.920); retention held (recall
+8/20, hit@1 40%); weights inside [0.25, 2.0] with max
+bound occupancy 37.5% of pulses (limit 90%). The both-off
+cell reproduces the v0.8.1 baseline exactly, anchoring
+comparability. Five rewards still expired in the both-on
+cell; ledger traces show their patterns genuinely did not
+recur in the window. Ratio movement is mechanism evidence,
+not an outcome benefit — that claim stays open
+(register: `loop_learning_outcome_benefit`).
+
+### Continuous retention decay
+
+Protection now decays as grant × exp(−λ × cycles since
+grant), λ = `retention_protection_lambda` (default ln 2,
+reproducing the old ×0.5 values at integer cycles; legacy
+`retention_protection_decay` maps via λ = −ln(decay)).
+Fractional protection contributes fractionally: prune
+selection uses a protection-weighted quota + ordering
+(reducing exactly to the old binary rule at p ∈ {0, 1}),
+and relief interpolates its scaling exponent and
+discounts drop victims by (1 − p). The protection fraction
+is a band mapping — full at threshold, spent at
+half-threshold — chosen because a plain
+protection/threshold mapping was measured granting a
+semi-protected third survival at the default λ (recall
+8/20 → 17/20, canons 18 → 34: canonization-by-retrieval
+through the fractional back door). The band mapping makes
+default-λ selection reproduce the pre-v1.4.0 binary
+behavior exactly at integer cycles.
+
+Retention-benchmark λ sweep (50 facts / 20 queries;
+`benchmarks/retention_lambda_sweep.py`):
+
+| λ | hits | hit@1 | fragments | canons | canon fraction |
+|---|---|---|---|---|---|
+| 0.1 | 20 | 20 | 53 | 45 | 0.849 |
+| 0.2 | 20 | 20 | 53 | 45 | 0.849 |
+| 0.3 | 20 | 20 | 53 | 45 | 0.849 |
+| 0.4 | 20 | 20 | 50 | 44 | 0.880 |
+| 0.5 | 16 | 16 | 42 | 34 | 0.810 |
+| 0.6 | 11 | 11 | 34 | 26 | 0.765 |
+| 0.6931 (default) | 8 | 8 | 23 | 19 | 0.826 |
+| 0.7 | 8 | 8 | 23 | 19 | 0.826 |
+| 0.8 | 7 | 7 | 19 | 12 | 0.632 |
+| 0.9 | 6 | 6 | 20 | 6 | 0.300 |
+| 1.0 | 2 | 2 | 8 | 1 | 0.125 |
+
+Equivalence gate: default λ recall 8/20, hit@1 40% —
+held. Smoothness: the discrete system's cliff (2 protected
+cycles → 8/20; 3 cycles → 20/20 with 43 canons, no
+intermediate settings) is now spread across λ 0.4–0.6
+through intermediate recalls 11 and 16; the largest
+adjacent-step jump is 5 hits (0.6 → 0.5), against the old
+12-hit flip. Canon explosion still exists at low λ
+(fraction > 0.60 guard) but is reached gradually, and
+canon counts move gradually with it (19 → 26 → 34 → 44).
+No λ dominates the default on both recall and canon count
+(λ 0.6 gains 3 hits at +7 canons), so the default λ = ln 2
+stands.
+
+Long-horizon λ sweep (window 20; window-0 baseline at
+default λ: recall 19/20, full canons 54, rebirths 427):
+
+| λ | recall | full canons | demoted | ratified | rebirths |
+|---|---|---|---|---|---|
+| 0.1 | 20 | 54 | 155 | 209 | 572 |
+| 0.2 | 20 | 54 | 153 | 207 | 457 |
+| 0.3 | 20 | 53 | 153 | 206 | 433 |
+| 0.4 | 20 | 58 | 143 | 201 | 403 |
+| 0.5 | 20 | 55 | 140 | 195 | 371 |
+| 0.6 | 20 | 54 | 131 | 185 | 393 |
+| 0.6931 (default) | 20 | 52 | 133 | 185 | 354 |
+| 0.7 | 20 | 33 | 61 | 95 | 417 |
+| 0.8 | 19 | 31 | 57 | 89 | 371 |
+| 0.9 | 20 | 29 | 55 | 92 | 354 |
+| 1.0 | 20 | 31 | 37 | 72 | 353 |
+
+Equivalence gate (long-horizon half): at default λ,
+window 20 meets the ship criterion — recall 20/20 ≥
+baseline 19/20, demotions 133 > 0, full canons 52 <
+baseline 54. Honest margin note: the criterion margin
+narrowed sharply against v1.3.0 (full canons 29 vs 55,
+38 demotions, 67 ratified). Under the combined v1.4.0
+trajectory the regime ratifies far more canons (185 at
+default λ) and demotes most of them; durable recall is
+20/20 at every λ ≤ 0.7 and ephemeral full canons stay
+low (5–10), so what changed is filler canon churn, not
+target retention. The λ 0.6931 → 0.7 full-canon step
+(52 → 33) is trajectory sensitivity, not protection math
+(the protection values differ by <1%); the long-horizon
+regime is chaotic under small trajectory changes and the
+table is published as measured.
+
+Attribution ablation (default λ, loop learning disabled
+via config, same regime): window 0 → recall 20/20, full
+canons 57, rebirths 428; window 20 → recall 17/20, full
+canons 23, ratified 44, demoted 21. Against learning-on
+(window 20: recall 20/20, full 52, ratified 185), the
+reward window is the main driver of the churn change:
+it trades canon selectivity for durable recall in this
+regime — with learning off, window 20 fails the ship
+criterion on recall (17 < 20 baseline); with learning on
+it passes (20 ≥ 19). The window-0 trajectory still
+differs from v1.3.0 with learning off (rebirths 428 vs
+675), so the impasse goal-stack changes and continuous
+decay also move this regime; their separate contributions
+are not isolated.
+
+### No-regression gates (v1.4.0)
+
+Full suite 616 tests green (30 new: 15 impasse, 9
+continuous-retention, 6 reward-window); conformance 14/14;
+recall 8/20, hit@1 40%; determinism identical over 2,713
+events; gate discipline 20/20; research 4/4; reasoning
+4/4; catalog QA fixture 30/30, live 27/30, abstention
+honesty 5/5, sourced-but-wrong leads 0 (live denials:
+fetch_failed 55, no_url_for_question 4 — sandbox egress,
+same as v1.3.0).

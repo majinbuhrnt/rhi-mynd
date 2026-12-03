@@ -36,6 +36,19 @@ Design:
   and the deferred reward expires at that cycle's end. Both halves
   are config-disableable for A/B measurement
   (loop_learning_causal_penalty / loop_learning_use_reward).
+- Reward window (v1.4.0, Fix 4b completion): the v0.8.1 A/B still
+  measured penalties outnumbering rewards (34R/49P = 0.694 with
+  both halves on). Verification found the window was narrower
+  than its own definition: only ACT-R retrieval counted as use,
+  expiry ran before the closing pulse's emissions were examined,
+  reasoning retrieval never counted, and the causal basis could
+  penalize an emission whose fragment had left the spiral while
+  ignoring canon-echo load. v1.4.0 counts next-cycle use in full
+  (retrieval, reoccurrence, corroboration, re-emission — each
+  ledgered by use_kind), wires reasoning retrieval into the same
+  path, and makes the penalty a marginal-load test against the
+  collapsing field including echoes. A/B re-measurement:
+  docs/BENCHMARKS.md v1.4.0.
 - Wicker failure handling: a loop that raises is disabled and reported;
   the pulse continues (degrade and log, framework section 6).
 - Emission statistics (total / unique emitted tokens) feed 9D
@@ -285,7 +298,20 @@ class LoopEngine:
         that just ran (retrieval precedes emission recording in the
         pulse cycle), so deferred rewards whose deadline was this
         cycle expire here, ledgered as loop_reward_expired.
+
+        Reward window (v1.4.0): before expiring, the closing
+        cycle's use evidence is evaluated in full — fragments
+        marked used this cycle by reoccurrence or corroboration,
+        and this pulse's own gate-allowed emissions (re-emission
+        of a surviving pattern is use: the pattern was rehearsed
+        again in the window). Pre-v1.4.0 only ACT-R retrieval
+        counted, and expiry ran before the new emissions were
+        examined, so emissions whose patterns demonstrably recurred
+        in the window still expired unpaid (measured: 6 of the
+        v0.8.1 A/B's lost rewards).
         """
+        if self.use_reward and self._awaiting_use and ledger is not None:
+            self._pay_window_use(emissions, memory, ledger)
         self._pulse_index += 1
         if self._awaiting_use:
             remaining = []
@@ -343,16 +369,29 @@ class LoopEngine:
 
         Taken by the orchestrator BEFORE rebirth prunes the spiral,
         so Fix 4a judges load against the field that actually
-        collapsed. Canons are archive, not spiral; canon echoes add
-        OCT load but are not spiral fragments, so they do not make
-        an emission load-bearing by themselves (spec: "matches a
-        fragment present in the spiral").
+        collapsed. Canons are archive, not spiral. Canon echoes
+        ARE spiral load for OCT-1 (pattern_counts includes them),
+        so the snapshot carries them as one pseudo-entry
+        ("__canon_echoes__", patterns expanded by tally): an
+        emission whose pattern concentrates against echo load
+        contributed to the collapsing field's C. (Pre-v1.4.0 the
+        snapshot excluded echoes, understating load; v1.4.0
+        verification of the v0.8.1 causal claim found and fixed
+        that, plus the own-contribution requirement in
+        _causal_basis.)
         """
-        return [
+        snapshot = [
             {"hash": frag.hash, "patterns": memory.patterns_of(frag),
              "count": frag.count}
             for frag in memory.fragments() if not frag.canon
         ]
+        # Per-canon echo entries (hash, patterns, echo count): a
+        # canon-rehearsal emission's own contribution to the load
+        # is its echo, so attribution can find it by hash.
+        for h, patterns, n in memory.echo_entries():
+            snapshot.append({"hash": h, "patterns": patterns,
+                             "count": n, "echo": True})
+        return snapshot
 
     @staticmethod
     def _spiral_tallies(spiral: list[dict]) -> dict[str, int]:
@@ -370,14 +409,23 @@ class LoopEngine:
                       tallies: dict[str, int]) -> tuple[bool, dict]:
         """Fix 4a: did this emission's patterns carry collapse load?
 
-        Load-bearing iff (a) at least one emitted pattern is carried
-        by another spiral fragment (tally excluding the emission's
-        own fragment >= 1) — the emission reinforced existing mass;
-        or (b) the emission's own fragment count >= 2 — the loop
-        repeated itself into load. A purely novel emission (own
-        fragment count 1, no shared pattern) added novelty, not
-        overcoherence, and pays nothing. The returned basis records
-        the matched patterns and tallies for the ledger.
+        Load-bearing iff the emission's own fragment is present in
+        the collapsing field AND at least one of its patterns is
+        concentrated there (total tally >= 2, canon echoes
+        included): removing the emission's contribution would
+        reduce C (marginal load T^2 - (T-c)^2 > 0 on a pattern
+        whose mass is more than the emission alone). A purely
+        novel emission (own fragment count 1, no concentrated
+        pattern) added novelty, not overcoherence, and pays
+        nothing; an emission whose fragment already left the
+        spiral pays nothing either — its patterns were not active
+        in this collapse's load. (Pre-v1.4.0 the rule counted
+        other-fragment tally >= 1 without requiring the emission's
+        own contribution, so an absent fragment could still be
+        penalized, and a bigram repeated inside one count-1
+        fragment — tally 2, other 0, own count 1 — escaped. The
+        marginal-load form fixes both edges; the returned basis
+        records matched patterns, tallies, and marginal load.)
         """
         own = next((f for f in spiral if f["hash"] == pending["hash"]), None)
         own_count = own["count"] if own is not None else 0
@@ -386,17 +434,24 @@ class LoopEngine:
             for pat in own["patterns"]:
                 own_tally[pat] = own_tally.get(pat, 0) + own_count
         matched: dict[str, int] = {}
-        for pat in pending["patterns"]:
-            other = tallies.get(pat, 0) - own_tally.get(pat, 0)
-            if other >= 1:
-                matched[pat] = other
-        load_bearing = bool(matched) or own_count >= 2
+        marginal_load = 0.0
+        if own is not None:
+            for pat in sorted(set(pending["patterns"])):
+                total = tallies.get(pat, 0)
+                own_c = own_tally.get(pat, 0)
+                if total >= 2 and own_c > 0:
+                    matched[pat] = total - own_c
+                    marginal_load += total * total - (total - own_c) ** 2
+        load_bearing = bool(matched)
         shown = sorted(matched)[:8]
         basis = {
             "rule": "causal_penalty",
             "matched_patterns": shown,
             "matched_other_tally": {pat: matched[pat] for pat in shown},
+            "matched_tally": {pat: tallies.get(pat, 0) for pat in shown},
+            "marginal_load": round(marginal_load, 4),
             "own_count": own_count,
+            "own_present": own is not None,
         }
         return load_bearing, basis
 
@@ -413,12 +468,15 @@ class LoopEngine:
         spiral snapshot; when omitted (unit-level calls) it is taken
         from `memory` as-is.
 
-        Reward (Fix 4b): emissions whose fragment survived, or whose
-        full pattern set appears among the survivors/canons, become
-        eligible; with use_reward on, eligibility is deferred — the
-        reward pays only if note_retrieval sees one of its patterns
-        retrieved in the next cycle, and expires otherwise. With
-        use_reward off, the reward pays immediately (v0.8.0).
+        Reward (Fix 4b + v1.4.0 window): emissions whose fragment
+        survived, or whose full pattern set appears among the
+        survivors/canons, become eligible; with use_reward on,
+        eligibility is deferred — the reward pays if one of its
+        patterns is used in the next cycle (retrieval via
+        note_retrieval; reoccurrence, corroboration, or
+        re-emission evaluated at the window boundary in
+        record_emissions), and expires otherwise. With use_reward
+        off, the reward pays immediately (v0.8.0).
 
         Penalty applies first, then reward eligibility; each actual
         weight change is ledgered as loop_weight with its basis.
@@ -458,17 +516,27 @@ class LoopEngine:
             for p in self._pending:
                 pats = set(p["patterns"])
                 survived = p["hash"] in kept_hashes or (bool(pats) and pats <= survivor_patterns)
-                if not survived:
-                    continue
                 if self.use_reward:
+                    # Reward window (v1.4.0): the earning condition
+                    # is next-cycle pattern use, not same-cycle
+                    # survival. A pruned emission whose pattern is
+                    # used in the cycle after this rebirth still
+                    # earns — the pattern proved useful even though
+                    # its fragment did not survive selection.
+                    # Survival is recorded on the entry for audit
+                    # but no longer gates eligibility.
                     self._awaiting_use.append({
                         "loop": p["loop"],
                         "hash": p["hash"],
                         "patterns": list(p["patterns"]),
                         "rebirth_cycle": self._pulse_index,
                         "deadline_cycle": self._pulse_index + 1,
+                        "survived": survived,
                     })
                     awaiting.append(p["loop"])
+                    continue
+                if not survived:
+                    continue
                 elif self.adjust_weight(p["loop"], LEARN_STEP,
                                         "emission_survived_rebirth", ledger,
                                         basis={"rule": "survival_reward"}):
@@ -478,18 +546,61 @@ class LoopEngine:
         return {"penalized": penalized, "rewarded": rewarded,
                 "awaiting_use": awaiting}
 
+    def _pay_awaiting(self, ledger, use_kind: str,
+                      pattern_hashes: dict[str, list[str]]) -> list[str]:
+        """Pay awaiting entries whose patterns appear in use evidence.
+
+        `pattern_hashes` maps pattern -> hashes of fragments (or
+        emissions) evidencing the use. Only entries inside their
+        one-cycle window (deadline == next pulse index) can pay.
+        An entry is consumed whether or not the weight actually
+        moved (clamped at WEIGHT_MAX still counts as used).
+        Returns loop names actually rewarded.
+        """
+        if not pattern_hashes:
+            return []
+        rewarded: list[str] = []
+        remaining: list[dict] = []
+        for entry in self._awaiting_use:
+            if entry["deadline_cycle"] != self._pulse_index + 1:
+                remaining.append(entry)
+                continue
+            matched = sorted(set(entry["patterns"]) & set(pattern_hashes))
+            if not matched:
+                remaining.append(entry)
+                continue
+            shown = matched[:8]
+            used_hashes = sorted(
+                {h for pat in shown for h in pattern_hashes[pat]})[:8]
+            basis = {
+                "rule": "use_reward",
+                "use_kind": use_kind,
+                "matched_patterns": shown,
+                "used_hashes": used_hashes,
+                "survived_rebirth_cycle": entry["rebirth_cycle"],
+                "emission_survived": bool(entry.get("survived", True)),
+            }
+            if use_kind == "retrieval":
+                basis["retrieved_hashes"] = used_hashes
+            if self.adjust_weight(entry["loop"], LEARN_STEP,
+                                  "emission_survived_and_used", ledger,
+                                  basis=basis):
+                self.rewards += 1
+                rewarded.append(entry["loop"])
+        self._awaiting_use = remaining
+        return rewarded
+
     def note_retrieval(self, hashes, memory: SymbolicMemory, ledger) -> list[str]:
         """Fix 4b: pay deferred rewards for patterns retrieved now.
 
         Called with the hashes ACT-R returned above threshold (pulse
-        retrieval and host ask share this path). An awaiting emission
-        earns LEARN_STEP if at least one of its patterns appears in a
-        retrieved fragment and the retrieval falls in its one-cycle
-        window (the cycle after the rebirth it survived; host asks
-        between cycles count as that window, since no later cycle
-        has run yet). The entry is consumed whether or not the
-        weight actually moved (clamped at WEIGHT_MAX still counts as
-        used). Returns loop names actually rewarded.
+        retrieval, host ask, and reasoning retrieval share this
+        path). An awaiting emission earns LEARN_STEP if at least
+        one of its patterns appears in a retrieved fragment and
+        the retrieval falls in its one-cycle window (the cycle
+        after the rebirth it survived; host asks between cycles
+        count as that window, since no later cycle has run yet).
+        Returns loop names actually rewarded.
         """
         if not self.use_reward or not self._awaiting_use:
             return []
@@ -500,32 +611,39 @@ class LoopEngine:
                 continue
             for pat in patterns_of_tokens(frag.tokens, memory.pattern_mode):
                 retrieved_patterns.setdefault(pat, []).append(h)
-        if not retrieved_patterns:
-            return []
+        return self._pay_awaiting(ledger, "retrieval", retrieved_patterns)
+
+    def _pay_window_use(self, emissions: list[Emission],
+                        memory: SymbolicMemory, ledger) -> list[str]:
+        """Evaluate the closing cycle's non-retrieval use evidence.
+
+        Called by record_emissions at the window boundary, before
+        expiry. Two evidence kinds, in order: fragments marked
+        used this cycle by reoccurrence or corroboration (the
+        pattern recurred in input or was re-corroborated), then
+        this pulse's gate-allowed emissions (re-emission: a loop
+        rehearsed the surviving pattern again). Retrieval use is
+        paid immediately by note_retrieval during the cycle and
+        is not re-evaluated here.
+        """
         rewarded: list[str] = []
-        remaining: list[dict] = []
-        for entry in self._awaiting_use:
-            if entry["deadline_cycle"] != self._pulse_index + 1:
-                remaining.append(entry)
-                continue
-            matched = sorted(set(entry["patterns"]) & set(retrieved_patterns))
-            if not matched:
-                remaining.append(entry)
-                continue
-            shown = matched[:8]
-            basis = {
-                "rule": "use_reward",
-                "matched_patterns": shown,
-                "retrieved_hashes": sorted(
-                    {h for pat in shown for h in retrieved_patterns[pat]})[:8],
-                "survived_rebirth_cycle": entry["rebirth_cycle"],
-            }
-            if self.adjust_weight(entry["loop"], LEARN_STEP,
-                                  "emission_survived_and_used", ledger,
-                                  basis=basis):
-                self.rewards += 1
-                rewarded.append(entry["loop"])
-        self._awaiting_use = remaining
+        for kind in ("reoccurrence", "corroboration"):
+            pattern_hashes: dict[str, list[str]] = {}
+            for frag in memory.fragments():
+                if frag.used_this_cycle and frag.used_basis == kind:
+                    for pat in patterns_of_tokens(frag.tokens,
+                                                  memory.pattern_mode):
+                        pattern_hashes.setdefault(pat, []).append(frag.hash)
+            rewarded.extend(self._pay_awaiting(ledger, kind, pattern_hashes))
+            if not self._awaiting_use:
+                return rewarded
+        emission_patterns: dict[str, list[str]] = {}
+        for emission in emissions:
+            h = content_hash(emission.text)
+            for pat in patterns_of_tokens(emission.tokens, memory.pattern_mode):
+                emission_patterns.setdefault(pat, []).append(h)
+        rewarded.extend(
+            self._pay_awaiting(ledger, "reemission", emission_patterns))
         return rewarded
 
     def jitter_on_rebirth(self, ledger) -> dict:
@@ -605,7 +723,8 @@ class LoopEngine:
             {"loop": str(p["loop"]), "hash": str(p["hash"]),
              "patterns": [str(x) for x in p.get("patterns", [])],
              "rebirth_cycle": int(p.get("rebirth_cycle", 0)),
-             "deadline_cycle": int(p.get("deadline_cycle", 0))}
+             "deadline_cycle": int(p.get("deadline_cycle", 0)),
+             "survived": bool(p.get("survived", True))}
             for p in state.get("awaiting_use", [])
         ]
         self._pulse_index = int(state.get("pulse_index", 0))

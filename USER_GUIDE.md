@@ -108,7 +108,7 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd daemon --watch` | Keep running: heartbeat plus inbox watching. Ctrl-C stops it. |
 | `mynd start` | Guided first run in plain language (sample text, or `--text` / `--file`). |
 | `mynd explain` | Plain-language status — what it read, what it keeps, how coherent it is. |
-| `mynd status` | Show memory, OCT state, canons, goals, and 9D metrics. |
+| `mynd status` | Show memory, OCT state, canons, goals, open impasses, and 9D metrics. |
 | `mynd verify` | Check the ledger and savepoint for tampering or damage. |
 | `mynd export brain.md` | Export canons, status, and metrics to a file. |
 | `mynd export brain.md --outbox` | Export through the outbox gate. |
@@ -127,7 +127,7 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd tool <name> '<json>'` | Run one tool with JSON arguments (your invocation is the trigger). |
 | `mynd consolidate` | Sleep-time consolidation: canon review, rule refinement, fragment archiving, staleness flags for web-derived canons, and (v1.3, catalog enabled) sleep-time re-verification — canons past `research.canon_reverify_days` (default 30) are re-checked against the catalog, at most 3 per sleep; corroborated canons refresh, contradicted ones are flagged contested (never deleted; `mynd ratify` reaffirms), unresolved attempts back off. |
 | `mynd learn "<topic>"` | Queue a research topic; the research organ fetches (allowlisted hosts, robots.txt respected, budgeted) and ingests claims with provenance. Needs a search provider configured (see config `research`). |
-| `mynd research [--run] [--json]` | Show research goals, claims, promotions; `--run` executes one research pulse. Weak retrievals also become goals (weak-hit gaps); corroboration for existing claims is fetched before new topics; unpromoted claims get a 5-rebirth grace window awaiting corroboration. |
+| `mynd research [--run] [--json]` | Show research goals, claims, promotions; `--run` executes one research pulse. Weak retrievals also become goals (weak-hit gaps); corroboration for existing claims is fetched before new topics; unpromoted claims get a 5-rebirth grace window awaiting corroboration. Since v1.4, SOAR impasses (moments the brain's planner cannot select an operator) also become research goals automatically, and close when a fetched claim resolves them. |
 | `mynd ratify <id>` / `mynd reject <id>` | Owner judgment on a claim: ratify promotes it toward canon; reject archives it (never deletes). |
 | `mynd reason "<goal>"` | Run a grounded reasoning episode: plan, gate-check each step, act, verify, ledger. |
 | `mynd start --detect` | Detect a local Ollama and offer the local-mind preset (language + embeddings local, research enabled). |
@@ -313,6 +313,15 @@ home folder. Example:
 
 Only exact allowlisted hosts are fetched. HTTPS is required unless
 `allow_http` is true. Redirects are checked again before following.
+
+**Retention tuning (advanced, optional):** how fast retrieval
+protection fades is set by `retention_protection_lambda` in
+`config.json` (default ln 2 ≈ 0.693, reproducing the original
+halving-per-rebirth behavior). Lower values keep retrieved
+memories protected longer (more retention, more canons); higher
+values forget faster. The measured sweep is in
+docs/BENCHMARKS.md (v1.4.0); the default is the balanced point
+and no other value dominated it.
 
 ## Privacy
 

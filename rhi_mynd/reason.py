@@ -72,6 +72,7 @@ _PATH_RE = re.compile(r"(?<![\w/.-])((?:~|\.{1,2})?/[\w./-]+\.(?:txt|md|json|csv
 _EXPR_RE = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?(?:\s*[-+*/%]\s*\(?\s*-?\d+(?:\.\d+)?\)?)+)(?![\w.])")
 _WRITE_CUES = ("write", "save", "note", "record", "outbox", "draft")
 _PYTHON_CUES = ("python", "run code", "execute code")
+_CALCULATOR_CUES = ("calculator", "internally", "internal compute", "by hand")
 
 # Reason fragments that mark a step failure as a gate denial (as
 # opposed to an ordinary tool failure). Denials trigger re-planning
@@ -180,6 +181,7 @@ def _goal_cues(goal: str) -> dict:
         "expression": expr_match.group(1).strip() if expr_match else None,
         "write": any(cue in lowered for cue in _WRITE_CUES),
         "python": any(cue in lowered for cue in _PYTHON_CUES),
+        "calculator": any(cue in lowered for cue in _CALCULATOR_CUES),
         "tokens": list(tokenize(goal)),
     }
 
@@ -239,7 +241,7 @@ class Planner:
                 verify="ingested_positive"))
 
         if cues["expression"]:
-            if cues["python"]:
+            if cues["python"] and not cues["calculator"]:
                 fire("reason_compute_via_python", Step(
                     kind="tool", name="run_python",
                     args={"code": f"print({cues['expression']})"},
@@ -369,7 +371,7 @@ class Reasoner:
         trigger = episode_id
 
         goal_id = self._push_reason_goal(goal, trigger)
-        steps, plan_source = self._plan(goal, episode_id)
+        steps, plan_source = self._plan(goal, episode_id, goal_id)
         ledger.append("reason_plan", {
             "episode": episode_id, "plan_source": plan_source,
             "steps": [s.describe() for s in steps],
@@ -422,10 +424,47 @@ class Reasoner:
                 stop_reason = (
                     f"essential step {step.name} {record['status']}: "
                     f"{record['reason']}")
+                # Impasse (v1.4.0): an essential operator was
+                # rejected and no replan replacement exists.
+                if record["status"] == "denied":
+                    self._emit_impasse(
+                        "rejection", goal, goal_id, episode_id,
+                        reason=(f"essential step {step.name} denied: "
+                                f"{record['reason']}"),
+                        candidates=[{"name": step.name,
+                                     "production": step.production}])
+                else:
+                    self._emit_impasse(
+                        "no_change", goal, goal_id, episode_id,
+                        reason=(f"essential step {step.name} failed: "
+                                f"{record['reason']}"),
+                        candidates=[{"name": step.name,
+                                     "production": step.production}])
                 break
             # Non-essential failure: learned from, episode continues.
             if record["status"] == "failed":
                 status = "complete_with_failures"
+                # Impasse (v1.4.0): the operator ran but produced
+                # no verified change and no replacement exists.
+                self._emit_impasse(
+                    "no_change", goal, goal_id, episode_id,
+                    reason=(f"step {step.name} failed: "
+                            f"{record['reason']}"),
+                    candidates=[{"name": step.name,
+                                 "production": step.production}])
+
+        # Impasse (v1.4.0): the episode completed but no operator
+        # could act on the goal — nothing retrieved, nothing
+        # computed, nothing written. The missing knowledge is the
+        # goal itself; research takes it from here.
+        if status in ("complete", "complete_with_failures") \
+                and not state["hits"] \
+                and state["compute_result"] is None \
+                and not state["written"]:
+            self._emit_impasse(
+                "no_operator", goal, goal_id, episode_id,
+                reason="no operator could act: record holds nothing "
+                       "on the goal and no tool step applied")
 
         verified_steps = sum(1 for r in executed if r.get("verified"))
         outcome = {
@@ -457,9 +496,29 @@ class Reasoner:
         outcome["ok"] = status in ("complete", "complete_with_failures")
         return outcome
 
+    # -- impasses (v1.4.0) -----------------------------------------------------------
+
+    def _emit_impasse(self, impasse_type: str, goal: str,
+                      goal_id: int | None, episode_id: int, *,
+                      reason: str, candidates=None) -> None:
+        """Route a reasoning selection failure into C2 impasse
+        emission, so research gap detection picks it up as a
+        first-class goal. The missing knowledge is the goal text;
+        needed patterns are its content tokens."""
+        mind = self.session.mind
+        soar_goal = next((g for g in mind.soar.goals if g.id == goal_id),
+                         None)
+        needed = sorted({t for t in tokenize(goal) if len(t) >= 3})[:8]
+        mind.soar.emit_impasse(
+            mind.ledger, impasse_type, goal=soar_goal, topic=goal,
+            needed_patterns=needed, candidates=candidates or [],
+            reason=reason, triggered_by=episode_id,
+            context={"episode": episode_id, "via": "reason"})
+
     # -- planning ------------------------------------------------------------------
 
-    def _plan(self, goal: str, episode_id: int) -> tuple[list[Step], str]:
+    def _plan(self, goal: str, episode_id: int,
+              goal_id: int | None = None) -> tuple[list[Step], str]:
         ledger = self.session.mind.ledger
         proposal_text = self._propose(goal)
         if proposal_text is not None:
@@ -479,6 +538,24 @@ class Reasoner:
                     proposal_text.encode("utf-8")).hexdigest(),
             })
         steps, _fired = self.planner.plan(goal, self.session.mind)
+        # Impasse (v1.4.0): the goal cues both compute operators
+        # (python and internal calculator) at equal preference.
+        # The planner's safety tie-break picks internal compute;
+        # the tie itself is ledgered as missing preference
+        # knowledge for research/owner resolution.
+        cues = _goal_cues(goal)
+        if cues["expression"] and cues["python"] and cues["calculator"]:
+            self._emit_impasse(
+                "tie", goal, goal_id, episode_id,
+                reason="tied operator preferences: run_python vs "
+                       "internal compute; safety tie-break applied "
+                       "(internal compute)",
+                candidates=[
+                    {"name": "run_python",
+                     "production": "reason_compute_via_python"},
+                    {"name": "compute",
+                     "production": "reason_compute"},
+                ])
         return steps, "rule_planner"
 
     def _propose(self, goal: str) -> str | None:
@@ -512,6 +589,16 @@ class Reasoner:
             "allowed": allowed, "reason": reason, "triggered_by": trigger,
         })
         if not allowed:
+            # Subgoal cannot be created (v1.4.0): a rejection
+            # impasse records the blocked reasoning goal.
+            mind.soar.emit_impasse(
+                mind.ledger, "rejection", goal=None, topic=goal,
+                needed_patterns=sorted(
+                    {t for t in tokenize(goal) if len(t) >= 3})[:8],
+                candidates=[{"name": "push_goal", "production": "reason"}],
+                reason=f"reasoning subgoal creation denied: {reason}",
+                triggered_by=trigger,
+                context={"episode": trigger, "via": "reason"})
             return None
         soar_goal = mind.soar._push_goal(
             "reasoning", content_hash(goal)[:16], 2.0)
@@ -665,6 +752,14 @@ class Reasoner:
                          for f, a in hits],
                 "via": "reason",
             })
+            # Reasoning retrieval is retrieval practice like the
+            # pulse/host paths (v1.4.0): grant protection and count
+            # as use for loop learning. Pre-v1.4.0 this path
+            # ledgered the retrieval but granted nothing, so
+            # reasoning use was invisible to retention and rewards.
+            if hits:
+                mind.grant_retrieval_protection(
+                    [f.hash for f, _a in hits], "reason_retrieval")
             state["hits"] = [
                 {"hash": f.hash, "text": f.text, "activation": round(a, 4),
                  "canon": f.canon}

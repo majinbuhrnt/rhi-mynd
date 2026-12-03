@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -52,6 +53,7 @@ from .rebirth import (
     DEFAULT_CLAIM_GRACE_REBIRTHS,
     DEFAULT_PROTECTION_DECAY,
     DEFAULT_PROTECTION_GRANT,
+    DEFAULT_PROTECTION_LAMBDA,
     DEFAULT_PROTECTION_THRESHOLD,
     DEFAULT_RELIEF_MAX_PASSES,
     DEFAULT_RELIEF_PROTECTED_EXPONENT,
@@ -97,6 +99,7 @@ class RhiMynd:
                  loop_seed: int = 20261202, emissions_per_pulse: int = 2,
                  retention_protection_grant: float = DEFAULT_PROTECTION_GRANT,
                  retention_protection_decay: float = DEFAULT_PROTECTION_DECAY,
+                 retention_protection_lambda: float | None = None,
                  retention_protection_threshold: float = DEFAULT_PROTECTION_THRESHOLD,
                  relief_max_passes: int = DEFAULT_RELIEF_MAX_PASSES,
                  relief_protected_exponent: float = DEFAULT_RELIEF_PROTECTED_EXPONENT,
@@ -116,7 +119,19 @@ class RhiMynd:
         # pruning protection; protection decays per rebirth cycle;
         # relief is proportional. Grant 0.0 disables protection.
         self.retention_protection_grant = float(retention_protection_grant)
-        self.retention_protection_decay = float(retention_protection_decay)
+        # Continuous decay (v1.4.0): lambda is canonical; the legacy
+        # per-cycle decay factor maps to lambda = -ln(decay) when
+        # lambda is not given, and retention_protection_decay is
+        # kept as the derived exp(-lambda) for older readers.
+        if retention_protection_lambda is not None:
+            self.retention_protection_lambda = float(retention_protection_lambda)
+        elif float(retention_protection_decay) > 0.0:
+            self.retention_protection_lambda = -math.log(
+                float(retention_protection_decay))
+        else:
+            self.retention_protection_lambda = 700.0
+        self.retention_protection_decay = math.exp(
+            -self.retention_protection_lambda)
         self.retention_protection_threshold = float(retention_protection_threshold)
         self.relief_max_passes = int(relief_max_passes)
         self.relief_protected_exponent = float(relief_protected_exponent)
@@ -170,6 +185,7 @@ class RhiMynd:
         """Retention-fix parameters (v0.8.0), for ledger/savepoints."""
         return {
             "protection_grant": self.retention_protection_grant,
+            "protection_lambda": self.retention_protection_lambda,
             "protection_decay": self.retention_protection_decay,
             "protection_threshold": self.retention_protection_threshold,
             "relief_max_passes": self.relief_max_passes,
@@ -319,7 +335,7 @@ class RhiMynd:
             summary = execute_rebirth(
                 self.memory, self.ledger, state, self.threshold, self.require_drag,
                 protection_threshold=self.retention_protection_threshold,
-                protection_decay=self.retention_protection_decay,
+                protection_lambda=self.retention_protection_lambda,
                 relief_max_passes=self.relief_max_passes,
                 relief_protected_exponent=self.relief_protected_exponent,
                 claim_grace_rebirths=self.claim_grace_rebirths,
@@ -434,6 +450,13 @@ class RhiMynd:
                 for g in self.soar.active_goals()
             ],
             "goal_strength": self.soar.goal_strength(),
+            # Open impasses (v1.4.0): selection failures awaiting
+            # resolving knowledge, by type/topic.
+            "impasses": [
+                {"impasse_id": r["impasse_id"], "type": r["type"],
+                 "topic": r["topic"], "seq": r.get("seq")}
+                for r in self.soar.impasses
+            ],
             "loops": self.loops.stats(),
             "clarion": clarion_metrics,
             "adapters": sorted(self.adapters.keys()),
@@ -462,6 +485,13 @@ class RhiMynd:
                 for g in self.soar.goals
             ],
             "next_goal_id": self.soar._next_goal_id,
+            # Open impasses (v1.4.0): signature tuples serialize as
+            # lists; restore_impasses recomputes them.
+            "impasses": [
+                {k: v for k, v in record.items() if k != "signature"}
+                for record in self.soar.impasses
+            ],
+            "next_impasse_id": self.soar._next_impasse_id,
             "loops": [
                 {"name": l.name, "weight": l.weight, "enabled": l.enabled,
                  "emissions": l.emissions}
@@ -519,8 +549,18 @@ class RhiMynd:
         retention = snapshot.get("retention", {})
         mind.retention_protection_grant = float(
             retention.get("protection_grant", DEFAULT_PROTECTION_GRANT))
-        mind.retention_protection_decay = float(
-            retention.get("protection_decay", DEFAULT_PROTECTION_DECAY))
+        # v1.4.0: lambda canonical; pre-v1.4.0 savepoints carry
+        # only the decay factor, which maps to lambda = -ln(decay).
+        if retention.get("protection_lambda") is not None:
+            mind.retention_protection_lambda = float(
+                retention["protection_lambda"])
+        else:
+            legacy_decay = float(
+                retention.get("protection_decay", DEFAULT_PROTECTION_DECAY))
+            mind.retention_protection_lambda = (
+                -math.log(legacy_decay) if legacy_decay > 0.0 else 700.0)
+        mind.retention_protection_decay = math.exp(
+            -mind.retention_protection_lambda)
         mind.retention_protection_threshold = float(
             retention.get("protection_threshold", DEFAULT_PROTECTION_THRESHOLD))
         mind.relief_max_passes = int(
@@ -572,6 +612,18 @@ class RhiMynd:
             for g in snapshot.get("goals", [])
         ]
         mind.soar._next_goal_id = int(snapshot.get("next_goal_id", 1))
+        # Restore open impasses (v1.4.0). Pre-v1.4.0 savepoints
+        # lack the field: reconstruct from the ledger instead, so
+        # an impasse open at save time is not re-emitted.
+        if "impasses" in snapshot:
+            mind.soar.restore_impasses(
+                snapshot.get("impasses", []),
+                int(snapshot.get("next_impasse_id", 1)))
+        else:
+            records = Soar.open_impasses_from_ledger(mind.ledger.entries())
+            next_id = 1 + max(
+                (int(r.get("impasse_id", 0)) for r in records), default=0)
+            mind.soar.restore_impasses(records, next_id)
 
         # Restore loop weights/state (clamped to the learning bounds;
         # pre-v0.6.1 jitter could drift weights outside them).

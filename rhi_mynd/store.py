@@ -87,7 +87,16 @@ DEFAULT_CONFIG = {
     # counts proportionally to coherence-load share for up to
     # relief_max_passes passes; protected fragments take a
     # half-depth cut (factor ** relief_protected_exponent).
+    # v1.4.0: decay is continuous — protection(t) = grant *
+    # exp(-lambda * cycles_since_grant) — and fractional
+    # protection contributes fractionally to selection/relief.
+    # lambda = ln(2) reproduces the old x0.5 values at integer
+    # cycles. The legacy retention_protection_decay factor is
+    # still honored when lambda is absent (-ln(decay)).
     "retention_protection_grant": 1.0,
+    # retention_protection_lambda has no default entry here: when
+    # absent it derives from retention_protection_decay, so a
+    # config that sets only the legacy decay factor keeps working.
     "retention_protection_decay": 0.5,
     "retention_protection_threshold": 0.5,
     "relief_max_passes": 8,
@@ -357,6 +366,9 @@ class Store:
             emissions_per_pulse=int(cfg["emissions_per_pulse"]),
             retention_protection_grant=float(cfg.get("retention_protection_grant", 1.0)),
             retention_protection_decay=float(cfg.get("retention_protection_decay", 0.5)),
+            retention_protection_lambda=(
+                float(cfg["retention_protection_lambda"])
+                if cfg.get("retention_protection_lambda") is not None else None),
             retention_protection_threshold=float(cfg.get("retention_protection_threshold", 0.5)),
             relief_max_passes=int(cfg.get("relief_max_passes", 8)),
             relief_protected_exponent=float(cfg.get("relief_protected_exponent", 0.5)),

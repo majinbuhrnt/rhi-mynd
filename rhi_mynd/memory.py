@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import threading
 from collections import Counter
@@ -109,6 +110,19 @@ class Fragment:
     # Omitted from JSON while 0.0, so pre-v0.8 savepoints and
     # never-retrieved fragments serialize exactly as before.
     protection: float = 0.0
+    # Continuous protection decay (v1.4.0): protection(t) =
+    # protection_grant_value * exp(-lambda * protection_age_cycles),
+    # where age counts rebirth cycles since the last grant. The
+    # v1.0.0 calibration showed the old grant/decay pair acted
+    # through one discrete quantity (protected cycles), so
+    # intermediate retention settings did not exist; lambda makes
+    # the decay continuous and rebirth.py lets fractional
+    # protection contribute fractionally. Both fields are omitted
+    # from JSON at defaults (age 0 / no grant), and pre-v1.4.0
+    # savepoints load with grant value = stored protection, age 0
+    # (the stored value is preserved; only its age is unknown).
+    protection_grant_value: float = 0.0
+    protection_age_cycles: int = 0
     # Canonization evidence (v0.8.1 Fix 1b): survivals in rebirth
     # cycles where the fragment was used — returned by ACT-R
     # retrieval (grant_protection marks it) or re-occurred (add()
@@ -176,6 +190,10 @@ class Fragment:
             data["embedding"] = list(self.embedding)
         if self.protection > 0.0:
             data["protection"] = self.protection
+            if self.protection_grant_value > 0.0:
+                data["protection_grant_value"] = self.protection_grant_value
+            if self.protection_age_cycles:
+                data["protection_age_cycles"] = self.protection_age_cycles
         if self.tier != "memory":
             data["tier"] = self.tier
         if self.contested:
@@ -222,6 +240,12 @@ class Fragment:
             embedding=[float(v) for v in embedding] if embedding is not None else None,
             # Absent in pre-v0.8 savepoints: unprotected.
             protection=float(data.get("protection", 0.0)),
+            # Absent in pre-v1.4.0 savepoints: grant value falls
+            # back to the stored protection, age 0.
+            protection_grant_value=float(
+                data.get("protection_grant_value",
+                         data.get("protection", 0.0))),
+            protection_age_cycles=int(data.get("protection_age_cycles", 0)),
             # Absent in pre-research savepoints: ordinary memory tier.
             tier=str(data.get("tier", "memory")),
             contested=bool(data.get("contested", False)),
@@ -491,25 +515,92 @@ class SymbolicMemory:
         with self._lock:
             for h in hashes:
                 frag = self._fragments.get(h)
-                if frag is not None and not frag.archived and frag.protection < value:
-                    frag.protection = float(value)
-                    granted.append(h)
+                if frag is not None and not frag.archived:
+                    if frag.protection < value:
+                        frag.protection = float(value)
+                        granted.append(h)
+                    # A fresh retrieval refreshes the decay clock
+                    # even when protection is already at the grant
+                    # value (v1.4.0 continuous decay).
+                    if frag.protection <= value:
+                        frag.protection_grant_value = float(value)
+                        frag.protection_age_cycles = 0
         return granted
 
     def decay_protection(self, factor: float) -> int:
-        """Multiply every fragment's protection by `factor`.
+        """Multiply every fragment's protection by `factor` (legacy).
 
-        Runs once per rebirth cycle: protection earned by retrieval
-        fades over cycles without fresh retrieval. Returns how many
-        fragments carried protection into the decay.
+        Pre-v1.4.0 decay API, kept for callers/tests that speak in
+        per-cycle factors; equivalent to decay_protection_lambda
+        with lambda = -ln(factor) for factor > 0. Runs once per
+        rebirth cycle. Returns how many fragments carried
+        protection into the decay.
         """
         decayed = 0
         with self._lock:
             for frag in self._fragments.values():
                 if frag.protection > 0.0:
                     frag.protection *= factor
+                    frag.protection_age_cycles += 1
                     decayed += 1
         return decayed
+
+    def decay_protection_lambda(self, lam: float) -> int:
+        """Age every protection by one cycle under exp(-lambda*t).
+
+        protection(t) = grant * exp(-lambda * cycles_since_grant)
+        (v1.4.0). The stored value is recomputed from the grant
+        value and age so the formula holds exactly at integer
+        cycles for any lambda; lambda = ln(2) reproduces the old
+        x0.5-per-cycle values (1.0, 0.5, 0.25, ...). lambda <= 0
+        means protection does not fade. Returns how many fragments
+        carried protection into the decay.
+        """
+        decayed = 0
+        with self._lock:
+            for frag in self._fragments.values():
+                if frag.protection > 0.0:
+                    frag.protection_age_cycles += 1
+                    grant = frag.protection_grant_value or frag.protection
+                    if lam > 0.0:
+                        frag.protection = grant * math.exp(
+                            -lam * frag.protection_age_cycles)
+                    decayed += 1
+        return decayed
+
+    def echo_tallies(self) -> dict[str, int]:
+        """Canon-echo pattern tallies (the echo part of OCT load).
+
+        Echoes are spiral load for OCT-1 (pattern_counts includes
+        them) even though canon fragments themselves are archive;
+        loop-learning causal attribution reads them through here.
+        """
+        tallies: dict[str, int] = {}
+        with self._lock:
+            for h, n in self._echoes.items():
+                frag = self._fragments.get(h)
+                if frag is None:
+                    continue
+                for pat in self.patterns_of(frag):
+                    tallies[pat] = tallies.get(pat, 0) + n
+        return tallies
+
+    def echo_entries(self) -> list[tuple[str, list[str], int]]:
+        """Per-canon echo contributions: (hash, patterns, echo_count).
+
+        Lets causal attribution assign echo load to the emission
+        that produced it (a canon-rehearsal emission's marginal
+        load is its echo increment), instead of treating echoes
+        as unattributed mass.
+        """
+        entries: list[tuple[str, list[str], int]] = []
+        with self._lock:
+            for h in sorted(self._echoes):
+                frag = self._fragments.get(h)
+                if frag is not None and self._echoes[h] > 0:
+                    entries.append((h, self.patterns_of(frag),
+                                    self._echoes[h]))
+        return entries
 
     def protected_hashes(self, threshold: float) -> list[str]:
         """Hashes of active fragments at/above the protection threshold."""

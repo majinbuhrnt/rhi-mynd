@@ -20,10 +20,10 @@ claims:
   - id: determinism_event_sequence
     claim: "The deterministic core reproduces the same event/data sequence for the same inputs and seed in the benchmark determinism task."
     status: demonstrated
-    artifact: "evidence/benchmarks_v103.json"
+    artifact: "evidence/benchmarks_v140.json"
     verified: 2026-12-03
     verified_by: benchmark
-    boundary: "Benchmark compares 2,573 events over 200 pulses (v1.0.3 run; identical, memory and OCT equal) and excludes ledger timestamps, chain hashes, and volatile fields. Wall-clock ledger hashes are not claimed identical across runs."
+    boundary: "Benchmark compares 2,713 events over 200 pulses (v1.4.0 run; identical, memory and OCT equal; the count rose from 2,573 at v1.0.3 because impasse events now ledger) and excludes ledger timestamps, chain hashes, and volatile fields. Wall-clock ledger hashes are not claimed identical across runs."
     next_step: null
   - id: restart_continuity
     claim: "A Mynd home resumes after restart with memory and ledger continuity preserved in the conformance restart check."
@@ -123,19 +123,35 @@ claims:
     next_step: "Run the D13 rater packet and the ledger-excerpt pilot; publish per-question kappa, disagreements, and failing pairs without aggregation hiding them."
   - id: true_impasse_gap_detection
     claim: "Gap detection uses true SOAR impasse events emitted by C2."
-    status: open_defect
-    artifact: "docs/BENCHMARKS.md"
+    status: demonstrated
+    artifact: "tests/test_impasse.py"
     verified: 2026-12-03
-    verified_by: offline_replay
-    boundary: "Current gaps come from unanswered asks, contradictions, stuck states, owner topics, and weak hits. BENCHMARKS.md marks true C2 impasse emission as a designed follow-up, not shipped behavior."
-    next_step: "Implement C2 impasse emission and measure whether it changes research-goal precision/recall against weak-hit and unanswered-ask triggers."
+    verified_by: test_suite
+    boundary: "Shipped at v1.4.0 (Fix 3b): C2 operator selection emits ledgered soar_impasse events (no_operator / tie / no_change / rejection) and research gap detection routes open impasses as first-class goals alongside unanswered asks, weak hits, contradictions, stuck-state proxies, and owner topics. Whether impasse-triggered goals have better precision/recall than the proxy triggers is not yet measured."
+    next_step: "Measure research-goal precision/recall for impasse triggers against weak-hit and unanswered-ask triggers on a labeled gap corpus."
+  - id: soar_impasse_gaps
+    claim: "SOAR impasses are emitted for each selection-failure type, become research goals, and close when research ingests a resolving claim: scenario tests drive no_operator, tie, no_change, and rejection through SOAR selection and through reasoning episodes, each ledgering soar_impasse and creating a soar_impasse-triggered research goal; a covering claim ledgers impasse_resolved linking impasse, claim, and goal."
+    status: demonstrated
+    artifact: "tests/test_impasse.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Resolution requires a non-contested ingested claim covering at least half the impasse's needed patterns (or half its topic tokens when no patterns are named); contested claims never resolve. Impasses dedupe by signature while open and persist across save/load. No regression at v1.4.0: reasoning benchmark 4/4, gate discipline 20/20, determinism identical over 2,713 events (evidence/benchmarks_v140.json). Tie emission in reasoning covers the python-vs-internal-compute preference collision with a ledgered safety tie-break; other preference collisions surface through SOAR production selection."
+    next_step: null
+  - id: loop_learning_window
+    claim: "The one-cycle loop-learning reward window pays emissions whose patterns are used in the next cycle (retrieval, reoccurrence, corroboration, or re-emission), and collapse penalties attach only to emissions whose patterns carried marginal load in the collapsing field: on the v0.8.1 A/B protocol (48-ingest T=30) the reward:penalty ratio with learning on is 0.92 (46R/50P), up from 0.694 (34R/49P) at v0.8.1, with weights inside [0.25, 2.0] and no weight pinned at a bound for more than 37.5% of pulses."
+    status: demonstrated
+    artifact: "evidence/loop_learning_ab_v140.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Same protocol and seeds as v0.8.1; the both-off cell reproduces the v0.8.1 baseline exactly (42R/56P, 0.750), anchoring comparability. Retention held under the new learning (recall 8/20, hit@1 40%, evidence/benchmarks_v140.json). In the long-horizon regime the window lifts durable recall (ablation: learning off window-20 recall 17/20, learning on 20/20) at the cost of canon selectivity (full canons 23 -> 52; docs/BENCHMARKS.md v1.4.0). Ratio movement is mechanism evidence, not an outcome benefit (see loop_learning_outcome_benefit). Five rewards still expired unused in the both-on cell; traces show their patterns genuinely did not recur in the window."
+    next_step: null
   - id: loop_learning_outcome_benefit
     claim: "Causal loop-weight adaptation improves a measured downstream outcome."
     status: open_defect
     artifact: "README.md"
     verified: 2026-12-03
     verified_by: offline_replay
-    boundary: "v0.8.1 made penalties and rewards causal and ledgered, but the README states outcome benefit remains unvalidated. Reward/penalty ratio movement is not itself an outcome benefit."
+    boundary: "v0.8.1 made penalties and rewards causal and ledgered; v1.4.0 completed the reward window (ratio 0.92 on the A/B protocol, retention held at 8/20 — no regression, no improvement claimed). Reward/penalty ratio movement is not itself an outcome benefit, and no downstream outcome improvement is claimed."
     next_step: "A/B causal rules against v0.8.0 rules on retention and reasoning outcomes, not only reward/penalty counts."
   - id: fifteen_d_scoring
     claim: "RHI Mynd computes validated 15D dimension or composite scores."
@@ -263,7 +279,7 @@ claims:
     artifact: "evidence/provisional_long_horizon_v100.json"
     verified: 2026-12-03
     verified_by: benchmark
-    boundary: "One synthetic regime (1,150 pulses, durable facts touched every ~20 pulses). The recall-above-baseline effect is observed, its causal reading (fewer rebirths, less relief pressure) is not isolated by the design. Default window is now 20 on this evidence. Re-qualified at v1.1.0 (evidence/provisional_long_horizon_v110.json): window 20 recall 20/20 vs baseline 18/20, 38 demotions, full canons 29 vs baseline 55 — criterion still met after the v1.1.0 canonization-timing changes (learn-on-verify protection). Re-qualified again at v1.3.0 (evidence/provisional_long_horizon_v130.json): identical numbers (20/20 vs 18/20, 38 demotions, 29 vs 55) — sleep-time re-verification does not touch pulse-cycle canon timing."
+    boundary: "One synthetic regime (1,150 pulses, durable facts touched every ~20 pulses). The recall-above-baseline effect is observed, its causal reading (fewer rebirths, less relief pressure) is not isolated by the design. Default window is now 20 on this evidence. Re-qualified at v1.1.0 (evidence/provisional_long_horizon_v110.json): window 20 recall 20/20 vs baseline 18/20, 38 demotions, full canons 29 vs baseline 55 — criterion still met after the v1.1.0 canonization-timing changes (learn-on-verify protection). Re-qualified again at v1.3.0 (evidence/provisional_long_horizon_v130.json): identical numbers (20/20 vs 18/20, 38 demotions, 29 vs 55) — sleep-time re-verification does not touch pulse-cycle canon timing. Re-qualified at v1.4.0 (evidence/retention_lambda_sweep_v140.json): window 20 at default lambda recall 20/20 vs baseline 19/20, 133 demotions, full canons 52 vs baseline 54 — criterion still met, but the margin narrowed sharply (v1.3.0: 29 vs 55) under the combined v1.4.0 trajectory (loop-learning reward window + impasse goal-stack changes + continuous decay); canon ratification churn rose (185 ratified vs 67 at v1.3.0). Ablation (loop learning off, default lambda): window 20 recall 17/20, full canons 23, ratified 44 — the reward window drives the churn and lifts durable recall (17 -> 20) in this regime; with learning off the window-20 criterion fails on recall. See docs/BENCHMARKS.md v1.4.0."
     next_step: null
   - id: retention_calibration
     claim: "Retention protection parameters are calibrated to an optimum."
@@ -271,8 +287,16 @@ claims:
     artifact: "evidence/retention_calibration_v100.json"
     verified: 2026-12-03
     verified_by: benchmark
-    boundary: "Grid sweep found no adoptable cell: parameters act through one discrete quantity (protected cycles); >=3 cycles reaches 20/20 only by canonizing 43/52 fragments. Defaults unchanged; the mechanism's next lever is structural (protection shape), not parameter tuning. As the evidence JSON discloses, the current default itself sits above the 60% canonization guard on the retained-fragments denominator (baseline canon fraction 0.72 = 18 canons / 25 retained fragments; 36% on the facts-ingested denominator); the adoption verdict is the same under either denominator."
+    boundary: "Grid sweep found no adoptable cell: parameters act through one discrete quantity (protected cycles); >=3 cycles reaches 20/20 only by canonizing 43/52 fragments. Defaults unchanged; the mechanism's next lever is structural (protection shape), not parameter tuning. As the evidence JSON discloses, the current default itself sits above the 60% canonization guard on the retained-fragments denominator (baseline canon fraction 0.72 = 18 canons / 25 retained fragments; 36% on the facts-ingested denominator); the adoption verdict is the same under either denominator. v1.4.0 took the structural lever (continuous exponential protection decay; see continuous_retention): the discrete quantity is dissolved — intermediate retention settings now exist — but the lambda sweep still found no dominating value, so no optimum is claimed and the default (lambda = ln 2, equivalent to the old x0.5 decay) stands."
     next_step: "Structural retention work (e.g., protection by retrieval recency) measured against the same guard."
+  - id: continuous_retention
+    claim: "Retention protection decays continuously (protection = grant x exp(-lambda x cycles since grant), lambda configurable, fractional protection contributing fractionally to prune selection and relief) and the old discrete protected-cycles cliff is gone: at the default lambda = ln 2 the retention benchmark holds at 8/20 with hit@1 40% and long-horizon window 20 still meets its criterion (20/20 vs 19/20 baseline, 133 demotions, full canons 52 < 54), while the lambda sweep passes through intermediate recalls (11 at lambda 0.6, 16 at 0.5) the discrete system could not express."
+    status: demonstrated
+    artifact: "evidence/retention_lambda_sweep_v140.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Sweep: lambda 0.1-1.0 (11 cells) on the retention benchmark and the long-horizon regime (window 20; window-0 baseline at default lambda). Largest adjacent retention jump is 5 hits (0.6 -> 0.5) against the discrete system's 12-hit flip (2 protected cycles 8/20, 3 cycles 20/20 with 43 canons); canon counts move gradually (19 -> 26 -> 34 -> 44). No lambda dominates the default on both recall and canon count (lambda 0.6 gains 3 hits at +7 canons), so the default stands. The protection fraction is a band mapping (full at threshold, spent at half-threshold): a plain protection/threshold mapping was measured granting a semi-protected third survival at the default lambda (recall 17/20, canons 34 — canonization-by-retrieval through the fractional back door) and rejected; the band mapping reproduces the pre-v1.4.0 binary selection exactly at integer cycles. Long-horizon full-canon selectivity narrowed under the combined v1.4.0 trajectory (52 vs 54 baseline; v1.3.0 was 29 vs 55) — criterion met, margin thin, reported as measured. Determinism identical at default config (2,713 events, evidence/benchmarks_v140.json)."
+    next_step: null
   - id: owner_editing_face
     claim: "Owners can shape their Mynd from the face: rename it, run the self-naming ritual, replace commitments (mechanical ones must name enforcement), add relationship notes, teach it facts, browse memory, and ratify or reject claims — every edit ledgered, rejected claims archived never deleted."
     status: demonstrated

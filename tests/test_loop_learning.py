@@ -41,9 +41,10 @@ class TestWeightAdjustment(unittest.TestCase):
 
 class TestLearnOnRebirth(unittest.TestCase):
     def test_reward_survivor_penalty_last_pulse(self):
-        # Fix 4 semantics: mirror's last-pulse patterns carry no
-        # spiral load, so no penalty; identity's survival reward is
-        # deferred until its patterns are retrieved next cycle.
+        # Fix 4 + v1.4.0 window semantics: mirror's last-pulse
+        # patterns carry no spiral load, so no penalty; both
+        # emissions' rewards are deferred until their patterns
+        # are used next cycle (survival no longer gates).
         with tempfile.TemporaryDirectory() as tmp:
             ledger = _ledger(tmp)
             memory = SymbolicMemory(pattern_mode="bigram")
@@ -62,14 +63,16 @@ class TestLearnOnRebirth(unittest.TestCase):
             summary = engine.learn_on_rebirth(ledger, memory, {survivor.hash})
             self.assertEqual(summary["penalized"], [])
             self.assertEqual(summary["rewarded"], [])
-            self.assertEqual(summary["awaiting_use"], ["identity"])
+            self.assertEqual(summary["awaiting_use"], ["identity", "mirror"])
             self.assertEqual(engine.penalties_avoided, 1)
             self.assertAlmostEqual(engine.get("mirror").weight, 1.0)
             # Pending consumed.
             self.assertEqual(engine.stats()["learning"]["pending_emissions"], 0)
-            # Next cycle: the survivor is retrieved -> reward pays.
+            # Next cycle: the survivor is retrieved -> identity pays;
+            # mirror's pattern was not used, so it stays awaiting.
             rewarded = engine.note_retrieval([survivor.hash], memory, ledger)
             self.assertEqual(rewarded, ["identity"])
+            self.assertEqual(engine.stats()["learning"]["awaiting_use"], 1)
             self.assertAlmostEqual(engine.get("identity").weight, 1.0 + LEARN_STEP)
             events = [e for e in ledger.entries() if e["event"] == "loop_weight"]
             self.assertEqual(len(events), 1)

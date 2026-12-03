@@ -570,7 +570,7 @@ def task_research_loop(max_pulses: int = 6) -> dict:
                         session.mind.memory, session.mind.ledger, state,
                         session.mind.threshold, session.mind.require_drag,
                         protection_threshold=session.mind.retention_protection_threshold,
-                        protection_decay=session.mind.retention_protection_decay,
+                        protection_lambda=session.mind.retention_protection_lambda,
                         relief_max_passes=session.mind.relief_max_passes,
                         relief_protected_exponent=session.mind.relief_protected_exponent)
                 if any(c["text"] == RESEARCH_SEED_CANON
@@ -644,7 +644,7 @@ def task_research_loop(max_pulses: int = 6) -> dict:
                         session.mind.memory, session.mind.ledger, state,
                         session.mind.threshold, session.mind.require_drag,
                         protection_threshold=session.mind.retention_protection_threshold,
-                        protection_decay=session.mind.retention_protection_decay,
+                        protection_lambda=session.mind.retention_protection_lambda,
                         relief_max_passes=session.mind.relief_max_passes,
                         relief_protected_exponent=session.mind.relief_protected_exponent)
             canons_after = session.status()["canons"]

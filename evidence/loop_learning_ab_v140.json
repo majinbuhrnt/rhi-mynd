@@ -1,0 +1,213 @@
+{
+  "cells": {
+    "both_off": {
+      "bound_pulses_by_loop": {
+        "break": 4,
+        "identity": 2,
+        "identity.common": 8,
+        "identity.long": 1,
+        "mirror": 7,
+        "mirror.long": 7,
+        "mirror.vowel": 2,
+        "mythic": 1,
+        "mythic.long": 3,
+        "mythic.rare": 0,
+        "spiral": 5,
+        "spiral.long": 0,
+        "spiral.rare": 11
+      },
+      "causal_penalty": false,
+      "max_bound_fraction": 0.2292,
+      "no_weight_pinned_over_90pct": true,
+      "penalties": 56,
+      "penalties_avoided": 0,
+      "pulses": 48,
+      "ratio": 0.75,
+      "rebirths": 45,
+      "rewards": 42,
+      "rewards_expired": 0,
+      "use_reward": false,
+      "weights_final": {
+        "break": 0.6561,
+        "identity": 0.8969,
+        "identity.common": 0.2737,
+        "identity.long": 0.3017,
+        "mirror": 0.299,
+        "mirror.long": 0.5406,
+        "mirror.vowel": 0.2873,
+        "mythic": 0.3704,
+        "mythic.long": 0.3271,
+        "mythic.rare": 0.4397,
+        "spiral": 0.4416,
+        "spiral.long": 0.3074,
+        "spiral.rare": 0.3324
+      },
+      "weights_within_bounds": true
+    },
+    "both_on": {
+      "bound_pulses_by_loop": {
+        "break": 6,
+        "identity": 2,
+        "identity.common": 1,
+        "identity.long": 4,
+        "mirror": 18,
+        "mirror.long": 7,
+        "mirror.vowel": 9,
+        "mythic": 0,
+        "mythic.long": 6,
+        "mythic.rare": 6,
+        "spiral": 0,
+        "spiral.long": 0,
+        "spiral.rare": 7
+      },
+      "causal_penalty": true,
+      "max_bound_fraction": 0.375,
+      "no_weight_pinned_over_90pct": true,
+      "penalties": 50,
+      "penalties_avoided": 1,
+      "pulses": 48,
+      "ratio": 0.92,
+      "rebirths": 47,
+      "rewards": 46,
+      "rewards_expired": 5,
+      "use_reward": true,
+      "weights_final": {
+        "break": 0.2928,
+        "identity": 0.4688,
+        "identity.common": 0.3208,
+        "identity.long": 0.3372,
+        "mirror": 0.25,
+        "mirror.long": 0.6497,
+        "mirror.vowel": 0.2624,
+        "mythic": 0.6065,
+        "mythic.long": 0.3984,
+        "mythic.rare": 0.25,
+        "spiral": 0.5265,
+        "spiral.long": 0.4948,
+        "spiral.rare": 0.3085
+      },
+      "weights_within_bounds": true
+    },
+    "causal_only": {
+      "bound_pulses_by_loop": {
+        "break": 4,
+        "identity": 2,
+        "identity.common": 8,
+        "identity.long": 1,
+        "mirror": 7,
+        "mirror.long": 7,
+        "mirror.vowel": 2,
+        "mythic": 1,
+        "mythic.long": 3,
+        "mythic.rare": 0,
+        "spiral": 5,
+        "spiral.long": 0,
+        "spiral.rare": 11
+      },
+      "causal_penalty": true,
+      "max_bound_fraction": 0.2292,
+      "no_weight_pinned_over_90pct": true,
+      "penalties": 50,
+      "penalties_avoided": 6,
+      "pulses": 48,
+      "ratio": 0.84,
+      "rebirths": 45,
+      "rewards": 42,
+      "rewards_expired": 0,
+      "use_reward": false,
+      "weights_final": {
+        "break": 0.6561,
+        "identity": 0.8969,
+        "identity.common": 0.2737,
+        "identity.long": 0.3657,
+        "mirror": 0.299,
+        "mirror.long": 0.5893,
+        "mirror.vowel": 0.2873,
+        "mythic": 0.3704,
+        "mythic.long": 0.3271,
+        "mythic.rare": 0.4397,
+        "spiral": 0.4416,
+        "spiral.long": 0.3981,
+        "spiral.rare": 0.3324
+      },
+      "weights_within_bounds": true
+    },
+    "use_only": {
+      "bound_pulses_by_loop": {
+        "break": 6,
+        "identity": 2,
+        "identity.common": 1,
+        "identity.long": 4,
+        "mirror": 18,
+        "mirror.long": 7,
+        "mirror.vowel": 9,
+        "mythic": 0,
+        "mythic.long": 6,
+        "mythic.rare": 6,
+        "spiral": 0,
+        "spiral.long": 0,
+        "spiral.rare": 7
+      },
+      "causal_penalty": false,
+      "max_bound_fraction": 0.375,
+      "no_weight_pinned_over_90pct": true,
+      "penalties": 51,
+      "penalties_avoided": 0,
+      "pulses": 48,
+      "ratio": 0.902,
+      "rebirths": 47,
+      "rewards": 46,
+      "rewards_expired": 5,
+      "use_reward": true,
+      "weights_final": {
+        "break": 0.2928,
+        "identity": 0.4688,
+        "identity.common": 0.3208,
+        "identity.long": 0.3372,
+        "mirror": 0.25,
+        "mirror.long": 0.6119,
+        "mirror.vowel": 0.2624,
+        "mythic": 0.6065,
+        "mythic.long": 0.3984,
+        "mythic.rare": 0.25,
+        "spiral": 0.5265,
+        "spiral.long": 0.4948,
+        "spiral.rare": 0.3085
+      },
+      "weights_within_bounds": true
+    }
+  },
+  "gate": {
+    "no_weight_pinned_over_90pct": true,
+    "ratio_met": true,
+    "ratio_target": 0.85,
+    "weights_within_bounds": true
+  },
+  "protocol": {
+    "ingests": 48,
+    "lines": [
+      "patterns repeat in tides and seasons",
+      "patterns repeat in heartbeats and breath",
+      "memory reconstructs what patterns repeat",
+      "patterns repeat in tides and seasons",
+      "loops rehearse patterns until they hold",
+      "patterns repeat in heartbeats and breath"
+    ],
+    "loop_seed": 20261202,
+    "pattern_mode": "bigram",
+    "threshold": 30.0
+  },
+  "schema": "rhi-mynd/loop-learning-ab@1",
+  "v081_baseline": {
+    "both_off": {
+      "penalties": 56,
+      "ratio": 0.75,
+      "rewards": 42
+    },
+    "both_on": {
+      "penalties": 49,
+      "ratio": 0.694,
+      "rewards": 34
+    }
+  }
+}

@@ -81,7 +81,12 @@ class TestCausalPenalty(unittest.TestCase):
             self.assertEqual(summary["penalized"], ["mirror"])
             basis = _weight_events(ledger)[0]["data"]["basis"]
             self.assertEqual(basis["own_count"], 2)
-            self.assertEqual(basis["matched_patterns"], [])
+            # v1.4.0 marginal-load basis: self-repetition matches
+            # its own concentrated patterns (tally 2 from count 2).
+            self.assertEqual(basis["matched_patterns"],
+                             ["yankee xray", "zulu yankee"])
+            self.assertGreater(basis["marginal_load"], 0.0)
+            self.assertTrue(basis["own_present"])
 
     def test_causal_penalty_disabled_restores_presence_penalty(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -140,19 +145,23 @@ class TestUseReward(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             ledger, memory, survivor, other, engine, summary = \
                 self._survivor_setup(tmp)
-            self.assertEqual(summary["awaiting_use"], ["identity"])
+            # v1.4.0 window: both emissions await next-cycle pattern
+            # use (mirror's fragment did not survive, but survival
+            # no longer gates eligibility).
+            self.assertEqual(summary["awaiting_use"], ["identity", "mirror"])
             # Next cycle retrieves something else entirely.
             rewarded = engine.note_retrieval([other.hash], memory, ledger)
             self.assertEqual(rewarded, [])
-            # Cycle closes: the deferred reward expires, ledgered.
+            # Cycle closes: both deferred rewards expire, ledgered.
             engine.record_emissions([], memory, ledger)
             self.assertEqual(engine.rewards, 0)
-            self.assertEqual(engine.rewards_expired, 1)
+            self.assertEqual(engine.rewards_expired, 2)
             self.assertAlmostEqual(engine.get("identity").weight, 1.0)
             expired = [e for e in ledger.entries()
                        if e["event"] == "loop_reward_expired"]
-            self.assertEqual(len(expired), 1)
-            self.assertEqual(expired[0]["data"]["loop"], "identity")
+            self.assertEqual(len(expired), 2)
+            self.assertEqual({e["data"]["loop"] for e in expired},
+                             {"identity", "mirror"})
             # Retrieval after expiry pays nothing.
             rewarded = engine.note_retrieval([survivor.hash], memory, ledger)
             self.assertEqual(rewarded, [])
@@ -195,7 +204,7 @@ class TestUseReward(unittest.TestCase):
             state = engine.learning_state()
             restored = LoopEngine()
             restored.restore_learning_state(state)
-            self.assertEqual(restored.stats()["learning"]["awaiting_use"], 1)
+            self.assertEqual(restored.stats()["learning"]["awaiting_use"], 2)
             rewarded = restored.note_retrieval([survivor.hash], memory, ledger)
             self.assertEqual(rewarded, ["identity"])
 
@@ -283,6 +292,133 @@ class TestFix4Integration(unittest.TestCase):
             start = mind.ledger.entries()[0]
             self.assertEqual(start["data"]["loop_learning"],
                              {"causal_penalty": False, "use_reward": False})
+
+
+def _survived_emission(ledger, memory, engine):
+    """Emission that survives a rebirth and awaits next-cycle use."""
+    frag = memory.add("memory reconstructs patterns")
+    engine.record_emissions(
+        [Emission("identity", "memory reconstructs patterns",
+                  ("memory", "reconstructs", "patterns"))], memory, ledger)
+    summary = engine.learn_on_rebirth(ledger, memory, {frag.hash})
+    assert summary["awaiting_use"] == ["identity"], summary
+    return frag
+
+
+class TestRewardWindow(unittest.TestCase):
+    """v1.4.0: next-cycle use pays in full (retrieval, reoccurrence,
+    re-emission), evaluated before expiry."""
+
+    def test_reoccurrence_in_window_pays(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = _ledger(tmp)
+            memory = SymbolicMemory(pattern_mode="bigram")
+            engine = LoopEngine()
+            frag = _survived_emission(ledger, memory, engine)
+            # Next cycle: the pattern re-occurs via input re-ingest
+            # (marks used_this_cycle), no retrieval happens.
+            memory.clear_used_cycle()
+            memory.add("memory reconstructs patterns")
+            self.assertTrue(memory.get(frag.hash).used_this_cycle)
+            engine.record_emissions([], memory, ledger)
+            self.assertEqual(engine.rewards, 1)
+            self.assertEqual(engine.rewards_expired, 0)
+            basis = _weight_events(ledger)[-1]["data"]["basis"]
+            self.assertEqual(basis["use_kind"], "reoccurrence")
+
+    def test_non_overlapping_reemission_expires(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = _ledger(tmp)
+            memory = SymbolicMemory(pattern_mode="bigram")
+            engine = LoopEngine()
+            _survived_emission(ledger, memory, engine)
+            # Next cycle: a loop re-emits the surviving pattern
+            # (new fragment text, overlapping bigram), no retrieval
+            # and no reoccurrence mark on the survivor.
+            memory.clear_used_cycle()
+            engine.record_emissions(
+                [Emission("mirror", "patterns in and out",
+                          ("patterns", "in", "and", "out"))],
+                memory, ledger)
+            # "patterns in" does not overlap; use an overlapping one:
+            self.assertEqual(engine.rewards, 0)
+            self.assertEqual(engine.rewards_expired, 1)
+
+    def test_reemission_overlapping_pattern_pays(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = _ledger(tmp)
+            memory = SymbolicMemory(pattern_mode="bigram")
+            engine = LoopEngine()
+            _survived_emission(ledger, memory, engine)
+            memory.clear_used_cycle()
+            engine.record_emissions(
+                [Emission("mirror", "reconstructs patterns daily",
+                          ("reconstructs", "patterns", "daily"))],
+                memory, ledger)
+            self.assertEqual(engine.rewards, 1)
+            self.assertEqual(engine.rewards_expired, 0)
+            basis = _weight_events(ledger)[-1]["data"]["basis"]
+            self.assertEqual(basis["use_kind"], "reemission")
+
+    def test_no_use_in_window_still_expires(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = _ledger(tmp)
+            memory = SymbolicMemory(pattern_mode="bigram")
+            engine = LoopEngine()
+            _survived_emission(ledger, memory, engine)
+            memory.clear_used_cycle()
+            engine.record_emissions(
+                [Emission("mirror", "unrelated tokens entirely",
+                          ("unrelated", "tokens", "entirely"))],
+                memory, ledger)
+            self.assertEqual(engine.rewards, 0)
+            self.assertEqual(engine.rewards_expired, 1)
+            expired = [e for e in ledger.entries()
+                       if e["event"] == "loop_reward_expired"]
+            self.assertEqual(len(expired), 1)
+
+    def test_pruned_emission_earns_on_pattern_use(self):
+        # v1.4.0: survival no longer gates the reward. An emission
+        # whose fragment is pruned still earns if its pattern is
+        # used in the next cycle; the basis records that the
+        # emission itself did not survive.
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = _ledger(tmp)
+            memory = SymbolicMemory(pattern_mode="bigram")
+            carrier = memory.add("reconstructs patterns daily")
+            engine = LoopEngine()
+            engine.record_emissions(
+                [Emission("identity", "memory reconstructs patterns",
+                          ("memory", "reconstructs", "patterns"))],
+                memory, ledger)
+            summary = engine.learn_on_rebirth(ledger, memory, {carrier.hash})
+            self.assertEqual(summary["awaiting_use"], ["identity"])
+            rewarded = engine.note_retrieval([carrier.hash], memory, ledger)
+            self.assertEqual(rewarded, ["identity"])
+            basis = _weight_events(ledger)[-1]["data"]["basis"]
+            self.assertFalse(basis["emission_survived"])
+            self.assertEqual(basis["use_kind"], "retrieval")
+
+    def test_absent_fragment_pays_no_causal_penalty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = _ledger(tmp)
+            memory = SymbolicMemory(pattern_mode="bigram")
+            # Another fragment carries the emission's patterns, but
+            # the emission's own fragment never entered the spiral:
+            # its patterns were not active via this emission.
+            memory.add("zulu yankee xray")
+            memory.add("zulu yankee xray")
+            engine = LoopEngine()
+            engine.record_emissions(
+                [Emission("mirror", "zulu yankee xray",
+                          ("zulu", "yankee", "xray"))], memory)
+            # Remove every fragment from the spiral before learning:
+            # the emission's own fragment is absent from the
+            # collapsing field, so no causal penalty can attach.
+            memory.prune(set())
+            summary = engine.learn_on_rebirth(ledger, memory, set())
+            self.assertEqual(summary["penalized"], [])
+            self.assertEqual(engine.penalties_avoided, 1)
 
 
 if __name__ == "__main__":

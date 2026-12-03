@@ -7,10 +7,23 @@ checks could never fire. That bug is fixed here by construction:
 conditions read live pattern counts, OCT state, canon echoes, and the
 goal stack.
 
-Honest scope: production matching/firing, a goal stack, and
-contradiction detection/resolution. No chunking, no impasse-driven
-subgoaling, no learning beyond CLARION's bottom-up extraction (C4).
-Goal strength (sum of active goal priorities) feeds 9D.
+Honest scope: production matching/firing with preference-based
+operator selection, a goal stack, impasse emission (v1.4.0), and
+contradiction detection/resolution. No chunking and no learning
+beyond CLARION's bottom-up extraction (C4). Goal strength (sum of
+active goal priorities) feeds 9D.
+
+Impasses (v1.4.0, Fix 3b): when operator selection cannot proceed
+— no production matches an active goal (no_operator), top
+preferences tie across distinct actions (tie), every matched
+candidate is rejected (rejection: explicit preference rejection
+or Lattice gate denial), or the selected operator produces no
+goal-state change (no_change) — the layer emits a structured,
+ledgered soar_impasse naming the missing knowledge. Research gap
+detection routes open impasses into research goals (trigger
+soar_impasse); a research claim that resolves the missing
+knowledge ledgers impasse_resolved. Impasses dedupe by signature
+while open, so a stuck pulse does not spam the ledger.
 
 Every goal push/completion is a write action and passes the Lattice
 gate (triggered_by required — capability is not initiative).
@@ -40,6 +53,12 @@ class Production:
     condition: str              # registry key
     action: dict
     patterns: list[str] = field(default_factory=list)
+    # Operator-selection preferences (v1.4.0): `preference` overrides
+    # the derived preference (priority + action/goal priority) when
+    # set; `rejected` marks a candidate preference semantics reject
+    # outright (SOAR rejection impasse when all candidates reject).
+    preference: float | None = None
+    rejected: bool = False
 
 
 @dataclass
@@ -92,10 +111,18 @@ def _has_goal(wm: WorkingMemory, kind: str, target: str | None) -> bool:
     return any(g.kind == kind and g.target == target and g.status == "active" for g in wm.goals)
 
 
+IMPASSE_TYPES = ("no_operator", "tie", "no_change", "rejection")
+
+
 class Soar:
     def __init__(self):
         self.goals: list[Goal] = []
         self._next_goal_id = 1
+        # Open impasses (v1.4.0): structured records keyed by
+        # signature for dedupe; resolved impasses leave the list
+        # (the ledger keeps both events forever).
+        self.impasses: list[dict] = []
+        self._next_impasse_id = 1
         self.productions: list[Production] = [
             Production("overcoherence_watch", 10.0, "drag_low",
                        {"type": "push_goal", "kind": "reduce_pattern",
@@ -154,41 +181,294 @@ class Soar:
             return max(wm.echo_counts, key=lambda h: wm.echo_counts[h])
         return target
 
+    # -- impasses (v1.4.0) --------------------------------------------------------
+
+    @staticmethod
+    def _impasse_signature(impasse_type: str, goal_kind, goal_target,
+                           topic: str, needed_patterns, candidate_names):
+        return (
+            impasse_type,
+            goal_kind or "",
+            goal_target or "",
+            " ".join(str(topic).lower().split()),
+            tuple(sorted(needed_patterns or [])),
+            tuple(sorted(candidate_names or [])),
+        )
+
+    def emit_impasse(self, ledger, impasse_type: str, *,
+                     goal: Goal | None = None,
+                     topic: str,
+                     needed_patterns=None,
+                     candidates=None,
+                     reason: str = "",
+                     triggered_by: int | None = None,
+                     context: dict | None = None) -> dict | None:
+        """Ledger a structured impasse; dedupe while an identical
+        impasse is open. Returns the record, or None if deduped."""
+        if impasse_type not in IMPASSE_TYPES:
+            raise ValueError(f"unknown impasse type: {impasse_type}")
+        needed = sorted({str(p) for p in (needed_patterns or []) if p})
+        cand = list(candidates or [])
+        signature = self._impasse_signature(
+            impasse_type,
+            goal.kind if goal else None,
+            goal.target if goal else None,
+            topic, needed, [c.get("name", "") for c in cand])
+        for open_imp in self.impasses:
+            if open_imp.get("signature") == signature:
+                return None
+        record = {
+            "impasse_id": self._next_impasse_id,
+            "type": impasse_type,
+            "goal_id": goal.id if goal else None,
+            "goal_kind": goal.kind if goal else None,
+            "goal_target": goal.target if goal else None,
+            "topic": topic,
+            "needed_patterns": needed,
+            "candidates": cand,
+            "reason": reason,
+            "triggered_by": triggered_by,
+        }
+        if context:
+            record.update(context)
+        entry = ledger.append("soar_impasse", record)
+        record["seq"] = int(entry["seq"])
+        record["signature"] = signature
+        self._next_impasse_id += 1
+        self.impasses.append(record)
+        return record
+
+    def resolve_impasse(self, ledger, impasse_seq: int,
+                        resolution: dict) -> bool:
+        """Close an open impasse by ledger seq. Returns True if closed."""
+        for i, record in enumerate(self.impasses):
+            if record.get("seq") == impasse_seq:
+                ledger.append("impasse_resolved", {
+                    "impasse_seq": impasse_seq,
+                    "impasse_id": record["impasse_id"],
+                    "type": record["type"],
+                    "topic": record["topic"],
+                    **resolution,
+                })
+                del self.impasses[i]
+                return True
+        return False
+
+    def open_impasses(self) -> list[dict]:
+        return [dict(r) for r in self.impasses]
+
+    def restore_impasses(self, records, next_impasse_id: int = 1) -> None:
+        self.impasses = []
+        for r in records or []:
+            record = dict(r)
+            record["signature"] = self._impasse_signature(
+                record.get("type", ""),
+                record.get("goal_kind"),
+                record.get("goal_target"),
+                record.get("topic", ""),
+                record.get("needed_patterns", []),
+                [c.get("name", "") for c in record.get("candidates", [])])
+            self.impasses.append(record)
+        self._next_impasse_id = int(next_impasse_id)
+
+    @staticmethod
+    def open_impasses_from_ledger(entries) -> list[dict]:
+        """Reconstruct open impasses from ledger entries (restart path)."""
+        resolved = {e["data"].get("impasse_seq") for e in entries
+                    if e["event"] == "impasse_resolved"}
+        open_records = []
+        for e in entries:
+            if e["event"] == "soar_impasse" and e["seq"] not in resolved:
+                record = dict(e["data"])
+                record["seq"] = int(e["seq"])
+                open_records.append(record)
+        return open_records
+
+    def _missing_for_goal(self, goal: Goal, wm: WorkingMemory,
+                          memory: SymbolicMemory) -> tuple[str, list[str]]:
+        """The knowledge an impasse on `goal` is missing: a research
+        topic plus the patterns a resolving claim should carry."""
+        if goal.kind == "seek_novelty":
+            if wm.top_token:
+                return f"understand {wm.top_token}", [wm.top_token]
+            return "seek novelty", []
+        if goal.kind == "reduce_pattern" and goal.target:
+            return f"reduce pattern {goal.target}", [goal.target]
+        if goal.kind == "protect_canon" and goal.target:
+            frag = memory.get(goal.target)
+            if frag is not None:
+                return frag.text, list(frag.tokens[:4])
+            return f"protect canon {goal.target[:8]}", []
+        if goal.target:
+            return f"{goal.kind} {goal.target}", [str(goal.target)]
+        return goal.kind, []
+
+    def _top_active_goal(self) -> Goal | None:
+        active = self.active_goals()
+        if not active:
+            return None
+        return sorted(active, key=lambda g: (-g.priority, g.id))[0]
+
+    def _preference(self, prod: Production, action: dict,
+                    wm: WorkingMemory) -> float:
+        """Operator preference: explicit override, else production
+        priority plus the action's own priority (push) or the
+        priority of the goal it would complete — so two completion
+        productions at equal priority distinguish by the goals
+        they serve, and only true equals tie."""
+        if prod.preference is not None:
+            return float(prod.preference)
+        base = float(prod.priority)
+        if action.get("type") == "push_goal":
+            return base + float(action.get("priority", 0.0))
+        if action.get("type") == "complete_goal":
+            goals = [g for g in wm.goals
+                     if g.kind == action.get("kind") and g.status == "active"]
+            if goals:
+                return base + max(g.priority for g in goals)
+        return base
+
+    @staticmethod
+    def _action_signature(action: dict):
+        return (action.get("type"), action.get("kind"), action.get("target"))
+
+    def _goal_state(self):
+        return (tuple((g.id, g.kind, g.target, g.status) for g in self.goals),
+                self._next_goal_id)
+
+    @staticmethod
+    def _candidate_record(prod: Production, action: dict,
+                          preference: float) -> dict:
+        return {"name": prod.name, "priority": prod.priority,
+                "preference": preference, "action": dict(action)}
+
     # -- firing -------------------------------------------------------------------
 
     def fire_cycle(self, memory: SymbolicMemory, oct_state: OctState,
                    gate, ledger, triggered_by: int | None) -> str | None:
-        """Match productions, fire the highest-priority one (gate-checked)."""
+        """Select an operator by preference and fire it (gate-checked).
+
+        Selection failures emit structured impasses (v1.4.0):
+        no_operator when an active goal matches nothing, tie when
+        top preferences collide across distinct actions, rejection
+        when every candidate is preference- or gate-rejected, and
+        no_change when the fired operator leaves goal state
+        untouched (including a duplicate subgoal push). Returns
+        the fired production name, the top candidate name on gate
+        rejection (historical contract: the production matched),
+        or None when no operator was selected.
+        """
         wm = self.working_memory(memory, oct_state)
         matched = [
             p for p in self.productions
             if CONDITIONS[p.condition](wm)
         ]
         if not matched:
+            goal = self._top_active_goal()
+            if goal is not None:
+                topic, needed = self._missing_for_goal(goal, wm, memory)
+                self.emit_impasse(
+                    ledger, "no_operator", goal=goal, topic=topic,
+                    needed_patterns=needed,
+                    reason="no production matches the active goal",
+                    triggered_by=triggered_by)
             return None
-        prod = sorted(matched, key=lambda p: (-p.priority, p.name))[0]
-        action = dict(prod.action)
-        action["target"] = self._resolve_target(action.get("target"), wm)
 
-        allowed, reason = gate.decide(
-            kind=action["type"], effect="write", source=f"soar:{prod.name}",
-            triggered_by=triggered_by, oct_state=oct_state,
-        )
-        ledger.append("production_matched", {
-            "production": prod.name, "action": action,
-            "gate_allowed": allowed, "gate_reason": reason,
-        })
-        if not allowed:
+        candidates = []
+        for prod in matched:
+            action = dict(prod.action)
+            action["target"] = self._resolve_target(action.get("target"), wm)
+            candidates.append((prod, action, self._preference(prod, action, wm)))
+        eligible = [c for c in candidates if not c[0].rejected]
+        goal = self._top_active_goal()
+        if not eligible:
+            topic, needed = (self._missing_for_goal(goal, wm, memory)
+                             if goal else ("operator selection", []))
+            self.emit_impasse(
+                ledger, "rejection", goal=goal, topic=topic,
+                needed_patterns=needed,
+                candidates=[self._candidate_record(p, a, pref)
+                            for p, a, pref in candidates],
+                reason="all matched productions rejected by preference",
+                triggered_by=triggered_by)
+            return None
+
+        top_pref = max(pref for _p, _a, pref in eligible)
+        top = [c for c in eligible if c[2] == top_pref]
+        if len({self._action_signature(a) for _p, a, _pref in top}) > 1:
+            topic, needed = (self._missing_for_goal(goal, wm, memory)
+                             if goal else ("operator selection", []))
+            self.emit_impasse(
+                ledger, "tie", goal=goal, topic=topic,
+                needed_patterns=needed,
+                candidates=[self._candidate_record(p, a, pref)
+                            for p, a, pref in top],
+                reason="tied preferences across distinct actions, no tie-break",
+                triggered_by=triggered_by)
+            return None
+
+        ordered = sorted(eligible, key=lambda c: (-c[2], c[0].name))
+        before = self._goal_state()
+        denials: list[str] = []
+        for prod, action, _pref in ordered:
+            allowed, reason = gate.decide(
+                kind=action["type"], effect="write", source=f"soar:{prod.name}",
+                triggered_by=triggered_by, oct_state=oct_state,
+            )
+            ledger.append("production_matched", {
+                "production": prod.name, "action": action,
+                "gate_allowed": allowed, "gate_reason": reason,
+            })
+            if not allowed:
+                denials.append(f"{prod.name}: {reason}")
+                continue
+            changed = self._apply_action(prod, action, wm, ledger)
+            if not changed or self._goal_state() == before:
+                imp_goal = goal
+                if action.get("type") == "push_goal":
+                    imp_goal = next(
+                        (g for g in self.active_goals()
+                         if g.kind == action.get("kind")
+                         and g.target == action.get("target")), goal)
+                topic, needed = (self._missing_for_goal(imp_goal, wm, memory)
+                                 if imp_goal else ("operator selection", []))
+                self.emit_impasse(
+                    ledger, "no_change", goal=imp_goal, topic=topic,
+                    needed_patterns=needed,
+                    candidates=[self._candidate_record(prod, action, _pref)],
+                    reason="operator produced no goal-state change",
+                    triggered_by=triggered_by)
             return prod.name
 
+        topic, needed = (self._missing_for_goal(goal, wm, memory)
+                         if goal else ("operator selection", []))
+        self.emit_impasse(
+            ledger, "rejection", goal=goal, topic=topic,
+            needed_patterns=needed,
+            candidates=[self._candidate_record(p, a, pref)
+                        for p, a, pref in ordered],
+            reason="all candidates gate-denied: " + "; ".join(denials),
+            triggered_by=triggered_by)
+        return ordered[0][0].name
+
+    def _apply_action(self, prod: Production, action: dict,
+                      wm: WorkingMemory, ledger) -> bool:
+        """Apply a gate-allowed action. Returns True if goal state changed."""
         if action["type"] == "push_goal":
-            goal = self._push_goal(action["kind"], action["target"], float(action["priority"]))
+            # A duplicate subgoal cannot be created: the goal
+            # already exists, so the operator changes nothing.
+            if any(g.kind == action["kind"] and g.target == action["target"]
+                   and g.status == "active" for g in self.goals):
+                return False
+            goal = self._push_goal(action["kind"], action["target"],
+                                   float(action["priority"]))
             ledger.append("goal_pushed", {
                 "goal_id": goal.id, "kind": goal.kind,
                 "target": goal.target, "priority": goal.priority,
                 "by": prod.name,
             })
-        elif action["type"] == "complete_goal":
+            return True
+        if action["type"] == "complete_goal":
             for goal in self.active_goals():
                 if goal.kind == action["kind"]:
                     if goal.kind == "reduce_pattern" and wm.counts.get(goal.target or "", 0) >= 2:
@@ -198,8 +478,9 @@ class Soar:
                         "goal_id": goal.id, "kind": goal.kind,
                         "target": goal.target, "by": prod.name,
                     })
-                    break
-        return prod.name
+                    return True
+            return False
+        return False
 
     def run_cycles(self, memory: SymbolicMemory, oct_state: OctState,
                    gate, ledger, triggered_by: int | None,

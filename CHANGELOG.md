@@ -1,5 +1,62 @@
 # Changelog
 
+## 1.4.0 — 2026-12-03
+
+- **The mind**: Mynd notices when it is stuck, learns from
+  what actually gets used, and forgets on a curve instead of
+  a cliff.
+  - **True SOAR impasse emission (Fix 3b)**: C2 operator
+    selection is preference-based. When it cannot proceed —
+    no production matches an active goal (`no_operator`),
+    top preferences tie across distinct actions (`tie`),
+    every candidate is rejected (`rejection`: preference
+    rejection or Lattice gate denial), or the operator
+    changes nothing (`no_change`, including a duplicate
+    subgoal) — it ledgers a structured `soar_impasse`
+    naming the missing knowledge. Research gap detection
+    routes open impasses as first-class goals; an ingested
+    non-contested claim covering the missing patterns
+    closes the impasse (`impasse_resolved`). Impasses
+    dedupe while open and persist across restarts.
+    Reasoning episodes emit the same impasses for their
+    own selection failures. Gate: scenario tests for every
+    type through SOAR and reasoning; reasoning benchmark
+    stays 4/4; determinism identical (2,713 events).
+  - **Loop-learning reward window (Fix 4b)**: an emission
+    earns its reward when its pattern is used in the next
+    cycle — retrieval, reoccurrence, corroboration, or
+    re-emission, evaluated before expiry — instead of
+    requiring same-cycle survival plus retrieval only.
+    Reasoning retrieval now counts as use. Penalties
+    require marginal load in the collapsing field (own
+    contribution required, canon echoes counted and
+    attributed). A/B on the v0.8.1 protocol: ratio
+    0.694 → 0.920 (46R/50P), both-off baseline reproduces
+    exactly (0.750), retention held at 8/20, weights
+    bounded with no bound pinned over 37.5% of pulses.
+    Outcome benefit remains unclaimed.
+  - **Continuous retention decay**: protection decays as
+    grant × exp(−λ × cycles since grant),
+    `retention_protection_lambda` (default ln 2; legacy
+    `retention_protection_decay` still maps via
+    λ = −ln(decay)). Fractional protection contributes
+    fractionally to prune selection and relief. Default λ
+    reproduces pre-1.4.0 behavior exactly at integer
+    cycles (recall 8/20, hit@1 40%). The λ sweep
+    (0.1–1.0) passes through intermediate recalls (11, 16)
+    the old discrete protected-cycles system could not
+    express — its 8/20 → 20/20 cliff is spread across
+    λ 0.4–0.6 — and no λ dominates the default on both
+    recall and canon count, so the default stands.
+  - Gates: 616 tests green (30 new); conformance 14/14;
+    catalog QA fixture 30/30, live 27/30, honesty 5/5,
+    sourced-but-wrong 0. Evidence:
+    `evidence/benchmarks_v140.json`,
+    `evidence/conformance_v140.json`,
+    `evidence/catalog_qa_v140.json`,
+    `evidence/loop_learning_ab_v140.json`,
+    `evidence/retention_lambda_sweep_v140.json`.
+
 ## 1.3.0 — 2026-12-03
 
 - **Learning loop**: canons are re-checked against the
