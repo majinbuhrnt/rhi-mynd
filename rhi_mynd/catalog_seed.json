@@ -1648,8 +1648,7 @@
         "global",
         "coverage",
         "media",
-        "events",
-        "world"
+        "events"
       ],
       "url_template": "https://api.gdeltproject.org/api/v2/doc/doc?query={query}&mode=artlist&maxrecords=5&format=json",
       "response_format": "json",
@@ -2635,7 +2634,7 @@
       "method": "GET",
       "auth": "none",
       "auth_env": null,
-      "enabled_default": true,
+      "enabled_default": false,
       "rate_limit_s": 0.5,
       "id": "thesportsdb",
       "name": "TheSportsDB",
@@ -2676,7 +2675,7 @@
         ],
         "max_items": 5
       },
-      "terms_note": "Free tier API key '3'. robots respected via S4."
+      "terms_note": "Free tier API key '3'. robots respected via S4. Disabled by default 2026-12-03 (v1.5.3): the free key returns HTTP 403 for every request (verified live); sports questions route to general sources instead. Re-enable only with a working key or endpoint."
     },
     {
       "method": "GET",

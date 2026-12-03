@@ -279,11 +279,15 @@ class DisagreementTest(OrganCase):
 
 class EntityDisambiguationTest(OrganCase):
     def test_bengals_prefers_current_entity(self):
+        # v1.5.3: thesportsdb is disabled (free key 403s), so
+        # the current-entity claim arrives via DuckDuckGo and
+        # the defunct namesake via Wikipedia.
         organ = self.make_organ({
-            "thesportsdb.com": _j({"teams": [{
-                "strTeam": "Cincinnati Bengals", "strLeague": "NFL",
-                "strCountry": "United States",
-                "intFormedYear": "1968"}]}),
+            "api.duckduckgo.com": _ddg(
+                "Cincinnati Bengals",
+                "The Cincinnati Bengals are a professional "
+                "American football team in the NFL, founded "
+                "in 1968."),
             "api.wikimedia.org": _wiki(
                 "Cincinnati Bengals (1937–1941)",
                 "The Cincinnati Bengals were a professional "

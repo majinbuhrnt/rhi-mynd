@@ -363,13 +363,55 @@ records. Every routing decision is ledgered (`catalog_route`) with
 its scores, hits, and weights — you can always see *why* a source
 was asked.
 
+Routing is shape-aware (v1.5.3, from a field ledger where GDELT
+news displaced Wikipedia search on the keyword "world" and then
+429'd). News-category cards route only when the question is
+dated/news-like (a dated-artifact shape, or news terms such as
+today/latest/news/breaking); scored-but-gated cards are listed in
+the `catalog_route` event's `excluded` field with the reason.
+For none/person/place/founding questions, `wikipedia_search`
+(or the first general reference search card) holds an additive
+guaranteed slot: the encyclopedia cannot be pushed out of the
+route by a keyword accident, and guaranteeing it never evicts a
+keyword-matched primary source (the per-ask fetch budget still
+bounds total fetches). News-like questions skip the guarantee —
+their route belongs to news sources.
+
+Search cards do not receive the raw question sentence (v1.5.3).
+Cards whose `url_template` carries `{query}` are search APIs, and
+entity search over a full sentence returns nothing (Wikidata
+returned an 88-byte empty search for "what is the oldest tree in
+the world"). The catalog derives topic terms instead: question
+words, auxiliaries, role verbs, scope phrases ("in the world"),
+and shared routing-trigger keywords (tokens listed by 3+ cards,
+like "paper" or "dataset") are stripped; content words, named
+entities, and card-unique topic keywords ("mortality" for CDC
+dataset search) remain ("oldest tree", "best record nfl"). The
+raw question still drives shape gating and relevance. Every
+derived query is ledgered (`catalog_search_query`) and shown on
+the route record as `search_query`.
+
+Snippets are fragments, so Wikipedia search gets a follow hop
+(v1.5.3): when a shaped question's snippets carry no asked
+attribute (the Bengals snippet has no founding year), the
+catalog fetches the entity page's intro extract through the
+same gate and emits a claim-sized statement — the lead
+sentence plus the sentence carrying the attribute. Shape-none
+questions never pay the extra fetch. The outcome is recorded
+on the route record (`summary_follow`).
+
 The `learned_weight` is each source's track record, reconstructed
 from the ledger: how many claims it produced, how many were
-corroborated by independent sources, how many were contested. The
-weight is clamped to **[0.5, 1.5]** — a source that keeps being
-corroborated is asked a little more often; a source that keeps
-disagreeing is asked a little less. Learning can tilt routing, it
-can never silence or crown a source. Track records are visible in
+corroborated by independent sources, how many were contested.
+Fetches that return no claims count against the source
+(v1.5.3): a source whose answers keep coming back empty — the
+DuckDuckGo Instant Answers payload is currently an empty shell
+for general questions — demotes toward the floor instead of
+holding its slot forever. The weight is clamped to **[0.5, 1.5]**
+— a source that keeps being corroborated is asked a little more
+often; a source that keeps disagreeing or returning nothing is
+asked a little less. Learning can tilt routing, it can never
+silence or crown a source. Track records are visible in
 `mynd catalog status`.
 
 Cards that need an API key the owner hasn't supplied are skipped by
@@ -407,6 +449,36 @@ crossing is unchanged:
 - every denial is ledgered (`catalog_fetch_denied`) with its
   reason: `catalog_disabled`, `budget_ask`, `budget_day`,
   `rate_limit`, `gate`, `robots`, `key_missing`, `fetch_failed`, …
+
+Transient failures retry once (v1.5.3): a DNS failure, timeout,
+connection reset, HTTP 5xx, or 429 is retried after a short
+backoff (`catalog.fetch_retry_backoff_s`, default 2s; a
+`Retry-After` header is honored up to
+`catalog.fetch_retry_after_cap_s`, default 10s). Other 4xx
+responses never retry — a 403 is an answer, not a hiccup.
+Each attempt is ledgered (`catalog_fetch` with its `attempt`
+number, plus `catalog_fetch_retry` naming the failure class
+and delay), and budgets count attempts honestly: a retry
+spends budget like any fetch. A source that recovers on retry
+records no failure; a source that fails twice records one
+`catalog_fetch_error`. Field evidence behind this: a Windows
+machine whose DNS intermittently failed (`getaddrinfo failed`)
+while later fetches to the same hosts succeeded.
+
+League record questions ("who has the best record in the NFL")
+get one more follow hop (v1.5.3): standings live in tables that
+search snippets and plain-text extracts drop, so after the
+Wikipedia search the catalog fetches the season page's
+standings section through the same gate, parses the W/L rows,
+and emits a standings claim naming the best record — ties
+stated as ties. The season year comes from the clock (in
+January/February, fall-start leagues still belong to the
+previous season year). The route record carries the outcome
+(`standings.outcome`), so a missing section or unparseable
+table is visible instead of silent. Team-context questions
+(record, standings, team, league, champion with a league cue)
+are not person-shaped: a team can answer them, while "who
+wrote X" stays person-gated.
 
 API keys are read from environment variables named on the card
 (`auth_env`) and are never written to the ledger — only header
@@ -472,7 +544,14 @@ key: **Brave Search** (`BRAVE_SEARCH_API_KEY`), **Mojeek**
 (`MOJEEK_API_KEY`), **Bing Web Search** (`BING_SEARCH_API_KEY`),
 and **Google Programmable Search** (`GOOGLE_PSE_API_KEY` plus
 `GOOGLE_PSE_CX`). DuckDuckGo Instant Answers needs no key and is
-the default general source.
+the default general source — with a caveat measured 2026-12-03:
+for general questions it currently returns an empty payload
+(HTTP 202, no abstract, no topics, no results). The card stays
+enabled, its zero-claim fetches demote its routing weight, and
+Wikipedia search carries the general-reference load. TheSportsDB
+ships disabled since v1.5.3: its free key returns HTTP 403 for
+every request (verified live); the reason is on the card, and
+sports questions route to general sources.
 
 A search engine is an aggregator, not a publisher, so result
 claims are tiered by **each result's publisher**, not by the
@@ -615,7 +694,9 @@ path", not a stack trace).
 
 Useful fields:
 
-- `url_template` placeholders: `{query}` (URL-encoded question),
+- `url_template` placeholders: `{query}` (URL-encoded derived
+  topic terms — search cards receive topic terms, not the raw
+  question sentence; see Routing),
   `{query_path}` (entity-reduced question for path-style APIs),
   `{query_title}`, `{query_map}` (lookup table), `{api_key}`,
   `{lat}`/`{lon}` (from a dependency card), plus any

@@ -125,6 +125,33 @@ _PERSON_TRIGGERS = (
     "who sang", "who sings", "who starred", "who acted",
 )
 
+# Team/standings context (v1.5.3): a "who" question about a
+# team's record or standings asks for a team, not a person —
+# B's "who has the best record in the nfl" classified person
+# and a team answer would have failed the person gate. With
+# standings context the shape is none (relevance still
+# applies); without it "who" stays person-gated ("who wrote
+# X" still requires a person). "Champion" alone is not
+# context (a champion can be a person); it counts only with
+# a league cue alongside.
+_TEAM_CONTEXT_TOKENS = {
+    "record", "standings", "team", "teams", "league", "season",
+    "division", "conference", "playoffs", "playoff",
+}
+_LEAGUE_CUES = {
+    "nfl", "nba", "mlb", "nhl", "wnba", "mls",
+}
+
+
+def _team_context(question: str) -> bool:
+    tokens = set(tokenize(question))
+    if tokens & _TEAM_CONTEXT_TOKENS:
+        return True
+    if tokens & {"champion", "champions", "championship"} \
+            and tokens & _LEAGUE_CUES:
+        return True
+    return False
+
 _DATE_TRIGGERS = (
     "when was", "when did", "when is", "in what year",
     "what year", "formed", "founded", "established", "born",
@@ -296,6 +323,10 @@ def classify(question: str, today: str | None = None) -> dict:
             or q.startswith("color of") or " color is " in q \
             or " colour is " in q:
         return result("color")
+    if (q.startswith("who ") or q.startswith("who's")) \
+            and _team_context(question):
+        # Team/standings "who" asks for a team (v1.5.3).
+        return result("none")
     for trigger in _PERSON_TRIGGERS:
         if trigger in q:
             return result("person")
@@ -394,6 +425,46 @@ def _has_person(shape_info: dict, text: str, subject: str,
     return False
 
 
+def _has_population(text: str, value: str,
+                    predicate: str = "") -> bool:
+    """A population figure is a non-year number bound to a
+    population-context word in the same sentence (or a
+    structured population value). Years are not
+    populations: "native inhabitants ... in the second
+    half of the 1900s" carries context and a number but
+    no population figure — it answered an Atlantis-on-
+    Mars control live at v1.5.3 before this binding."""
+    if _norm(predicate) == "population" and \
+            _NUMBER_RE.search(value or ""):
+        return True
+    context = _QUANTITY_CONTEXTS["population"]
+    haystack = f"{text} {value}"
+    # Five-plus-digit figures (comma-grouped or bare) read
+    # as population figures bound to the entity.
+    for raw in _NUMBER_RE.findall(haystack):
+        if len(raw.replace(",", "")) >= 5:
+            return True
+    for sentence in re.split(r"[.!?]+", haystack):
+        tokens = set(tokenize(sentence))
+        if not (tokens & context):
+            continue
+        for match in _NUMBER_RE.finditer(sentence):
+            raw = match.group(0).replace(",", "")
+            try:
+                number = float(raw)
+            except ValueError:
+                continue
+            tail = sentence[match.end():match.end() + 12].lower()
+            if any(w in tail for w in
+                   ("million", "billion", "thousand")):
+                return True
+            if 1000 <= number <= 2099 and float(number).is_integer() \
+                    and len(raw) == 4:
+                continue  # a year, not a population
+            return True
+    return False
+
+
 def _has_quantity(shape_info: dict, text: str, value: str,
                   predicate: str = "", subject: str = "") -> bool:
     attribute = shape_info.get("attribute", "")
@@ -406,6 +477,8 @@ def _has_quantity(shape_info: dict, text: str, value: str,
     numbers = _NUMBER_RE.findall(haystack)
     if not numbers:
         return False
+    if attribute == "population":
+        return _has_population(text, value, predicate)
     context = _QUANTITY_CONTEXTS.get(attribute, set())
     if not context:
         return True

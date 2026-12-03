@@ -105,6 +105,16 @@ pretends it searched when it couldn't. The catalog panel
 shows the last lookup's details if you want to see what
 happened.
 
+**Searching got smarter (v1.5.3).** Mynd now turns your
+question into topic words before asking search sources
+("whats the oldest tree" searches "oldest tree"), keeps
+news sources out of non-news questions so they can't push
+the encyclopedia aside, retries a lookup once when the
+network hiccups (a DNS failure or timeout), and quietly
+asks empty sources less often. Sports standings questions
+("who has the best record in the NFL") read the actual
+standings table and name the leader — or the tie.
+
 Or start the terminal shell and type a few lines:
 
 ```text

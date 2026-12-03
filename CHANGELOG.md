@@ -1,5 +1,121 @@
 # Changelog
 
+## 1.5.3 — 2026-12-03
+
+- From B's v1.5.2 Windows ledger (seq 45–160): the
+  machinery worked — routes, fetches, honest failures,
+  background ticks — but answers still failed. Every
+  failure traced to a mechanical cause, each verified in
+  the build sandbox before fixing:
+  - **Search cards get topic terms, not sentences.**
+    Wikidata entity search with the raw question returned
+    an 88-byte empty search; DuckDuckGo returns a
+    1252-byte empty payload for general questions. Cards
+    with a `{query}` template now receive derived topic
+    terms (question words, auxiliaries, role verbs, scope
+    phrases like "in the world", and the card's own
+    routing keywords stripped; content words and named
+    entities kept). The raw question still drives shape
+    gating and relevance. Every derived query is ledgered
+    (`catalog_search_query`): "what is the oldest tree in
+    the world" → "oldest tree"; "who has the best record
+    in the nfl" → "best record nfl".
+  - **Shape-aware routing.** News-category cards route
+    only for dated/news-like questions (dated-artifact
+    shape or news terms); GDELT no longer displaces
+    Wikipedia search on the keyword "world" (the keyword
+    is also removed from its card). Scored-but-gated
+    cards appear in the `catalog_route` ledger event's
+    `excluded` field with reasons. For
+    none/person/place/founding questions,
+    `wikipedia_search` holds an additive guaranteed slot
+    — it cannot be pushed out of the route, and
+    guaranteeing it never evicts a keyword-matched
+    primary source.
+  - **Fetch retry.** Transient failures (DNS
+    `getaddrinfo` failure, timeout, connection reset,
+    HTTP 5xx, 429 with `Retry-After` honored up to a
+    cap) retry once after a short backoff. Other 4xx
+    never retry. Each attempt is ledgered
+    (`catalog_fetch` attempt numbers +
+    `catalog_fetch_retry`); budgets count attempts.
+    B's machine failed DNS intermittently while later
+    fetches succeeded — exactly the pattern a retry
+    covers.
+  - **Dead sources demote; one ships disabled.**
+    Zero-claim fetches now reduce a source's learned
+    routing weight within the existing [0.5, 1.5]
+    clamp (DuckDuckGo's empty payloads demote it
+    instead of holding a route slot forever).
+    TheSportsDB's free key returns HTTP 403 for every
+    request (verified live), so the card ships
+    `enabled_default: false` with the reason on the
+    card; sports questions route to general sources.
+    Seed catalog: 82 cards, 74 enabled.
+  - **Team questions are not person-shaped.** "Who has
+    the best record in the NFL" classified as person,
+    so a team answer would have failed the gate.
+    Who-questions with team/standings context (record,
+    standings, team, league, season; champion with a
+    league cue) now classify as shape none — relevance
+    still applies. "Who wrote X" stays person-gated.
+  - **Standings follow.** League record questions
+    follow the Wikipedia search to the season page's
+    standings section (standings live in tables that
+    snippets and text extracts drop), parse the W/L
+    rows through the same S4 gate, and emit a standings
+    claim. Ties are stated as ties. The outcome is
+    recorded on the route record; a missing section or
+    unparseable table abstains visibly, never silently.
+  - **Summary follow + keyword refinement** (from the
+    first v1.5.3 live QA run: 27/31 with one
+    sourced-but-wrong lead). Two genuine defects:
+    dropping every card keyword starved dataset search
+    (CDC "mortality" dropped → provisional-count
+    datasets led instead of Leading Causes of Death),
+    and Wikipedia snippets lack founding years the page
+    lead carries (Bengals abstained). Fixes: card
+    keywords drop only when shared routing triggers
+    (token in 3+ cards' keywords); card-unique topic
+    keywords stay. And when a shaped question's
+    snippets carry no asked attribute, the catalog
+    follows to the entity page's intro extract and
+    emits a claim-sized statement (lead sentence + the
+    attribute sentence; entity page before season
+    pages). Bengals now answers 1968 live; CDC leads
+    with Leading Causes of Death. The follow also
+    exposed a quantity-gate hole (an Atlantis-on-Mars
+    control answered from prose years near the word
+    "inhabitants"): population figures now require a
+    non-year number bound to a population-context word
+    in the same sentence (structured population values
+    still pass by construction).
+  - Gates: B replay LIVE on a fresh app home with
+    shipped defaults — "whats the oldest tree" answers
+    sourced naming Methuselah and Prometheus in the
+    same turn; "who has the best record in the nfl"
+    answers from the parsed 2026 standings (Buffalo
+    Bills and San Francisco 49ers tied at 10-1 at
+    replay time). Retry gate: simulated DNS failure
+    then success answers, both attempts ledgered; 403
+    never retries; 429 retries. Routing gate: the
+    oldest-tree question routes `wikipedia_search` and
+    excludes `gdelt`. 730 tests (30 new in
+    `tests/test_v153_fixes.py`), conformance 14/14;
+    catalog QA fixture 31/31, honesty 5/5,
+    sourced-but-wrong 0; live QA 29/31, honesty 5/5,
+    sourced-but-wrong 0 (three live runs: 27/31 with
+    one sourced-but-wrong lead and 29/31 at honesty
+    4/5 caught the defects above before the published
+    run); determinism identical over
+    2,713 events; recall 8/20. Register: three new
+    demonstrated claims (`catalog_search_terms_routing`,
+    `catalog_fetch_retry`, `standings_follow`);
+    catalog claim boundaries amended with the
+    field-ledger evidence. Live QA numbers in
+    docs/BENCHMARKS.md and
+    `evidence/catalog_qa_v153.json`.
+
 ## 1.5.2 — 2026-12-03
 
 - **Always On** (from B's v1.5.1 Windows re-test:

@@ -5,4 +5,4 @@ one-file builds report the same version as the source tree.
 A test ties this value to pyproject.toml and CITATION.cff.
 """
 
-__version__ = "1.5.2"
+__version__ = "1.5.3"

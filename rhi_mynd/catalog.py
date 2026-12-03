@@ -64,7 +64,9 @@ from urllib.parse import quote, quote_plus, urlparse
 
 from .memory import tokenize
 from .research import registrable_domain, shingle_overlap
+from .world import _classify_fetch_error
 from .shape import ATTRIBUTE_LABELS, classify as classify_shape
+from .shape import claim_answers_shape
 from .shape import gate_claims as shape_gate_claims
 from .shape import (
     attribute_values as shape_attribute_values,
@@ -120,6 +122,16 @@ DEFAULT_CATALOG_CONFIG = {
     "semantic_relevance": False,
     "semantic_weight": 0.15,
     "semantic_recall_threshold": 0.35,
+    # Fetch retry (v1.5.3): one retry on transient failures
+    # (DNS, timeout, connection reset, HTTP 5xx, 429 with
+    # Retry-After respected up to the cap). Attempts count
+    # against the per-ask budget; 4xx (except 429) never
+    # retries. B's Windows ledger showed intermittent DNS
+    # failures with later fetches succeeding — no retry
+    # existed, so one transient failure sank the source.
+    "fetch_retries": 1,
+    "fetch_retry_backoff_s": 2.0,
+    "fetch_retry_after_cap_s": 10.0,
 }
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
@@ -132,6 +144,100 @@ _STOPWORDS = {
 }
 _TITLE_STOP = {"what", "who", "where", "when", "tell", "me", "about",
                "the", "is", "are", "a", "an", "please"}
+
+# -- search-query derivation (v1.5.3) -------------------------------------
+#
+# B's v1.5.2 Windows ledger: search-type cards received the
+# raw question sentence. Wikidata entity search with "what
+# is the oldest tree in the world" returns empty (88 bytes);
+# Wikipedia search with topic terms ("oldest tree") returns
+# List of oldest trees, Methuselah, Prometheus. Search APIs
+# index topics, not sentences, so {query} fills for search
+# cards derive topic terms: question words, auxiliaries,
+# role verbs, generic scope phrases, and shared routing-
+# trigger keywords drop out; content words, numbers,
+# named entities, and card-unique topic keywords stay.
+# The raw question still drives shape
+# gating and relevance — only the outbound query changes,
+# and the derived query is ledgered per fetch.
+
+_SEARCH_DROP = _STOPWORDS | {
+    "whats", "what's", "whos", "who's", "be", "been", "being",
+    "has", "have", "had", "can", "could", "will", "would",
+    "shall", "should", "may", "might", "must", "am",
+    "wrote", "written", "author", "authored", "invented",
+    "discovered", "founded", "formed", "created", "painted",
+    "composed", "directed", "won", "leads", "led", "sang",
+    "sings", "starred", "acted", "plays", "played",
+    "define", "definition", "meaning", "called", "named",
+    "right", "now", "currently", "current", "today",
+}
+_SEARCH_SCOPE_PHRASES = (
+    "in the world", "on earth", "in the universe",
+    "of all time", "ever recorded",
+)
+_SEARCH_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._'-]*")
+
+
+def search_query(question: str, drop_keywords=()) -> str:
+    """Derive search topic terms from a question.
+
+    Deterministic: scope phrases removed first ("in the
+    world" is scope, not topic — it displaced Methuselah
+    from Wikipedia's top results live), then question/
+    auxiliary/role words and the card's own routing
+    keywords drop; remaining content tokens keep order and
+    casing, deduped, capped at 12. Falls back to the raw
+    question when nothing survives."""
+    text = str(question or "")
+    lowered = text.lower()
+    for phrase in _SEARCH_SCOPE_PHRASES:
+        lowered = lowered.replace(phrase, " ")
+    drop = set(_SEARCH_DROP)
+    for keyword in drop_keywords or ():
+        drop |= set(tokenize(keyword))
+    # Tokenize the scope-stripped text but keep original
+    # casing for named entities.
+    kept: list[str] = []
+    seen: set = set()
+    for tok in _SEARCH_WORD_RE.findall(lowered):
+        low = tok.lower()
+        if low in drop or low in seen:
+            continue
+        if len(low) < 2 and not any(ch.isdigit() for ch in low):
+            continue
+        seen.add(low)
+        kept.append(tok)
+        if len(kept) >= 12:
+            break
+    if not kept:
+        return " ".join(text.split())
+    # Restore casing for tokens that were capitalized in the
+    # original question (named entities search better cased
+    # on some APIs; harmless elsewhere).
+    original = {t.lower(): t for t in _SEARCH_WORD_RE.findall(text)}
+    return " ".join(original.get(t.lower(), t) for t in kept)
+
+
+_SEED_KEYWORD_DF: dict | None = None
+
+
+def _seed_keyword_df() -> dict:
+    """Document frequency of keyword tokens across seed
+    cards: how many cards list the token as a routing
+    keyword. Shared tokens are routing triggers; unique
+    tokens are topic terms (see search_query_for)."""
+    global _SEED_KEYWORD_DF
+    if _SEED_KEYWORD_DF is None:
+        df: dict = {}
+        for entry in load_seed_entries():
+            tokens = set()
+            for keyword in entry.keywords:
+                tokens |= set(tokenize(keyword))
+            for tok in tokens:
+                df[tok] = df.get(tok, 0) + 1
+        _SEED_KEYWORD_DF = df
+    return _SEED_KEYWORD_DF
 
 
 class CatalogError(Exception):
@@ -562,7 +668,8 @@ class CatalogEntry:
         url = url.replace("{query_title}", _title_query(question))
         url = url.replace("{query_path}",
                           quote(self._entity_query(question), safe=""))
-        url = url.replace("{query}", quote_plus(question.strip()))
+        url = url.replace("{query}", quote_plus(
+            self.search_query_for(question) or question.strip()))
         if "{api_key}" in url:
             if api_key is None:
                 return None
@@ -575,6 +682,28 @@ class CatalogEntry:
         if _PLACEHOLDER_RE.search(url):
             return None
         return url
+
+    def search_query_for(self, question: str) -> str | None:
+        """Derived topic terms for this entry's {query} fill,
+        or None when the entry does not use {query}. Every
+        seed {query} card is a search API (entity, title,
+        dataset, or web search); all of them index topics,
+        not question sentences (v1.5.3).
+
+        Card keywords drop only when they are shared routing
+        triggers (the token appears in the keywords of 3+
+        seed cards: paper, study, dataset, news...). A
+        card-unique keyword is a topic term, not a trigger:
+        dropping "mortality" from a CDC dataset search
+        starved the query and returned provisional-count
+        datasets instead of Leading Causes of Death (live
+        QA regression, fixed here)."""
+        if "{query}" not in self.url_template:
+            return None
+        df = _seed_keyword_df()
+        drop = [tok for keyword in self.keywords
+                for tok in tokenize(keyword) if df.get(tok, 0) >= 3]
+        return search_query(question, drop_keywords=drop)
 
     def _entity_query(self, question: str) -> str:
         """Reduce a question to the entity a path-style API expects.
@@ -1326,6 +1455,84 @@ def _extract_search_results(entry, spec, text, question, url,
     return result
 
 
+def _parse_standings_rows(section_html: str) -> list:
+    """Parse W/L standings rows from rendered table HTML.
+
+    A standings row is a table row whose second and third
+    cells are integers (wins, losses) with an optional
+    integer ties cell and an optional winning-percentage
+    cell (.909 style). Team names dedupe across division
+    and conference tables (first occurrence wins). Returns
+    [{team, wins, losses, ties, pct}] — empty when the
+    HTML carries no standings table."""
+    from html.parser import HTMLParser
+
+    class _Rows(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.rows: list = []
+            self._row: list | None = None
+            self._cell: list | None = None
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "tr":
+                self._row = []
+            elif tag in ("td", "th") and self._row is not None:
+                self._cell = []
+
+        def handle_endtag(self, tag):
+            if tag in ("td", "th") and self._cell is not None \
+                    and self._row is not None:
+                self._row.append(" ".join(
+                    "".join(self._cell).split()))
+                self._cell = None
+            elif tag == "tr" and self._row is not None:
+                if self._row:
+                    self.rows.append(self._row)
+                self._row = None
+
+        def handle_data(self, data):
+            if self._cell is not None:
+                self._cell.append(data)
+
+    parser = _Rows()
+    try:
+        parser.feed(section_html or "")
+    except Exception:
+        return []
+    out: list = []
+    seen: set = set()
+    for cells in parser.rows:
+        if len(cells) < 4:
+            continue
+        team = cells[0].strip()
+        if not team or team.lower() in ("team", "teams"):
+            continue
+        if not (cells[1].isdigit() and cells[2].isdigit()):
+            continue
+        wins, losses = int(cells[1]), int(cells[2])
+        ties = int(cells[3]) if cells[3].isdigit() else 0
+        pct = None
+        for cell in cells[3:7]:
+            m = re.fullmatch(r"\d*\.\d+", cell.strip())
+            if m:
+                try:
+                    pct = float(cell.strip())
+                except ValueError:
+                    pct = None
+                break
+        if pct is None:
+            played = wins + losses + ties
+            pct = (wins + 0.5 * ties) / played if played else 0.0
+        key = " ".join(sorted(set(tokenize(team))))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"team": team, "wins": wins, "losses": losses,
+                    "ties": ties, "pct": round(pct, 4)})
+    return out
+
+
 def _extract_ai_chat(entry, spec, text, question, url) -> ExtractResult:
     """OpenAI-compatible chat response -> model-tier claims.
 
@@ -1357,9 +1564,31 @@ def _extract_ai_chat(entry, spec, text, question, url) -> ExtractResult:
 
 
 # -- routing -------------------------------------------------------------------------
+#
+# Shape-aware routing (v1.5.3): B's ledger showed GDELT news
+# (keyword "world", score 2.3) displacing Wikipedia search
+# (0.75) on "what is the oldest tree in the world", then
+# 429ing. News-category cards now route only for dated /
+# news-like questions; general reference search
+# (wikipedia_search) holds a guaranteed slot for
+# none/person/place/founding shapes so a keyword accident
+# cannot push the encyclopedia out of the route.
+
+_NEWS_TERMS = {"today", "latest", "news", "breaking",
+               "headline", "headlines", "tonight", "yesterday"}
+_GUARANTEED_SHAPES = {"none", "person", "place"}
 
 
-def route_score(entry: CatalogEntry, question: str, weight: float) -> dict:
+def _news_eligible(question: str, shape_info: dict) -> bool:
+    if shape_info.get("shape") == "dated_artifact":
+        return True
+    return bool(set(tokenize(question)) & _NEWS_TERMS)
+
+
+def route_score(entry: CatalogEntry, question: str, weight: float,
+                shape_info: dict | None = None) -> dict:
+    if shape_info is None:
+        shape_info = classify_shape(question)
     q_tokens = set(tokenize(question))
     keyword_hits = []
     for keyword in entry.keywords:
@@ -1376,17 +1605,86 @@ def route_score(entry: CatalogEntry, question: str, weight: float) -> dict:
     if base > 0:
         score = base + TRUST_WEIGHTS.get(entry.trust_tier, 0.3)
         score = round(score * weight, 4)
+    eligible = True
+    reason = ""
+    if entry.category == "news" \
+            and not _news_eligible(question, shape_info):
+        eligible = False
+        reason = "news_gated: not a dated/news-like question"
     return {"catalog_id": entry.id, "score": score,
             "keyword_hits": keyword_hits, "domain_hits": domain_hits,
-            "weight": round(weight, 4)}
+            "weight": round(weight, 4), "eligible": eligible,
+            "reason": reason}
 
 
-def route(question: str, entries: list, weights: dict, top_k: int) -> list:
-    scored = [route_score(e, question, weights.get(e.id, 1.0))
+def route(question: str, entries: list, weights: dict, top_k: int,
+          shape_info: dict | None = None) -> list:
+    if shape_info is None:
+        shape_info = classify_shape(question)
+    scored = [route_score(e, question, weights.get(e.id, 1.0),
+                          shape_info=shape_info)
               for e in entries if e.enabled]
-    scored = [s for s in scored if s["score"] > 0]
+    scored = [s for s in scored if s["score"] > 0 and s["eligible"]]
     scored.sort(key=lambda s: (-s["score"], s["catalog_id"]))
-    return scored[:top_k]
+    top = scored[:top_k]
+    # Guaranteed reference-search slot: wikipedia_search (or
+    # the first general reference search entry) cannot be
+    # displaced on none/person/place/founding questions. The
+    # slot is additive: guaranteeing the encyclopedia must
+    # never evict a keyword-matched primary source (the
+    # per-ask fetch budget still bounds total fetches).
+    # News-like questions skip the guarantee: their route
+    # belongs to news sources.
+    shape = shape_info.get("shape", "none")
+    founding = shape == "date" \
+        and shape_info.get("attribute") == "founding"
+    if top_k >= 1 and (shape in _GUARANTEED_SHAPES or founding) \
+            and not _news_eligible(question, shape_info):
+        guarantee = None
+        for s in scored:
+            if s["catalog_id"] == "wikipedia_search":
+                guarantee = s
+                break
+        if guarantee is None:
+            by_id = {e.id: e for e in entries}
+            for s in scored:
+                entry = by_id.get(s["catalog_id"])
+                if entry is not None and entry.general \
+                        and entry.category == "reference" \
+                        and "{query}" in entry.url_template:
+                    guarantee = s
+                    break
+        if guarantee is not None and guarantee not in top:
+            guarantee = dict(guarantee)
+            guarantee["guaranteed"] = True
+            guarantee["reason"] = (
+                "shape_guaranteed_reference: encyclopedia "
+                "search slot for this question shape")
+            top = top + [guarantee]
+            top.sort(key=lambda s: (-s["score"], s["catalog_id"]))
+    return top
+
+
+def route_exclusions(question: str, entries: list, weights: dict,
+                     shape_info: dict | None = None) -> list:
+    """Entries that scored but were gated out (news gating),
+    for the catalog_route ledger event: exclusions are
+    visible in the record, never silent."""
+    if shape_info is None:
+        shape_info = classify_shape(question)
+    out = []
+    for entry in entries:
+        if not entry.enabled:
+            continue
+        row = route_score(entry, question,
+                          weights.get(entry.id, 1.0),
+                          shape_info=shape_info)
+        if row["score"] > 0 and not row["eligible"]:
+            out.append({"catalog_id": row["catalog_id"],
+                        "score": row["score"],
+                        "reason": row["reason"]})
+    out.sort(key=lambda r: r["catalog_id"])
+    return out
 
 
 _GENERIC_TOKENS = {
@@ -1938,7 +2236,7 @@ class CatalogOrgan:
 
     def __init__(self, mind, world, research, home: str,
                  config: dict | None = None, fetcher=None, now_fn=None,
-                 ai_fetcher=None, embed_service=None):
+                 ai_fetcher=None, embed_service=None, sleep_fn=None):
         self.mind = mind
         self.world = world
         self.research = research
@@ -1971,6 +2269,7 @@ class CatalogOrgan:
         #   uses world.post_json through the same gate.
         self.ai_fetcher = ai_fetcher
         self._now = now_fn or time.time
+        self._sleep = sleep_fn or time.sleep
         self.catalog = Catalog(home)
         for error in self.catalog.load_errors:
             self.mind.ledger.append("catalog_load_error", {"error": error})
@@ -2024,8 +2323,21 @@ class CatalogOrgan:
                 for cid in data.get("catalog_ids") or []:
                     bucket(str(cid))["contested"] += 1
         for cid, row in per.items():
+            base = 0.5 + (row["corroborations"] + 1) / (row["claims"] + 2)
+            # Zero-claim demotion (v1.5.3): the corroboration
+            # term alone never demotes a source that fetches
+            # successfully but yields nothing (DuckDuckGo
+            # Instant Answers returns HTTP 202 with an empty
+            # payload for general questions — fetched, zero
+            # claims, weight stuck at 1.0). Net zero-claim
+            # queries (successful fetches beyond claims
+            # produced) subtract 0.1 each, capped at 0.5, so
+            # repeated empty fetches sink the source toward
+            # the 0.5 floor within the existing clamp.
+            zero_claim = max(0, row["queries"] - row["claims"])
+            penalty = 0.1 * min(zero_claim, 5)
             row["weight"] = round(min(1.5, max(
-                0.5, 0.5 + (row["corroborations"] + 1) / (row["claims"] + 2))), 4)
+                0.5, base - penalty)), 4)
         return per
 
     def weights(self) -> dict:
@@ -2039,7 +2351,12 @@ class CatalogOrgan:
         for entry in self.mind.ledger.entries():
             if str(entry["ts"])[:10] != today:
                 continue
-            if entry["event"] in ("research_fetch", "catalog_fetch") \
+            # Catalog fetches count per attempt (v1.5.3 retry:
+            # a failed attempt still spent a fetch); research
+            # fetches keep their ok-only counting.
+            if entry["event"] == "catalog_fetch":
+                count += 1
+            elif entry["event"] == "research_fetch" \
                     and entry["data"].get("ok"):
                 count += 1
         return count
@@ -2092,35 +2409,120 @@ class CatalogOrgan:
             **record, "url": url,
         })
 
+    @staticmethod
+    def _is_transient(error_kind, status, reason: str) -> bool:
+        """Transient fetch failures worth one retry (v1.5.3):
+        DNS, timeout, connection reset, HTTP 5xx, HTTP 429.
+        Other 4xx are answers, not transients — never retried."""
+        if error_kind in ("dns", "timeout", "reset"):
+            return True
+        if status is not None:
+            return status == 429 or status >= 500
+        text = str(reason or "").lower()
+        if "getaddrinfo" in text or "timed out" in text \
+                or "timeout" in text or "connection reset" in text \
+                or "broken pipe" in text \
+                or "name or service not known" in text \
+                or "temporary failure in name resolution" in text:
+            return True
+        m = re.search(r"http error (\d{3})", text)
+        if m:
+            code = int(m.group(1))
+            return code == 429 or code >= 500
+        return False
+
     def _fetch_once(self, entry: CatalogEntry, url: str,
                     triggered_by: int | None, ask_state: dict,
                     headers: dict | None = None):
-        """One gated fetch. Returns (text|None, denial_reason|None).
+        """One logical gated fetch, with one retry on
+        transient failures (v1.5.3). Returns
+        (text|None, denial_reason|None).
 
-        Never raises (v1.5.2): fetch-layer exceptions — SSL
-        failures in frozen builds, urllib platform quirks,
-        injected-fetcher errors — are caught, ledgered as
-        `catalog_fetch_error`, and returned as fetch_failed
-        so one broken source cannot sink the whole consult."""
+        Each attempt is admitted separately (per-ask and
+        daily budgets count attempts honestly) and ledgered
+        as its own catalog_fetch with an attempt number.
+        Retry-After on 429 is respected up to the configured
+        cap; other transients wait the configured backoff.
+        Never raises (v1.5.2): fetch-layer exceptions are
+        caught, ledgered, and returned as fetch_failed."""
+        try:
+            retries = int(self.config.get("fetch_retries", 1))
+        except (TypeError, ValueError):
+            retries = 1
+        try:
+            backoff = float(self.config.get(
+                "fetch_retry_backoff_s", 2.0))
+        except (TypeError, ValueError):
+            backoff = 2.0
+        try:
+            cap = float(self.config.get(
+                "fetch_retry_after_cap_s", 10.0))
+        except (TypeError, ValueError):
+            cap = 10.0
+        attempt = 0
+        while True:
+            attempt += 1
+            denial = self._admit_fetch(
+                entry, url, triggered_by, ask_state)
+            if denial:
+                return None, denial
+            text, denial, failure = self._fetch_attempt(
+                entry, url, triggered_by, ask_state, headers,
+                attempt)
+            if text is not None:
+                return text, None
+            if denial != "fetch_failed" or failure is None:
+                return None, denial
+            error_class, error, error_kind, status, retry_after = failure
+            transient = self._is_transient(error_kind, status, error)
+            if not transient or attempt > retries:
+                self._record_fetch_failure(
+                    ask_state, entry, url, error_class, error)
+                return None, "fetch_failed"
+            delay = backoff
+            if retry_after is not None:
+                delay = min(max(retry_after, 0.0), cap)
+            self.mind.ledger.append("catalog_fetch_retry", {
+                "catalog_id": entry.id, "url": url,
+                "attempt": attempt, "next_attempt": attempt + 1,
+                "error_class": error_class,
+                "error": str(error)[:200],
+                "error_kind": error_kind, "status": status,
+                "delay_s": delay,
+            })
+            if delay > 0:
+                self._sleep(delay)
+
+    def _fetch_attempt(self, entry: CatalogEntry, url: str,
+                       triggered_by: int | None, ask_state: dict,
+                       headers: dict | None, attempt: int):
+        """One fetch attempt. Returns (text, denial, failure)
+        where failure is (error_class, error, error_kind,
+        status, retry_after) for fetch_failed, else None.
+        Ledgers catalog_fetch for the attempt; failure
+        recording is the caller's (final attempt only)."""
         ledger = self.mind.ledger
-        denial = self._admit_fetch(entry, url, triggered_by, ask_state)
-        if denial:
-            return None, denial
         if self.fetcher is not None:
             allowed, reason = self.world.check_fetch(url, triggered_by)
             if not allowed:
                 ledger.append("catalog_fetch", {
                     "catalog_id": entry.id, "url": url, "ok": False,
                     "reason": reason, "via": "injected_fetcher",
+                    "attempt": attempt,
                 })
-                return None, "gate"
+                return None, "gate", None
             try:
                 ok, text, reason = self.fetcher(url, triggered_by)
             except Exception as exc:
-                self._record_fetch_failure(
-                    ask_state, entry, url,
-                    type(exc).__name__, str(exc))
-                return None, "fetch_failed"
+                kind, status, retry_after = _classify_fetch_error(exc)
+                ledger.append("catalog_fetch", {
+                    "catalog_id": entry.id, "url": url, "ok": False,
+                    "reason": f"fetch failed: {exc}",
+                    "via": "injected_fetcher", "attempt": attempt,
+                })
+                return None, "fetch_failed", (
+                    type(exc).__name__, str(exc), kind, status,
+                    retry_after)
             sha = hashlib.sha256(text.encode("utf-8")).hexdigest() if ok and text else None
             ledger.append("catalog_fetch", {
                 "catalog_id": entry.id, "url": url, "ok": bool(ok),
@@ -2128,38 +2530,49 @@ class CatalogOrgan:
                 "bytes": len(text.encode("utf-8")) if ok and text else 0,
                 "via": "injected_fetcher",
                 "header_names": sorted(headers or {}),
+                "attempt": attempt,
             })
             if not ok or text is None:
-                self._record_fetch_failure(
-                    ask_state, entry, url, "fetch_failed",
-                    str(reason or "fetcher returned no text"))
-                return None, "fetch_failed"
+                reason_text = str(reason or "fetcher returned no text")
+                kind, status, retry_after = _classify_fetch_error(
+                    Exception(reason_text))
+                return None, "fetch_failed", (
+                    "fetch_failed", reason_text, kind, status,
+                    retry_after)
             ask_state["fetches_ok"] = ask_state.get("fetches_ok", 0) + 1
-            return text, None
+            return text, None, None
         try:
             result = self.world.fetch_url(
                 url, triggered_by, headers=headers,
                 respect_robots=False if entry.robots == "api_terms" else None)
         except Exception as exc:
-            self._record_fetch_failure(
-                ask_state, entry, url, type(exc).__name__, str(exc))
-            return None, "fetch_failed"
+            kind, status, retry_after = _classify_fetch_error(exc)
+            ledger.append("catalog_fetch", {
+                "catalog_id": entry.id, "url": url, "ok": False,
+                "reason": f"fetch failed: {exc}", "via": "world",
+                "attempt": attempt,
+            })
+            return None, "fetch_failed", (
+                type(exc).__name__, str(exc), kind, status, retry_after)
         ledger.append("catalog_fetch", {
             "catalog_id": entry.id, "url": url, "ok": result.ok,
             "reason": result.reason, "sha256": result.sha256,
             "bytes": result.nbytes, "via": "world",
+            "attempt": attempt,
         })
         if not result.ok or result.text is None:
             reason = result.reason or ""
             if "robots" in reason:
-                return None, "robots"
+                return None, "robots", None
             if "allowlist" in reason or "disabled" in reason:
-                return None, "gate"
-            self._record_fetch_failure(
-                ask_state, entry, url, "fetch_failed", reason)
-            return None, "fetch_failed"
+                return None, "gate", None
+            return None, "fetch_failed", (
+                "fetch_failed", reason,
+                getattr(result, "error_kind", None),
+                getattr(result, "status", None),
+                getattr(result, "retry_after", None))
         ask_state["fetches_ok"] = ask_state.get("fetches_ok", 0) + 1
-        return result.text, None
+        return result.text, None, None
 
     def _api_key_for(self, entry: CatalogEntry) -> str | None:
         needs_key = ("{api_key}" in entry.url_template
@@ -2427,7 +2840,21 @@ class CatalogOrgan:
             record["claims"] = len(ingested)
             return ingested, record, text
         api_key = self._api_key_for(entry)
-        url = entry.build_url(question, fills=fills, api_key=api_key)
+        url_question = question
+        standings_ctx = None
+        if entry.id == "wikipedia_search":
+            standings_ctx = self._standings_context(question)
+            if standings_ctx:
+                url_question = standings_ctx["search_query"]
+        url = entry.build_url(url_question, fills=fills, api_key=api_key)
+        derived_query = entry.search_query_for(url_question)
+        if derived_query is not None:
+            record["search_query"] = derived_query
+            self.mind.ledger.append("catalog_search_query", {
+                "catalog_id": entry.id, "question": question,
+                "search_query": derived_query,
+                "standings": bool(standings_ctx),
+            })
         if url is None:
             missing_env = any(
                 not os.environ.get(name)
@@ -2484,9 +2911,323 @@ class CatalogOrgan:
             url = follow_url
         claims = extracted.claims[:int(
             self.config.get("max_claims_per_source", 5))]
+        if entry.id == "wikipedia_search" and not standings_ctx:
+            summary_claims, summary_info = self._wiki_summary_follow(
+                entry, question, triggered_by, ask_state, extracted)
+            if summary_info.get("outcome") != "shape_none":
+                record["summary_follow"] = summary_info
+            if summary_claims:
+                # A summary claim supersedes the snippet claim
+                # for the same page (fuller text, same source);
+                # keeping both lets ingest dedup drop the
+                # fuller one against the snippet.
+                summary_subjects = {
+                    c.get("subject", "") for c in summary_claims}
+                claims = summary_claims + [
+                    c for c in claims
+                    if c.get("subject", "") not in summary_subjects]
+        if standings_ctx:
+            standings_claims, standings_info = self._standings_follow(
+                entry, question, triggered_by, ask_state,
+                extracted, standings_ctx)
+            record["standings"] = standings_info
+            if standings_claims:
+                claims = standings_claims + claims
         ingested = self._ingest_claims(claims, entry, url, goal_id)
         record["claims"] = len(ingested)
         return ingested, record, text
+
+    # -- Wikipedia summary follow (v1.5.3) ---------------------------------------
+    #
+    # Search snippets are fragments: the Cincinnati Bengals
+    # snippet carries no founding year, so a founding
+    # question abstained live even though the page's lead
+    # paragraph states "founded in 1968". When the question
+    # has a shape (date/person/quantity/...) and no search
+    # snippet carries the asked attribute, follow to the
+    # page summary (lead paragraph) for up to two result
+    # titles, through the same S4 gate and budgets. Shape-
+    # none questions never pay the extra fetch: snippets
+    # already answer them. Outcome recorded on the route
+    # record; failures abstain visibly, never silently.
+
+    def _wiki_summary_follow(self, entry, question, triggered_by,
+                             ask_state, extracted):
+        try:
+            today_iso = datetime.fromtimestamp(
+                self._now(), timezone.utc).date().isoformat()
+        except (OverflowError, OSError, ValueError):
+            today_iso = None
+        shape_info = classify_shape(question, today=today_iso)
+        if shape_info.get("shape") == "none":
+            return [], {"outcome": "shape_none"}
+        info = {"outcome": "not_attempted",
+                "shape": shape_info.get("shape")}
+
+        def _answers(claim):
+            return claim_answers_shape(
+                shape_info, claim.get("text", ""),
+                subject=claim.get("subject", ""),
+                predicate=claim.get("predicate", ""),
+                value=claim.get("value", ""))
+
+        if any(_answers(c) for c in extracted.claims):
+            info["outcome"] = "snippet_answers"
+            return [], info
+        titles = []
+        for claim in extracted.claims:
+            subject = claim.get("subject", "")
+            if subject and subject not in titles:
+                titles.append(subject)
+        if not titles:
+            info["outcome"] = "no_titles"
+            return [], info
+        # Entity page first: "Cincinnati Bengals" before
+        # "2026 Cincinnati Bengals season" — the entity page
+        # carries the founding attribute; season pages do
+        # not, and ingest dedup can merge near-duplicate
+        # same-entity claims, so the answering claim must
+        # be fetched and ingested first.
+        entity_tokens = set(shape_info.get("entity_tokens") or [])
+
+        def _title_key(title):
+            overlap = len(set(tokenize(title)) & entity_tokens)
+            return (-overlap, len(title), title)
+
+        titles.sort(key=_title_key)
+        claims = []
+        for title in titles[:2]:
+            # Full intro extract, not the REST summary: the
+            # summary truncates to the first sentences and
+            # drops the founding sentence this follow exists
+            # to find (verified live on Cincinnati Bengals).
+            summary_url = (
+                "https://en.wikipedia.org/w/api.php?action=query"
+                "&prop=extracts&exintro=1&explaintext=1"
+                "&format=json&titles="
+                + quote(title, safe=""))
+            text, denial = self._fetch_once(
+                entry, summary_url, triggered_by, ask_state)
+            if text is None:
+                info["outcome"] = f"summary_fetch_{denial}"
+                break
+            try:
+                pages = json.loads(text)["query"]["pages"]
+                extract = next(iter(pages.values())).get(
+                    "extract", "")
+            except (json.JSONDecodeError, KeyError, TypeError,
+                    StopIteration, AttributeError):
+                info["outcome"] = "summary_unparseable"
+                break
+            if not extract:
+                continue
+            page_url = ("https://en.wikipedia.org/wiki/"
+                        + quote(title.replace(" ", "_"), safe=""))
+            # Claim-sized, not page-sized: the catalog
+            # contract is one statement per claim, and a
+            # whole-intro claim can be pruned by its own
+            # ingest pulse (claim_lost). Keep the lead
+            # sentence plus the sentence(s) carrying the
+            # asked attribute.
+            sentences = _sentences(extract)
+            answering = [
+                s for s in sentences
+                if claim_answers_shape(
+                    shape_info, f"{title}: {s}", subject=title,
+                    predicate="summary", value=s)]
+            chosen = []
+            if sentences:
+                chosen.append(sentences[0])
+            for sentence in answering[:1]:
+                if sentence not in chosen:
+                    chosen.append(sentence)
+            if not chosen:
+                chosen = sentences[:2]
+            claim_text = f"{title}: " + " ".join(chosen)
+            claim = _claim(entry, claim_text, title,
+                           "summary", " ".join(chosen), page_url)
+            claims.append(claim)
+            info["outcome"] = "parsed"
+            info["title"] = title
+            if _answers(claim):
+                break
+        if claims and info["outcome"] == "not_attempted":
+            info["outcome"] = "parsed"
+        if not claims and info["outcome"] == "not_attempted":
+            info["outcome"] = "no_summary_claim"
+        claims.sort(key=lambda c: not _answers(c))
+        return claims, info
+
+    # -- standings follow (v1.5.3) -------------------------------------------------
+    #
+    # "Who has the best record in the NFL" cannot be answered
+    # from search snippets: the standings live in tables on
+    # the season page, transcluded as templates. The follow
+    # hop fetches the season page's standings section through
+    # the Wikipedia parse API (section HTML fits the S4 size
+    # cap where the full page does not), parses W/L rows
+    # deterministically, and emits a standings claim naming
+    # the best record. No table, no claim — the honest
+    # abstention path remains.
+
+    _LEAGUE_NAMES = {
+        "nfl": "NFL", "nba": "NBA", "mlb": "MLB", "nhl": "NHL",
+        "wnba": "WNBA", "mls": "MLS",
+    }
+
+    def _standings_context(self, question: str) -> dict | None:
+        tokens = set(tokenize(question))
+        league = None
+        for cue, name in self._LEAGUE_NAMES.items():
+            if cue in tokens:
+                league = name
+                break
+        if league is None:
+            lowered = str(question or "").lower()
+            for phrase, name in (
+                    ("national football league", "NFL"),
+                    ("national basketball association", "NBA"),
+                    ("major league baseball", "MLB"),
+                    ("national hockey league", "NHL")):
+                if phrase in lowered:
+                    league = name
+                    break
+        if league is None:
+            return None
+        if not (tokens & {"record", "standings"}):
+            return None
+        try:
+            today = datetime.fromtimestamp(
+                self._now(), timezone.utc).date()
+        except (OverflowError, OSError, ValueError):
+            today = datetime.now(timezone.utc).date()
+        year = today.year
+        # Seasons spanning the new year: Jan/Feb belong to
+        # the season that started the previous calendar year.
+        if league in ("NFL", "NBA", "NHL", "WNBA") \
+                and today.month in (1, 2):
+            year -= 1
+        return {"league": league, "season_year": year,
+                "search_query": f"{year} {league} season"}
+
+    def _standings_follow(self, entry, question, triggered_by,
+                          ask_state, extracted, ctx):
+        """Fetch + parse the season page standings section.
+        Returns (claims, info); claims empty on any failure,
+        with the reason in info — never raises."""
+        info = {"league": ctx["league"],
+                "season_year": ctx["season_year"],
+                "outcome": "not_attempted"}
+        titles = [c.get("subject", "") for c in extracted.claims
+                  if c.get("subject")]
+        title = ""
+        for candidate in titles:
+            low = candidate.lower()
+            if str(ctx["season_year"]) in candidate \
+                    and "season" in low:
+                title = candidate
+                break
+        if not title:
+            for candidate in titles:
+                if "season" in candidate.lower():
+                    title = candidate
+                    break
+        if not title:
+            title = ctx["search_query"]
+        info["page"] = title
+        page_q = quote_plus(title)
+        sections_url = (
+            "https://en.wikipedia.org/w/api.php?action=parse"
+            f"&page={page_q}&prop=sections&format=json")
+        text, denial = self._fetch_once(
+            entry, sections_url, triggered_by, ask_state)
+        if text is None:
+            info["outcome"] = f"sections_fetch_{denial}"
+            return [], info
+        try:
+            sections = json.loads(text)["parse"]["sections"]
+        except (json.JSONDecodeError, KeyError, TypeError):
+            info["outcome"] = "sections_unparseable"
+            return [], info
+        section_index = None
+        for section in sections:
+            line = str(section.get("line", "")).lower()
+            if "standings" in line:
+                section_index = section.get("index")
+                if "regular" in line:
+                    break
+        if section_index is None:
+            info["outcome"] = "no_standings_section"
+            return [], info
+        section_url = (
+            "https://en.wikipedia.org/w/api.php?action=parse"
+            f"&page={page_q}&prop=text&section={section_index}"
+            "&format=json")
+        text, denial = self._fetch_once(
+            entry, section_url, triggered_by, ask_state)
+        if text is None:
+            info["outcome"] = f"section_fetch_{denial}"
+            return [], info
+        try:
+            section_html = json.loads(text)["parse"]["text"]["*"]
+        except (json.JSONDecodeError, KeyError, TypeError):
+            info["outcome"] = "section_unparseable"
+            return [], info
+        rows = _parse_standings_rows(section_html)
+        if not rows:
+            info["outcome"] = "no_standings_rows"
+            return [], info
+        best = max(rows, key=lambda r: (r["pct"], r["wins"],
+                                        -r["losses"], r["team"]))
+        info["outcome"] = "parsed"
+        info["teams"] = len(rows)
+        info["best_team"] = best["team"]
+        # Ties are stated as ties: crowning one of several
+        # equal records would be a sourced-but-wrong lead.
+        tied = [r for r in rows
+                if abs(r["pct"] - best["pct"]) < 0.0005]
+        tied.sort(key=lambda r: (-r["wins"], r["losses"],
+                                 r["team"]))
+        info["tied_teams"] = [r["team"] for r in tied]
+
+        def _record(row):
+            text = f"{row['wins']}-{row['losses']}"
+            if row["ties"]:
+                text += f"-{row['ties']}"
+            return text
+
+        record_text = _record(best)
+        if len(tied) == 1:
+            claim_text = (
+                f"{best['team']} has the best record in the "
+                f"{ctx['league']} at {record_text} "
+                f"({best['pct']:.3f} winning percentage) in the "
+                f"{ctx['season_year']} season standings.")
+            subject = best["team"]
+        else:
+            records = {_record(r) for r in tied}
+            names = " and ".join(r["team"] for r in tied)
+            if len(records) == 1:
+                claim_text = (
+                    f"{names} are tied for the best record in "
+                    f"the {ctx['league']} at {record_text} "
+                    f"({best['pct']:.3f} winning percentage) in "
+                    f"the {ctx['season_year']} season standings.")
+            else:
+                named = ", ".join(
+                    f"{r['team']} ({_record(r)})" for r in tied)
+                claim_text = (
+                    f"{named} are tied for the best winning "
+                    f"percentage ({best['pct']:.3f}) in the "
+                    f"{ctx['league']} in the "
+                    f"{ctx['season_year']} season standings.")
+            subject = tied[0]["team"]
+            record_text = _record(tied[0])
+        page_url = ("https://en.wikipedia.org/wiki/"
+                    + quote(title.replace(" ", "_"), safe=""))
+        claim = _claim(entry, claim_text, subject,
+                       "standings", record_text, page_url)
+        return [claim], info
 
     def _ingest_claims(self, claims, entry, fetch_url, goal_id) -> list:
         out = []
@@ -2558,11 +3299,20 @@ class CatalogOrgan:
             }
         ask_state = {"fetches": 0, "fetches_ok": 0, "failures": []}
         try:
+            today_iso = datetime.fromtimestamp(
+                self._now(), timezone.utc).date().isoformat()
+        except (OverflowError, OSError, ValueError):
+            today_iso = None
+        shape_info = classify_shape(question, today=today_iso)
+        try:
             weights = self.weights()
             top_k = int(self.config.get("top_k", 5))
             routable = [e for e in self.catalog.active()
                         if self._entry_configured(e)]
-            routes = route(question, routable, weights, top_k)
+            routes = route(question, routable, weights, top_k,
+                           shape_info=shape_info)
+            exclusions = route_exclusions(
+                question, routable, weights, shape_info=shape_info)
         except Exception as exc:
             # Routing itself failed: still ledger the route
             # event (zero routes + error) so the consult is
@@ -2580,6 +3330,8 @@ class CatalogOrgan:
         else:
             ledger.append("catalog_route", {
                 "question": question, "routes": routes,
+                "excluded": exclusions,
+                "shape": shape_info["shape"],
                 "triggered_by": triggered_by,
             })
         all_claims: list = []
@@ -2644,12 +3396,6 @@ class CatalogOrgan:
         # to a labeled related set, and if nothing passes the
         # answer abstains with the goal left open. Dated
         # artifacts (v1.2) additionally require a fresh date.
-        try:
-            today_iso = datetime.fromtimestamp(
-                self._now(), timezone.utc).date().isoformat()
-        except (OverflowError, OSError, ValueError):
-            today_iso = None
-        shape_info = classify_shape(question, today=today_iso)
         shape_gate = {"shape": shape_info["shape"],
                       "attribute": shape_info["attribute"],
                       "passed": len(relevant), "failed": 0,

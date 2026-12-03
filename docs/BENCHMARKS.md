@@ -984,6 +984,147 @@ expansion, 14 first-conversation, 2 content-type); conformance 14/14; recall 8/2
 determinism identical over 2,713 events; gate discipline
 20/20; research 4/4; reasoning 4/4.
 
+## v1.5.3 measurements (2026-12-03)
+
+From B's v1.5.2 Windows ledger (seq 45–160): routes,
+fetches, honest failures, and background ticks all
+worked, but answers failed. Each failure was verified
+in the build sandbox before fixing:
+
+- DuckDuckGo Instant Answers: HTTP 202, 1252-byte empty
+  payload (no abstract, topics, or results) for general
+  questions.
+- Wikidata `wbsearchentities` with the raw question:
+  88-byte empty search. With topic terms ("oldest
+  tree"): entities returned.
+- Wikipedia search with "oldest tree": List of oldest
+  trees, Methuselah, Prometheus. In B's run it never
+  routed — GDELT matched the keyword "world" (2.3 vs
+  0.75) and then 429'd. With "oldest tree world" the
+  Methuselah/Prometheus pages fall out of the top
+  results, which is why scope phrases are stripped.
+- TheSportsDB free key "3": HTTP 403 for every
+  request/UA combination tried.
+- B's DNS failures were intermittent: `getaddrinfo
+  failed` and read timeouts early in the ledger,
+  successful fetches to the same hosts later. No retry
+  existed.
+- "Who has the best record in the nfl" classified
+  shape=person; a team answer would fail the gate.
+  Standings live in tables: plain-text extracts drop
+  them and the full page HTML (1.38 MB) exceeds the S4
+  byte cap; the standings section HTML is ~58 KB and
+  parses cleanly (32 teams).
+
+Fixes and gates (`tests/test_v153_fixes.py`, 30 tests):
+
+- **Search-term derivation**: `{query}` cards receive
+  topic terms; derivations ledgered
+  (`catalog_search_query`). "What is the oldest tree in
+  the world" → "oldest tree"; "who has the best record
+  in the nfl" → "best record nfl".
+- **Shape-aware routing**: news cards gated to
+  dated/news-like questions (exclusions ledgered);
+  `wikipedia_search` holds an additive guaranteed slot
+  for none/person/place/founding shapes. Routing gate:
+  oldest-tree routes include `wikipedia_search`,
+  exclude `gdelt`; news questions still route news;
+  the guarantee never evicts a keyword-matched primary
+  (top_k 3 capital-of-France route keeps rest_countries
+  and gains Wikipedia at length 4).
+- **Retry**: simulated DNS failure then success →
+  answer succeeds, attempts [1, 2] ledgered,
+  `catalog_fetch_retry` recorded, no failure recorded
+  for the recovered source. HTTP 403 fetched once;
+  429 retries. Budgets count attempts.
+- **Dead-source demotion**: DDG empty payload → 0
+  claims; four zero-claim asks demote its weight below
+  1.0 (0.9 after one, toward the 0.5 floor). Live
+  replay ledger shows the demotion in route scores
+  (DDG weight 0.9 on the second question).
+  TheSportsDB disabled in seed: 82 cards, 74 enabled.
+- **Team shape**: NFL record question → shape none;
+  team claim passes; "who wrote X" stays person and a
+  non-person claim still fails it.
+- **Standings**: fixture table parses (division
+  duplicates deduped); tied leaders are stated as
+  tied. Live replay: 32 teams parsed from the real
+  2026 NFL season standings section.
+- **First live QA run caught two defects** (27/31,
+  sourced-but-wrong 1): (1) dropping all card keywords
+  starved CDC dataset search ("mortality" dropped;
+  provisional-count datasets led). Fix: keywords drop
+  only when shared routing triggers (token in 3+
+  cards); card-unique topic keywords stay — CDC again
+  leads with NCHS Leading Causes of Death. (2)
+  Wikipedia snippets lack founding years (Bengals
+  abstained). Fix: summary follow — shaped questions
+  whose snippets carry no asked attribute follow to
+  the entity page's intro extract (entity page ordered
+  before season pages; claim-sized statement: lead
+  sentence + attribute sentence; a whole-intro claim
+  was pruned by its own ingest pulse, `claim_lost`,
+  which is why the claim stays sentence-sized).
+  Bengals answers 1968 live. Both fixes are general
+  mechanisms with regression tests, not question
+  tuning; the QA re-run below is the measurement.
+- **Second QA re-run caught a quantity-gate hole**
+  (29/31, sourced-but-wrong 0, honesty 4/5): the
+  Atlantis-on-Mars control answered from a "Mars in
+  fiction" intro whose prose carries "inhabitants" and
+  year numbers (1600s, 1900s) — the population gate
+  counted context and numbers anywhere in the claim.
+  Fix: a population figure is a non-year number bound
+  to a population-context word in the same sentence
+  (magnitude suffixes count; structured population
+  values pass by construction; five-plus-digit figures
+  still read as populations). The control abstains
+  again; Brazil's population still answers (203
+  million, disagreement surfaced).
+- **B replay LIVE** (fresh app home, shipped defaults
+  top_k 5 / per-ask 6 / daily 20): "whats the oldest
+  tree" → sourced answer naming Methuselah and
+  Prometheus in the same turn (Wikipedia search with
+  derived terms "oldest tree"; DDG fetched its usual
+  1252 empty bytes and produced no claims). "Who has
+  the best record in the nfl" → "Buffalo Bills and
+  San Francisco 49ers are tied for the best record in
+  the NFL at 10-1 (0.909 winning percentage) in the
+  2026 season standings", from 5 fetches (DDG,
+  Wikidata, Wikipedia search, standings sections,
+  standings section) inside the per-ask cap of 6.
+- **No regression**: full suite 730 tests green (30
+  new); conformance 14/14
+  (`evidence/conformance_v153.json`); benchmarks
+  recall 8/20, hit@1 40%, determinism identical over
+  2,713 events, gate discipline 20/20, research 4/4,
+  reasoning 4/4 (`evidence/benchmarks_v153.json`);
+  catalog QA fixture 31/31, abstention honesty 5/5,
+  sourced-but-wrong leads 0. Live QA: **29/31**
+  (93.5%), provenance 1.0, corroboration 0.0357,
+  honesty 5/5, sourced-but-wrong 0, title-like leads
+  0, 168 claims, live denials fetch_failed 17 +
+  no_url_for_question 4
+  (`evidence/catalog_qa_v153.json`). The two live
+  misses are honest abstentions with primary-source
+  fetch failures in the sandbox (npm registry, NASA
+  APOD) — the same failure family as v1.5.2, minus
+  the Bengals, which now answers 1968 live through
+  the summary follow. Four disagreements surfaced
+  (Brazil population value, Pride and Prejudice
+  attribution, Moby Dick structured, EUR rate value);
+  zero false disagreements on controls. Three live
+  runs were needed: run 1 (27/31, SWW 1) caught the
+  keyword-starvation and snippet-founding defects;
+  run 2 (29/31, honesty 4/5) caught the population
+  year-binding hole; run 3 is the published
+  measurement. Each fix landed with regression tests
+  before the next run.
+  The Bengals fixture now answers from Wikipedia
+  search (TheSportsDB disabled as dead) — questions
+  and expectations unchanged, substitution documented
+  in the evidence notes.
+
 ## v1.5.2 measurements (2026-12-03)
 
 Alive-while-open release, from B's v1.5.1 Windows

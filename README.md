@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.5.2](https://img.shields.io/badge/version-1.5.2-informational.svg)](CHANGELOG.md)
+[![Version 1.5.3](https://img.shields.io/badge/version-1.5.3-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24801688-blue.svg)](https://doi.org/10.5281/zenodo.24801688)
-[![Tests](https://img.shields.io/badge/tests-700%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-730%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 700 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 730 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -99,11 +99,34 @@ face and CLI), greets back instead of abstaining, answers
 "who are you" from its own ledger-grounded self-report, and
 takes real questions from the first minute.
 
+**Answers from the field ledger (v1.5.3).** B's v1.5.2
+Windows ledger showed the machinery working and the
+answers failing, and every failure had a mechanical
+cause: search cards received raw question sentences
+(Wikidata entity search returned empty), GDELT news
+displaced Wikipedia on the keyword "world" and then
+429'd, DuckDuckGo Instant Answers returns an empty
+payload that kept its routing weight, TheSportsDB's free
+key now 403s, transient DNS failures had no retry, and a
+team-record question classified as person-shaped. v1.5.3
+fixes each: search cards get derived topic terms
+(ledgered), news cards route only for dated/news-like
+questions while Wikipedia search holds an additive
+guaranteed slot, transient failures retry once with
+ledgered attempts, zero-claim fetches demote routing
+weight, TheSportsDB ships disabled with the reason on
+the card, team-context questions are not person-gated,
+and league record questions follow to the season
+standings table (ties stated as ties). B's two failing
+questions answer sourced live in the build sandbox:
+Methuselah/Prometheus for the oldest tree, and the tied
+10-1 NFL leaders from the parsed 2026 standings.
+
 **Author:** Bryan L Buhrman.
 
 **Zenodo:** RHI Mynd v1.5.2, DOI
 [10.5281/zenodo.24801688](https://doi.org/10.5281/zenodo.24801688)
-(all versions: 10.5281/zenodo.24762731). v1.5.2 ships
+(all versions: 10.5281/zenodo.24762731). v1.5.3 ships
 GitHub-first; the Zenodo record catches up in the next
 batch.
 
@@ -235,7 +258,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 700 tests
+python -m unittest discover -s tests -v   # 730 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)

@@ -71,6 +71,64 @@ class WorldResult:
     sha256: str | None = None
     nbytes: int = 0
     source: str = ""
+    # Fetch-failure classification (v1.5.3): lets the catalog
+    # retry transient failures (DNS, timeout, reset, 5xx,
+    # 429) without string-scraping reasons. status is the
+    # HTTP status when one was received; error_kind is one
+    # of dns/timeout/reset/http/other; retry_after carries
+    # a parsed Retry-After seconds value when present.
+    status: int | None = None
+    error_kind: str | None = None
+    retry_after: float | None = None
+
+
+def _classify_fetch_error(exc: Exception) -> tuple[str, int | None,
+                                                   float | None]:
+    """(error_kind, http_status, retry_after_s) for a fetch
+    exception. DNS failures surface as URLError wrapping
+    socket.gaierror (Windows Errno 11001); timeouts as
+    TimeoutError/socket.timeout or URLError('timed out')."""
+    import socket
+    import urllib.error
+    status = None
+    retry_after = None
+    reason = exc
+    if isinstance(exc, urllib.error.HTTPError):
+        status = int(exc.code)
+        headers = getattr(exc, "headers", None) or getattr(
+            exc, "hdrs", None)
+        raw = None
+        if headers is not None:
+            try:
+                raw = headers.get("Retry-After")
+            except Exception:
+                raw = None
+        if raw is not None:
+            try:
+                retry_after = float(str(raw).strip())
+            except ValueError:
+                retry_after = None
+        return "http", status, retry_after
+    if isinstance(exc, urllib.error.URLError):
+        reason = exc.reason
+    if isinstance(reason, socket.gaierror):
+        return "dns", None, None
+    if isinstance(reason, (TimeoutError, socket.timeout)):
+        return "timeout", None, None
+    if isinstance(reason, (ConnectionResetError, BrokenPipeError,
+                           ConnectionAbortedError)):
+        return "reset", None, None
+    text = str(exc).lower()
+    if "getaddrinfo" in text or "name or service not known" in text \
+            or "temporary failure in name resolution" in text \
+            or "nodename nor servname" in text:
+        return "dns", None, None
+    if "timed out" in text or "timeout" in text:
+        return "timeout", None, None
+    if "connection reset" in text or "broken pipe" in text \
+            or "connection aborted" in text:
+        return "reset", None, None
+    return "other", None, None
 
 
 @dataclass
@@ -319,7 +377,10 @@ class WorldInterface:
                                        source=url)
                 data = resp.read(self.policy.max_bytes + 1)
         except Exception as exc:  # network/HTTP failures are data, not crashes
-            return WorldResult(False, f"fetch failed: {exc}", source=url)
+            kind, status, retry_after = _classify_fetch_error(exc)
+            return WorldResult(False, f"fetch failed: {exc}", source=url,
+                               status=status, error_kind=kind,
+                               retry_after=retry_after)
         if len(data) > self.policy.max_bytes:
             return WorldResult(False, f"oversize: exceeds {self.policy.max_bytes} bytes",
                                source=url)
@@ -367,7 +428,10 @@ class WorldInterface:
                                        source=url)
                 data = resp.read(self.policy.max_bytes + 1)
         except Exception as exc:  # network/HTTP failures are data, not crashes
-            return WorldResult(False, f"post failed: {exc}", source=url)
+            kind, status, retry_after = _classify_fetch_error(exc)
+            return WorldResult(False, f"post failed: {exc}", source=url,
+                               status=status, error_kind=kind,
+                               retry_after=retry_after)
         if len(data) > self.policy.max_bytes:
             return WorldResult(False, f"oversize: exceeds {self.policy.max_bytes} bytes",
                                source=url)

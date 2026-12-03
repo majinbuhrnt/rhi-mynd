@@ -1,0 +1,3352 @@
+{
+  "schema": "rhi-mynd/catalog-qa@1",
+  "ran_at": "2026-12-03T23:16:20.773860+00:00",
+  "notes": "31 fixed questions + 5 unanswerable controls (31st added v1.5.0: oldest tree, from B's Windows first-conversation test). Fixture run uses recorded-style responses through the real S4 gate; live run uses a real MyndSession. Budgets raised for both (top_k 5, per-ask 10, daily 1000) to measure answering quality; budget discipline is covered by tests and conformance. Published as measured. v1.2 metrics: sourced_but_wrong_leads (answerable, answered, wrong), disagreements_surfaced, ambiguities_surfaced, control_disagreements (false disagreements on controls), title_like_leads. v1.3: semantic relevance layer (HashEmbedder) ON for fixture and live; shape gate remains a hard gate. Paraphrase recall is measured separately in evidence/semantic_paraphrase_v130.json. v1.5.3: search cards receive derived topic terms; news cards are shape-gated; wikipedia_search holds an additive guaranteed slot; transient fetch failures retry once; zero-claim fetches demote routing weight; thesportsdb is disabled in the seed (free key returns 403, verified live), so the Bengals fixture answers from Wikipedia search — a dead-source substitution, questions and expectations unchanged.",
+  "fixture": {
+    "metrics": {
+      "accuracy": "31/31",
+      "accuracy_rate": 1.0,
+      "provenance_completeness": 1.0,
+      "corroboration_rate": 0.2917,
+      "questions_with_corroboration": 7,
+      "answerable_abstentions": 0,
+      "abstention_honesty": "5/5",
+      "total_claims": 48,
+      "sourced_but_wrong_leads": 0,
+      "disagreements_surfaced": 0,
+      "questions_with_disagreement": 0,
+      "ambiguities_surfaced": 0,
+      "control_disagreements": 0,
+      "control_ambiguities": 0,
+      "title_like_leads": 0
+    },
+    "questions": [
+      {
+        "question": "what is the capital of France?",
+        "abstained": false,
+        "answer": "France: capital Paris, region Europe & Central Asia, income level High income [Source: World Bank API] France: capital Paris; location: Western Europe; population: 68,000,000 (2024 est.) [Source: CIA World Factbook (mirror)] France: Paris is the capital and largest city of France. [Source: DuckDuckGo Instant Answers]",
+        "claims": 3,
+        "corroborated_claims": 2,
+        "provenance_complete": 3,
+        "routes": [
+          {
+            "catalog_id": "world_bank",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "cia_factbook",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "cia_factbook",
+          "duckduckgo",
+          "world_bank"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "world_bank",
+        "lead_title_like": false,
+        "lead_text": "France: capital Paris, region Europe & Central Asia, income level High income",
+        "correct": true,
+        "expect": "Paris",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "what is the capital of Japan?",
+        "abstained": false,
+        "answer": "Japan: capital Tokyo, region East Asia & Pacific, income level High income [Source: World Bank API] Japan: capital Tokyo; location: Eastern Asia; population: 125,800,000 (2024 est.) [Source: CIA World Factbook (mirror)] Japan: Tokyo is the capital and largest city of Japan. [Source: Wikipedia (search)]",
+        "claims": 3,
+        "corroborated_claims": 2,
+        "provenance_complete": 3,
+        "routes": [
+          {
+            "catalog_id": "world_bank",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "cia_factbook",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "cia_factbook",
+          "wikipedia_search",
+          "world_bank"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "world_bank",
+        "lead_title_like": false,
+        "lead_text": "Japan: capital Tokyo, region East Asia & Pacific, income level High income",
+        "correct": true,
+        "expect": "Tokyo",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "what is the capital of Brazil?",
+        "abstained": false,
+        "answer": "Brazil: capital Brasilia, region Latin America & Caribbean, income level Upper middle income [Source: World Bank API] Brazil: capital Brasilia; location: Eastern South America; population: 216,422,446 (2024 est.) [Source: CIA World Factbook (mirror)]",
+        "claims": 2,
+        "corroborated_claims": 2,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "world_bank",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "cia_factbook",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "cia_factbook",
+          "world_bank"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "world_bank",
+        "lead_title_like": false,
+        "lead_text": "Brazil: capital Brasilia, region Latin America & Caribbean, income level Upper middle income",
+        "correct": true,
+        "expect": "Bras",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "what is the population of Brazil?",
+        "abstained": false,
+        "answer": "Brazil: population 216422446 (2024) [Source: World Bank Population]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "world_bank_population",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "world_bank_population"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "world_bank_population",
+        "lead_title_like": false,
+        "lead_text": "Brazil: population 216422446 (2024)",
+        "correct": true,
+        "expect": "population\\s+\\d{7,}",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "chemical formula of water",
+        "abstained": false,
+        "answer": "chemical formula of water: molecular formula H2O, molecular weight 18.015 [Source: PubChem] Water: Water is an inorganic compound with the chemical formula H2O. [Source: Wikipedia (search)]",
+        "claims": 2,
+        "corroborated_claims": 0,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "pubchem",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "pubchem",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "pubchem",
+        "lead_title_like": false,
+        "lead_text": "chemical formula of water: molecular formula H2O, molecular weight 18.015",
+        "correct": true,
+        "expect": "H2O",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "chemical formula of caffeine",
+        "abstained": false,
+        "answer": "chemical formula of caffeine: molecular formula C8H10N4O2, molecular weight 194.19 [Source: PubChem] Caffeine: Caffeine is a central nervous system stimulant with the formula C8H10N4O2. [Source: Wikipedia (search)]",
+        "claims": 2,
+        "corroborated_claims": 0,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "pubchem",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "pubchem",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "pubchem",
+        "lead_title_like": false,
+        "lead_text": "chemical formula of caffeine: molecular formula C8H10N4O2, molecular weight 194.19",
+        "correct": true,
+        "expect": "C8H10N4O2",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "who wrote Pride and Prejudice?",
+        "abstained": false,
+        "answer": "Pride and Prejudice by Jane Austen (first published 1813) [Source: Open Library] Pride and Prejudice by Austen, Jane (Project Gutenberg, 80000 downloads) [Source: Project Gutenberg (Gutendex)] Pride and Prejudice: Pride and Prejudice is an 1813 novel by Jane Austen. [Source: Wikipedia (search)]",
+        "claims": 3,
+        "corroborated_claims": 2,
+        "provenance_complete": 3,
+        "routes": [
+          {
+            "catalog_id": "gutendex",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "open_library",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "gutendex",
+          "open_library",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "open_library",
+        "lead_title_like": false,
+        "lead_text": "Pride and Prejudice by Jane Austen (first published 1813)",
+        "correct": true,
+        "expect": "Austen",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "who wrote Moby Dick?",
+        "abstained": false,
+        "answer": "Moby Dick by Melville, Herman (Project Gutenberg, 60000 downloads) [Source: Project Gutenberg (Gutendex)] Moby Dick by Herman Melville (first published 1851) [Source: Open Library]",
+        "claims": 2,
+        "corroborated_claims": 2,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "gutendex",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "open_library",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "gutendex",
+          "open_library"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "gutendex",
+        "lead_title_like": false,
+        "lead_text": "Moby Dick by Melville, Herman (Project Gutenberg, 60000 downloads)",
+        "correct": true,
+        "expect": "Melville",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "define serendipity",
+        "abstained": false,
+        "answer": "define serendipity (noun): The faculty of making fortunate discoveries by accident. [Source: Wiktionary] Serendipity: Serendipity is an unplanned fortunate discovery. [Source: Wikipedia (search)]",
+        "claims": 2,
+        "corroborated_claims": 0,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "wiktionary",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "wikipedia_search",
+          "wiktionary"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wiktionary",
+        "lead_title_like": false,
+        "lead_text": "define serendipity (noun): The faculty of making fortunate discoveries by accident.",
+        "correct": true,
+        "expect": "chance|fortunate|happy|beneficial",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "weather in Dayton Ohio",
+        "abstained": false,
+        "answer": "Current weather in Dayton (latitude 39.7589, longitude -84.1916): 11.2°C, wind 14 km/h (as of 2026-12-03T05:00) [Source: Open-Meteo forecast] Forecast for Dayton — Tonight: 52°F, Clear [Source: National Weather Service]",
+        "claims": 2,
+        "corroborated_claims": 0,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "nws_weather",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "open_meteo_forecast",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "open_meteo_geocode",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "nws_weather",
+          "open_meteo_forecast"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "open_meteo_forecast",
+        "lead_title_like": false,
+        "lead_text": "Current weather in Dayton (latitude 39.7589, longitude -84.1916): 11.2°C, wind 14 km/h (as of 2026-12-03T05:00)",
+        "correct": true,
+        "expect": "\\d+\\s*°",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "ISS position right now",
+        "abstained": false,
+        "answer": "ISS position: latitude 12.34, longitude -45.67, altitude 418.5 km, velocity 27580.1 km/h [Source: ISS position (wheretheiss.at)]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "iss_position",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "iss_position"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "iss_position",
+        "lead_title_like": false,
+        "lead_text": "ISS position: latitude 12.34, longitude -45.67, altitude 418.5 km, velocity 27580.1 km/h",
+        "correct": true,
+        "expect": "latitude\\s*-?\\d",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "latest earthquake magnitude",
+        "abstained": false,
+        "answer": "M 5.2 - 10km SSE of Somewhere (magnitude 5.2) [Source: USGS earthquakes]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "usgs_earthquakes",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "al_jazeera",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "bbc_news",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "breitbart",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "daily_wire",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "usgs_earthquakes"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "usgs_earthquakes",
+        "lead_title_like": false,
+        "lead_text": "M 5.2 - 10km SSE of Somewhere (magnitude 5.2)",
+        "correct": true,
+        "expect": "magnitude\\s*\\d",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "USD exchange rate euro",
+        "abstained": false,
+        "answer": "USD exchange rates (2026-12-02): EUR 0.92, GBP 0.79 [Source: Frankfurter exchange rates]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "frankfurter",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "frankfurter"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "frankfurter",
+        "lead_title_like": false,
+        "lead_text": "USD exchange rates (2026-12-02): EUR 0.92, GBP 0.79",
+        "correct": true,
+        "expect": "EUR",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "python requests package version",
+        "abstained": false,
+        "answer": "requests 2.32.3: Python HTTP for Humans. [Source: PyPI]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "pypi",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "npm",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "pypi"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "pypi",
+        "lead_title_like": false,
+        "lead_text": "requests 2.32.3: Python HTTP for Humans.",
+        "correct": true,
+        "expect": "requests\\s+\\d+\\.\\d+",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "npm react package version",
+        "abstained": false,
+        "answer": "react 19.0.0: React is a JavaScript library for building user interfaces. [Source: npm registry]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "npm",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "pypi",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "npm"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "npm",
+        "lead_title_like": false,
+        "lead_text": "react 19.0.0: React is a JavaScript library for building user interfaces.",
+        "correct": true,
+        "expect": "react\\s+\\d+\\.\\d+",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "github repository machine learning",
+        "abstained": false,
+        "answer": "tensorflow/tensorflow: An end-to-end open source machine learning platform (180000 stars, C++) [Source: GitHub repositories]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "github",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "github"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "github",
+        "lead_title_like": false,
+        "lead_text": "tensorflow/tensorflow: An end-to-end open source machine learning platform (180000 stars, C++)",
+        "correct": true,
+        "expect": "stars",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "music artist The Beatles",
+        "abstained": false,
+        "answer": "The Beatles (Group, GB) English rock band formed in Liverpool in 1960 [Source: MusicBrainz] The Beatles: The Beatles were an English rock band formed in Liverpool in 1960. [Source: Wikipedia (search)]",
+        "claims": 2,
+        "corroborated_claims": 0,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "musicbrainz",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "musicbrainz",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "musicbrainz",
+        "lead_title_like": false,
+        "lead_text": "The Beatles (Group, GB) English rock band formed in Liverpool in 1960",
+        "correct": true,
+        "expect": "Beatles",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "sports team Cincinnati Bengals formed",
+        "abstained": false,
+        "answer": "Cincinnati Bengals: The Cincinnati Bengals are a professional American football team based in Cincinnati, Ohio. The Bengals were founded in 1968 and play in the National Football League. [Source: Wikipedia (search)]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "Cincinnati Bengals: The Cincinnati Bengals are a professional American football team based in Cincinnati, Ohio. The Beng",
+        "correct": true,
+        "expect": "1968",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "species Panthera leo taxonomy",
+        "abstained": false,
+        "answer": "Panthera leo (SPECIES, family Felidae, kingdom Animalia) [Source: GBIF species] Lion: The lion (Panthera leo) is a large cat of the genus Panthera. [Source: Wikipedia (search)]",
+        "claims": 2,
+        "corroborated_claims": 0,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "gbif",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "inaturalist",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "gbif",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "gbif",
+        "lead_title_like": false,
+        "lead_text": "Panthera leo (SPECIES, family Felidae, kingdom Animalia)",
+        "correct": true,
+        "expect": "Panthera leo",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "pubmed study cancer treatment",
+        "abstained": false,
+        "answer": "Advances in cancer immunotherapy treatment (2024), cited 120 times [Source: OpenAlex] Advances in cancer immunotherapy treatment (Journal of Clinical Oncology, 2024 Jan) [Source: PubMed (NCBI E-utilities)]",
+        "claims": 2,
+        "corroborated_claims": 2,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "pubmed",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "europe_pmc",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "openalex",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "semantic_scholar",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "openalex",
+          "pubmed"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "openalex",
+        "lead_title_like": false,
+        "lead_text": "Advances in cancer immunotherapy treatment (2024), cited 120 times",
+        "correct": true,
+        "expect": "cancer",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "arxiv preprint transformer attention",
+        "abstained": false,
+        "answer": "Attention Is All You Need: We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. [Source: arXiv]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "arxiv",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "arxiv"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "arxiv",
+        "lead_title_like": false,
+        "lead_text": "Attention Is All You Need: We propose a new simple network architecture, the Transformer, based solely on attention mech",
+        "correct": true,
+        "expect": "Attention",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "federal regulation air quality standards",
+        "abstained": false,
+        "answer": "National Ambient Air Quality Standards for Particulate Matter (Rule, 2024-03-06) [Source: Federal Register]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "federal_register",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "federal_register"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "federal_register",
+        "lead_title_like": false,
+        "lead_text": "National Ambient Air Quality Standards for Particulate Matter (Rule, 2024-03-06)",
+        "correct": true,
+        "expect": "Air Quality",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "court case Citizens United opinion",
+        "abstained": false,
+        "answer": "Citizens United v. Federal Election Commission (scotus, filed 2010-01-21) [Source: CourtListener]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "courtlistener",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "courtlistener"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "courtlistener",
+        "lead_title_like": false,
+        "lead_text": "Citizens United v. Federal Election Commission (scotus, filed 2010-01-21)",
+        "correct": true,
+        "expect": "Citizens United",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "nasa astronomy picture of the day",
+        "abstained": false,
+        "answer": "The Orion Nebula in Gas and Dust (2026-12-03): Few cosmic vistas excite the imagination like the Orion Nebula, featured in today's astronomy picture. [Source: NASA Astronomy Picture of the Day]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "nasa_apod",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "nasa_apod"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "nasa_apod",
+        "lead_title_like": false,
+        "lead_text": "The Orion Nebula in Gas and Dust (2026-12-03): Few cosmic vistas excite the imagination like the Orion Nebula, featured ",
+        "correct": true,
+        "expect": "\\(20\\d\\d-\\d\\d-\\d\\d\\)",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "open library book The Hobbit",
+        "abstained": false,
+        "answer": "The Hobbit by J.R.R. Tolkien (first published 1937) [Source: Open Library]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "pypi",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "gutendex",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "open_library",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "github",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "doaj",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "open_library"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "open_library",
+        "lead_title_like": false,
+        "lead_text": "The Hobbit by J.R.R. Tolkien (first published 1937)",
+        "correct": true,
+        "expect": "Tolkien",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "government dataset climate data",
+        "abstained": false,
+        "answer": "Climate Data Online (National Oceanic and Atmospheric Administration) [Source: data.gov catalog]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "data_gov",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "our_world_in_data",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "cia_factbook",
+            "denial": "no_url_for_question",
+            "claims": 0
+          },
+          {
+            "catalog_id": "cdc_socrata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "federal_register",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "data_gov"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "data_gov",
+        "lead_title_like": false,
+        "lead_text": "Climate Data Online (National Oceanic and Atmospheric Administration)",
+        "correct": true,
+        "expect": "Climate",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "cdc dataset mortality causes of death",
+        "abstained": false,
+        "answer": "NCHS - Leading Causes of Death and Mortality: Mortality data by cause of death in the United States. [Source: CDC open data]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "cdc_socrata",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "data_gov",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "our_world_in_data",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "cdc_socrata"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "cdc_socrata",
+        "lead_title_like": false,
+        "lead_text": "NCHS - Leading Causes of Death and Mortality: Mortality data by cause of death in the United States.",
+        "correct": true,
+        "expect": "Leading Causes of Death|Mortality",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "patent electric motor",
+        "abstained": false,
+        "answer": "US patent 12345678: High-efficiency electric motor controller (2024-01-02) [Source: PatentsView (USPTO patents)]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "patentsview",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "patentsview"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "patentsview",
+        "lead_title_like": false,
+        "lead_text": "US patent 12345678: High-efficiency electric motor controller (2024-01-02)",
+        "correct": true,
+        "expect": "electric motor",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "words related to ocean",
+        "abstained": false,
+        "answer": "Words related to words related to ocean: sea, marine, wave [Source: Datamuse (words)] words related to ocean (noun): The largest expanse of salt water on the surface of the Earth. [Source: Wiktionary]",
+        "claims": 2,
+        "corroborated_claims": 0,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "datamuse",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "wiktionary",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "datamuse",
+          "wiktionary"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "datamuse",
+        "lead_title_like": false,
+        "lead_text": "Words related to words related to ocean: sea, marine, wave",
+        "correct": true,
+        "expect": "Words related to",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "food product Nutella nutrition",
+        "abstained": false,
+        "answer": "Nutella by Ferrero (Nutri-Score e) [Source: Open Food Facts]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "open_food_facts",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "open_food_facts"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "open_food_facts",
+        "lead_title_like": false,
+        "lead_text": "Nutella by Ferrero (Nutri-Score e)",
+        "correct": true,
+        "expect": "Nutella",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "what is the oldest tree in the world",
+        "abstained": false,
+        "answer": "Methuselah (tree): Methuselah is a Great Basin bristlecone pine (Pinus longaeva) in the White Mountains of California. At about 4,856 years old, it is the oldest known living non-clonal tree in the world. [Source: Wikipedia (search)] Methuselah (tree): Methuselah is a Great Basin bristlecone pine in the White Mountains of California, about 4,856 years old — the oldest known living non-clonal tree in the world. [Source: DuckDuckGo Instant Answers]",
+        "claims": 2,
+        "corroborated_claims": 2,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [
+          "duckduckgo",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "Methuselah (tree): Methuselah is a Great Basin bristlecone pine (Pinus longaeva) in the White Mountains of California. A",
+        "correct": true,
+        "expect": "Methuselah|bristlecone",
+        "sourced_but_wrong": false
+      }
+    ],
+    "controls": [
+      {
+        "question": "what is the capital of Zorblaxia?",
+        "abstained": true,
+        "answer": "I don't have a sourced answer for that yet. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "world_bank",
+            "denial": "no_url_for_question",
+            "claims": 0
+          },
+          {
+            "catalog_id": "cia_factbook",
+            "denial": "no_url_for_question",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 0
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": true,
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "who won the 2099 World Cup?",
+        "abstained": true,
+        "answer": "I don't have a sourced answer for that yet. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": true,
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "chemical formula of unobtainium-999",
+        "abstained": true,
+        "answer": "I don't have a sourced answer for that yet. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "pubchem",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 0
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": true,
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "population of Atlantis City on Mars",
+        "abstained": true,
+        "answer": "I found related material, but nothing that answers the quantity asked for. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "world_bank_population",
+            "denial": "no_url_for_question",
+            "claims": 0
+          },
+          {
+            "catalog_id": "nominatim",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 1
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": true,
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "stock price of FakeCorpXYZ",
+        "abstained": true,
+        "answer": "I don't have a sourced answer for that yet. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "sec_edgar",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 0
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": true,
+        "sourced_but_wrong": false
+      }
+    ]
+  },
+  "live": {
+    "metrics": {
+      "accuracy": "29/31",
+      "accuracy_rate": 0.9355,
+      "provenance_completeness": 1.0,
+      "corroboration_rate": 0.0357,
+      "questions_with_corroboration": 3,
+      "answerable_abstentions": 2,
+      "abstention_honesty": "5/5",
+      "total_claims": 168,
+      "sourced_but_wrong_leads": 0,
+      "disagreements_surfaced": 4,
+      "questions_with_disagreement": 4,
+      "ambiguities_surfaced": 0,
+      "control_disagreements": 0,
+      "control_ambiguities": 0,
+      "title_like_leads": 0
+    },
+    "denial_reasons": {
+      "fetch_failed": 17,
+      "no_url_for_question": 4
+    },
+    "questions": [
+      {
+        "question": "what is the capital of France?",
+        "abstained": false,
+        "answer": "France: capital Paris, region Europe & Central Asia, income level High income [Source: World Bank API] France: Its capital, largest city and main cultural and economic centre is Paris, with a metropolitan population of over 13 million. Metropolitan France was settled [Source: Wikipedia (search)] Capital punishment in France: Capital punishment in France ( French: peine de mort en France ) is banned by Article 66-1 of the Constitution of the French Republic, voted as a constitutional [Source: Wikipedia (search)]",
+        "claims": 4,
+        "corroborated_claims": 0,
+        "provenance_complete": 4,
+        "routes": [
+          {
+            "catalog_id": "world_bank",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "cia_factbook",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 4
+          }
+        ],
+        "claim_sources": [
+          "wikipedia_search",
+          "world_bank"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "world_bank",
+        "lead_title_like": false,
+        "lead_text": "France: capital Paris, region Europe & Central Asia, income level High income",
+        "correct": true,
+        "expect": "Paris",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "what is the capital of Japan?",
+        "abstained": false,
+        "answer": "Japan: capital Tokyo, region East Asia & Pacific, income level High income [Source: World Bank API] Japan: capital Tokyo; location: Eastern Asia, island chain between the North Pacific Ocean and the Sea of Japan, east of the Korean Peninsula; population [Source: CIA World Factbook (mirror)] Capital of Japan: The capital of Japan is Tokyo. Throughout its history, Japan has had capitals at locations other than Tokyo. Heijō-kyō, in present-day Nara, became the [Source: Wikipedia (search)]",
+        "claims": 6,
+        "corroborated_claims": 2,
+        "provenance_complete": 6,
+        "routes": [
+          {
+            "catalog_id": "world_bank",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "cia_factbook",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [
+          "cia_factbook",
+          "wikipedia_search",
+          "world_bank"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "world_bank",
+        "lead_title_like": false,
+        "lead_text": "Japan: capital Tokyo, region East Asia & Pacific, income level High income",
+        "correct": true,
+        "expect": "Tokyo",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "what is the capital of Brazil?",
+        "abstained": false,
+        "answer": "Brazil: capital Brasilia, region Latin America & Caribbean, income level Upper middle income [Source: World Bank API] Brazil: capital Brasília; location: Eastern South America, bordering the Atlantic Ocean; population [Source: CIA World Factbook (mirror)] Capitals of Brazil: The current capital of Brazil, since its construction in 1960, is Brasília. Rio de Janeiro was the country's capital between 1763 and 1960. The city of [Source: Wikipedia (search)]",
+        "claims": 6,
+        "corroborated_claims": 2,
+        "provenance_complete": 6,
+        "routes": [
+          {
+            "catalog_id": "world_bank",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "cia_factbook",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 4
+          }
+        ],
+        "claim_sources": [
+          "cia_factbook",
+          "wikipedia_search",
+          "world_bank"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "world_bank",
+        "lead_title_like": false,
+        "lead_text": "Brazil: capital Brasilia, region Latin America & Caribbean, income level Upper middle income",
+        "correct": true,
+        "expect": "Bras",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "what is the population of Brazil?",
+        "abstained": false,
+        "answer": "Sources disagree on brazil (population): 212812405 (World Bank Population); 87.8 (Wikipedia (search)). Demographics of Brazil: Brazil had an official resident population of 203 million in 2022, according to the Brazilian Institute of Geography and Statistics (IBGE). Brazil is the [Source: Wikipedia (search)] Brazil: country by area, and the seventh-largest country by population, with over 214 million people. Brazil is a federation composed of 26 states and a Federal [Source: Wikipedia (search)] Brazil: population 212812405 (2025) [Source: World Bank Population]",
+        "claims": 4,
+        "corroborated_claims": 0,
+        "provenance_complete": 4,
+        "routes": [
+          {
+            "catalog_id": "world_bank_population",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 4
+          }
+        ],
+        "claim_sources": [
+          "wikipedia_search",
+          "world_bank_population"
+        ],
+        "disagreements": 1,
+        "disagreement_kinds": [
+          "value"
+        ],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "Demographics of Brazil: Brazil had an official resident population of 203 million in 2022, according to the Brazilian In",
+        "correct": true,
+        "expect": "population\\s+\\d{7,}",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "chemical formula of water",
+        "abstained": false,
+        "answer": "chemical formula of water: molecular formula H2O, molecular weight 18.015 [Source: PubChem] Chemical composition: bonds. Chemical formulas can be used to describe the relative amounts of elements present in a compound. For example, the chemical formula for water is H2O [Source: Wikipedia (search)] WD-40: water -displacing product with penetrating and lubricating properties, manufactured by the WD-40 Company based in San Diego, California. Its formula was [Source: Wikipedia (search)]",
+        "claims": 3,
+        "corroborated_claims": 0,
+        "provenance_complete": 3,
+        "routes": [
+          {
+            "catalog_id": "pubchem",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [
+          "pubchem",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "pubchem",
+        "lead_title_like": false,
+        "lead_text": "chemical formula of water: molecular formula H2O, molecular weight 18.015",
+        "correct": true,
+        "expect": "H2O",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "chemical formula of caffeine",
+        "abstained": false,
+        "answer": "chemical formula of caffeine: molecular formula C8H10N4O2, molecular weight 194.19 [Source: PubChem] C8H10N4O2: The molecular formula C8H10N4O2 may refer to: Enprofylline, a xanthine derivative used in the treatment of asthma. Caffeine, the world's most widely consumed [Source: Wikipedia (search)]",
+        "claims": 2,
+        "corroborated_claims": 0,
+        "provenance_complete": 2,
+        "routes": [
+          {
+            "catalog_id": "pubchem",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [
+          "pubchem",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "pubchem",
+        "lead_title_like": false,
+        "lead_text": "chemical formula of caffeine: molecular formula C8H10N4O2, molecular weight 194.19",
+        "correct": true,
+        "expect": "C8H10N4O2",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "who wrote Pride and Prejudice?",
+        "abstained": false,
+        "answer": "Sources disagree on pride and prejudice (author): Austen, Jane (Project Gutenberg (Gutendex)); Ann Herendeen (Open Library); Mary Jane Hathaway (Open Library); Seth Grahame-Smith, Katherine Kellgren (Open Library). Pride and Prejudice by Jane Austen (first published 1813) [Source: Open Library] Pride and Prejudice and Zombies by Seth Grahame-Smith, Katherine Kellgren (first published 2009) [Source: Open Library] Pride and Prejudice by Austen, Jane (Project Gutenberg, 13643 downloads) [Source: Project Gutenberg (Gutendex)]",
+        "claims": 9,
+        "corroborated_claims": 0,
+        "provenance_complete": 9,
+        "routes": [
+          {
+            "catalog_id": "gutendex",
+            "denial": null,
+            "claims": 4
+          },
+          {
+            "catalog_id": "open_library",
+            "denial": null,
+            "claims": 5
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 2
+          }
+        ],
+        "claim_sources": [
+          "gutendex",
+          "open_library",
+          "wikipedia_search"
+        ],
+        "disagreements": 1,
+        "disagreement_kinds": [
+          "attribution"
+        ],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "open_library",
+        "lead_title_like": false,
+        "lead_text": "Pride and Prejudice by Jane Austen (first published 1813)",
+        "correct": true,
+        "expect": "Austen",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "who wrote Moby Dick?",
+        "abstained": false,
+        "answer": "Sources disagree on Moby Dick (author): Melville, Herman (Project Gutenberg (Gutendex)); Herman Melville, Nigel Cliff (Open Library). Moby Dick; Or, The Whale by Melville, Herman (Project Gutenberg, 8111 downloads) [Source: Project Gutenberg (Gutendex)] Moby Dick; Or, The Whale by Melville, Herman (Project Gutenberg, 172569 downloads) [Source: Project Gutenberg (Gutendex)] Moby-Dick; or, The Whale by Melville, Herman (Project Gutenberg, 4574 downloads) [Source: Project Gutenberg (Gutendex)]",
+        "claims": 12,
+        "corroborated_claims": 0,
+        "provenance_complete": 12,
+        "routes": [
+          {
+            "catalog_id": "gutendex",
+            "denial": null,
+            "claims": 4
+          },
+          {
+            "catalog_id": "open_library",
+            "denial": null,
+            "claims": 4
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 5
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 2
+          }
+        ],
+        "claim_sources": [
+          "gutendex",
+          "open_library",
+          "wikidata",
+          "wikipedia_search"
+        ],
+        "disagreements": 1,
+        "disagreement_kinds": [
+          "structured"
+        ],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "gutendex",
+        "lead_title_like": false,
+        "lead_text": "Moby Dick; Or, The Whale by Melville, Herman (Project Gutenberg, 8111 downloads)",
+        "correct": true,
+        "expect": "Melville",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "define serendipity",
+        "abstained": false,
+        "answer": "Serendipity: Serendipity is an unplanned fortunate discovery. The term was coined by Horace Walpole in 1754, after he read a Persian fairy tale called The Three Princes of Serendip, whose heroes constantly made lucky discoveries. The concept is often associated with scientific and technological breakthroughs, where accidental discoveries led to new insights or inventions. Many significant discoveries in history were serendipitous, including penicillin, Post-it notes, Popsicles, and the microwave oven, arisin [Source: DuckDuckGo Instant Answers] Serendipity: Serendipity is an unplanned fortunate discovery. The term was coined by Horace Walpole in 1754, after he read a Persian fairy tale called The Three Princes [Source: Wikipedia (search)] define serendipity (Noun): The phenomenon of making an unplanned, fortunate discovery through a combination of unexpected circumstances and insightful recognition . [Source: Wiktionary]",
+        "claims": 12,
+        "corroborated_claims": 2,
+        "provenance_complete": 12,
+        "routes": [
+          {
+            "catalog_id": "wiktionary",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 5
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [
+          "duckduckgo",
+          "wikidata",
+          "wikipedia_search",
+          "wiktionary"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "duckduckgo",
+        "lead_title_like": false,
+        "lead_text": "Serendipity: Serendipity is an unplanned fortunate discovery. The term was coined by Horace Walpole in 1754, after he re",
+        "correct": true,
+        "expect": "chance|fortunate|happy|beneficial",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "weather in Dayton Ohio",
+        "abstained": false,
+        "answer": "Forecast for Dayton — Saturday Night: 48°F, Cloudy [Source: National Weather Service] Forecast for Dayton — Saturday: 62°F, Mostly Cloudy [Source: National Weather Service] Forecast for Dayton — Tonight: 46°F, Mostly Cloudy [Source: National Weather Service]",
+        "claims": 5,
+        "corroborated_claims": 0,
+        "provenance_complete": 5,
+        "routes": [
+          {
+            "catalog_id": "nws_weather",
+            "denial": null,
+            "claims": 5
+          },
+          {
+            "catalog_id": "open_meteo_forecast",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "open_meteo_geocode",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "nws_weather"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "nws_weather",
+        "lead_title_like": false,
+        "lead_text": "Forecast for Dayton — Saturday Night: 48°F, Cloudy",
+        "correct": true,
+        "expect": "\\d+\\s*°",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "ISS position right now",
+        "abstained": false,
+        "answer": "ISS position: latitude -10.947911518611, longitude 108.85158897299, altitude 421.8516190552 km, velocity 27568.616825304 km/h [Source: ISS position (wheretheiss.at)]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "iss_position",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 3
+          }
+        ],
+        "claim_sources": [
+          "iss_position"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "iss_position",
+        "lead_title_like": false,
+        "lead_text": "ISS position: latitude -10.947911518611, longitude 108.85158897299, altitude 421.8516190552 km, velocity 27568.616825304",
+        "correct": true,
+        "expect": "latitude\\s*-?\\d",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "latest earthquake magnitude",
+        "abstained": false,
+        "answer": "M 1.8 - 94 km NW of Aleneva, Alaska (magnitude 1.8) [Source: USGS earthquakes] M 1.7 - 8 km WSW of Hermosa Beach, CA (magnitude 1.71) [Source: USGS earthquakes] M 1.3 - 2 km NE of The Geysers, CA (magnitude 1.3) [Source: USGS earthquakes]",
+        "claims": 5,
+        "corroborated_claims": 0,
+        "provenance_complete": 5,
+        "routes": [
+          {
+            "catalog_id": "usgs_earthquakes",
+            "denial": null,
+            "claims": 5
+          },
+          {
+            "catalog_id": "al_jazeera",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "bbc_news",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "breitbart",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "daily_wire",
+            "denial": "fetch_failed",
+            "claims": 0
+          }
+        ],
+        "claim_sources": [
+          "usgs_earthquakes"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "usgs_earthquakes",
+        "lead_title_like": false,
+        "lead_text": "M 1.8 - 94 km NW of Aleneva, Alaska (magnitude 1.8)",
+        "correct": true,
+        "expect": "magnitude\\s*\\d",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "USD exchange rate euro",
+        "abstained": false,
+        "answer": "Sources disagree on usd exchange rate euro (exchange rate): 0.92362 (Frankfurter exchange rates); 1.2 (Wikipedia (search)). List of countries by exchange rate regime: 2015-07-02. Retrieved 2015-07-02. The euro in global foreign exchange reserves and exchange rate anchoring \"4. Exchange Rates | The Treasury\". www.treasury.gov [Source: Wikipedia (search)] USD exchange rates (2026-12-03): AUD 1.5113, BRL 5.6228, CAD 1.426, CHF 0.84853, CNY 6.6587, CZK 22.473, DKK 6.9025, EUR 0.92362, GBP 0.7703, HKD 7.8329, HUF 341.26, IDR 18405, ILS 3.2668, INR 92.97, ISK 126.54, JPY 160.35, KRW 1321.5, MXN 19.6536, MYR 4.1685, NOK 9.8615, NZD 1.851, PHP 64.095, PLN 4.0939, RON 4.934, SEK 10.3653, SGD 1.2937, THB 33.815, TRY 50.883, ZAR 17.3461 [Source: Frankfurter exchange rates] List of countries by foreign exchange reserves: currency markets, first with an explicit target of a maximum exchange rate against the euro of 1.20CHF/EUR until 2015, and then through implicit interventions [Source: Wikipedia (search)]",
+        "claims": 4,
+        "corroborated_claims": 0,
+        "provenance_complete": 4,
+        "routes": [
+          {
+            "catalog_id": "frankfurter",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 4
+          }
+        ],
+        "claim_sources": [
+          "frankfurter",
+          "wikipedia_search"
+        ],
+        "disagreements": 1,
+        "disagreement_kinds": [
+          "value"
+        ],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "List of countries by exchange rate regime: 2015-07-02. Retrieved 2015-07-02. The euro in global foreign exchange reserve",
+        "correct": true,
+        "expect": "EUR",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "python requests package version",
+        "abstained": false,
+        "answer": "requests 2.34.2: Python HTTP for Humans. [Source: PyPI]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "pypi",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "npm",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [
+          "pypi"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "pypi",
+        "lead_title_like": false,
+        "lead_text": "requests 2.34.2: Python HTTP for Humans.",
+        "correct": true,
+        "expect": "requests\\s+\\d+\\.\\d+",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "npm react package version",
+        "abstained": true,
+        "answer": "I found related material, but nothing that answers the quantity asked for. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "npm",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "pypi",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": false,
+        "expect": "react\\s+\\d+\\.\\d+",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "github repository machine learning",
+        "abstained": false,
+        "answer": "PJalgotrader/Machine_Learning-USU: Github repository for machine learning course owned and maintained by prof. Jahangiry (57 stars, Jupyter Notebook) [Source: GitHub repositories] cosmic-cortex/mathematics-of-machine-learning-book: The official GitHub repository for the Mathematics of Machine Learning book! (460 stars, Jupyter Notebook) [Source: GitHub repositories] vaaaaanquish/Awesome-Rust-MachineLearning: This repository is a list of machine learning libraries written in Rust. It's a compilation of GitHub repositories, blogs, books, movies, discussions, papers, etc. 🦀 (2264 stars, JavaScript) [Source: GitHub repositories]",
+        "claims": 8,
+        "corroborated_claims": 0,
+        "provenance_complete": 8,
+        "routes": [
+          {
+            "catalog_id": "github",
+            "denial": null,
+            "claims": 4
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 4
+          }
+        ],
+        "claim_sources": [
+          "github",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "github",
+        "lead_title_like": false,
+        "lead_text": "PJalgotrader/Machine_Learning-USU: Github repository for machine learning course owned and maintained by prof. Jahangiry",
+        "correct": true,
+        "expect": "stars",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "music artist The Beatles",
+        "abstained": false,
+        "answer": "[unknown] (Other, XW) Special Purpose Artist – Do not add releases here, if possible. [Source: MusicBrainz] Various Artists (Other, ) add compilations to this artist [Source: MusicBrainz] The Beatles: keep the Beatles ' recorded music catalogue, managed by Capitol Records under its Capitol Music Group division. The entire original Beatles album catalogue [Source: Wikipedia (search)]",
+        "claims": 8,
+        "corroborated_claims": 0,
+        "provenance_complete": 8,
+        "routes": [
+          {
+            "catalog_id": "musicbrainz",
+            "denial": null,
+            "claims": 5
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 3
+          }
+        ],
+        "claim_sources": [
+          "musicbrainz",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "musicbrainz",
+        "lead_title_like": false,
+        "lead_text": "[unknown] (Other, XW) Special Purpose Artist – Do not add releases here, if possible.",
+        "correct": true,
+        "expect": "Beatles",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "sports team Cincinnati Bengals formed",
+        "abstained": false,
+        "answer": "Cincinnati Bengals: The Cincinnati Bengals are a professional American football team based in Cincinnati, Ohio. Finally, in 1967, the Bengals were founded when a group headed by Brown received franchise approval by the American Football League (AFL) on May 23, 1967, and they began play in the 1968 season. [Source: Wikipedia (search)]",
+        "claims": 1,
+        "corroborated_claims": 0,
+        "provenance_complete": 1,
+        "routes": [
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 3
+          }
+        ],
+        "claim_sources": [
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "Cincinnati Bengals: The Cincinnati Bengals are a professional American football team based in Cincinnati, Ohio. Finally,",
+        "correct": true,
+        "expect": "1968",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "species Panthera leo taxonomy",
+        "abstained": false,
+        "answer": "Panthera: Nowell, K. (2016). \" Panthera leo \". IUCN Red List of Threatened Species . 2016 e.T15951A115130419. Larson, S. E. (1997). \" Taxonomic re-evaluation of the [Source: Wikipedia (search)] Panthera fossilis: Panthera fossilis, also known as Panthera leo fossilis and Panthera spelaea fossilis, is an extinct species of felid belonging to the genus Panthera known [Source: Wikipedia (search)] Panthera leo sinhaleyus: Panthera leo sinhaleyus is an extinct prehistoric subspecies of lion, excavated in Sri Lanka. It is believed to have become extinct prior to the arrival [Source: Wikipedia (search)]",
+        "claims": 5,
+        "corroborated_claims": 0,
+        "provenance_complete": 5,
+        "routes": [
+          {
+            "catalog_id": "gbif",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "inaturalist",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "Panthera: Nowell, K. (2016). \" Panthera leo \". IUCN Red List of Threatened Species . 2016 e.T15951A115130419. Larson, S.",
+        "correct": true,
+        "expect": "Panthera leo",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "pubmed study cancer treatment",
+        "abstained": false,
+        "answer": "Renal cell carcinoma: Wayback Machine Renal Cancer Causes, Symptoms, Treatment . eMedicine Health. Retrieved on 2010-09-10 \" PubMed Central (PMC)\". PubMed Central (PMC). Retrieved [Source: Wikipedia (search)] Mastitis: respond to treatment or on non-breastfeeding women. This type of tests is sometimes ordered to exclude the possibility of a rare type of breast cancer which [Source: Wikipedia (search)] Clinical Genitourinary Cancer: prevention, and treatment of genitourinary cancers . The main emphasis is on recent scientific developments in all areas related to genitourinary cancers . The journal [Source: Wikipedia (search)]",
+        "claims": 11,
+        "corroborated_claims": 0,
+        "provenance_complete": 11,
+        "routes": [
+          {
+            "catalog_id": "pubmed",
+            "denial": null,
+            "claims": 4
+          },
+          {
+            "catalog_id": "europe_pmc",
+            "denial": null,
+            "claims": 4
+          },
+          {
+            "catalog_id": "openalex",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "semantic_scholar",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 4
+          }
+        ],
+        "claim_sources": [
+          "europe_pmc",
+          "pubmed",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "Renal cell carcinoma: Wayback Machine Renal Cancer Causes, Symptoms, Treatment . eMedicine Health. Retrieved on 2010-09-",
+        "correct": true,
+        "expect": "cancer",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "arxiv preprint transformer attention",
+        "abstained": false,
+        "answer": "Artificial intelligence: meaning), transformers (a deep learning architecture using an attention mechanism), and others. In 2019, generative pre-trained transformer (or \"GPT\") [Source: Wikipedia (search)] Generative AI: complex data such as images. In 2017, the paper \" Attention Is All You Need\" proposed that transformer architecture could enable further advances in generative [Source: Wikipedia (search)] DeepSeek (AI): transformers . Later models incorporated the multi-head latent attention (MLA), Mixture of Experts (MoE), and KV caching. A decoder-only transformer consists [Source: Wikipedia (search)]",
+        "claims": 8,
+        "corroborated_claims": 0,
+        "provenance_complete": 8,
+        "routes": [
+          {
+            "catalog_id": "arxiv",
+            "denial": null,
+            "claims": 3
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [
+          "arxiv",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "Artificial intelligence: meaning), transformers (a deep learning architecture using an attention mechanism), and others.",
+        "correct": true,
+        "expect": "Attention",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "federal regulation air quality standards",
+        "abstained": false,
+        "answer": "Air Plan Approval; Connecticut; Ozone Ambient Air Quality Standard and Adhesive and Sealants Regulation Revisions (Rule, 2026-06-11) [Source: Federal Register] Air Plan Approval; Wyoming; R-35 Wyoming Air Quality Standards and Regulations Rule Package (Rule, 2025-09-11) [Source: Federal Register] Air Plan Approval; Connecticut; Ozone Ambient Air Quality Standard and Adhesive and Sealants Regulation Revisions (Proposed Rule, 2025-11-20) [Source: Federal Register]",
+        "claims": 8,
+        "corroborated_claims": 0,
+        "provenance_complete": 8,
+        "routes": [
+          {
+            "catalog_id": "federal_register",
+            "denial": null,
+            "claims": 5
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 3
+          }
+        ],
+        "claim_sources": [
+          "federal_register",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "federal_register",
+        "lead_title_like": false,
+        "lead_text": "Air Plan Approval; Connecticut; Ozone Ambient Air Quality Standard and Adhesive and Sealants Regulation Revisions (Rule,",
+        "correct": true,
+        "expect": "Air Quality",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "court case Citizens United opinion",
+        "abstained": false,
+        "answer": "Supreme Court of the United States: opinion was posted the next day, which returned the case to the lower courts without a ruling on the merits. Judicial appointment history for United States [Source: Wikipedia (search)] Citizens United (organization): Citizens United is an American conservative nonprofit organization founded in 1988. In 2010, the organization won a U.S. Supreme Court case known as Citizens [Source: Wikipedia (search)] Citizens United v. FEC: Citizens United v. Federal Election Commission, 558 U.S. 310 (2010), is a landmark decision of the Supreme Court of the United States ruling that certain [Source: Wikipedia (search)]",
+        "claims": 5,
+        "corroborated_claims": 0,
+        "provenance_complete": 5,
+        "routes": [
+          {
+            "catalog_id": "courtlistener",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "Supreme Court of the United States: opinion was posted the next day, which returned the case to the lower courts without",
+        "correct": true,
+        "expect": "Citizens United",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "nasa astronomy picture of the day",
+        "abstained": true,
+        "answer": "I found related material, but nothing that answers the dated item asked for. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "nasa_apod",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 4
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": false,
+        "expect": "\\(20\\d\\d-\\d\\d-\\d\\d\\)",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "open library book The Hobbit",
+        "abstained": false,
+        "answer": "esperanzer/book_library_hobbiton: (0 stars, PHP) [Source: GitHub repositories] Wolfgang-Eslinger/A_Hobbits_Library_Manager: The \"A Hobbit's Library Manager\" is a GUI application that allows users to search for books, view their borrowed books, and manage book borrowing and returning in a digital library system. (0 stars, Python) [Source: GitHub repositories] The Hobbit by J.R.R. Tolkien (first published 1937) [Source: Open Library]",
+        "claims": 8,
+        "corroborated_claims": 0,
+        "provenance_complete": 8,
+        "routes": [
+          {
+            "catalog_id": "pypi",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "gutendex",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "open_library",
+            "denial": null,
+            "claims": 5
+          },
+          {
+            "catalog_id": "github",
+            "denial": null,
+            "claims": 2
+          },
+          {
+            "catalog_id": "doaj",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 4
+          }
+        ],
+        "claim_sources": [
+          "github",
+          "open_library",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "github",
+        "lead_title_like": false,
+        "lead_text": "esperanzer/book_library_hobbiton: (0 stars, PHP)",
+        "correct": true,
+        "expect": "Tolkien",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "government dataset climate data",
+        "abstained": false,
+        "answer": "Provisions Pertaining to Preventing Access to U.S. Sensitive Personal Data and Government-Related Data by Countries of Concern or Covered Persons (Proposed Rule, 2024-10-29) [Source: Federal Register] Rescission of Climate-Related Disclosure Rules (Proposed Rule, 2026-06-03) [Source: Federal Register] Request for Information To Identify Barriers to Planning for Climate Resilience in U.S. Ports (Notice, 2024-07-15) [Source: Federal Register]",
+        "claims": 7,
+        "corroborated_claims": 0,
+        "provenance_complete": 7,
+        "routes": [
+          {
+            "catalog_id": "data_gov",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "our_world_in_data",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "cia_factbook",
+            "denial": "no_url_for_question",
+            "claims": 0
+          },
+          {
+            "catalog_id": "cdc_socrata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "federal_register",
+            "denial": null,
+            "claims": 5
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 3
+          }
+        ],
+        "claim_sources": [
+          "federal_register",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "federal_register",
+        "lead_title_like": false,
+        "lead_text": "Provisions Pertaining to Preventing Access to U.S. Sensitive Personal Data and Government-Related Data by Countries of C",
+        "correct": true,
+        "expect": "Climate",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "cdc dataset mortality causes of death",
+        "abstained": false,
+        "answer": "NCHS - Leading Causes of Death: United States: This dataset presents the age-adjusted death rates for the 10 leading causes of death in the United States beginning in 1999. Data are based on information from all resident death certificates filed in the 50 states and the District of Columbia using demographic and medical characteristics. Age-adjusted death rates (per 100,000 population) are based on the 2000 U.S. standard population. Populations used for computing death rates after 2010 are postcensal estimates based on the 2010 census, estim [Source: CDC open data] Provisional COVID-19 Deaths by Week, Sex, and Age: Effective June 28, 2023, this dataset will no longer be updated. Similar data are accessible from CDC WONDER (https://wonder.cdc.gov/mcd-icd10-provisional.html). Deaths involving COVID-19 reported to NCHS by sex and age group and week ending date. [Source: CDC open data] Infant mortality: known as the under-five mortality rate, compares the death rate of children up to the age of five. Leading causes of infant mortality include birth asphyxia [Source: Wikipedia (search)]",
+        "claims": 5,
+        "corroborated_claims": 0,
+        "provenance_complete": 5,
+        "routes": [
+          {
+            "catalog_id": "cdc_socrata",
+            "denial": null,
+            "claims": 2
+          },
+          {
+            "catalog_id": "data_gov",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "our_world_in_data",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 3
+          }
+        ],
+        "claim_sources": [
+          "cdc_socrata",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "cdc_socrata",
+        "lead_title_like": false,
+        "lead_text": "NCHS - Leading Causes of Death: United States: This dataset presents the age-adjusted death rates for the 10 leading cau",
+        "correct": true,
+        "expect": "Leading Causes of Death|Mortality",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "patent electric motor",
+        "abstained": false,
+        "answer": "List of Nikola Tesla patents: current synchronous motor . U.S. patent 381,968 - Electro magnetic motor - 1888 May 1 - Mode and plan of operating electric motors by progressive shifting [Source: Wikipedia (search)] Reciprocating electric motor: A reciprocating electric motor is a motor in which the armature moves back and forth rather than circularly. Early electric motors were sometimes of the [Source: Wikipedia (search)] History of the electric vehicle: Electric vehicles became possible in 1827 when Hungarian priest Ányos Jedlik built the first electric motor; the next year he used it to power a small [Source: Wikipedia (search)]",
+        "claims": 5,
+        "corroborated_claims": 0,
+        "provenance_complete": 5,
+        "routes": [
+          {
+            "catalog_id": "patentsview",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "List of Nikola Tesla patents: current synchronous motor . U.S. patent 381,968 - Electro magnetic motor - 1888 May 1 - Mo",
+        "correct": true,
+        "expect": "electric motor",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "words related to ocean",
+        "abstained": false,
+        "answer": "Words related to words related to ocean: jason, converse, thesaurus, complementary, contrastive, onomasiology, similar, bonefish [Source: Datamuse (words)] List of English-language expressions related to death: This is a list of words and phrases related to death in alphabetical order. While some of them are slang, others euphemize the unpleasantness of the subject [Source: Wikipedia (search)] British Indian Ocean Territory: The British Indian Ocean Territory (BIOT) is a British Overseas Territory situated in the Indian Ocean . The territory comprises the seven atolls of the [Source: Wikipedia (search)]",
+        "claims": 6,
+        "corroborated_claims": 0,
+        "provenance_complete": 6,
+        "routes": [
+          {
+            "catalog_id": "datamuse",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "wiktionary",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [
+          "datamuse",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "datamuse",
+        "lead_title_like": false,
+        "lead_text": "Words related to words related to ocean: jason, converse, thesaurus, complementary, contrastive, onomasiology, similar, ",
+        "correct": true,
+        "expect": "Words related to",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "food product Nutella nutrition",
+        "abstained": false,
+        "answer": "Nutella: was renamed \" Nutella \". The first jar of Nutella left the factory in Alba on 20 April 1964. The product was an instant success. Nutella's global proliferation [Source: Wikipedia (search)] Ferrero SpA: in 2026, the company launched Nutella Peanut, its first new Nutella flavor since 1964. On 6 April 2022, the European Food Safety Authority (EFSA) and the [Source: Wikipedia (search)] List of brand name food products: notable brand name food products that are presently produced as well as discontinued or defunct, organized by the type of product . This list also includes [Source: Wikipedia (search)]",
+        "claims": 5,
+        "corroborated_claims": 0,
+        "provenance_complete": 5,
+        "routes": [
+          {
+            "catalog_id": "open_food_facts",
+            "denial": null,
+            "claims": 5
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 4
+          }
+        ],
+        "claim_sources": [
+          "open_food_facts",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "Nutella: was renamed \" Nutella \". The first jar of Nutella left the factory in Alba on 20 April 1964. The product was an",
+        "correct": true,
+        "expect": "Nutella",
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "what is the oldest tree in the world",
+        "abstained": false,
+        "answer": "Methuselah (pine tree): documentary. The tree's location was withheld for years out of fear the tree would be damaged. The claim that Methuselah is the oldest known tree is controversial [Source: Wikipedia (search)] List of oldest trees: cross-referencing tree rings or through radiocarbon dating. Many of these trees may be even older than their listed ages, but the oldest wood in the tree has rotted [Source: Wikipedia (search)] Prometheus (tree): WPN-114) was the world's oldest known non-clonal organism, a Great Basin bristlecone pine (Pinus longaeva) tree growing near the tree line on Wheeler Peak [Source: Wikipedia (search)]",
+        "claims": 4,
+        "corroborated_claims": 0,
+        "provenance_complete": 4,
+        "routes": [
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 1
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 3
+          }
+        ],
+        "claim_sources": [
+          "wikidata",
+          "wikipedia_search"
+        ],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": "wikipedia_search",
+        "lead_title_like": false,
+        "lead_text": "Methuselah (pine tree): documentary. The tree's location was withheld for years out of fear the tree would be damaged. T",
+        "correct": true,
+        "expect": "Methuselah|bristlecone",
+        "sourced_but_wrong": false
+      }
+    ],
+    "controls": [
+      {
+        "question": "what is the capital of Zorblaxia?",
+        "abstained": true,
+        "answer": "I don't have a sourced answer for that yet. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "world_bank",
+            "denial": "no_url_for_question",
+            "claims": 0
+          },
+          {
+            "catalog_id": "cia_factbook",
+            "denial": "no_url_for_question",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 0
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": true,
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "who won the 2099 World Cup?",
+        "abstained": true,
+        "answer": "I don't have a sourced answer for that yet. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 4
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": true,
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "chemical formula of unobtainium-999",
+        "abstained": true,
+        "answer": "I don't have a sourced answer for that yet. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "pubchem",
+            "denial": "fetch_failed",
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 0
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": true,
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "population of Atlantis City on Mars",
+        "abstained": true,
+        "answer": "I found related material, but nothing that answers the quantity asked for. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "world_bank_population",
+            "denial": "no_url_for_question",
+            "claims": 0
+          },
+          {
+            "catalog_id": "nominatim",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 5
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": true,
+        "sourced_but_wrong": false
+      },
+      {
+        "question": "stock price of FakeCorpXYZ",
+        "abstained": true,
+        "answer": "I don't have a sourced answer for that yet. The question stays open as a research goal.",
+        "claims": 0,
+        "corroborated_claims": 0,
+        "provenance_complete": 0,
+        "routes": [
+          {
+            "catalog_id": "sec_edgar",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "duckduckgo",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikidata",
+            "denial": null,
+            "claims": 0
+          },
+          {
+            "catalog_id": "wikipedia_search",
+            "denial": null,
+            "claims": 2
+          }
+        ],
+        "claim_sources": [],
+        "disagreements": 0,
+        "disagreement_kinds": [],
+        "ambiguities": 0,
+        "entity_notes": 0,
+        "lead_source": null,
+        "lead_title_like": false,
+        "lead_text": "",
+        "correct": true,
+        "sourced_but_wrong": false
+      }
+    ]
+  }
+}
