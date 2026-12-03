@@ -2,8 +2,12 @@
 
 A stdlib-only HTTP server over a MyndSession: identity header,
 chat with grounded answers, and live panels (status, goals,
-catalog, canons, evidence register). No external assets; the
-page works fully offline.
+catalog, canons, evidence register). Owners can also shape
+their Mynd from the face: edit the soul (name, commitments,
+relationship notes) and steer memory (teach, ratify, reject)
+— every edit goes through the session's ledgered paths, and
+history stays append-only (reject archives, never deletes).
+No external assets; the page works fully offline.
 
 Posture (same rules as the rest of Mynd):
 
@@ -50,14 +54,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from . import actr
-from .memory import tokenize
-from .research import research_config_from
+from .memory import content_hash, tokenize
+from .research import registrable_domain, research_config_from
 
 DEFAULT_PORT = 8765
 LOOPBACK_HOST = "127.0.0.1"
 LAN_HOST = "0.0.0.0"
 MAX_BODY_BYTES = 64 * 1024
 MAX_QUESTION_CHARS = 4000
+MAX_TEACH_CHARS = 20000
+MEMORY_LIST_LIMIT = 100
+MEMORY_PREVIEW_CHARS = 280
 TOKEN_HEADER = "X-Mynd-Token"
 
 TRUST_TIERS = ("reference", "scholarly", "primary_data", "news", "community")
@@ -2637,6 +2644,192 @@ def goals_payload(session) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Soul editing (owner shapes the self-model; every change ledgered
+# through the session's soul paths — the face never writes soul.json)
+# ---------------------------------------------------------------------------
+
+def soul_payload(session) -> dict:
+    """The full self-model for the soul panel: name + basis,
+    origin, avatar, commitments (mechanical ones carry their
+    enforcement), relationships, and a preferences summary
+    (record statistics, computed live by the soul)."""
+    soul_fn = getattr(session, "soul", None)
+    if not callable(soul_fn):
+        return {"ok": True, "available": False,
+                "note": "soul module not present in this build"}
+    try:
+        model = soul_fn()
+    except Exception as exc:
+        return {"ok": True, "available": False,
+                "note": f"soul unavailable: {exc}"}
+    if not isinstance(model, dict):
+        return {"ok": True, "available": False,
+                "note": "soul returned an unrecognized shape"}
+    prefs = model.get("preferences") or {}
+    avatar = model.get("avatar") or {}
+    hue = avatar.get("hue")
+    return {
+        "ok": True,
+        "available": True,
+        "name": model.get("name"),
+        "name_basis": model.get("name_basis"),
+        "avatar": {
+            "glyph": avatar.get("glyph"),
+            "hue": hue,
+            "color": avatar.get("color")
+                     or (f"hsl({hue}, 55%, 45%)" if hue is not None
+                         else "hsl(210, 55%, 45%)"),
+            "seed": avatar.get("seed"),
+        },
+        "origin": model.get("origin") or {},
+        "commitments": model.get("commitments") or [],
+        "commitments_sha256": model.get("commitments_sha256"),
+        "relationships": model.get("relationships") or [],
+        "preferences": {
+            "top_topics": prefs.get("top_topics") or [],
+            "trusted_sources": (prefs.get("trusted_sources") or [])[:5],
+            "loop_weights": prefs.get("loop_weights") or {},
+        },
+    }
+
+
+def _soul_mutation(session, method: str, *args) -> dict:
+    """Run one owner soul edit through the session (which
+    validates, persists soul.json atomically, and ledgers).
+    Validation refusals surface as FaceError(400) so the page
+    shows the soul's own words, e.g. a mechanical commitment
+    that names no enforcement point."""
+    fn = getattr(session, method, None)
+    if not callable(fn):
+        raise FaceError(501, "soul module not present in this build")
+    try:
+        result = fn(*args)
+    except FaceError:
+        raise
+    except Exception as exc:
+        raise FaceError(400, str(exc)) from exc
+    return {"ok": True, "result": result, "soul": soul_payload(session)}
+
+
+def _require_text(payload: dict, key: str, label: str | None = None) -> str:
+    value = payload.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise FaceError(400, f"{label or key} is required")
+    return value.strip()
+
+
+# ---------------------------------------------------------------------------
+# Memory editing (owner steers memory: teach, ratify, reject.
+# History is append-only — reject archives, nothing is deleted,
+# and every action ledgers through the session/research paths)
+# ---------------------------------------------------------------------------
+
+def _fragment_view(frag) -> dict:
+    prov = frag.provenance or {}
+    url = prov.get("url")
+    domain = prov.get("domain") or (
+        registrable_domain(str(url)) if url else None)
+    text = frag.text or ""
+    return {
+        "hash": frag.hash,
+        "short_id": frag.hash[:12],
+        "text": text[:MEMORY_PREVIEW_CHARS],
+        "text_len": len(text),
+        "kind": frag.kind,
+        "tier": frag.tier,
+        "contested": bool(frag.contested),
+        "stale": bool(frag.stale),
+        "canon": bool(frag.canon),
+        "canon_provisional": bool(frag.canon_provisional),
+        "archived": bool(frag.archived),
+        "count": frag.count,
+        "used_survivals": frag.used_survivals,
+        "survivals": frag.rebirths_survived,
+        "strength": round(float(frag.strength), 3),
+        "first_seen_seq": frag.first_seen_seq,
+        "last_seen_seq": frag.last_seen_seq,
+        "source": url,
+        "domain": domain,
+        "source_tier": prov.get("source_tier"),
+        "corroborated_by": list(frag.corroborated_by or []),
+    }
+
+
+def memory_payload(session, query: str = "") -> dict:
+    """Fragment browser: latest fragments first (by last-seen
+    ledger seq), capped, with an optional case-insensitive
+    substring filter over fragment text. Archived fragments
+    are included and flagged — the browser shows the whole
+    record, including what the owner rejected."""
+    fragments = session.mind.memory.fragments(include_archived=True)
+    total = len(fragments)
+    needle = str(query or "").strip().lower()
+    if needle:
+        fragments = [f for f in fragments
+                     if needle in (f.text or "").lower()]
+    matched = len(fragments)
+    fragments.sort(key=lambda f: (-f.last_seen_seq, f.hash))
+    page = fragments[:MEMORY_LIST_LIMIT]
+    return {"ok": True, "total": total, "matched": matched,
+            "returned": len(page), "limit": MEMORY_LIST_LIMIT,
+            "query": str(query or ""),
+            "fragments": [_fragment_view(f) for f in page]}
+
+
+def _fragment_ref(payload: dict) -> str:
+    for key in ("fragment_id", "hash", "id"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    raise FaceError(400, "fragment_id (hash or unique prefix) is required")
+
+
+def _memory_mutation(session, method: str, fragment_id: str) -> dict:
+    """Ratify/reject through the session's research paths
+    (ledgered; reject archives, never deletes). A refusal the
+    research organ reports as ok=False (e.g. rejecting a
+    canon) surfaces as a 400 with its reason."""
+    fn = getattr(session, method, None)
+    if not callable(fn):
+        raise FaceError(501, "research module not present in this build")
+    try:
+        result = fn(fragment_id)
+    except FaceError:
+        raise
+    except Exception as exc:
+        raise FaceError(400, str(exc)) from exc
+    if isinstance(result, dict) and result.get("ok") is False:
+        raise FaceError(400, str(result.get("reason")
+                                 or result.get("error")
+                                 or f"{method} refused"))
+    frag = session.mind.memory.get(str(result.get("hash", ""))) \
+        if isinstance(result, dict) else None
+    return {"ok": True, "result": result,
+            "fragment": _fragment_view(frag) if frag is not None else None}
+
+
+def teach_payload(session, text) -> dict:
+    """Owner teaching: ingest one text through the normal pulse
+    cycle with source "user" (ledgered as an owner input, so
+    the soul's relationship record counts it as the owner)."""
+    if not isinstance(text, str) or not text.strip():
+        raise FaceError(400, "text is required")
+    text = text.strip()
+    if len(text) > MAX_TEACH_CHARS:
+        raise FaceError(
+            400, f"text exceeds {MAX_TEACH_CHARS} characters")
+    try:
+        result = session.ingest(text, source="user")
+    except FaceError:
+        raise
+    except Exception as exc:
+        raise FaceError(400, f"teach refused: {exc}") from exc
+    frag = session.mind.memory.get(content_hash(text))
+    return {"ok": True, "result": result,
+            "fragment": _fragment_view(frag) if frag is not None else None}
+
+
+# ---------------------------------------------------------------------------
 # Auth
 # ---------------------------------------------------------------------------
 
@@ -2773,6 +2966,11 @@ class FaceServer:
                 return 200, {"head": head, "entries": head["seq"] + 1}
             if path == "/api/evidence":
                 return 200, evidence_summary(session)
+            if path == "/api/soul":
+                return 200, soul_payload(session)
+            if path == "/api/memory":
+                q = (query.get("q") or [""])[0]
+                return 200, memory_payload(session, q)
         if method == "POST":
             payload = _parse_json_body(body)
             if path == "/api/chat":
@@ -2800,6 +2998,29 @@ class FaceServer:
                                            source_id, enabled)
                 return 200, {"ok": True, "id": source_id,
                              "enabled": enabled, "result": result}
+            if path == "/api/soul/name":
+                name = _require_text(payload, "name")
+                return 200, _soul_mutation(session, "set_name", name)
+            if path == "/api/soul/choose-name":
+                return 200, _soul_mutation(session, "choose_name")
+            if path == "/api/soul/commitments":
+                if "commitments" not in payload:
+                    raise FaceError(400, "commitments is required")
+                return 200, _soul_mutation(
+                    session, "set_commitments", payload["commitments"])
+            if path == "/api/soul/relationship-note":
+                handle = _require_text(payload, "handle")
+                note = _require_text(payload, "note")
+                return 200, _soul_mutation(
+                    session, "add_relationship_note", handle, note)
+            if path == "/api/memory/ratify":
+                return 200, _memory_mutation(
+                    session, "ratify", _fragment_ref(payload))
+            if path == "/api/memory/reject":
+                return 200, _memory_mutation(
+                    session, "reject", _fragment_ref(payload))
+            if path == "/api/memory/teach":
+                return 200, teach_payload(session, payload.get("text"))
         raise FaceError(404, f"no such endpoint: {method} {path}")
 
 
@@ -3060,8 +3281,34 @@ main { display:grid; grid-template-columns:minmax(320px,1.5fr) minmax(300px,1fr)
 .badge.canon { color:var(--good); border-color:var(--good); }
 .uncertainty { margin-top:8px; font-size:13px; color:var(--warn); }
 form.chat { display:flex; gap:8px; margin-top:12px; }
-input[type=text], select { background:var(--bg); color:var(--ink);
+input[type=text], select, textarea { background:var(--bg); color:var(--ink);
   border:1px solid var(--line); border-radius:8px; padding:9px 10px; }
+textarea { width:100%; font-family:inherit; font-size:14px; resize:vertical; }
+.panel-note { display:none; margin-top:10px; padding:8px 10px;
+  border-radius:8px; font-size:13px; white-space:pre-wrap; }
+.panel-note.ok { display:block; border:1px solid var(--good); color:#d9f2d9;
+  background:#12240f; }
+.panel-note.err { display:block; border:1px solid var(--bad); color:#ffd9d2;
+  background:#2a1712; }
+.commitment { border:1px solid var(--line); border-radius:10px;
+  padding:10px; margin-bottom:10px; background:var(--panel2); }
+.commitment .row { display:flex; gap:8px; align-items:center; margin-top:8px;
+  flex-wrap:wrap; }
+.commitment .row label { font-size:13px; color:var(--dim);
+  display:flex; gap:6px; align-items:center; }
+.commitment .row input[type=text] { flex:1; min-width:160px; }
+.commitment .cid { font-family:ui-monospace, monospace; font-size:12px;
+  color:var(--dim); }
+.badge.mech { color:var(--accent); border-color:var(--accent); }
+.badge.archived { color:var(--warn); border-color:var(--warn); }
+.frag { border-bottom:1px solid var(--line); padding:8px 0; font-size:14px; }
+.frag .text { white-space:pre-wrap; word-break:break-word; }
+.frag .meta { margin-top:4px; display:flex; gap:4px; flex-wrap:wrap;
+  align-items:center; }
+.frag .actions { margin-left:auto; display:flex; gap:6px; }
+.inline-form { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+.inline-form input[type=text] { flex:1; min-width:140px; }
+.dirty-note { color:var(--warn); font-size:12px; }
 form.chat input { flex:1; }
 button { background:var(--accent); color:#0b1220; border:0; border-radius:8px;
   padding:9px 14px; font-weight:600; cursor:pointer; }
@@ -3121,12 +3368,62 @@ ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); }
       <h2>Canons</h2>
       <ul class="plain" id="canon-list"><li class="small">Loading…</li></ul>
     </div>
+    <div class="panel" id="memory-panel">
+      <h2>Memory</h2>
+      <p class="small">Teach your Mynd something, browse what it
+      holds, and judge its web claims: ratify a claim to make it
+      canon-eligible, or reject it to archive it out of
+      retrieval. Rejection never deletes — the record keeps
+      everything, and corrections append.</p>
+      <textarea id="teach-text" rows="3"
+        placeholder="Teach Mynd something (stored as an owner input, in the ledger)"></textarea>
+      <div class="inline-form">
+        <button type="button" id="teach-btn">Teach</button>
+        <input type="text" id="memory-filter" autocomplete="off"
+               placeholder="Filter fragments by text…">
+      </div>
+      <div class="panel-note" id="memory-note" role="status"></div>
+      <p class="small" id="memory-count">Loading…</p>
+      <div id="memory-list"></div>
+    </div>
   </section>
 
   <section>
     <div class="panel">
       <h2>Status</h2>
       <dl class="kv" id="status-kv"></dl>
+    </div>
+    <div class="panel" id="soul-panel">
+      <h2>Soul</h2>
+      <div id="soul-body"><p class="small">Loading…</p></div>
+      <h2 style="margin-top:16px">Name</h2>
+      <div class="inline-form">
+        <input type="text" id="soul-name-input" autocomplete="off"
+               placeholder="Give your Mynd a name">
+        <button type="button" id="soul-name-set">Set name</button>
+        <button type="button" class="secondary" id="soul-name-choose">Let it choose</button>
+      </div>
+      <h2 style="margin-top:16px">Commitments</h2>
+      <p class="small">What this Mynd holds itself to. Mechanical
+      commitments must name what enforces them in code; the rest
+      are stated intentions. Edits replace the register and are
+      ledgered with the new register's hash.</p>
+      <div id="commitments-editor"><p class="small">Loading…</p></div>
+      <div class="inline-form">
+        <button type="button" class="secondary" id="commitment-add">Add commitment</button>
+        <button type="button" id="commitments-save">Save commitments</button>
+        <span class="dirty-note" id="commitments-dirty"></span>
+      </div>
+      <h2 style="margin-top:16px">Relationships</h2>
+      <div id="soul-relationships"><p class="small">Loading…</p></div>
+      <div class="inline-form">
+        <input type="text" id="rel-handle" autocomplete="off" placeholder="Handle (e.g. bryan)">
+        <input type="text" id="rel-note" autocomplete="off" placeholder="Note about them">
+        <button type="button" id="rel-add">Add note</button>
+      </div>
+      <div class="panel-note" id="soul-note" role="status"></div>
+      <h2 style="margin-top:16px">Preferences (from the record)</h2>
+      <div id="soul-preferences"><p class="small">Loading…</p></div>
     </div>
     <div class="panel">
       <h2>Goals</h2>
@@ -3427,6 +3724,365 @@ function renderCatalogActivity(body, activity) {
   body.appendChild(list);
 }
 
+// ---- panel feedback ------------------------------------------------------------
+function panelNote(id, text, ok) {
+  var note = document.getElementById(id);
+  if (!note) { return; }
+  note.textContent = text;
+  note.className = "panel-note " + (ok ? "ok" : "err");
+}
+function panelFail(id) {
+  return function (err) {
+    panelNote(id, String(err && err.message ? err.message : err), false);
+    showError(err);
+  };
+}
+
+// ---- soul editing ----------------------------------------------------------------
+var commitmentsDirty = false;
+function setCommitmentsDirty(dirty) {
+  commitmentsDirty = dirty;
+  document.getElementById("commitments-dirty").textContent =
+    dirty ? "unsaved changes — polling paused for this editor" : "";
+  document.getElementById("commitments-save").disabled = !dirty;
+}
+function renderCommitments(commitments) {
+  var editor = document.getElementById("commitments-editor");
+  editor.textContent = "";
+  (commitments || []).forEach(function (c) {
+    editor.appendChild(commitmentRow(c));
+  });
+  if (!editor.children.length) {
+    editor.appendChild(el("p", "small", "No commitments yet."));
+  }
+}
+function commitmentRow(c) {
+  var row = el("div", "commitment");
+  row.dataset.cid = c.id || "";
+  var head = el("div", "row");
+  head.style.marginTop = "0";
+  head.appendChild(el("span", "cid", c.id || "(new)"));
+  head.appendChild(badge(c.mechanical ? "mechanical" : "stated intention",
+                         c.mechanical ? "mech" : ""));
+  var remove = el("button", "secondary", "Remove");
+  remove.type = "button";
+  remove.style.marginLeft = "auto";
+  remove.addEventListener("click", function () {
+    row.remove();
+    setCommitmentsDirty(true);
+  });
+  head.appendChild(remove);
+  row.appendChild(head);
+  var text = document.createElement("textarea");
+  text.rows = 2;
+  text.value = c.text || "";
+  text.placeholder = "Commitment text";
+  text.className = "commitment-text";
+  row.appendChild(text);
+  var controls = el("div", "row");
+  var label = el("label");
+  var mech = document.createElement("input");
+  mech.type = "checkbox";
+  mech.className = "commitment-mechanical";
+  mech.checked = !!c.mechanical;
+  label.appendChild(mech);
+  label.appendChild(document.createTextNode("mechanical (enforced in code)"));
+  controls.appendChild(label);
+  var enforcement = document.createElement("input");
+  enforcement.type = "text";
+  enforcement.className = "commitment-enforcement";
+  enforcement.value = c.enforcement || "";
+  enforcement.placeholder = "What enforces it? (required when mechanical)";
+  enforcement.disabled = !mech.checked;
+  mech.addEventListener("change", function () {
+    enforcement.disabled = !mech.checked;
+  });
+  controls.appendChild(enforcement);
+  row.appendChild(controls);
+  return row;
+}
+function collectCommitments() {
+  var rows = document.querySelectorAll("#commitments-editor .commitment");
+  var out = [];
+  rows.forEach(function (row) {
+    var item = {
+      text: row.querySelector(".commitment-text").value,
+      mechanical: row.querySelector(".commitment-mechanical").checked,
+      enforcement: row.querySelector(".commitment-enforcement").value || null
+    };
+    if (row.dataset.cid) { item.id = row.dataset.cid; }
+    out.push(item);
+  });
+  return out;
+}
+function renderSoul(soul) {
+  var body = document.getElementById("soul-body");
+  body.textContent = "";
+  if (!soul || !soul.available) {
+    body.appendChild(el("p", "small",
+      "The soul module is not present in this build" +
+      (soul && soul.note ? " (" + soul.note + ")" : "") + "."));
+    document.getElementById("commitments-editor").textContent = "";
+    document.getElementById("commitments-editor")
+      .appendChild(el("p", "small", "Soul editing unavailable."));
+    document.getElementById("soul-relationships").textContent = "";
+    document.getElementById("soul-preferences").textContent = "";
+    return;
+  }
+  var kv = el("dl", "kv");
+  function row(k, v) {
+    kv.appendChild(el("dt", null, k));
+    kv.appendChild(el("dd", null, String(v)));
+  }
+  row("Name", soul.name + " (" + soul.name_basis + ")");
+  var origin = soul.origin || {};
+  if (origin.instance_id) {
+    row("Instance", String(origin.instance_id).slice(0, 12) + "…");
+  }
+  if (origin.created_at) { row("Created", origin.created_at); }
+  row("Lineage", origin.parent_instance_id
+      ? "child of " + String(origin.parent_instance_id).slice(0, 12) + "…"
+      : "founding instance");
+  row("Children", origin.children_count || 0);
+  if (soul.commitments_sha256) {
+    row("Commitments register",
+        String(soul.commitments_sha256).slice(0, 12) + "…");
+  }
+  body.appendChild(kv);
+  // The editor is the one place polling must not clobber: while
+  // it holds unsaved edits, leave it exactly as the owner left it.
+  if (!commitmentsDirty) {
+    renderCommitments(soul.commitments);
+  }
+  renderRelationships(soul.relationships);
+  renderPreferences(soul.preferences);
+}
+function renderRelationships(relationships) {
+  var box = document.getElementById("soul-relationships");
+  box.textContent = "";
+  if (!relationships || !relationships.length) {
+    box.appendChild(el("p", "small",
+      "No one in the record yet — relationships derive from " +
+      "ledger interactions and owner notes, never invented."));
+    return;
+  }
+  var list = el("ul", "plain");
+  relationships.forEach(function (r) {
+    var li = el("li");
+    li.appendChild(document.createTextNode(r.handle + " "));
+    li.appendChild(badge(r.interaction_count + " interactions"));
+    li.appendChild(badge(r.basis || "interactions"));
+    (r.notes || []).forEach(function (n) {
+      li.appendChild(el("div", "small", "“" + n.note + "”"));
+    });
+    list.appendChild(li);
+  });
+  box.appendChild(list);
+}
+function renderPreferences(prefs) {
+  var box = document.getElementById("soul-preferences");
+  box.textContent = "";
+  prefs = prefs || {};
+  var topics = prefs.top_topics || [];
+  if (topics.length) {
+    var p = el("p", "small", "Topics fed most: ");
+    topics.slice(0, 8).forEach(function (t) {
+      p.appendChild(badge(t.topic));
+    });
+    box.appendChild(p);
+  }
+  var sources = prefs.trusted_sources || [];
+  if (sources.length) {
+    var list = el("ul", "plain");
+    sources.forEach(function (s) {
+      list.appendChild(el("li", "small",
+        s.domain + " — " + s.corroborated + " corroborated, " +
+        s.contested + " contested, " + s.claims + " claims"));
+    });
+    box.appendChild(list);
+  }
+  if (!topics.length && !sources.length) {
+    box.appendChild(el("p", "small",
+      "Nothing yet — preferences are statistics over the record, " +
+      "and the record is young."));
+  }
+}
+function loadSoul() {
+  return api("/api/soul").then(renderSoul);
+}
+function soulPost(path, payload, doneMessage) {
+  return api(path, {method: "POST", body: JSON.stringify(payload)})
+    .then(function (data) {
+      clearError();
+      panelNote("soul-note", doneMessage, true);
+      if (data.soul) { renderSoul(data.soul); }
+      loadWhoami().catch(showError);
+      return data;
+    })
+    .catch(panelFail("soul-note"));
+}
+document.getElementById("soul-name-set").addEventListener("click", function () {
+  var input = document.getElementById("soul-name-input");
+  var name = input.value.trim();
+  if (!name) { panelNote("soul-note", "Type a name first.", false); return; }
+  soulPost("/api/soul/name", {name: name},
+           "Name set to “" + name + "” (ledgered).")
+    .then(function () { input.value = ""; });
+});
+document.getElementById("soul-name-choose").addEventListener("click", function () {
+  soulPost("/api/soul/choose-name", {},
+           "The naming ritual ran — the pick and its seed are in the ledger.")
+    .then(function (data) {
+      if (data && data.result) {
+        panelNote("soul-note",
+          "It chose “" + data.result.name + "” (pool index " +
+          data.result.pool_index + ", recomputable from the ledger).", true);
+      }
+    });
+});
+document.getElementById("commitments-editor")
+  .addEventListener("input", function () { setCommitmentsDirty(true); });
+document.getElementById("commitments-editor")
+  .addEventListener("change", function () { setCommitmentsDirty(true); });
+document.getElementById("commitment-add").addEventListener("click", function () {
+  var editor = document.getElementById("commitments-editor");
+  var placeholder = editor.querySelector("p.small");
+  if (placeholder) { placeholder.remove(); }
+  editor.appendChild(commitmentRow(
+    {id: "", text: "", mechanical: false, enforcement: ""}));
+  setCommitmentsDirty(true);
+});
+document.getElementById("commitments-save").addEventListener("click", function () {
+  var commitments = collectCommitments();
+  api("/api/soul/commitments",
+      {method: "POST", body: JSON.stringify({commitments: commitments})})
+    .then(function (data) {
+      clearError();
+      setCommitmentsDirty(false);
+      panelNote("soul-note",
+        "Commitments saved (" + commitments.length +
+        " in the register; hash ledgered).", true);
+      if (data.soul) { renderSoul(data.soul); }
+    })
+    .catch(panelFail("soul-note"));
+});
+document.getElementById("rel-add").addEventListener("click", function () {
+  var handle = document.getElementById("rel-handle").value.trim();
+  var note = document.getElementById("rel-note").value.trim();
+  if (!handle || !note) {
+    panelNote("soul-note", "A note needs both a handle and text.", false);
+    return;
+  }
+  soulPost("/api/soul/relationship-note", {handle: handle, note: note},
+           "Note about “" + handle + "” recorded in the ledger.")
+    .then(function () {
+      document.getElementById("rel-note").value = "";
+    });
+});
+
+// ---- memory editing ----------------------------------------------------------------
+function renderMemory(data) {
+  var count = document.getElementById("memory-count");
+  count.textContent = "Showing " + data.returned + " of " + data.matched +
+    " matching fragments (" + data.total + " in the record, " +
+    "archived included).";
+  var list = document.getElementById("memory-list");
+  list.textContent = "";
+  if (!data.fragments.length) {
+    list.appendChild(el("p", "small",
+      data.query ? "No fragments match that filter."
+                 : "No fragments yet — teach Mynd something above."));
+    return;
+  }
+  data.fragments.forEach(function (f) {
+    var item = el("div", "frag");
+    item.appendChild(el("div", "text", f.text +
+      (f.text_len > f.text.length ? "…" : "")));
+    var meta = el("div", "meta");
+    meta.appendChild(el("span", "hash", "[" + f.short_id + "]"));
+    meta.appendChild(badge(f.tier || "memory"));
+    if (f.canon) { meta.appendChild(badge("canon", "canon")); }
+    if (f.canon_provisional) { meta.appendChild(badge("provisional")); }
+    if (f.contested) { meta.appendChild(badge("contested", "contested")); }
+    if (f.stale) { meta.appendChild(badge("stale", "contested")); }
+    if (f.archived) { meta.appendChild(badge("archived", "archived")); }
+    if (f.domain) { meta.appendChild(badge(f.domain)); }
+    meta.appendChild(badge("used ×" + f.used_survivals));
+    meta.appendChild(badge("seen ×" + f.count));
+    if (f.tier === "claim") {
+      var actions = el("span", "actions");
+      var ratify = el("button", "secondary", "Ratify");
+      ratify.type = "button";
+      ratify.title = "Owner-ratify: make this claim canon-eligible";
+      ratify.addEventListener("click", function () {
+        memoryPost("/api/memory/ratify", f.hash,
+                   "Claim ratified — canon-eligible by owner judgment.");
+      });
+      var reject = el("button", "secondary", "Reject");
+      reject.type = "button";
+      reject.title = "Owner-reject: archive out of retrieval (never deleted)";
+      reject.addEventListener("click", function () {
+        memoryPost("/api/memory/reject", f.hash,
+                   "Claim rejected and archived — kept in the record, out of retrieval.");
+      });
+      actions.appendChild(ratify);
+      actions.appendChild(reject);
+      meta.appendChild(actions);
+    }
+    item.appendChild(meta);
+    if (f.source) {
+      item.appendChild(el("div", "small", "source: " + f.source));
+    }
+    list.appendChild(item);
+  });
+}
+function loadMemory() {
+  var q = document.getElementById("memory-filter").value.trim();
+  var path = "/api/memory" + (q ? "?q=" + encodeURIComponent(q) : "");
+  return api(path).then(renderMemory);
+}
+function memoryPost(path, hash, doneMessage) {
+  return api(path, {method: "POST",
+                    body: JSON.stringify({fragment_id: hash})})
+    .then(function () {
+      clearError();
+      panelNote("memory-note", doneMessage, true);
+      return loadMemory();
+    })
+    .catch(panelFail("memory-note"));
+}
+var memoryFilterTimer = null;
+document.getElementById("memory-filter")
+  .addEventListener("input", function () {
+    clearTimeout(memoryFilterTimer);
+    memoryFilterTimer = setTimeout(function () {
+      loadMemory().catch(showError);
+    }, 300);
+  });
+document.getElementById("teach-btn").addEventListener("click", function () {
+  var box = document.getElementById("teach-text");
+  var text = box.value.trim();
+  if (!text) {
+    panelNote("memory-note", "Write something to teach first.", false);
+    return;
+  }
+  var btn = document.getElementById("teach-btn");
+  btn.disabled = true;
+  api("/api/memory/teach", {method: "POST", body: JSON.stringify({text: text})})
+    .then(function (data) {
+      clearError();
+      panelNote("memory-note",
+        "Taught — stored as an owner input" +
+        (data.fragment ? " [" + data.fragment.short_id + "]" : "") +
+        " and run through a pulse cycle.", true);
+      box.value = "";
+      loadMemory().catch(showError);
+      refresh();
+    })
+    .catch(panelFail("memory-note"))
+    .then(function () { btn.disabled = false; });
+});
+
 // ---- chat ------------------------------------------------------------------
 function addMessage(text, who) {
   var log = document.getElementById("chat-log");
@@ -3488,6 +4144,8 @@ function refresh() {
   loadCanons().catch(showError);
   loadGoals().catch(showError);
   loadCatalog().catch(showError);
+  loadSoul().catch(showError);
+  loadMemory().catch(showError);
 }
 loadWhoami().then(refresh).catch(showError);
 setInterval(refresh, 5000);

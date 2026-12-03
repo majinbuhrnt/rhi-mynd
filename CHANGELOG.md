@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.2 — 2026-12-03
+
+- **Soul + memory editing in the face**: owners can now
+  shape their Mynd from the app — set or self-choose its
+  name, edit commitments (mechanical ones must name their
+  enforcement; invalid registers are refused with the rule
+  stated), add relationship notes, teach it facts, browse
+  memory with tier/contested/stale/canon chips, and ratify
+  or reject claims. Every edit goes through the existing
+  ledgered paths; rejected claims archive, never delete;
+  memory history stays append-only. New endpoints:
+  `/api/soul`, `/api/soul/name`, `/api/soul/choose-name`,
+  `/api/soul/commitments`, `/api/soul/relationship-note`,
+  `/api/memory`, `/api/memory/teach`, `/api/memory/ratify`,
+  `/api/memory/reject`. 477 tests, conformance 14/14.
+
 ## 1.0.1 — 2026-12-03
 
 - **Standalone app builds**: one-file executables for

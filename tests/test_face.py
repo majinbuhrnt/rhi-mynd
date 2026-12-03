@@ -480,5 +480,302 @@ class TestCatalogAbsent(FaceTestBase):
             s.get("name") == "Face Test Source" for s in data["sources"]))
 
 
+class TestSoulEditing(FaceTestBase):
+    """Soul panel endpoints: owner edits the self-model through
+    the session's ledgered soul paths; validation refusals come
+    back as {ok: false, error}."""
+
+    def _ledger_events(self, event):
+        return [e for e in self.session.mind.ledger.entries()
+                if e["event"] == event]
+
+    def test_soul_shape(self):
+        status, data = _json(self.base + "/api/soul")
+        self.assertEqual(status, 200)
+        self.assertTrue(data["available"])
+        self.assertTrue(data["name"])
+        self.assertIn("name_basis", data)
+        self.assertEqual(data["origin"]["instance_id"],
+                         self.session.lineage()["instance_id"])
+        self.assertIn("glyph", data["avatar"])
+        self.assertTrue(data["commitments"])
+        for commitment in data["commitments"]:
+            self.assertIn("id", commitment)
+            self.assertIn("text", commitment)
+            self.assertIn("mechanical", commitment)
+            self.assertIn("enforcement", commitment)
+            if commitment["mechanical"]:
+                self.assertTrue(commitment["enforcement"])
+        self.assertIsInstance(data["relationships"], list)
+        self.assertIn("top_topics", data["preferences"])
+
+    def test_set_name_round_trip_and_ledgered(self):
+        status, data = _json(self.base + "/api/soul/name", method="POST",
+                             payload={"name": "Ember"})
+        self.assertEqual(status, 200)
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["result"]["name"], "Ember")
+        self.assertEqual(data["soul"]["name"], "Ember")
+        self.assertEqual(data["soul"]["name_basis"], "owner")
+        named = self._ledger_events("soul_named")
+        self.assertTrue(any(
+            e["data"]["name"] == "Ember" and e["data"]["basis"] == "owner"
+            for e in named))
+        status, data = _json(self.base + "/api/soul")
+        self.assertEqual(data["name"], "Ember")
+        status, data = _json(self.base + "/api/whoami")
+        self.assertEqual(data["name"], "Ember")
+
+    def test_set_name_validation(self):
+        for payload in ({"name": ""}, {"name": "   "}, {},
+                        {"name": "x" * 65}, {"name": 42}):
+            status, data = _json(self.base + "/api/soul/name",
+                                 method="POST", payload=payload)
+            self.assertEqual(status, 400, payload)
+            self.assertFalse(data["ok"])
+            self.assertIn("error", data)
+
+    def test_choose_name_ritual(self):
+        from rhi_mynd.soul import NAME_POOL
+
+        status, data = _json(self.base + "/api/soul/choose-name",
+                             method="POST", payload={})
+        self.assertEqual(status, 200)
+        self.assertIn(data["result"]["name"], NAME_POOL)
+        self.assertEqual(data["result"]["basis"], "self_chosen")
+        self.assertEqual(data["soul"]["name_basis"], "self_chosen")
+        named = self._ledger_events("soul_named")
+        self.assertTrue(any(
+            e["data"]["basis"] == "self_chosen"
+            and e["data"]["name"] == data["result"]["name"]
+            for e in named))
+
+    def test_commitments_replace_and_ledgered(self):
+        status, before = _json(self.base + "/api/soul")
+        new_register = [
+            {"id": "cite_or_abstain",
+             "text": "Cite or abstain, always.",
+             "mechanical": True,
+             "enforcement": "soul.ground_claims"},
+            {"text": "Prefer the checkable claim.",
+             "mechanical": False},
+        ]
+        status, data = _json(self.base + "/api/soul/commitments",
+                             method="POST",
+                             payload={"commitments": new_register})
+        self.assertEqual(status, 200)
+        self.assertEqual(len(data["soul"]["commitments"]), 2)
+        self.assertNotEqual(data["soul"]["commitments_sha256"],
+                            before["commitments_sha256"])
+        # The id-less commitment got a stable generated id.
+        self.assertTrue(data["soul"]["commitments"][1]["id"])
+        events = self._ledger_events("soul_commitment")
+        self.assertTrue(events)
+        self.assertEqual(events[-1]["data"]["commitments_sha256"],
+                         data["soul"]["commitments_sha256"])
+        self.assertEqual(self.session.soul()["commitments"],
+                         data["soul"]["commitments"])
+
+    def test_commitments_validation_refusals(self):
+        # Mechanical without an enforcement point: refused plainly.
+        status, data = _json(
+            self.base + "/api/soul/commitments", method="POST",
+            payload={"commitments": [
+                {"text": "Be enforced somehow.", "mechanical": True}]})
+        self.assertEqual(status, 400)
+        self.assertFalse(data["ok"])
+        self.assertIn("enforcement", data["error"])
+        # Empty register, missing field, non-bool mechanical.
+        for payload in ({"commitments": []}, {},
+                        {"commitments": [{"text": "x",
+                                          "mechanical": "yes"}]},
+                        {"commitments": [{"mechanical": False}]}):
+            status, data = _json(self.base + "/api/soul/commitments",
+                                 method="POST", payload=payload)
+            self.assertEqual(status, 400, payload)
+            self.assertFalse(data["ok"])
+        # Refusals changed nothing.
+        status, data = _json(self.base + "/api/soul")
+        self.assertTrue(data["commitments"])
+        self.assertEqual(data["commitments"][0]["id"], "cite_or_abstain")
+
+    def test_relationship_note_round_trip(self):
+        status, data = _json(self.base + "/api/soul/relationship-note",
+                             method="POST",
+                             payload={"handle": "bryan",
+                                      "note": "the maker"})
+        self.assertEqual(status, 200)
+        self.assertTrue(data["ok"])
+        rels = {r["handle"]: r for r in data["soul"]["relationships"]}
+        self.assertIn("bryan", rels)
+        self.assertTrue(any(n["note"] == "the maker"
+                            for n in rels["bryan"]["notes"]))
+        self.assertTrue(self._ledger_events("relationship_note"))
+        for payload in ({"handle": "", "note": "x"},
+                        {"handle": "bryan", "note": "  "}, {}):
+            status, data = _json(self.base + "/api/soul/relationship-note",
+                                 method="POST", payload=payload)
+            self.assertEqual(status, 400, payload)
+
+
+class TestMemoryEditing(FaceTestBase):
+    """Memory panel endpoints: teach (owner ingest), browse,
+    ratify/reject through the research paths. Reject archives —
+    the fragment stays in the store, never deleted."""
+
+    def _make_claim(self, text, url="https://one.example/claim"):
+        from rhi_mynd.memory import content_hash
+
+        self.session.ingest(text)
+        frag = self.session.mind.memory.get(content_hash(text))
+        frag.tier = "claim"
+        frag.provenance = {"url": url, "domain": "one.example",
+                           "source_tier": "community"}
+        return frag
+
+    def test_memory_list_shape(self):
+        self.session.ingest("Patterns repeat in tides and seasons.")
+        status, data = _json(self.base + "/api/memory")
+        self.assertEqual(status, 200)
+        self.assertTrue(data["ok"])
+        self.assertGreaterEqual(data["total"], 1)
+        self.assertEqual(data["returned"], len(data["fragments"]))
+        self.assertLessEqual(data["returned"], data["limit"])
+        frag = data["fragments"][0]
+        for key in ("hash", "short_id", "text", "tier", "contested",
+                    "stale", "canon", "canon_provisional", "archived",
+                    "used_survivals", "count", "domain"):
+            self.assertIn(key, frag)
+        self.assertEqual(frag["short_id"], frag["hash"][:12])
+
+    def test_memory_filter(self):
+        self.session.ingest("The harbor light blinks twice at dusk.")
+        self.session.ingest("Granite weathers slower than sandstone.")
+        status, data = _json(self.base + "/api/memory?q=granite")
+        self.assertEqual(status, 200)
+        self.assertGreaterEqual(data["matched"], 1)
+        self.assertTrue(all("granite" in f["text"].lower()
+                            for f in data["fragments"]))
+        status, data = _json(self.base + "/api/memory?q=zzzznothing")
+        self.assertEqual(data["matched"], 0)
+        self.assertEqual(data["fragments"], [])
+
+    def test_teach_ingests_as_user(self):
+        status, data = _json(
+            self.base + "/api/memory/teach", method="POST",
+            payload={"text": "The deploy is scheduled for Friday."})
+        self.assertEqual(status, 200)
+        self.assertTrue(data["ok"])
+        self.assertIsNotNone(data["fragment"])
+        self.assertEqual(data["fragment"]["tier"], "memory")
+        # Ledgered as an owner ("user") input.
+        inputs = [e for e in self.session.mind.ledger.entries()
+                  if e["event"] == "input"
+                  and "deploy" in str(e["data"].get("text", ""))]
+        self.assertTrue(inputs)
+        self.assertEqual(inputs[0]["data"]["kind"], "user")
+        # Visible in the browser and retrievable by chat.
+        status, data = _json(self.base + "/api/memory?q=deploy")
+        self.assertTrue(data["fragments"])
+        status, data = _json(self.base + "/api/chat", method="POST",
+                             payload={"question": "when is the deploy?"})
+        self.assertFalse(data["abstained"])
+        self.assertIn("Friday", data["answer"])
+
+    def test_teach_validation(self):
+        for payload in ({"text": ""}, {"text": "   "}, {},
+                        {"text": "x" * 20001}):
+            status, data = _json(self.base + "/api/memory/teach",
+                                 method="POST", payload=payload)
+            self.assertEqual(status, 400, str(payload)[:40])
+            self.assertFalse(data["ok"])
+
+    def test_ratify_promotes_claim(self):
+        frag = self._make_claim("Rivers carry sediment to the sea.")
+        status, data = _json(self.base + "/api/memory/ratify",
+                             method="POST",
+                             payload={"fragment_id": frag.hash[:12]})
+        self.assertEqual(status, 200)
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["result"]["effect"], "promoted")
+        self.assertEqual(data["fragment"]["tier"], "canon_eligible")
+        self.assertFalse(data["fragment"]["contested"])
+        promoted = [e for e in self.session.mind.ledger.entries()
+                    if e["event"] == "claim_promoted"
+                    and e["data"].get("hash") == frag.hash]
+        self.assertTrue(promoted)
+        self.assertEqual(promoted[0]["data"]["via"], "owner_ratification")
+
+    def test_reject_archives_never_deletes(self):
+        frag = self._make_claim("Mountains rise where plates collide.")
+        status, data = _json(self.base + "/api/memory/reject",
+                             method="POST", payload={"hash": frag.hash})
+        self.assertEqual(status, 200)
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["fragment"]["tier"], "rejected")
+        self.assertTrue(data["fragment"]["archived"])
+        # Still in the store (archived), still listed by the browser.
+        stored = self.session.mind.memory.get(frag.hash)
+        self.assertIsNotNone(stored)
+        self.assertTrue(stored.archived)
+        status, data = _json(self.base + "/api/memory?q=mountains")
+        listed = [f for f in data["fragments"] if f["hash"] == frag.hash]
+        self.assertTrue(listed)
+        self.assertTrue(listed[0]["archived"])
+        rejected = [e for e in self.session.mind.ledger.entries()
+                    if e["event"] == "claim_rejected"
+                    and e["data"].get("hash") == frag.hash]
+        self.assertTrue(rejected)
+
+    def test_ratify_reject_refusals(self):
+        status, data = _json(self.base + "/api/memory/ratify",
+                             method="POST", payload={"fragment_id": "zzzz"})
+        self.assertEqual(status, 400)
+        self.assertIn("no fragment matches", data["error"])
+        status, data = _json(self.base + "/api/memory/reject",
+                             method="POST", payload={})
+        self.assertEqual(status, 400)
+        # Canons cannot be rejected; the refusal carries the reason.
+        frag = self._make_claim("A system that cannot reset will jam.")
+        frag.canon = True
+        status, data = _json(self.base + "/api/memory/reject",
+                             method="POST",
+                             payload={"fragment_id": frag.hash})
+        self.assertEqual(status, 400)
+        self.assertIn("canon", data["error"])
+        self.assertFalse(self.session.mind.memory.get(frag.hash).archived)
+
+    def test_new_posts_share_auth_and_caps(self):
+        # LAN server: loopback stays exempt, routes exist (200, not 404).
+        server = FaceServer(self.session, port=0, lan=True)
+        server.start()
+        try:
+            base = server.url.rstrip("/")
+            status, data = _json(base + "/api/soul/name", method="POST",
+                                 payload={"name": "Lantern"})
+            self.assertEqual(status, 200)
+            status, data = _json(base + "/api/memory/teach", method="POST",
+                                 payload={"text": "LAN teaching works."})
+            self.assertEqual(status, 200)
+        finally:
+            server.shutdown()
+        # The 64 KiB cap covers the new POSTs too.
+        big = b'{"text": "' + b"x" * MAX_BODY_BYTES + b'"}'
+        status, body = _request(self.base + "/api/memory/teach",
+                                method="POST", raw=big)
+        self.assertEqual(status, 413)
+
+    def test_page_has_soul_and_memory_panels(self):
+        page = render_page()
+        for marker in ('id="soul-panel"', 'id="memory-panel"',
+                       'id="commitments-editor"', 'id="teach-text"',
+                       'id="memory-filter"', 'id="soul-name-choose"',
+                       'id="commitments-save"', 'id="rel-add"',
+                       "/api/soul", "/api/memory",
+                       "/api/memory/teach", "/api/soul/commitments",
+                       "commitmentsDirty"):
+            self.assertIn(marker, page)
+
+
 if __name__ == "__main__":
     unittest.main()

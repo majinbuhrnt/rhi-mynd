@@ -273,3 +273,11 @@ claims:
     verified_by: benchmark
     boundary: "Grid sweep found no adoptable cell: parameters act through one discrete quantity (protected cycles); >=3 cycles reaches 20/20 only by canonizing 43/52 fragments. Defaults unchanged; the mechanism's next lever is structural (protection shape), not parameter tuning."
     next_step: "Structural retention work (e.g., protection by retrieval recency) measured against the same guard."
+  - id: owner_editing_face
+    claim: "Owners can shape their Mynd from the face: rename it, run the self-naming ritual, replace commitments (mechanical ones must name enforcement), add relationship notes, teach it facts, browse memory, and ratify or reject claims — every edit ledgered, rejected claims archived never deleted."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Memory history itself is append-only by design: owners steer what the mind becomes (ingest, ratify, reject, research goals) but cannot rewrite or delete the record. Commitments editing validates through the soul register rules; invalid registers are refused with the rule named."
+    next_step: null

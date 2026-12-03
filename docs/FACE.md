@@ -48,20 +48,62 @@ instance, pulses, canons, rebirths. Nothing in it is invented.
 - **Canons** — durable ideas that survived resets, with
   survival counts, provisional/stale flags, and sources for
   web-derived canons.
+- **Memory** — shape what your Mynd holds. A teach box stores
+  text as an owner input through the normal pulse cycle. The
+  fragment browser lists the record latest-first (archived
+  fragments included and flagged), with trust-tier, contested,
+  stale, canon/provisional, and source-domain chips and a
+  text filter. Claim-tier fragments carry **Ratify** and
+  **Reject** buttons: ratifying makes a claim canon-eligible
+  by owner judgment (a first-class corroboration path);
+  rejecting archives it out of retrieval. Rejection never
+  deletes — the fragment stays in the record, and corrections
+  append. Canons cannot be rejected; the refusal says why.
+- **Soul** — shape who your Mynd is. Shows the name and its
+  basis (default, owner-set, or self-chosen), origin, and the
+  commitments register hash. Set a name, or let the Mynd run
+  its deterministic self-naming ritual (the pick and its seed
+  are ledgered, recomputable by anyone). The commitments
+  editor edits text, toggles mechanical vs stated intention
+  (mechanical commitments must name what enforces them — the
+  soul refuses one that doesn't), adds and removes
+  commitments, and saves the register (ledgered with its
+  SHA-256). While the editor holds unsaved changes, polling
+  pauses for that editor so a refresh never clobbers your
+  work. Relationships derive from ledger interactions plus
+  owner notes you add here — never invented. Preferences are
+  statistics over the record (topics fed most, per-domain
+  corroboration), shown as statistics, not feelings.
 - **Evidence register** — claim counts by status
   (demonstrated / planned / open defect / not claimed) from
   `EVIDENCE_REGISTER.yaml` when it sits beside the install.
 
 Panels poll the JSON APIs every five seconds. Errors are shown
-in a banner at the top of the page, never swallowed.
+in a banner at the top of the page, never swallowed, and each
+editing panel reports its own last action in place.
 
 ## APIs
 
 All JSON. GET: `/api/status`, `/api/whoami`, `/api/canons`,
 `/api/goals`, `/api/catalog`, `/api/ledger/head`,
-`/api/evidence`. POST: `/api/chat` `{question}`,
+`/api/evidence`, `/api/soul` (the full self-model: name,
+basis, origin, avatar, commitments, relationships,
+preferences summary), `/api/memory` (fragment browser,
+latest-first, capped at 100, archived included; `?q=` filters
+by text substring; returns `total`/`matched`/`returned`).
+POST: `/api/chat` `{question}`,
 `/api/catalog/add`, `/api/catalog/remove` `{id}`,
-`/api/catalog/enabled` `{id, enabled}`. Static: `/`,
+`/api/catalog/enabled` `{id, enabled}`,
+`/api/soul/name` `{name}`, `/api/soul/choose-name` `{}`,
+`/api/soul/commitments` `{commitments: [...]}` (mechanical
+commitments must name an `enforcement`, or the save is
+refused with the soul's reason),
+`/api/soul/relationship-note` `{handle, note}`,
+`/api/memory/teach` `{text}` (owner ingest, source `user`),
+`/api/memory/ratify` and `/api/memory/reject`
+`{fragment_id}` (hash or unique prefix; `hash`/`id` also
+accepted). Validation failures return
+`{ok: false, error}` with a 400. Static: `/`,
 `/avatar.png`, `/icon.svg`, `/manifest.webmanifest`, `/sw.js`
 (the page is installable as a PWA; the service worker caches
 the shell only, never API data).
@@ -80,13 +122,20 @@ Embedders: `session.face_server(port=0)` returns a started
   from non-loopback addresses without the token get `401`.
   The token is never written to the ledger. Treat it like a
   password for this Mynd: anyone holding it can talk to the
-  face and manage the catalog.
+  face, manage the catalog, and edit the soul and memory
+  (teach, ratify, reject) — the same powers the owner has at
+  the keyboard, ledgered the same way.
 - **Same gates as everything else.** Every action goes through
   `MyndSession`: chat questions ledger as `host_query`,
   abstentions queue real research goals, catalog mutations
-  ledger through the catalog, and world crossings still obey
+  ledger through the catalog, soul edits ledger through the
+  soul (`soul_named`, `soul_commitment`, `relationship_note`),
+  teaching ledgers as an owner input, ratify/reject ledger
+  through the research organ, and world crossings still obey
   S4 + the Lattice. The face adds no new powers; it is a
-  window and a doorbell, not a side entrance.
+  window and a doorbell, not a side entrance. Memory history
+  stays append-only through the face exactly as everywhere
+  else: reject archives, nothing deletes, corrections append.
 - **Small surface.** JSON-only APIs, 64 KiB request-body cap,
   no shell, no eval, no external assets, API calls serialized
   behind one lock (one writer per home, as everywhere).
