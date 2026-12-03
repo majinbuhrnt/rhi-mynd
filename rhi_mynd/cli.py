@@ -860,8 +860,8 @@ def _dispatch(args) -> int:
                 print(f"  - {claim['source_name']} ({claim['tier']}, "
                       f"{claim['corroboration']}): {claim['url']}")
         if not catalog_result["catalog_enabled"]:
-            print("\nTip: set catalog.enabled to true in config.json to "
-                  "let Mynd consult its card catalog.")
+            print("\nThe catalog is switched off, so Mynd cannot "
+                  "search. Run `mynd catalog on` to turn it on.")
         return 0
 
     if args.command == "catalog":

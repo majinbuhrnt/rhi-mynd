@@ -37,12 +37,24 @@ budget all still apply.
 The switch stays the owner's, visibly: the catalog panel
 carries a global "Consult catalog sources" toggle, and
 `mynd catalog on|off` does the same from the CLI. Turning
-it off persists; existing homes are never flipped silently
-— a stored `catalog.enabled: false` stays false through
-app launches. Library/embedded use (`MyndSession.open`)
-keeps the catalog off by default, exactly as before. The
-first-run choice is ledgered (`first_run_defaults`) with
-its basis, so the record shows why the catalog is on.
+it off persists. Owner toggles carry provenance
+(`catalog.owner_set`): a home whose owner explicitly
+turned the catalog off is never flipped by app launches.
+
+Existing homes from before v1.5 (v1.5.1): their stored
+`catalog.enabled: false` is the old default, not an owner
+decision — there is no toggle on record. App startup
+migrates those homes on, ledgered as
+`catalog_migrated_on`, and the face shows a banner
+("Catalog turned on so Mynd can search for answers — turn
+it off anytime in the Catalog panel") until dismissed.
+Without this, an upgraded install abstains on every
+question while queueing research goals that can never
+run. Library/embedded use (`MyndSession.open`) never
+migrates and keeps the catalog off by default, exactly
+as before. The first-run choice is ledgered
+(`first_run_defaults`) with its basis, so the record
+shows why the catalog is on.
 
 ## First conversation (v1.5)
 
@@ -62,6 +74,36 @@ deterministic so numbers cannot be paraphrased into claims.
 Factual questions are never swallowed by the conversational
 layer: anything the question-shape gate recognizes stays a
 question for the grounded path.
+
+## Search when asked (v1.5.1)
+
+When Mynd doesn't know, it searches — in the same turn.
+Chat cross-checks doubtful or missing memory against the
+catalog before answering (v1.1 verify-and-learn), so a
+fresh question gets a sourced answer or an honest
+abstention that says the catalog was searched and came up
+empty.
+
+Two failure modes from B's Windows re-test are fixed:
+
+- **Catalog off:** an abstention now names the switch
+  ("my source catalog is switched off, so I can't search
+  for the answer") and offers a one-click "Turn catalog
+  on and search" button in the reply. Research goals
+  queued while searching is off are labeled
+  waiting-on-catalog in the reply and the goals panel —
+  no more "ask me again after I've had a chance to learn"
+  when nothing can run.
+- **"Shouldn't you look for the answer?"** Meta-prompts
+  ("look it up", "search for it", "go look", "find out")
+  run the pending question through the catalog
+  immediately — enabling it first if needed, since the
+  owner just asked for a search (ledgered as an owner
+  toggle). The reply names what was searched for. With
+  nothing pending, Mynd says so and invites a question.
+  Meta-prompt detection is narrow: "check the weather in
+  Dayton" carries a new topic and stays a factual
+  question, never a meta-prompt.
 
 ## What the panels show
 

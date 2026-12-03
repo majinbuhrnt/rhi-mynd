@@ -2551,6 +2551,7 @@ def chat_payload(session, question: str) -> dict:
     catalog_claims = []
     catalog_disagreements = []
     catalog_ambiguities = []
+    searched_for = None
     ask_verified = getattr(session, "ask_verified", None)
     if callable(ask_verified):
         verified = ask_verified(question, k=5)
@@ -2604,6 +2605,11 @@ def chat_payload(session, question: str) -> dict:
             }
         hits = verified.get("hits") or []
         crosscheck = verified.get("crosscheck") or crosscheck
+        searched_for = verified.get("searched_for")
+        if searched_for:
+            # The claims answer the searched question, so
+            # its shape gates them — not the meta-prompt's.
+            shape_info = classify_shape(searched_for)
         catalog_result = verified.get("catalog")
         if catalog_result is not None:
             catalog_used = True
@@ -2646,15 +2652,35 @@ def chat_payload(session, question: str) -> dict:
         # The catalog may already have queued this as a research
         # goal; reuse it instead of double-queueing via learn().
         goal_id = catalog_goal_id
+        goal_waiting_on = None
+        catalog_off = not _catalog_enabled(session)
         if goal_id is None:
             try:
-                learned = session.learn(question)
+                learned = session.learn(searched_for or question)
                 goal_id = learned.get("goal_id")
+                goal_waiting_on = learned.get("waiting_on")
             except Exception as exc:
                 catalog_note = (catalog_note or "") + f" learn failed: {exc}"
-        if related and shape_info["shape"] != "none":
-            label = ATTRIBUTE_LABELS.get(
-                shape_info["shape"], "attribute asked for")
+        if catalog_off:
+            goal_waiting_on = "catalog"
+        label = ATTRIBUTE_LABELS.get(
+            shape_info["shape"], "attribute asked for")
+        if catalog_off:
+            # Honest abstention (v1.5.1): searching is off, so
+            # "ask again after I've learned" would be a false
+            # promise. Name the switch and offer it.
+            answer = (
+                "I don't know yet — and my source catalog is "
+                "switched off, so I can't search for the "
+                "answer. Turn the catalog on and I'll look "
+                "right away.")
+        elif catalog_used:
+            answer = (
+                "I searched my catalog just now and nothing "
+                f"in it answers the {label}. I've kept it as "
+                "an open research goal; ask me again after "
+                "I've had a chance to learn more.")
+        elif related and shape_info["shape"] != "none":
             answer = (
                 "I found related material, but nothing in my record "
                 f"answers the {label}. I've queued it as a research "
@@ -2674,7 +2700,13 @@ def chat_payload(session, question: str) -> dict:
             "voice": "extractive",
             "catalog_used": catalog_used,
             "catalog_note": catalog_note,
+            "catalog_off": catalog_off,
+            "catalog_enable_action": (
+                {"endpoint": "/api/catalog/global",
+                 "body": {"enabled": True}} if catalog_off else None),
+            "searched_for": searched_for,
             "research_goal_id": goal_id,
+            "research_goal_waiting_on": goal_waiting_on,
             "shape_gate": {"shape": shape_info["shape"],
                            "attribute": shape_info["attribute"],
                            "passed": 0, "failed": len(related)},
@@ -2753,6 +2785,8 @@ def chat_payload(session, question: str) -> dict:
         "voice": voice,
         "catalog_used": catalog_used,
         "catalog_note": catalog_note,
+        "catalog_off": False,
+        "searched_for": searched_for,
         "research_goal_id": None,
         "shape_gate": {"shape": shape_info["shape"],
                        "attribute": shape_info["attribute"],
@@ -2786,7 +2820,9 @@ def status_payload(session, server: "FaceServer | None" = None) -> dict:
         "goals": len(status.get("goals", [])),
         "evidence": evidence_summary(session),
         "catalog": {"available": _catalog_listing(session) is not None,
-                    "enabled": _catalog_enabled(session)},
+                    "enabled": _catalog_enabled(session),
+                    "migrated_on": bool(getattr(
+                        session, "catalog_migrated_on", False))},
     }
     if server is not None:
         payload["face"] = {"lan": server.lan,
@@ -3522,6 +3558,10 @@ ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); }
 </header>
 
 <div id="error-banner" role="alert"></div>
+<div id="catalog-banner" role="status" style="display:none; margin:14px 22px 0; padding:10px 14px; border:1px solid #2f6f4f; border-radius:8px; background:#12241b; color:#cfe8d8;">
+  Catalog turned on so Mynd can search for answers — turn it off anytime in the Catalog panel.
+  <button type="button" id="catalog-banner-dismiss" style="margin-left:10px;">Got it</button>
+</div>
 
 <main>
   <section>
@@ -3692,6 +3732,11 @@ function loadStatus() {
     row("Catalog", s.catalog && s.catalog.available
         ? (s.catalog.enabled ? "enabled" : "installed, disabled")
         : "not in this build");
+    var cb = document.getElementById("catalog-banner");
+    if (cb) {
+      cb.style.display = (s.catalog && s.catalog.migrated_on
+        && !window._catalogBannerDismissed) ? "block" : "none";
+    }
     renderEvidence(s.evidence);
   });
 }
@@ -3756,7 +3801,8 @@ function loadGoals() {
       any = true;
       list.appendChild(el("li", null,
         "research [" + g.id + "] " + g.status + ": " + g.topic +
-        " (" + g.trigger + ")"));
+        " (" + g.trigger + ")" +
+        (g.waiting_on === "catalog" ? " — waiting on catalog" : "")));
     });
     if (!any) {
       list.appendChild(el("li", "small", "No active goals."));
@@ -4315,7 +4361,33 @@ function renderAnswer(data) {
   }
   if (data.research_goal_id !== null && data.research_goal_id !== undefined) {
     msg.appendChild(el("div", "small",
-      "Research goal #" + data.research_goal_id + " queued."));
+      "Research goal #" + data.research_goal_id + " queued." +
+      (data.research_goal_waiting_on === "catalog"
+        ? " Waiting on the catalog — it cannot run while searching is off."
+        : "")));
+  }
+  if (data.searched_for) {
+    msg.appendChild(el("div", "small",
+      "Searched for: \"" + data.searched_for + "\""));
+  }
+  if (data.catalog_off) {
+    var btn = el("button", null, "Turn catalog on and search");
+    btn.type = "button";
+    btn.addEventListener("click", function () {
+      btn.disabled = true;
+      api("/api/catalog/global", {method: "POST",
+          body: JSON.stringify({enabled: true})})
+        .then(function () {
+          return api("/api/chat", {method: "POST",
+            body: JSON.stringify({question: data.question})});
+        })
+        .then(function (again) {
+          clearError(); renderAnswer(again); refresh();
+        })
+        .catch(showError)
+        .then(function () { btn.disabled = false; });
+    });
+    msg.appendChild(btn);
   }
   var log = document.getElementById("chat-log");
   log.scrollTop = log.scrollHeight;
@@ -4336,6 +4408,11 @@ document.getElementById("chat-form").addEventListener("submit", function (event)
 });
 
 // ---- boot + polling ----------------------------------------------------------
+document.getElementById("catalog-banner-dismiss")
+  .addEventListener("click", function () {
+    window._catalogBannerDismissed = true;
+    document.getElementById("catalog-banner").style.display = "none";
+  });
 function refresh() {
   loadStatus().catch(showError);
   loadCanons().catch(showError);

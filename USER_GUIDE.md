@@ -79,7 +79,15 @@ it answer from its sources with citations. On a fresh home
 the source catalog starts **on** (running the app is your
 consent to consult its seed sources, within fetch budgets);
 the catalog panel's global toggle — or `mynd catalog off` —
-turns it off, and the choice persists.
+turns it off, and the choice persists. Homes created by
+older versions (before the catalog-on default) are migrated
+on at app startup with a banner in the face — unless you
+turned the catalog off yourself, which is always respected.
+If Mynd says it doesn't know, it searches its sources in
+the same turn; if searching is off, the reply says so and
+offers a one-click "Turn catalog on and search". You can
+also just tell it "look for the answer" and it will search
+for the pending question right away.
 
 Or start the terminal shell and type a few lines:
 
@@ -183,10 +191,13 @@ mode (which needs a token). In the face you can:
   archived, never deleted — its history stays honest.
 
 **Asking with sources (`mynd ask "…"`):** asks the card
-catalog — a built-in directory of 67 sources (encyclopedias,
+catalog — a built-in directory of 82 sources (encyclopedias,
 scholarly indexes, news feeds, government data, weather,
-search engines, and more). The catalog is off until you
-enable it (`"catalog": {"enabled": true}` in config.json).
+search engines, and more). In the standalone app the
+catalog starts on (fresh homes, and older homes migrated
+at startup unless you turned it off yourself); from the
+library it stays off until you enable it (`mynd catalog
+on`, or `"catalog": {"enabled": true}` in config.json).
 Answers cite their sources, label single-source claims as
 single-source, and show disagreements when sources fight.
 `mynd catalog` lists sources; `mynd catalog add/remove/

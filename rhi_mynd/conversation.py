@@ -35,7 +35,54 @@ from __future__ import annotations
 import re
 
 INTENTS = ("greeting", "thanks", "goodbye", "identity",
-           "capabilities", "status", "smalltalk")
+           "capabilities", "status", "smalltalk",
+           "search_prompt")
+
+# Search meta-prompts (v1.5.1): "so shouldn't you look for
+# the answer?" refers to the pending question; it is an
+# instruction to search, not a new question and not small
+# talk. Detection is narrow: after removing meta-prompt
+# words, only filler/pronouns may remain — "check the
+# weather in Dayton" keeps content tokens and stays a
+# factual question for the grounded path.
+_SEARCH_PHRASES = (
+    "look for the answer", "search for the answer",
+    "find the answer", "look it up", "search for it",
+    "look for it", "go look", "go search", "go check",
+    "search it", "look it", "find out", "check it",
+    "shouldnt you look", "shouldn't you look",
+    "shouldnt you search", "shouldn't you search",
+    "shouldnt you check", "shouldn't you check",
+    "why dont you look", "why don't you look",
+    "why dont you search", "why don't you search",
+    "why dont you check", "why don't you check",
+    "why not look", "why not search", "why not check",
+    "can you look", "can you search", "can you check",
+    "please look", "please search", "please check",
+    "just look", "just search", "just check",
+    "search please", "look please", "check please",
+)
+_SEARCH_FILLER = {
+    "so", "then", "please", "it", "that", "the", "a", "an",
+    "answer", "answers", "for", "you", "shouldnt", "shouldn't",
+    "why", "dont", "don't", "not", "go", "look", "search",
+    "check", "find", "out", "up", "me", "tell", "can",
+    "could", "would", "just", "now", "and", "about", "on",
+    "this", "one", "question",
+}
+
+
+def is_search_prompt(text: str) -> bool:
+    """True when `text` is a meta-prompt asking Mynd to go
+    search for the pending question's answer (v1.5.1)."""
+    norm = _normalize(text)
+    if not norm:
+        return False
+    if not any(phrase in norm for phrase in _SEARCH_PHRASES):
+        return False
+    leftover = [tok for tok in norm.split()
+                if tok not in _SEARCH_FILLER]
+    return not leftover
 
 _GREETING_HEADS = {"hello", "hi", "hey", "hiya", "howdy", "yo",
                    "greetings", "sup"}
@@ -96,6 +143,12 @@ def classify_intent(text: str) -> str | None:
                 "how are you feeling", "are you ok", "are you okay",
                 "you good", "how is your day going"):
         return "status"
+
+    # Search meta-prompts reference the pending question;
+    # checked before the factual guard ("shouldn't you look
+    # for the answer?" carries no new topic).
+    if is_search_prompt(text):
+        return "search_prompt"
 
     # Factual-question guard: interrogatives or a recognized
     # question shape mean the grounded path owns this input.
@@ -274,7 +327,10 @@ def conversational_reply(session, text: str) -> dict | None:
     conversation (not a grounded claim); identity replies are
     grounded in the whoami report."""
     intent = classify_intent(text)
-    if intent is None:
+    if intent is None or intent == "search_prompt":
+        # Search meta-prompts are handled by the session's
+        # search-on-prompt path (api.ask_verified), which
+        # needs the pending question — not a canned reply.
         return None
     reply_text = _BUILDERS[intent](session)
     return {

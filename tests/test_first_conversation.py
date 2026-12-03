@@ -77,10 +77,15 @@ class FreshHomeAppTests(unittest.TestCase):
             self.assertFalse(s.catalog_status()["enabled"])
 
     def test_existing_home_not_flipped(self):
+        # v1.5.1: an existing home whose catalog-off is the
+        # old default (no owner toggle) migrates ON at app
+        # startup; an owner-set off is never flipped (see
+        # tests/test_search_when_asked.py).
         with MyndSession.open(self.home) as s:
             self.assertFalse(s.catalog_status()["enabled"])
         with MyndSession.open(self.home, app_first_run=True) as s:
-            self.assertFalse(s.catalog_status()["enabled"])
+            self.assertTrue(s.catalog_status()["enabled"])
+            self.assertTrue(s.catalog_migrated_on)
 
     def test_global_toggle(self):
         with MyndSession.open(self.home) as s:

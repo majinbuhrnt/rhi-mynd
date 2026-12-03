@@ -117,6 +117,14 @@ class MyndSession:
         self.store = store
         self.mind = mind
         self._closed = False
+        # v1.5.1 search-when-asked state: set by open() when
+        # app startup migrated an old-default home's catalog
+        # on (face banner), and the most recent question the
+        # mind could not answer (search meta-prompts target
+        # it; open research goals are the persistent fallback).
+        self.catalog_migrated_on = False
+        self._last_unanswered_question: str | None = None
+        self._search_prompt_active = False
         # Language organ + embedding service (items 1+5), configured
         # from the store config at open. Both resolve the ledger
         # through a getter so a savepoint restore (which swaps
@@ -141,9 +149,15 @@ class MyndSession:
         and running the app is the owner's consent to consult
         its seed sources within the existing budgets and rate
         limits, and the toggle stays visible in the face and
-        CLI. Existing homes are never flipped silently: a
-        stored `catalog.enabled: false` stays false. Library /
-        embedded use keeps the catalog off by default.
+        CLI. Existing homes (v1.5.1): a stored
+        `catalog.enabled: false` with no owner-toggle marker
+        is the pre-v1.5 default, not an owner decision, so
+        app startup migrates it on (ledgered
+        `catalog_migrated_on`, face banner shown). A home
+        whose owner explicitly toggled the catalog
+        (catalog.owner_set) is never flipped. Library /
+        embedded use never migrates and keeps the catalog
+        off by default.
         """
         store = Store(os.path.expanduser(home) if home else None)
         fresh = not os.path.exists(store.config_path) and not (
@@ -152,6 +166,7 @@ class MyndSession:
         # Instance identity: created once on first open (ledgered),
         # stable thereafter. See lineage.py.
         lineage.ensure_instance(store.home, mind.ledger)
+        migrated = False
         if app_first_run and fresh:
             store.set_catalog_enabled(True)
             mind.ledger.append("first_run_defaults", {
@@ -162,7 +177,27 @@ class MyndSession:
                          "toggle in face catalog panel or "
                          "`mynd catalog off`",
             })
-        return cls(store, mind)
+        elif app_first_run and not fresh:
+            catalog_cfg = store.config().get("catalog") or {}
+            if not catalog_cfg.get("enabled") \
+                    and not store.catalog_owner_set():
+                store.set_catalog_enabled(True)
+                migrated = True
+                mind.ledger.append("catalog_migrated_on", {
+                    "catalog_enabled": True,
+                    "basis": "existing app home carried the "
+                             "pre-v1.5 catalog-off default with "
+                             "no owner toggle on record; "
+                             "migrated on so Mynd can search "
+                             "for answers. Owner toggles "
+                             "(catalog.owner_set) are never "
+                             "overridden; turn off anytime in "
+                             "the face catalog panel or "
+                             "`mynd catalog off`",
+                })
+        session = cls(store, mind)
+        session.catalog_migrated_on = migrated
+        return session
 
     def close(self) -> None:
         """Save state and release the lock. Safe to call twice."""
@@ -420,6 +455,71 @@ class MyndSession:
         })
         return reply
 
+    def _pending_question(self) -> str | None:
+        """The most recent question this mind could not
+        answer: the session's last unanswered ask, else the
+        newest open research goal's topic (persistent across
+        restarts — goals live in the ledger)."""
+        if self._last_unanswered_question:
+            return self._last_unanswered_question
+        try:
+            goals = self.research_status().get("goals") or []
+        except Exception:
+            goals = []
+        open_goals = [g for g in goals
+                      if isinstance(g, dict)
+                      and g.get("status") == "open"
+                      and str(g.get("topic") or "").strip()]
+        if open_goals:
+            return str(open_goals[-1]["topic"]).strip()
+        return None
+
+    def _search_on_prompt(self, prompt: str, k: int) -> dict:
+        """Search-on-prompt (v1.5.1): the owner told Mynd to
+        go look ("so shouldn't you look for the answer?").
+        Runs the pending question through ask_verified now —
+        enabling the catalog first when it is off, because
+        the owner just asked for a search (ledgered as an
+        owner toggle). With nothing pending, says so."""
+        from .shape import classify as classify_shape
+        self.mind.ledger.append("host_query", {
+            "query": prompt,
+            "cues": list(tokenize(prompt))[:8],
+            "hits": [],
+            "conversational": True,
+            "intent": "search_prompt",
+        })
+        pending = self._pending_question()
+        if not pending:
+            reply = {
+                "intent": "search_prompt",
+                "text": ("Nothing is pending — ask me a "
+                         "question and I'll search for the "
+                         "answer right away."),
+                "kind": "conversation",
+                "grounded": False,
+                "claims": [],
+            }
+            return {"hits": [], "shape": classify_shape(prompt),
+                    "crosscheck": {"performed": False,
+                                   "outcome": "conversational",
+                                   "memory_hash": None,
+                                   "catalog_claims": 0},
+                    "catalog": None, "conversation": reply}
+        enabled_now = False
+        if not self._catalog_organ().enabled:
+            self.catalog_set_global(True, origin="owner_search_prompt")
+            enabled_now = True
+        self._search_prompt_active = True
+        try:
+            result = self.ask_verified(pending, k=k)
+        finally:
+            self._search_prompt_active = False
+        result["searched_for"] = pending
+        result["search_prompt"] = prompt
+        result["catalog_enabled_by_prompt"] = enabled_now
+        return result
+
     def ask_verified(self, question: str, k: int = 5) -> dict:
         """Ask memory, verifying doubtful hits against the
         catalog before answering (v1.1 verify-and-learn).
@@ -441,9 +541,16 @@ class MyndSession:
         unchanged). Plain `ask` keeps pure retrieval semantics
         for benchmarks and hosts that want them.
         """
+        from .conversation import is_search_prompt
         from .shape import classify as classify_shape
         from .shape import values_contradict
         self._require_open()
+        # Search meta-prompts (v1.5.1): "look for the
+        # answer" runs the pending question through the
+        # catalog now instead of queueing another goal.
+        if not self._search_prompt_active \
+                and is_search_prompt(question):
+            return self._search_on_prompt(question, k)
         # Conversational intents answer from the conversational
         # layer (v1.5): no retrieval, no catalog consult, no
         # research goal. The reply rides back under
@@ -495,13 +602,22 @@ class MyndSession:
                     not self._hit_settled(frag))
         hits.sort(key=_order)
         if not doubt:
+            if self._last_unanswered_question == question:
+                self._last_unanswered_question = None
             return {"hits": hits, "shape": shape_info,
                     "crosscheck": crosscheck, "catalog": None}
         organ = self._catalog_organ()
         if not organ.enabled:
             crosscheck["outcome"] = "catalog_disabled"
+            self._last_unanswered_question = question
             return {"hits": hits, "shape": shape_info,
-                    "crosscheck": crosscheck, "catalog": None}
+                    "crosscheck": crosscheck, "catalog": None,
+                    "catalog_off": True,
+                    "enable_action": {
+                        "method": "catalog_set_global",
+                        "args": {"enabled": True},
+                        "face_endpoint": "/api/catalog/global",
+                    }}
         pre_top = top_frag
         catalog_result = self.ask_catalog(question)
         crosscheck["performed"] = True
@@ -545,6 +661,23 @@ class MyndSession:
                     hit["contradicted"] = True
                     hit["contested"] = True
             hits.sort(key=lambda h: bool(h.get("contradicted")))
+        # Pending-question bookkeeping (v1.5.1): a question
+        # the catalog could not answer stays pending so a
+        # later "look for the answer" targets it; a settled
+        # answer clears it.
+        answered = any(
+            self._hit_settled(self.mind.memory.get(h["hash"]))
+            and claim_answers_shape(
+                shape_info, h["text"],
+                subject=h.get("subject", ""),
+                predicate=h.get("predicate", ""),
+                value=h.get("value", ""))
+            for h in hits)
+        if answered:
+            if self._last_unanswered_question == question:
+                self._last_unanswered_question = None
+        else:
+            self._last_unanswered_question = question
         return {"hits": hits, "shape": shape_info,
                 "crosscheck": crosscheck, "catalog": catalog_result}
 
@@ -875,6 +1008,11 @@ class MyndSession:
             "topic": topic, "origin": "api",
         })
         result = self._research_organ().learn(topic, int(request["seq"]))
+        if not self._catalog_organ().enabled:
+            # Honest queueing (v1.5.1): with the catalog off
+            # nothing can work this goal — label it instead
+            # of implying learning is underway.
+            result["waiting_on"] = "catalog"
         self.store.save(self.mind)
         return result
 
@@ -890,9 +1028,18 @@ class MyndSession:
 
     def research_status(self) -> dict:
         """Research organ status: provider, budgets, goals, claim
-        counts by trust tier, stale canons."""
+        counts by trust tier, stale canons. Open goals carry
+        `waiting_on: "catalog"` while the catalog is off —
+        queued goals cannot run until searching is enabled
+        (v1.5.1)."""
         self._require_open()
-        return self._research_organ().status()
+        status = self._research_organ().status()
+        if not self._catalog_organ().enabled:
+            for goal in status.get("goals") or []:
+                if isinstance(goal, dict) \
+                        and goal.get("status") == "open":
+                    goal["waiting_on"] = "catalog"
+        return status
 
     def ratify(self, fragment_id: str) -> dict:
         """Owner-ratify a claim: canon-eligible by owner judgment
@@ -941,18 +1088,21 @@ class MyndSession:
         self.store.save(self.mind)
         return result
 
-    def catalog_set_global(self, enabled: bool) -> dict:
+    def catalog_set_global(self, enabled: bool,
+                           origin: str = "owner") -> dict:
         """Flip the global catalog switch (owner toggle).
 
-        Persists `catalog.enabled`, rebuilds the catalog organ
-        so the change takes effect immediately, and ledgers the
+        Persists `catalog.enabled` with owner provenance
+        (catalog.owner_set — app migration never overrides
+        an owner toggle), rebuilds the catalog organ so the
+        change takes effect immediately, and ledgers the
         toggle. Returns the catalog status."""
         self._require_open()
-        self.store.set_catalog_enabled(bool(enabled))
+        self.store.set_catalog_enabled(bool(enabled), owner=True)
         self._store_config = self.store.config()
         self._catalog_cache = None
         self.mind.ledger.append("catalog_global_toggled", {
-            "enabled": bool(enabled), "origin": "owner",
+            "enabled": bool(enabled), "origin": origin,
         })
         self.store.save(self.mind)
         return self.catalog_status()
@@ -962,7 +1112,11 @@ class MyndSession:
         publisher type / tier, budgets, per-source track records,
         pending proposals."""
         self._require_open()
-        return self._catalog_organ().status()
+        status = self._catalog_organ().status()
+        status["owner_set"] = self.store.catalog_owner_set()
+        status["migrated_on"] = bool(
+            getattr(self, "catalog_migrated_on", False))
+        return status
 
     def catalog_list(self) -> list[dict]:
         """All catalog entries: id, name, tier, enabled, origin

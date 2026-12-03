@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.5.1 — 2026-12-03
+
+- **Search when asked** (hotfix from B's Windows re-test on
+  an existing v1.4.0 home): the greeting worked, but real
+  questions still abstained — the home carried the old
+  catalog-off default, and queued research goals could
+  never run.
+  - **Catalog migration for app homes**: owner toggles now
+    carry provenance (`catalog.owner_set`). At app startup,
+    an existing home with the catalog off and no owner
+    toggle on record migrates on — ledgered
+    (`catalog_migrated_on`) with a face banner ("Catalog
+    turned on so Mynd can search for answers — turn it off
+    anytime in the Catalog panel"). Owner-set homes are
+    never flipped; library opens never migrate.
+  - **Honest catalog-off abstentions**: when searching is
+    off, abstentions name the switch and offer a one-click
+    "Turn catalog on and search" (API: `catalog_off` +
+    structured `enable_action`). Queued goals are labeled
+    waiting-on-catalog in replies, research status, and
+    the goals panel — no more "ask again after I've
+    learned" when nothing can run. Catalog-on abstentions
+    now say the catalog was searched.
+  - **Search-on-prompt**: "so shouldn't you look for the
+    answer?", "look it up", "search for it", "go look"
+    run the pending question through the catalog
+    immediately (enabling it at the owner's word when
+    off; ledgered). Detection is narrow — new-topic
+    prompts ("check the weather in Dayton") stay factual
+    questions.
+  - Gates: migrated home answers the oldest-tree question
+    sourced in the same turn (fixture + live); owner-off
+    home stays off with honest abstentions; meta-prompt
+    searches the pending question. 680 tests, conformance
+    14/14; catalog QA fixture 31/31, live 28/31, honesty
+    5/5, sourced-but-wrong 0. Register:
+    `search_on_unknown` demonstrated;
+    `first_conversation` boundary amended with the
+    migration behavior.
+
 ## 1.5.0 — 2026-12-03
 
 - **Instruments + swarm**: the two unmeasured numbers get

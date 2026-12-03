@@ -983,3 +983,37 @@ calibration, 13 canon precision, 10 swarm, 3 catalog
 expansion, 14 first-conversation, 2 content-type); conformance 14/14; recall 8/20, hit@1 40%;
 determinism identical over 2,713 events; gate discipline
 20/20; research 4/4; reasoning 4/4.
+
+## v1.5.1 measurements (2026-12-03)
+
+Search-when-asked hotfix, triggered by B's Windows re-test
+on an existing v1.4.0 home: greeting worked, but real
+questions abstained because the home carried the old
+catalog-off default and queued goals could never run.
+
+- **Migration gate**: old-default home (catalog off, no
+  owner toggle) → app open migrates catalog on
+  (`catalog_migrated_on` ledgered, banner state in the
+  status payload, config persisted with `owner_set`
+  still false); oldest-tree question answered sourced in
+  the same turn — fixture (Methuselah) and a live run of
+  the migrated-home path (sourced bristlecone answer).
+- **Owner-off gate**: owner-toggled-off home survives app
+  reopen unflipped; abstention carries `catalog_off`,
+  a structured enable action, no false learning promise,
+  and open goals labeled `waiting_on: catalog`.
+- **Meta-prompt gate**: abstain → "so shouldn't you look
+  for the answer?" → catalog search fires on the pending
+  question (`searched_for` recorded), enabling the
+  catalog at the owner's word; sourced answer returned.
+  New-topic prompts ("check the weather in Dayton") are
+  not swallowed as meta-prompts.
+- **No regression**: full suite 680 tests green (11 new
+  in `tests/test_search_when_asked.py`); conformance
+  14/14 (`evidence/conformance_v151.json`); benchmarks
+  recall 8/20, hit@1 40%, determinism identical over
+  2,713 events, gate discipline 20/20, research 4/4,
+  reasoning 4/4 (`evidence/benchmarks_v151.json`);
+  catalog QA fixture 31/31, live 28/31, abstention
+  honesty 5/5, sourced-but-wrong leads 0
+  (`evidence/catalog_qa_v151.json`).

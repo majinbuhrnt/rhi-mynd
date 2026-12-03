@@ -189,6 +189,14 @@ DEFAULT_CONFIG = {
     # <home>/catalog/*.json. See docs/CATALOG.md.
     "catalog": {
         "enabled": False,
+        # Provenance of the switch (v1.5.1): True once the
+        # owner has explicitly toggled the catalog (face, CLI,
+        # or API). Homes created before v1.5.1 carry no marker
+        # — their `enabled: false` is the old default, not an
+        # owner decision, so the standalone app migrates them
+        # on (ledgered) instead of leaving them unable to
+        # search. Owner-set homes are never flipped.
+        "owner_set": False,
         "top_k": 5,
         "max_fetches_per_ask": 6,
         "max_claims_per_source": 5,
@@ -273,17 +281,30 @@ class Store:
     def _write_config(self, cfg: dict) -> None:
         self._atomic_write(self.config_path, json.dumps(cfg, indent=2, sort_keys=True))
 
-    def set_catalog_enabled(self, enabled: bool) -> dict:
+    def set_catalog_enabled(self, enabled: bool,
+                            owner: bool = False) -> dict:
         """Persist the global catalog switch (catalog.enabled).
 
+        `owner=True` records toggle provenance
+        (catalog.owner_set): the owner explicitly chose this
+        state, so app-startup migration must never override
+        it. App defaults/migrations pass owner=False.
         Writes the merged config so every other setting is
         preserved. Returns the merged config."""
         cfg = self.config()
         catalog = dict(cfg.get("catalog") or {})
         catalog["enabled"] = bool(enabled)
+        if owner:
+            catalog["owner_set"] = True
         cfg["catalog"] = catalog
         self._write_config(cfg)
         return cfg
+
+    def catalog_owner_set(self) -> bool:
+        """True when the owner has explicitly toggled the
+        catalog switch (provenance marker, v1.5.1)."""
+        catalog = self.config().get("catalog") or {}
+        return bool(catalog.get("owner_set"))
 
     # -- locking ----------------------------------------------------------------
 
