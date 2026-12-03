@@ -1,5 +1,77 @@
 # Changelog
 
+## 1.2.0 — 2026-12-03
+
+- **Relevance II**: answers now surface disagreement instead
+  of hiding it, tell same-name entities apart, lead with the
+  strongest substantive claim, and refuse to pass off a
+  description of a daily item as today's item.
+  - **Disagreement surfacing**: claims are grouped by the
+    asked attribute of the named entity; when sources assign
+    different values — competing attributions (Bell vs Reis
+    for the telephone), different years, quantities beyond
+    5% tolerance — the answer leads with "Sources disagree
+    on ...", sides ordered primary-tier first with
+    provenance, and the claims are marked contested.
+    Additional detail is not disagreement (a sister's
+    editorial help does not contest Jane Austen's
+    authorship), a mention is not an attribution (the role
+    verb must bind the name in the same clause), and
+    model-tier claims never form a side alone. One claim
+    speaks for its domain, so five stray numbers from one
+    article are not five sides.
+  - **Entity disambiguation**: a defunct namesake demotes
+    behind the current entity with a note (the 1937 Bengals
+    behind the 1968 Bengals, ledgered), qualified namesakes
+    (film/TV adaptations) demote behind the plain-name
+    entity, and genuine ambiguity — two entities fit, the
+    question does not disambiguate — is surfaced with both
+    candidates named instead of silently picking one.
+  - **Answer composition**: claims order by corroboration ×
+    relevance with a primary-tier boost and an
+    attribute-presence bonus; title-like claims (headlines
+    without sentence content, claims that are just their own
+    title, unpunctuated fragments) sink below every
+    substantive claim, so the lead is a fact, not a collage
+    fragment.
+  - **Dated-artifact shape**: "today's picture"-style
+    questions require a claim carrying a date in the asked
+    window (today − 2 days; future dates never stale). The
+    NASA APOD residual from v1.1.0 converts from the last
+    sourced-but-wrong lead to an honest abstention when the
+    primary source is unreachable.
+  - **Gates (v1.1.0 → v1.2.0)**: fixture QA 30/30 held,
+    abstention honesty 5/5, sourced-but-wrong 0, and the
+    fixture's one false structured disagreement (PubMed
+    "2024" vs "2024 Jan") is gone via subset-aware value
+    clustering. Live re-measurement (same raised budgets):
+    accuracy 26/30 → 27/30, honesty 5/5, sourced-but-wrong
+    leads 1 → 0, title-like leads 0. The accuracy gain is
+    fetch luck (Dayton weather's primary source answered
+    this run; it failed at v1.1.0) — the v1.2.0-attributable
+    changes are the APOD conversion, cleaner leads
+    (primary-source leads gained on the federal-register
+    and requests questions), one genuine live disagreement
+    surfaced (Frankfurter's current EUR rate vs Wikipedia's
+    stale 1.5465), and one genuine ambiguity surfaced (two
+    Pride and Prejudice adaptations fetched, the novel's
+    claim absent). Three live runs were needed: the first
+    two exposed false-positive classes (region names read
+    as capitals, prose years as populations, date fragments
+    and neighboring currencies' rates as the EUR rate, a
+    Python version as a requests version, unrelated
+    articles as ambiguity) — each fixed with regression
+    tests before the published run, and itemized in
+    docs/BENCHMARKS.md. The Bengals question still abstains
+    live (TheSportsDB unreachable from the build sandbox);
+    disambiguation is fixture-proven, not live-proven, and
+    the register says so.
+  - 564 tests (24 new in `tests/test_relevance2.py`),
+    conformance 14/14, retention recall held at 8/20,
+    determinism identical over 2,573 events. GitHub-first
+    release: the Zenodo DOI still points at v1.1.0
+    (10.5281/zenodo.24788738) until the next batch.
+
 ## 1.1.0 — 2026-12-03
 
 - **Verify-and-learn + question-shape gating**: Mynd now

@@ -508,3 +508,77 @@ conformance 14/14; recall 8/20, hit@1 40%; determinism
 identical over 2,573 events; long-horizon window 20
 re-qualified (20/20 vs baseline 18/20, 38 demotions,
 full canons 29 vs 55).
+
+## v1.2.0 — Relevance II (2026-12-03)
+
+Three changes, each gated: disagreement surfacing, entity
+disambiguation, answer composition, plus a dated-artifact
+shape for the APOD residual. Evidence:
+`evidence/catalog_qa_v120.json` (same raised budgets as
+v1.1.0: daily 1000, per-ask 10, top_k 5; shipped defaults
+20/3/3). The benchmark now also records disagreements,
+ambiguities, title-like leads, and sourced-but-wrong
+leads per question.
+
+**Gate table (v1.1.0 → v1.2.0):**
+
+| metric | fixture v1.1.0 | fixture v1.2.0 | live v1.1.0 | live v1.2.0 |
+|---|---|---|---|---|
+| accuracy | 30/30 | 30/30 | 26/30 | 27/30 |
+| abstention honesty | 5/5 | 5/5 | 5/5 | 5/5 |
+| sourced-but-wrong leads | 0 | 0 | 1 | 0 |
+| disagreements surfaced | 1 (false) | 0 | 0 | 1 (genuine) |
+| ambiguities surfaced | 0 | 0 | 0 | 1 (genuine) |
+| control disagreements | 0 | 0 | 0 | 0 |
+| title-like leads | — | 0 | — | 0 |
+| corroboration rate | 0.1304 | 0.2609 | 0.0367 | 0.0370 |
+
+**What the live changes are, itemized.** Accuracy 26→27
+is fetch luck: Dayton weather's primary source answered
+this run (fetch_failed at v1.1.0). The v1.2.0-attributable
+changes: NASA APOD converted from the last
+sourced-but-wrong lead to an honest abstention (dated
+gate; primary still unreachable); the requests answer
+leads with the PyPI claim alone (the Python-version claim
+is now package-bound out of the answer set); the
+federal-register question leads with the primary Federal
+Register claim instead of Wikipedia prose (composition +
+primary boost). Remaining lead changes are live-data
+variance (ISS position, earthquake feed, different
+Wikipedia articles fetched). The three live misses
+(npm react, Bengals, APOD) are all abstentions with
+primary-source fetch failures in the sandbox — the
+Bengals disambiguation is fixture-proven, not
+live-proven. The one live disagreement is genuine:
+Frankfurter's current EUR rate (0.92362) vs Wikipedia's
+stale 1.5465, primary side first. The one live ambiguity
+is genuine given the fetched claims: two Pride and
+Prejudice adaptations (2005 film, 1995 TV) with
+conflicting writing attributions, the novel's own claim
+absent from that fetch; the answer still names Jane
+Austen via a fetched claim.
+
+**False-positive classes found across three live runs and
+fixed before the published run** (each with regression
+tests in `tests/test_relevance2.py`): region names read
+as capitals ("district federal", "its", "what" from
+question echoes); "Brasília" truncated at the diacritic;
+prose years and state counts read as populations; ISO
+date fragments ("2026-12-03" → 12, 3) and neighboring
+currencies' rates (BRL, DKK) read as the EUR rate; a
+Python version read as a requests version; unrelated
+articles sharing a query token read as ambiguity;
+qualified adaptations read as ambiguity beside the plain
+entity; structured "2024" vs "2024 Jan" read as a
+disagreement. Two extraction limits found and fixed on
+the way: scalar-map rendering truncated exchange-rate
+tables at five currencies (EUR never reached the claim),
+and founding-year capture swallowed a fold year
+("formed in 1937 and folded in 1941").
+
+**No-regression gates:** full suite 564 tests green (24
+new); conformance 14/14; recall 8/20, hit@1 40%;
+determinism identical over 2,573 events; gate discipline
+20/20; research 4/4; reasoning 4/4
+(`evidence/benchmarks_v120.json`,
+`evidence/conformance_v120.json`).

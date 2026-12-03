@@ -415,6 +415,8 @@ def _run_fixture_question(spec: dict, control: bool = False) -> dict:
 
 def _score(spec: dict, result: dict, control: bool) -> dict:
     claims = result.get("claims") or []
+    disagreements = result.get("disagreements") or []
+    ambiguities = result.get("ambiguities") or []
     row = {
         "question": spec["q"],
         "abstained": bool(result.get("abstained")),
@@ -429,6 +431,19 @@ def _score(spec: dict, result: dict, control: bool) -> dict:
                     "claims": r.get("claims", 0)}
                    for r in result.get("routes") or []],
         "claim_sources": sorted({c.get("source") for c in claims}),
+        # v1.2 relevance metrics: disagreements surfaced,
+        # same-name ambiguities, and the lead claim (answer
+        # composition is judged by what leads).
+        "disagreements": len(disagreements),
+        "disagreement_kinds": sorted(
+            {d.get("kind", "structured") for d in disagreements}),
+        "ambiguities": len(ambiguities),
+        "entity_notes": len(result.get("entity_notes") or []),
+        "lead_source": claims[0].get("source") if claims else None,
+        "lead_title_like": bool(claims[0].get("title_like"))
+        if claims else False,
+        "lead_text": (claims[0].get("text") or "")[:120]
+        if claims else "",
     }
     if control:
         row["correct"] = row["abstained"]
@@ -436,6 +451,11 @@ def _score(spec: dict, result: dict, control: bool) -> dict:
         row["correct"] = bool(
             re.search(spec["expect"], row["answer"], re.IGNORECASE))
         row["expect"] = spec["expect"]
+    # Sourced-but-wrong: an answerable question answered (not
+    # abstained) with the wrong fact — the failure mode the
+    # relevance work exists to eliminate.
+    row["sourced_but_wrong"] = bool(
+        not control and not row["abstained"] and not row["correct"])
     return row
 
 
@@ -461,6 +481,21 @@ def _metrics(rows: list, controls: list) -> dict:
             f"{sum(1 for r in controls if r['correct'])}/{len(controls)}"
             if controls else "0/0"),
         "total_claims": total_claims,
+        # v1.2 relevance metrics.
+        "sourced_but_wrong_leads": sum(
+            1 for r in rows if r.get("sourced_but_wrong")),
+        "disagreements_surfaced": sum(
+            r.get("disagreements", 0) for r in rows),
+        "questions_with_disagreement": sum(
+            1 for r in rows if r.get("disagreements")),
+        "ambiguities_surfaced": sum(
+            r.get("ambiguities", 0) for r in rows),
+        "control_disagreements": sum(
+            r.get("disagreements", 0) for r in controls),
+        "control_ambiguities": sum(
+            r.get("ambiguities", 0) for r in controls),
+        "title_like_leads": sum(
+            1 for r in rows if r.get("lead_title_like")),
     }
 
 
@@ -513,6 +548,10 @@ def run_live() -> dict:
 
 def main() -> int:
     live = "--no-live" not in sys.argv
+    out = os.path.join(os.path.dirname(__file__), "..", "evidence",
+                       "catalog_qa_v100.json")
+    if "--out" in sys.argv:
+        out = sys.argv[sys.argv.index("--out") + 1]
     fixture = run_fixture()
     print("fixture:", json.dumps(fixture["metrics"], indent=2))
     evidence = {
@@ -524,7 +563,11 @@ def main() -> int:
             "gate; live run uses a real MyndSession. Budgets raised "
             "for both (top_k 5, per-ask 10, daily 1000) to measure "
             "answering quality; budget discipline is covered by "
-            "tests and conformance. Published as measured."),
+            "tests and conformance. Published as measured. "
+            "v1.2 metrics: sourced_but_wrong_leads (answerable, "
+            "answered, wrong), disagreements_surfaced, "
+            "ambiguities_surfaced, control_disagreements (false "
+            "disagreements on controls), title_like_leads."),
         "fixture": fixture,
     }
     if live:
@@ -534,9 +577,7 @@ def main() -> int:
         evidence["live"] = live_result
     else:
         evidence["live"] = {"status": "not run (--no-live)"}
-    out = os.path.join(os.path.dirname(__file__), "..", "evidence",
-                       "catalog_qa_v100.json")
-    os.makedirs(os.path.dirname(out), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, "w", encoding="utf-8") as fh:
         json.dump(evidence, fh, indent=2, ensure_ascii=False)
     print("wrote", os.path.normpath(out))

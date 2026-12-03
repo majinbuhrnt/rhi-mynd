@@ -1,0 +1,142 @@
+{
+  "checks": [
+    {
+      "evidence": {
+        "events_compared": 42,
+        "memory_equal": true,
+        "oct_C": 49.0,
+        "oct_M": 21
+      },
+      "name": "determinism",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "ancestry_seq": 43,
+        "ledger_entries": 46,
+        "memory_preserved": true
+      },
+      "name": "restart_continuity",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "edit_caught_at": 2,
+        "truncation_caught_by_anchor": true
+      },
+      "name": "ledger_tamper_evidence",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "corrupt_latest_reported": true,
+        "recovery_ledgered": true,
+        "rotated_clean": 2
+      },
+      "name": "savepoint_corruption_recovery",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "http_off_by_default": true,
+        "outbox_no_overwrite": true,
+        "symlink_escape_denied": true
+      },
+      "name": "gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "composite_null": true,
+        "dimensions": 15,
+        "reviewer_slots_null": true
+      },
+      "name": "trio_gates",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "core_ran_without_sockets": true
+      },
+      "name": "offline_core",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "idle_pulses": 200,
+        "ledger_entries": 2509,
+        "unresolved_collapses": 0
+      },
+      "name": "stability_smoke",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "s4_gated": true,
+        "skill_code_refused": true,
+        "untriggered_denied": true,
+        "user_run_attested": true,
+        "world_code_refused": true
+      },
+      "name": "tool_gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "client_denies_without_spawning": true,
+        "self_host_round_trip": true,
+        "server_negotiates_and_gates": true
+      },
+      "name": "mcp_gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "denied_step_never_executes": true,
+        "episode_terminates": true,
+        "replan_to_compute": true
+      },
+      "name": "reasoning_gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "canon_eligible_completes_ladder": true,
+        "contested_cannot_canonize": true,
+        "contested_held": true,
+        "corroboration_promotes": true,
+        "off_allowlist_denied": true
+      },
+      "name": "research_gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "fields_grounded": true,
+        "name_ledgered": true,
+        "name_persists": true,
+        "relationships_from_record": true
+      },
+      "name": "whoami_grounding",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "abstains_on_unanswerable": true,
+        "corroboration_promotes": true,
+        "disabled_fetches_nothing": true,
+        "model_tier_never_self_corroborates": true,
+        "rate_limit_enforced": true
+      },
+      "name": "catalog_gate_discipline",
+      "ok": true
+    }
+  ],
+  "failed": 0,
+  "ok": true,
+  "passed": 14,
+  "ran_at": "2026-12-03T16:43:53.502139+00:00",
+  "report_sha256": "97927fdfbc57dace9dd1153f7c5e39627198adb7b9b0490515295ca1311b33ed",
+  "schema": "rhi-mynd/conformance@1",
+  "suite": "C12 conformance (determinism, reliability, fault injection, gates, stability)"
+}

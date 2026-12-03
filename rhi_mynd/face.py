@@ -2549,6 +2549,8 @@ def chat_payload(session, question: str) -> dict:
     catalog_note = None
     catalog_goal_id = None
     catalog_claims = []
+    catalog_disagreements = []
+    catalog_ambiguities = []
     ask_verified = getattr(session, "ask_verified", None)
     if callable(ask_verified):
         verified = ask_verified(question, k=5)
@@ -2559,6 +2561,10 @@ def chat_payload(session, question: str) -> dict:
             catalog_used = True
             catalog_goal_id = catalog_result.get("goal_id")
             catalog_claims = catalog_result.get("claims") or []
+            catalog_disagreements = \
+                catalog_result.get("disagreements") or []
+            catalog_ambiguities = \
+                catalog_result.get("ambiguities") or []
     else:
         hits = session.ask(question, k=5)
         if _is_gap_or_weak(session, question, hits):
@@ -2633,6 +2639,24 @@ def chat_payload(session, question: str) -> dict:
             "My record and my sources disagree on this — both "
             "sides below; the older memory is marked contested "
             "until it is re-verified.")
+    # Catalog disagreements/ambiguities lead too (v1.2): the
+    # sources themselves split on the asked attribute, or two
+    # entities share the name — either way the user sees the
+    # split before any single claim.
+    for ambiguity in catalog_ambiguities[:1]:
+        labels = "; ".join(c["label"]
+                           for c in ambiguity.get("candidates") or [])
+        lines.append(
+            f"Two different entities share this name: {labels}.")
+    if catalog_disagreements and not contradicted:
+        first = catalog_disagreements[0]
+        sides = "; ".join(
+            f"{s['value']} ({s['source_name']})"
+            for s in first.get("sides") or [])
+        lines.append(
+            f"My sources disagree on {first.get('subject', '')} "
+            f"({first.get('predicate', '')}): {sides}. "
+            "Both sides are in the claims below.")
     for i, claim in enumerate(passing, 1):
         lines.append(f"[{i}] {claim['text']}")
     if related:
@@ -2647,7 +2671,9 @@ def chat_payload(session, question: str) -> dict:
         language = session.language_config().get("language", {})
     except Exception:
         language = {}
-    if language.get("enabled") and not contradicted:
+    if language.get("enabled") and not contradicted \
+            and not catalog_disagreements \
+            and not catalog_ambiguities:
         try:
             spoken = session.speak(
                 question, context=[c["hash"] for c in passing])
@@ -2658,6 +2684,12 @@ def chat_payload(session, question: str) -> dict:
             catalog_note = (catalog_note or "") + \
                 f" language organ unavailable ({exc}); extractive answer shown."
     uncertainty = _uncertainty(passing + related)
+    if catalog_disagreements:
+        uncertainty += (" Sources disagree on the asked attribute; "
+                        "the disagreement leads the answer.")
+    if catalog_ambiguities:
+        uncertainty += (" Two entities share this name; both are "
+                        "shown rather than silently choosing one.")
     if crosscheck.get("outcome") == "corroborated":
         uncertainty += " Cross-checked against the catalog: sources agree."
     elif crosscheck.get("outcome") == "catalog_abstained":
@@ -2678,6 +2710,8 @@ def chat_payload(session, question: str) -> dict:
                        "attribute": shape_info["attribute"],
                        "passed": len(passing), "failed": len(related)},
         "crosscheck": crosscheck,
+        "disagreements": catalog_disagreements,
+        "ambiguities": catalog_ambiguities,
     }
 
 

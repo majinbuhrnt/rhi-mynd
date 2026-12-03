@@ -66,6 +66,16 @@ from .memory import tokenize
 from .research import registrable_domain, shingle_overlap
 from .shape import ATTRIBUTE_LABELS, classify as classify_shape
 from .shape import gate_claims as shape_gate_claims
+from .shape import (
+    attribute_values as shape_attribute_values,
+    attribution_persons,
+    claim_date_stale,
+    founding_years,
+    lifespan_kind,
+    numbers_agree,
+    persons_match,
+    quantity_values as shape_quantity_values,
+)
 
 TRUST_TIERS = ("reference", "scholarly", "primary_data", "news", "community",
                "model")
@@ -840,8 +850,11 @@ def coerce(value, cap: int = 500) -> str:
     elif isinstance(value, list):
         text = ", ".join(coerce(v, cap) for v in value[:6] if coerce(v, cap))
     elif isinstance(value, dict):
+        # Scalar maps (exchange-rate tables) render in full up
+        # to the char cap: truncating at 5 keys silently cut
+        # EUR out of the Frankfurter claim (v1.2 live run).
         text = ", ".join(f"{k} {coerce(value[k], cap)}"
-                         for k in sorted(value)[:5])
+                         for k in sorted(value)[:40])
     else:
         text = str(value)
     # Some sources embed HTML markup/entities in text fields
@@ -1357,6 +1370,372 @@ def claim_relevant(claim_text: str, question: str) -> bool:
         return True
     specific = {t for t in overlap if t not in _GENERIC_TOKENS and len(t) >= 3}
     return bool(specific)
+
+
+# -- answer composition + disagreement surfacing (v1.2) ---------------------------
+#
+# v1.1 gated *whether* a claim answers; v1.2 governs *how*
+# passing claims compose: disagreements between sources on
+# the asked attribute are surfaced (competing attributions
+# included), same-name different entities are disambiguated
+# or named as ambiguous, and answers lead with the strongest
+# substantive claim instead of a title fragment.
+
+TIER_RANK = {"primary_data": 0, "reference": 1, "scholarly": 1,
+             "news": 2, "community": 3, "model": 4}
+_PROSE_PREDICATES = {"statement", "headline", "search result",
+                     "model answer", "full text", "summary", ""}
+
+
+def _title_like(claim: dict) -> bool:
+    """True when a claim is a title/fragment, not a substantive
+    assertion: the claim text is just its subject/title, a
+    headline with no sentence content beyond the title, a
+    short unpunctuated fragment, or a title-case string with
+    no sentence punctuation. Structured field renderings
+    (capital Paris, formed 1968) are substantive by
+    construction and never title-like."""
+    text = str(claim.get("text") or "").strip()
+    if not text:
+        return True
+    predicate = str(claim.get("predicate") or "").lower()
+    if predicate not in _PROSE_PREDICATES:
+        return False
+    subject = str(claim.get("subject") or "").strip()
+    if subject:
+        if _normalize_value(text) == _normalize_value(subject):
+            return True
+        if text.lower().startswith(subject.lower()):
+            remainder = text[len(subject):]
+            content = {t for t in tokenize(remainder)
+                       if t not in _STOPWORDS and len(t) >= 3}
+            if len(content) < 3:
+                return True
+    words = re.findall(r"[A-Za-z][A-Za-z'-]*", text)
+    punctuated = text.endswith((".", "!", "?"))
+    if len(words) < 4 and not punctuated:
+        return True
+    if words and not punctuated and len(words) <= 14:
+        body = words[1:] if len(words) > 1 else words
+        caps = sum(1 for w in body if w[:1].isupper()) / len(body)
+        if caps >= 0.6:
+            return True
+    return False
+
+
+def _order_claims(composed: list, question: str,
+                  shape_info: dict | None = None) -> list:
+    """Order composed claims by corroboration x relevance with
+    a primary-tier boost; title-like claims sink below every
+    substantive claim, so the lead is the strongest
+    substantive assertion. Claims carrying the asked
+    attribute value (the formula, the figure) outrank claims
+    that merely discuss the topic. Deterministic tie-breaks."""
+    q_specific = {t for t in _content_tokens(question)
+                  if t not in _GENERIC_TOKENS and len(t) >= 3}
+    status_weight = {"corroborated": 2.0, "single_source": 1.0,
+                     "contested": 0.0}
+    tier_weight = {0: 0.5, 1: 0.35, 2: 0.15, 3: 0.05, 4: 0.0}
+
+    def score(claim):
+        tokens = set(tokenize(claim["text"]))
+        overlap = len(q_specific & tokens)
+        novel = len({t for t in tokens if len(t) >= 3} - q_specific)
+        value = (status_weight.get(claim["corroboration"], 0.0)
+                 + 0.3 * overlap + 0.02 * min(novel, 5)
+                 + tier_weight.get(TIER_RANK.get(claim["tier"], 3), 0.0))
+        # Structured field renderings (a capital, a figure, a
+        # formula from a data API) are denser answers than
+        # prose that discusses the topic.
+        if str(claim.get("predicate") or "").lower() \
+                not in _PROSE_PREDICATES:
+            value += 0.3
+        if shape_info is not None and _shape_assignment(
+                shape_info, claim):
+            value += 0.75
+        if claim.get("_title_like"):
+            value -= 10.0
+        return value
+
+    return sorted(composed, key=lambda c: (
+        -score(c), c["source"], c["text"], c["hash"]))
+
+
+def _role_label(question: str) -> str:
+    """Human label for a person-attribute disagreement."""
+    q = (question or "").lower()
+    for word, label in (("invent", "inventor"), ("wrote", "author"),
+                        ("author", "author"), ("founded", "founder"),
+                        ("discover", "discoverer"), ("created", "creator"),
+                        ("painted", "painter"), ("composed", "composer"),
+                        ("directed", "director")):
+        if word in q:
+            return label
+    return "person"
+
+
+def _shape_assignment(shape_info: dict, claim: dict):
+    """The attribute value(s) a claim asserts for the asked
+    shape: person records for person questions, value sets
+    otherwise. Empty when the claim asserts nothing
+    comparable."""
+    shape = shape_info.get("shape", "none")
+    text = claim.get("text", "")
+    subject = claim.get("subject", "")
+    predicate = claim.get("predicate", "")
+    value = claim.get("value", "")
+    if shape == "person":
+        return attribution_persons(shape_info, text, subject,
+                                   predicate, value)
+    if shape == "date":
+        if shape_info.get("attribute") == "founding":
+            return founding_years(text, predicate, value)
+        return {v for v in shape_attribute_values(shape_info, text)
+                if re.fullmatch(r"\d{4}(-\d\d-\d\d)?", v)}
+    if shape == "quantity":
+        return shape_quantity_values(shape_info, text, value,
+                                     predicate, subject)
+    if shape in ("place", "color", "formula"):
+        if shape == "place":
+            return _place_assignment(shape_info, claim)
+        return shape_attribute_values(shape_info, text)
+    return set()
+
+
+def _place_assignment(shape_info: dict, claim: dict) -> set:
+    """Place values a claim asserts for the asked place
+    attribute. A structured capital/place value is the
+    assertion. For capital questions, prose must bind the
+    place to the capital role ("capital is X", "X is the
+    capital", "capital: X") — a region the capital sits in
+    ("in the Federal District") is detail, not a competing
+    capital. Other place questions use cue-bound spans."""
+    text = claim.get("text", "")
+    predicate = str(claim.get("predicate") or "").lower()
+    value = claim.get("value", "")
+    if value and any(k in predicate for k in
+                     ("capital", "place", "location", "city",
+                      "country", "region")):
+        return {_normalize_value(value)}
+    entity = set(shape_info.get("entity_tokens") or [])
+    span_re = r"[A-Z][^\W\d_]+(?:\s+(?:[A-Z]\.?\s+)?[A-Z][^\W\d_]+)*"
+    stop_spans = {"its", "the", "this", "that", "it", "a", "an",
+                  "what", "who", "where", "which"}
+    values = set()
+    if shape_info.get("attribute") == "capital":
+        patterns = (
+            rf"\bcapital(?:\s+city)?\s*(?:is|:|,)\s*({span_re})",
+            rf"\b({span_re})\s+(?:is|was)\s+(?:the\s+)?"
+            rf"(?:federal\s+)?capital\b",
+            rf"\bcapital\s+of\s+\w+(?:\s+\w+)?\s+is\s+({span_re})",
+            # Appositive form: "Its capital, largest city and
+            # main cultural centre is Paris."
+            rf"\bcapital\b[^.]{{0,60}}?\bis\s+({span_re})",
+        )
+        for pattern in patterns:
+            for m in re.finditer(pattern, text):
+                span_tokens = set(tokenize(
+                    _normalize_value(m.group(1))))
+                if span_tokens - entity \
+                        and not span_tokens <= stop_spans:
+                    values.add(" ".join(sorted(span_tokens - entity)))
+        return values
+    lowered = text.lower()
+    cue_positions = []
+    for cue in ("capital", "located", "city of", "situated"):
+        start = 0
+        while True:
+            idx = lowered.find(cue, start)
+            if idx < 0:
+                break
+            cue_positions.append(idx)
+            start = idx + len(cue)
+    stop_spans = {"its", "the", "this", "that", "it", "a", "an"}
+    for m in re.finditer(rf"\b({span_re})\b", text):
+        span = m.group(1)
+        span_tokens = set(tokenize(span))
+        if not (span_tokens - entity) or span_tokens <= stop_spans:
+            continue
+        near_cue = any(abs(m.start() - cp) <= 45
+                       or abs(m.end() - cp) <= 45
+                       for cp in cue_positions)
+        after = lowered[m.end():m.end() + 24]
+        copula_cue = bool(re.match(
+            r"\s+(?:is|was)\s+(?:the\s+)?(?:capital|located|"
+            r"situated)\b", after))
+        if near_cue or copula_cue:
+            values.add(" ".join(sorted(span_tokens - entity)))
+    return values
+
+
+def _non_model_domain(claim: dict):
+    if claim.get("tier") == "model":
+        return None
+    return registrable_domain(claim.get("url") or "")
+
+
+def _values_disjoint(shape: str, a, b) -> bool:
+    """Two claims' assignments conflict (no shared value)."""
+    if not a or not b:
+        return False
+    if shape == "person":
+        return not any(persons_match(x, y) for x in a for y in b)
+    if shape == "quantity":
+        return not any(numbers_agree(float(x), float(y))
+                       if isinstance(x, (int, float))
+                       and isinstance(y, (int, float)) else x == y
+                       for x in a for y in b)
+    return set(a).isdisjoint(set(b))
+
+
+def _shape_disagreement(shape_info: dict, claims: list,
+                        question: str):
+    """Detect a disagreement on the asked attribute across
+    claims. Returns (disagreement|None, contested_hashes).
+
+    A disagreement needs a conflicting pair: two claims from
+    different non-model domains assigning disjoint values to
+    the same attribute of the same entity. Additional detail
+    (one claim's values containing the other's, a person
+    mentioned but not attributed) never conflicts. Sides are
+    ordered primary-tier first."""
+    shape = shape_info.get("shape", "none")
+    if shape not in ("person", "date", "quantity", "place",
+                     "color", "formula"):
+        return None, set()
+    assignments = []
+    for claim in claims:
+        values = _shape_assignment(shape_info, claim)
+        if values:
+            assignments.append((claim, values))
+    conflicting: set = set()
+    for i in range(len(assignments)):
+        for j in range(i + 1, len(assignments)):
+            claim_a, values_a = assignments[i]
+            claim_b, values_b = assignments[j]
+            domain_a = _non_model_domain(claim_a)
+            domain_b = _non_model_domain(claim_b)
+            if not domain_a or not domain_b or domain_a == domain_b:
+                continue
+            if _values_disjoint(shape, values_a, values_b):
+                conflicting.add(claim_a["hash"])
+                conflicting.add(claim_b["hash"])
+    if not conflicting:
+        return None, set()
+    # Build sides: one per distinct value among conflicting
+    # claims, representative = best-tier claim asserting it.
+    sides = []
+    if shape == "person":
+        clusters: list = []  # (record, [claims])
+        for claim, records in assignments:
+            if claim["hash"] not in conflicting:
+                continue
+            for record in records:
+                for entry in clusters:
+                    if persons_match(entry[0], record):
+                        entry[1].append(claim)
+                        if len(record["display"]) > len(
+                                entry[0]["display"]):
+                            entry[0] = record
+                        break
+                else:
+                    clusters.append([record, [claim]])
+        for record, supporters in clusters:
+            rep = sorted(supporters, key=lambda c: (
+                TIER_RANK.get(c["tier"], 3), c["catalog_id"]))[0]
+            sides.append({"value": record["display"],
+                          "source_name": rep["source_name"],
+                          "catalog_id": rep["catalog_id"],
+                          "url": rep["url"], "tier": rep["tier"]})
+        predicate_label = _role_label(question)
+    else:
+        by_value: dict = {}
+        seen_domains: set = set()
+        for claim, values in assignments:
+            if claim["hash"] not in conflicting:
+                continue
+            if shape == "quantity":
+                # One claim speaks for its domain: five stray
+                # numbers from one article are not five sides.
+                domain = _non_model_domain(claim)
+                if domain in seen_domains:
+                    continue
+                seen_domains.add(domain)
+            for value in values:
+                key = value
+                if shape == "quantity" and isinstance(value, float):
+                    # Cluster agreeing numbers under one side.
+                    key = next((k for k in by_value
+                                if isinstance(k, float)
+                                and numbers_agree(k, value)), value)
+                by_value.setdefault(key, []).append(claim)
+        for value, supporters in by_value.items():
+            rep = sorted(supporters, key=lambda c: (
+                TIER_RANK.get(c["tier"], 3), c["catalog_id"]))[0]
+            display = (str(int(value)) if isinstance(value, float)
+                       and value == int(value) else str(value))
+            sides.append({"value": display,
+                          "source_name": rep["source_name"],
+                          "catalog_id": rep["catalog_id"],
+                          "url": rep["url"], "tier": rep["tier"]})
+        predicate_label = shape_info.get("attribute") or shape
+        if shape == "date" and predicate_label == "founding":
+            predicate_label = "founding year"
+    if len(sides) < 2:
+        return None, set()
+    sides.sort(key=lambda s: (TIER_RANK.get(s["tier"], 3),
+                              s["catalog_id"], s["value"]))
+    entity = " ".join(shape_info.get("entity_tokens") or [])
+    subject = entity or next(
+        (c["subject"] for c, _ in assignments if c.get("subject")), "")
+    disagreement = {
+        "subject": subject,
+        "predicate": predicate_label,
+        "sides": sides,
+        "catalog_ids": sorted({c["catalog_id"]
+                               for c, _ in assignments
+                               if c["hash"] in conflicting}),
+        "kind": "attribution" if shape == "person" else "value",
+        "attribute": shape_info.get("attribute") or shape,
+    }
+    return disagreement, conflicting
+
+
+_STRUCTURED_COVERAGE = {
+    "person": {"author", "inventor", "founder", "creator", "artist",
+               "writer", "composer", "director", "person"},
+    "founding": {"inception", "founded", "formed", "established",
+                 "founding", "creation"},
+    "place": {"capital", "place", "location", "city", "country",
+              "region"},
+    "color": {"color", "colour"},
+    "formula": {"formula"},
+}
+
+
+def _structured_covers(disagreements: list, shape_info: dict) -> bool:
+    """True when a structured (subject+predicate) disagreement
+    already covers the asked attribute — the shape pass must
+    not double-report it."""
+    shape = shape_info.get("shape", "none")
+    attribute = shape_info.get("attribute") or shape
+    keywords = _STRUCTURED_COVERAGE.get(attribute) \
+        or _STRUCTURED_COVERAGE.get(shape) or set()
+    for disagreement in disagreements:
+        predicate = str(disagreement.get("predicate") or "").lower()
+        if shape == "quantity":
+            if attribute and attribute in predicate:
+                return True
+            if all(re.fullmatch(r"[\d.,]+", str(s.get("value", "")))
+                   for s in disagreement.get("sides") or []):
+                return True
+        elif shape == "date":
+            if any(re.fullmatch(r"\d{4}.*", str(s.get("value", "")))
+                   for s in disagreement.get("sides") or []):
+                return True
+        elif any(k in predicate for k in keywords):
+            return True
+    return False
 
 
 # -- catalog storage -------------------------------------------------------------------
@@ -1987,10 +2366,11 @@ class CatalogOrgan:
                     "Mynd consult its sources."),
                 "claims": [], "abstained": True, "routes": [],
                 "goal_id": goal_id, "catalog_enabled": False,
-                "disagreements": [],
+                "disagreements": [], "ambiguities": [],
+                "entity_notes": [],
                 "shape_gate": {"shape": "none", "attribute": "",
                                "passed": 0, "failed": 0,
-                               "enabled": False},
+                               "enabled": False, "dated_stale": 0},
                 "related_claims": [],
             }
         weights = self.weights()
@@ -2027,18 +2407,30 @@ class CatalogOrgan:
         # answering. Claims must carry the asked-for attribute
         # bound to the asked-about entity; failures are demoted
         # to a labeled related set, and if nothing passes the
-        # answer abstains with the goal left open.
-        shape_info = classify_shape(question)
+        # answer abstains with the goal left open. Dated
+        # artifacts (v1.2) additionally require a fresh date.
+        try:
+            today_iso = datetime.fromtimestamp(
+                self._now(), timezone.utc).date().isoformat()
+        except (OverflowError, OSError, ValueError):
+            today_iso = None
+        shape_info = classify_shape(question, today=today_iso)
         shape_gate = {"shape": shape_info["shape"],
                       "attribute": shape_info["attribute"],
                       "passed": len(relevant), "failed": 0,
                       "enabled": bool(self.config.get(
-                          "shape_gating", True))}
+                          "shape_gating", True)),
+                      "dated_stale": 0}
         related_claims = []
         if shape_gate["enabled"] and shape_info["shape"] != "none":
             passed, failed = shape_gate_claims(shape_info, relevant)
             shape_gate["passed"] = len(passed)
             shape_gate["failed"] = len(failed)
+            if shape_info["shape"] == "dated_artifact":
+                shape_gate["dated_stale"] = sum(
+                    1 for c in failed
+                    if claim_date_stale(shape_info, c["text"],
+                                        c.get("value", "")))
             related_claims = [{
                 "text": c["text"], "source": c["catalog_id"],
                 "source_name": c["source_name"], "tier": c["tier"],
@@ -2051,11 +2443,30 @@ class CatalogOrgan:
             "attribute": shape_gate["attribute"],
             "claims_passed": shape_gate["passed"],
             "claims_failed": shape_gate["failed"],
+            "dated_stale": shape_gate["dated_stale"],
             "enabled": shape_gate["enabled"],
             "triggered_by": triggered_by,
         })
+        # Entity disambiguation (v1.2): a defunct namesake's
+        # claims demote to related material when the current
+        # entity is identifiable; genuine same-name ambiguity
+        # is surfaced, never silently resolved.
+        (relevant, demoted, ambiguities, entity_notes,
+         ambiguity_attributes, contested_hashes) = \
+            self._disambiguate_entities(
+                shape_info, relevant, question, triggered_by)
+        for claim, note in demoted:
+            related_claims.append({
+                "text": claim["text"], "source": claim["catalog_id"],
+                "source_name": claim["source_name"],
+                "tier": claim["tier"], "url": claim["url"],
+                "hash": claim["hash"], "answers_question": False,
+                "note": note,
+            })
         answer_claims, disagreements = self._compose(
-            relevant, promoted, question)
+            relevant, promoted, question, shape_info=shape_info,
+            ambiguity_attributes=ambiguity_attributes,
+            contested_hashes=contested_hashes)
         for disagreement in disagreements:
             ledger.append("catalog_disagreement", disagreement)
         abstained = not answer_claims
@@ -2072,6 +2483,12 @@ class CatalogOrgan:
                           "The question stays open as a research goal.")
         else:
             parts = []
+            for ambiguity in ambiguities[:1]:
+                labels = "; ".join(
+                    c["label"] for c in ambiguity["candidates"])
+                parts.append(
+                    "Two different entities share this name: "
+                    f"{labels}.")
             for disagreement in disagreements[:1]:
                 sides = "; ".join(
                     f"{s['value']} ({s['source_name']})"
@@ -2081,6 +2498,7 @@ class CatalogOrgan:
                     f"({disagreement['predicate']}): {sides}.")
             for claim in answer_claims[:3]:
                 parts.append(f"{claim['text']} [Source: {claim['source_name']}]")
+            parts.extend(entity_notes)
             answer = " ".join(parts)
             ledger.append("research_goal_done", {
                 "goal_id": goal_id, "fetches_ok": ask_state["fetches"],
@@ -2094,13 +2512,259 @@ class CatalogOrgan:
             "routes": route_records, "goal_id": goal_id,
             "catalog_enabled": True,
             "disagreements": disagreements,
+            "ambiguities": ambiguities,
+            "entity_notes": entity_notes,
             "shape_gate": shape_gate,
             "related_claims": related_claims,
         }
 
-    def _compose(self, claims, promoted_hashes, question=""):
-        q_specific = {t for t in _content_tokens(question)
-                      if t not in _GENERIC_TOKENS and len(t) >= 3}
+    # -- entity disambiguation (v1.2) ------------------------------------------------
+
+    _LEAGUE_CUES = ("national football league", "nfl",
+                    "national basketball association", "nba",
+                    "major league baseball", "mlb",
+                    "national hockey league", "nhl",
+                    "premier league", "wnba", "mls")
+
+    def _disambiguate_entities(self, shape_info, claims, question,
+                               triggered_by):
+        """Same-name different-entity handling.
+
+        Returns (kept, demoted, ambiguities, entity_notes,
+        ambiguity_attributes, contested_hashes). demoted is a
+        list of (claim, note) for claims about a defunct
+        namesake when a current entity is identifiable.
+        Ambiguity (two entities genuinely fit) keeps all
+        claims, marks them contested, and suppresses the
+        shape-disagreement for that attribute — two entities
+        are not one entity disagreed about."""
+        demoted: list = []
+        ambiguities: list = []
+        entity_notes: list = []
+        ambiguity_attributes: set = set()
+        contested_hashes: set = set()
+        shape = shape_info.get("shape", "none")
+        if shape == "date" and shape_info.get("attribute") == "founding":
+            kept = self._disambiguate_founding(
+                shape_info, claims, question, triggered_by,
+                demoted, ambiguities, entity_notes,
+                ambiguity_attributes, contested_hashes)
+            return (kept, demoted, ambiguities, entity_notes,
+                    ambiguity_attributes, contested_hashes)
+        # General path: same-name entities distinguished only
+        # by a parenthetical qualifier ("Pride & Prejudice
+        # (2005 film)" vs the unqualified book; "Mercury
+        # (planet)" vs "Mercury (element)"). Subjects whose
+        # head name is not the asked entity ("Capital
+        # punishment in Japan") are ordinary claims, never
+        # ambiguity candidates.
+        if shape in ("person", "quantity", "place", "date",
+                     "color", "formula"):
+            role_words = {"invented", "discovered", "created",
+                          "painted", "composed", "directed",
+                          "founded", "formed", "wrote"}
+            head_stop = role_words | {"and", "the", "of", "a", "an"}
+            entity = {t for t in (shape_info.get("entity_tokens")
+                                  or []) if t not in head_stop}
+
+            def head_tokens(subject: str) -> frozenset:
+                head = re.sub(r"\([^)]*\)", " ", subject or "")
+                return frozenset(
+                    t for t in tokenize(head)
+                    if t not in head_stop
+                    and not any(ch.isdigit() for ch in t))
+
+            exact, variants = [], []
+            for claim in claims:
+                subject = claim.get("subject") or ""
+                if not subject or head_tokens(subject) != entity:
+                    continue
+                if "(" in subject:
+                    variants.append(claim)
+                else:
+                    exact.append(claim)
+            if exact and variants:
+                # The plain-name entity answers; qualified
+                # namesakes (adaptations, other senses) are
+                # related material, not the answer.
+                variant_ids = {id(c) for c in variants}
+                kept = [c for c in claims if id(c) not in variant_ids]
+                for claim in variants:
+                    demoted.append((
+                        claim,
+                        f"a different entity sharing this name "
+                        f"({claim.get('subject')})"))
+                self.mind.ledger.append(
+                    "catalog_entity_disambiguation", {
+                        "question": question,
+                        "action": "prefer_exact_subject",
+                        "demoted_subjects": sorted(
+                            {c.get("subject") for c in variants}),
+                        "triggered_by": triggered_by,
+                    })
+                return (kept, demoted, ambiguities, entity_notes,
+                        ambiguity_attributes, contested_hashes)
+            if not exact and len(variants) >= 2:
+                by_subject: dict = {}
+                for claim in variants:
+                    by_subject.setdefault(
+                        claim.get("subject"), []).append(claim)
+                subjects = list(by_subject)
+                conflict = False
+                for i in range(len(subjects)):
+                    for j in range(i + 1, len(subjects)):
+                        values_a = [_shape_assignment(shape_info, c)
+                                    for c in by_subject[subjects[i]]]
+                        values_b = [_shape_assignment(shape_info, c)
+                                    for c in by_subject[subjects[j]]]
+                        if any(_values_disjoint(shape, va, vb)
+                               for va in values_a for vb in values_b):
+                            conflict = True
+                if conflict:
+                    candidates = []
+                    for subject in subjects:
+                        supporters = by_subject[subject]
+                        candidates.append({
+                            "label": subject,
+                            "sources": sorted({c["source_name"]
+                                               for c in supporters}),
+                            "catalog_ids": sorted(
+                                {c["catalog_id"]
+                                 for c in supporters}),
+                        })
+                        contested_hashes |= {c["hash"]
+                                             for c in supporters}
+                    ambiguities.append({
+                        "entity": " ".join(sorted(entity)),
+                        "attribute": shape_info.get("attribute")
+                        or shape,
+                        "candidates": candidates,
+                    })
+                    ambiguity_attributes.add(
+                        shape_info.get("attribute") or shape)
+                    self.mind.ledger.append("catalog_ambiguity", {
+                        "question": question,
+                        "entity": ambiguities[-1]["entity"],
+                        "attribute": ambiguities[-1]["attribute"],
+                        "candidates": candidates,
+                        "triggered_by": triggered_by,
+                    })
+        return (claims, demoted, ambiguities, entity_notes,
+                ambiguity_attributes, contested_hashes)
+
+    def _disambiguate_founding(self, shape_info, claims, question,
+                               triggered_by, demoted, ambiguities,
+                               entity_notes, ambiguity_attributes,
+                               contested_hashes):
+        per_claim = []
+        for claim in claims:
+            years = founding_years(claim.get("text", ""),
+                                   claim.get("predicate", ""),
+                                   claim.get("value", ""))
+            per_claim.append((claim, years))
+        distinct_years = set()
+        for _claim, years in per_claim:
+            distinct_years |= years
+        if len(distinct_years) <= 1:
+            return claims
+        candidates: dict = {}   # year -> [claims]
+        bridging = []
+        yearless = []
+        for claim, years in per_claim:
+            if not years:
+                yearless.append(claim)
+            elif len(years) > 1:
+                bridging.append(claim)  # mentions both eras
+            else:
+                candidates.setdefault(next(iter(years)), []).append(claim)
+
+        def is_current(claim) -> bool:
+            if lifespan_kind(claim.get("text", "")) == "open":
+                return True
+            if lifespan_kind(claim.get("text", "")) == "closed":
+                return False
+            predicate = str(claim.get("predicate") or "").lower()
+            if any(k in predicate for k in
+                   ("inception", "founded", "formed", "established")) \
+                    and claim.get("value"):
+                return True
+            lowered = str(claim.get("text") or "").lower()
+            return any(cue in lowered for cue in self._LEAGUE_CUES)
+
+        def is_defunct(claim) -> bool:
+            return lifespan_kind(claim.get("text", "")) == "closed"
+
+        current_years = [y for y, cs in candidates.items()
+                         if any(is_current(c) for c in cs)]
+        defunct_years = [y for y, cs in candidates.items()
+                         if all(is_defunct(c) for c in cs)]
+        unknown_years = [y for y in candidates
+                         if y not in current_years
+                         and y not in defunct_years]
+        kept = list(bridging) + list(yearless)
+        if len(current_years) == 1 and defunct_years \
+                and not unknown_years:
+            preferred = current_years[0]
+            kept.extend(candidates[preferred])
+            labels = []
+            for year in sorted(defunct_years):
+                for claim in candidates[year]:
+                    demoted.append((
+                        claim,
+                        f"a different, defunct entity sharing "
+                        f"this name (formed {year})"))
+                labels.append(str(year))
+            entity_notes.append(
+                "A different, defunct entity shares this name "
+                f"(formed {', '.join(labels)}); the answer above "
+                "is for the current one.")
+            self.mind.ledger.append("catalog_entity_disambiguation", {
+                "question": question, "action": "prefer_current",
+                "preferred_year": preferred,
+                "demoted_years": sorted(defunct_years),
+                "triggered_by": triggered_by,
+            })
+            return kept
+        # Genuine ambiguity: two or more candidate entities fit
+        # and the question does not disambiguate.
+        entity = " ".join(shape_info.get("entity_tokens") or [])
+        candidate_rows = []
+        for year in sorted(candidates):
+            supporters = candidates[year]
+            subject = next((c.get("subject") for c in supporters
+                            if c.get("subject")), entity)
+            span = ""
+            for claim in supporters:
+                m = re.search(r"\b\d{4}\s*[–—-]\s*(?:\d{4}|present)\b",
+                              claim.get("text", ""), re.IGNORECASE)
+                if m:
+                    span = f", {m.group(0)}"
+                    break
+            candidate_rows.append({
+                "label": f"{subject} (formed {year}{span})",
+                "year": year,
+                "sources": sorted({c["source_name"]
+                                   for c in supporters}),
+                "catalog_ids": sorted({c["catalog_id"]
+                                       for c in supporters}),
+            })
+            contested_hashes |= {c["hash"] for c in supporters}
+            kept.extend(supporters)
+        ambiguities.append({
+            "entity": entity, "attribute": "founding",
+            "candidates": candidate_rows,
+        })
+        ambiguity_attributes.add("founding")
+        self.mind.ledger.append("catalog_ambiguity", {
+            "question": question, "entity": entity,
+            "attribute": "founding", "candidates": candidate_rows,
+            "triggered_by": triggered_by,
+        })
+        return kept
+
+    def _compose(self, claims, promoted_hashes, question="",
+                 shape_info=None, ambiguity_attributes=(),
+                 contested_hashes=()):
         groups: dict[tuple, list] = {}
         for claim in claims:
             key = (_normalize_subject(claim["subject"] or claim["text"][:40]),
@@ -2115,15 +2779,25 @@ class CatalogOrgan:
             # Near-duplicate phrasings of the same value are
             # agreement, not disagreement: cluster values whose
             # texts shingle-overlap >= 0.5 (the research
-            # pipeline's near-duplicate threshold). Genuinely
-            # different values (Paris vs Lyon) stay separate.
+            # pipeline's near-duplicate threshold), or whose
+            # token sets are subset-related ("2024" vs
+            # "2024 Jan" is one date at two precisions).
+            # Genuinely different values (Paris vs Lyon) stay
+            # separate.
             clusters: list[list] = []
             for value_norm in sorted(values):
                 rep = values[value_norm][0]
                 placed = False
                 for cluster in clusters:
-                    if shingle_overlap(tokenize(rep["value"]),
-                                       tokenize(cluster[0]["value"])) >= 0.5:
+                    other = cluster[0]["value"]
+                    rep_tokens = set(tokenize(rep["value"]))
+                    other_tokens = set(tokenize(other))
+                    subset = bool(rep_tokens and other_tokens) and (
+                        rep_tokens <= other_tokens
+                        or other_tokens <= rep_tokens)
+                    if subset or shingle_overlap(
+                            tokenize(rep["value"]),
+                            tokenize(other)) >= 0.5:
                         cluster.extend(values[value_norm])
                         placed = True
                         break
@@ -2136,23 +2810,37 @@ class CatalogOrgan:
                 registrable_domain(c["url"]) for c in group
                 if c.get("tier") != "model"}
             corroborated = len(non_model_domains) >= 2 and len(clusters) == 1
-            contested = len(clusters) > 1 and len(domains) >= 2
+            # Prose predicates (summary/statement/headline)
+            # carry sentences as values: different sentences
+            # about one subject are different wording, not a
+            # structured disagreement. Prose conflicts are the
+            # shape pass's job (attribute comparison), below.
+            contested = len(clusters) > 1 and len(domains) >= 2 \
+                and predicate not in _PROSE_PREDICATES
             if contested:
                 sides = []
                 for cluster in clusters:
-                    rep = sorted(cluster, key=lambda c: c["catalog_id"])[0]
+                    rep = sorted(cluster, key=lambda c: (
+                        TIER_RANK.get(c["tier"], 3),
+                        c["catalog_id"]))[0]
                     sides.append({"value": rep["value"],
                                   "source_name": rep["source_name"],
                                   "catalog_id": rep["catalog_id"],
-                                  "url": rep["url"]})
+                                  "url": rep["url"],
+                                  "tier": rep["tier"]})
+                sides.sort(key=lambda s: (
+                    TIER_RANK.get(s["tier"], 3), s["catalog_id"]))
                 disagreements.append({
                     "subject": group[0]["subject"] or subject_norm,
                     "predicate": predicate, "sides": sides,
                     "catalog_ids": sorted({c["catalog_id"] for c in group}),
+                    "kind": "structured",
+                    "attribute": predicate,
                 })
             for claim in group:
                 frag = self.mind.memory.get(claim["hash"])
-                if contested or (frag is not None and frag.contested):
+                if contested or claim["hash"] in contested_hashes \
+                        or (frag is not None and frag.contested):
                     # A contested fragment (incl. a demoted canon,
                     # v1.1) never presents as corroborated.
                     status = "contested"
@@ -2170,16 +2858,31 @@ class CatalogOrgan:
                     "subject": claim["subject"],
                     "predicate": claim["predicate"],
                     "value": claim["value"],
-                    "_rank": (0 if status == "corroborated" else
-                              1 if status == "single_source" else 2,
-                              -len(q_specific & set(
-                                  tokenize(claim["text"]))),
-                              -TRUST_WEIGHTS.get(claim["tier"], 0.3),
-                              claim["catalog_id"], claim["text"]),
+                    "_title_like": _title_like(claim),
                 })
-        composed.sort(key=lambda c: c["_rank"])
+        # Shape-level disagreement surfacing (v1.2): competing
+        # attributions and attribute-value conflicts the
+        # structured grouping cannot see (prose claims with no
+        # shared subject+predicate). Skipped when a structured
+        # disagreement already covers the attribute, and when
+        # entity disambiguation claimed the attribute as an
+        # ambiguity instead.
+        if shape_info is not None:
+            attribute = shape_info.get("attribute") \
+                or shape_info.get("shape")
+            if attribute not in set(ambiguity_attributes) \
+                    and not _structured_covers(disagreements, shape_info):
+                disagreement, shape_contested = _shape_disagreement(
+                    shape_info, claims, question)
+                if disagreement is not None:
+                    disagreements.append(disagreement)
+                    for entry in composed:
+                        if entry["hash"] in shape_contested:
+                            entry["corroboration"] = "contested"
+        composed = _order_claims(composed, question,
+                                 shape_info=shape_info)
         for claim in composed:
-            del claim["_rank"]
+            claim["title_like"] = bool(claim.pop("_title_like", False))
         return composed, disagreements
 
     def _ledger_stats(self, route_records) -> None:

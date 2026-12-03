@@ -55,9 +55,14 @@ question
   -> shape      question-shape gate (v1.1): a claim must carry the
                 asked-for attribute bound to the asked-about
                 entity, or it is related material, not an answer
-  -> answer     relevant, shape-passing claims only, each marked
-                corroborated / single-source / contested, with its
-                source named — or a plain abstention
+  -> entity     same-name disambiguation (v1.2): defunct namesakes
+                and qualified variants demote; genuine ambiguity
+                is named, never silently resolved
+  -> answer     relevant, shape-passing claims ordered by
+                corroboration x relevance, disagreements leading,
+                each marked corroborated / single-source /
+                contested with its source named — or a plain
+                abstention
 ```
 
 ### Question-shape gating (v1.1)
@@ -97,6 +102,91 @@ ledgered (`catalog_shape_gate` with shape, attribute, and
 passed/failed counts). Config: `catalog.shape_gating` (default
 on). Corroboration and disagreement logic are unchanged for
 claims that pass.
+
+Daily-item questions ("astronomy picture of the day",
+"today's front page") get a **dated-artifact** shape (v1.2):
+a claim answers only if it carries a specific calendar date
+inside the asked window (today, with a two-day grace for
+publication lag; future dates are never stale). An undated
+description of the series — the v1.1.0 NASA APOD residual —
+is related material, and a dated-but-old item is counted as
+stale in the gate ledger. Generic recency words ("latest",
+"right now") deliberately do not trigger the dated gate: a
+latest-earthquake answer carries a magnitude, not a date
+label.
+
+### Disagreement surfacing (v1.2)
+
+Sources that split on the asked attribute now say so in the
+answer's first sentence — including *competing attributions*,
+which structured value comparison cannot see. The shape layer
+extracts each claim's asserted attribute value (attributed
+persons, founding years, quantities with tolerance, capitals
+bound to the capital role) and compares across independent
+non-model domains:
+
+- A disagreement needs a **conflicting pair**: two claims
+  from different domains assigning disjoint values. "Bell
+  invented the telephone" vs "Reis invented the telephone"
+  conflicts; "Bell invented it; Watson built the receiver"
+  does not — Watson is mentioned, not attributed, and
+  attribution requires the name to bind to the asked role
+  (role verb in the same clause, a byline, or a structured
+  author value).
+- Quantities agree within 5% relative tolerance; years and
+  stray counts in prose are not quantity assertions.
+- Sides are ordered primary-tier first and every side names
+  its source; participating claims are marked contested.
+  Model-tier claims never form a disagreement side alone —
+  an AI's dissent is not evidence of a split.
+- Structured (subject+predicate) disagreements still work as
+  before; the shape pass never double-reports an attribute
+  the structured pass already covers. Prose predicates
+  (summary/statement/headline) no longer produce structured
+  disagreements — different sentences are wording, not
+  conflict — and structured values that are subset-related
+  ("2024" vs "2024 Jan") count as agreement.
+
+### Entity disambiguation (v1.2)
+
+Same name, different entity: the 1937–41 Cincinnati Bengals
+are not the 1968 Bengals, and a film adaptation is not the
+novel. After the shape gate, claims are checked for
+same-name splits:
+
+- **Founding questions**: claims group by asserted founding
+  year. When exactly one candidate is the current entity
+  (open lifespan, structured inception, league context) and
+  the others are defunct (closed lifespan, folded/defunct
+  cues), the current entity answers and defunct-namesake
+  claims demote to related material with a note — "A
+  different, defunct entity shares this name (formed 1937);
+  the answer above is for the current one."
+- **Qualified namesakes**: subjects distinguished only by a
+  parenthetical qualifier ("Pride & Prejudice (2005 film)")
+  demote behind the plain-name entity when it answers. When
+  only qualified variants answer and they conflict, the
+  ambiguity is surfaced instead of resolved: "Two different
+  entities share this name: …" with each candidate's
+  sources named, claims marked contested.
+- Unrelated subjects that merely mention the entity
+  ("Capital punishment in Japan") are ordinary claims, never
+  ambiguity candidates. Every demotion and ambiguity is
+  ledgered (`catalog_entity_disambiguation`,
+  `catalog_ambiguity`).
+
+### Answer composition (v1.2)
+
+Passing claims order by corroboration × relevance with a
+primary-tier boost: corroborated before single-source before
+contested, attribute-bearing claims (the formula, the
+figure) above topic discussion, primary-data sources above
+community ones on conflict. Title-like claims — a headline
+with no sentence content, a claim that is just its own
+title, an unpunctuated fragment — sink below every
+substantive claim, so the lead sentence is the strongest
+substantive assertion, never a collage fragment. Claims
+carry a `title_like` flag so hosts can see the judgment.
 
 ### Verify-and-learn (v1.1)
 
@@ -496,16 +586,24 @@ Nothing Mynd proposes ever fetches until you say so.
 - **News cards yield headlines and snippets**, not full articles.
   A headline claim is evidence a headline ran, with the article
   link attached for the human to read.
-- **Relevance is token-based, shape-gated since v1.1.** Token
-  overlap alone no longer answers: the shape gate requires the
-  asked-for attribute (a figure, a person, a temperature) bound
-  to the named entity. The gate is lexical, not semantic — a
-  same-named different entity (the 1937–41 Bengals for a 1968
-  question) can still pass it when the primary source is
-  unreachable, and attribute values are not compared against
-  each other at answer time beyond corroboration grouping.
-  Sourced-but-wrong remains possible; it is measured per release
-  in the QA evidence rather than assumed away.
+- **Relevance is token-based, shape-gated since v1.1,
+  disagreement-aware since v1.2.** Token overlap alone no
+  longer answers: the shape gate requires the asked-for
+  attribute (a figure, a person, a temperature, a fresh
+  date) bound to the named entity; same-name entities are
+  disambiguated or named ambiguous; attribute conflicts
+  across sources surface as disagreements. The machinery is
+  lexical, not semantic — attribution binding is verb- and
+  clause-based, quantity comparison uses a 5% tolerance, and
+  a same-named entity with no lifespan or qualifier signal
+  can still pass as the asked entity. Sourced-but-wrong
+  remains possible; it is measured per release in the QA
+  evidence rather than assumed away. The first v1.2.0 live
+  run caught three false-positive classes (region names
+  read as capitals, prose years read as populations,
+  unrelated articles read as ambiguity); all three are
+  fixed and regression-tested, and the re-measurement is
+  the published evidence.
 - **Live availability varies.** robots.txt, rate limits, API keys,
   slow networks, and provider outages all produce honest denials,
   ledgered with reasons. Cards marked `robots: "api_terms"` (see
@@ -529,9 +627,12 @@ Nothing Mynd proposes ever fetches until you say so.
 unanswerable controls against a deterministic fixture transport
 and, when the network allows, live. Results are published as
 measured in `evidence/catalog_qa_v100.json` (v1.0.0),
-`evidence/catalog_qa_v103.json` (v1.0.3 re-measurement), and
-`evidence/catalog_qa_v110.json` (v1.1.0, shape gating) — accuracy,
-provenance completeness, corroboration rate, abstention honesty,
-and per-question routes/denials. Gate discipline (disabled
-fetches nothing, rate limits, model-tier rules, abstention) is
-also a conformance check: `mynd conformance`.
+`evidence/catalog_qa_v103.json` (v1.0.3 re-measurement),
+`evidence/catalog_qa_v110.json` (v1.1.0, shape gating), and
+`evidence/catalog_qa_v120.json` (v1.2.0, Relevance II) —
+accuracy, provenance completeness, corroboration rate,
+abstention honesty, sourced-but-wrong leads, disagreements
+and ambiguities surfaced, and per-question routes/denials.
+Gate discipline (disabled fetches nothing, rate limits,
+model-tier rules, abstention) is also a conformance check:
+`mynd conformance`.
