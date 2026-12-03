@@ -71,6 +71,19 @@ from the [latest release](https://github.com/majinbuhrnt/rhi-mynd/releases)
 and your Mynd opens in your browser. That's it — no install,
 no accounts, everything stays on your machine.
 
+**First-run warnings (normal for a new indie app):** the
+standalone apps are not code-signed yet, so your system may
+warn you the first time. On **Windows**, SmartScreen shows
+"Windows protected your PC" — click **More info**, then
+**Run anyway**. On **macOS**, right-click the app and choose
+**Open** (or allow it under System Settings → Privacy &
+Security). On **Linux**, make it executable first:
+`chmod +x mynd-linux`. The warning means "this publisher
+hasn't built up download reputation yet," not "this file is
+malicious" — every release page publishes SHA-256 digests
+so you can verify your download matches the official build
+byte for byte. Code signing is on the roadmap.
+
 **With Python:**
 
 ```
