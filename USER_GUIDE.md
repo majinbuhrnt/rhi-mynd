@@ -119,7 +119,17 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd savepoint restore <name>` | Restore a named checkpoint as the live state (checksum-checked). |
 | `mynd savepoint show` | Print the SAVE POINT summary (LIST / WORK / SAVE / SHRINK). |
 | `mynd savepoint audit` | Check every savepoint on disk for corruption. |
-| `mynd conformance --out report.json` | Run the built-in conformance suite and write its report. |
+| `mynd conformance --out report.json` | Run the built-in conformance suite (10 checks) and write its report. |
+| `mynd speak "..."` | Ask the language organ (off by default; see `mynd language`). Response is printed; add `--ingest` to feed it back as memory. |
+| `mynd language` | Show language-organ config: provider, model, host allowlist. Never prints keys. |
+| `mynd mcp-serve` | Serve Mynd as an MCP (Model Context Protocol) server over stdio, for AI hosts. |
+| `mynd tools` | List gate-checked tools and skills. |
+| `mynd tool <name> '<json>'` | Run one tool with JSON arguments (your invocation is the trigger). |
+| `mynd consolidate` | Sleep-time consolidation: canon review, rule refinement, fragment archiving. |
+| `mynd lineage` | Show this instance's identity, parent, and children. |
+| `mynd lineage export <file>` | Export a hash-sealed lineage bundle (canons + provenance). |
+| `mynd lineage import <file>` | Import inherited canons from a bundle (tamper-checked). |
+| `mynd lineage spawn <new_home>` | Create a child instance inheriting canons (swarm cap applies). |
 | `mynd outbox` | List files the brain has written to the outbox. |
 | `mynd world` | Show inbox/outbox/HTTP policy. |
 

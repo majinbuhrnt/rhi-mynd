@@ -1,0 +1,25 @@
+# Keep the image lean: the runtime needs only rhi_mynd/ plus the
+# packaging files (pyproject.toml, README.md, LICENSE). Everything
+# below is repo material, not runtime material.
+.git
+.github
+__pycache__
+*.pyc
+*.egg-info
+build/
+dist/
+runs/
+evidence/
+rcap/
+15d/
+tests/
+docs/
+benchmarks/
+examples/
+demo_*.py
+calibrate.py
+confirm.py
+USER_GUIDE.md
+CHANGELOG.md
+CITATION.cff
+REPO_PLAN.md

@@ -6,11 +6,44 @@ build-backend = "setuptools.build_meta"
 name = "rhi-mynd"
 version = "0.6.1"
 description = "RHI Mynd — a local-first, offline-capable cognitive core (the brain of the RHI Mynd/RCAP/15D trio). Pure stdlib Python, zero LLM tokens."
+readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Bryan L Buhrman" }]
 license = "MPL-2.0"
 license-files = ["LICENSE"]
 dependencies = []
+keywords = [
+    "cognitive-architecture",
+    "local-first",
+    "ai-agents",
+    "provenance",
+    "memory",
+    "offline-ai",
+    "mcp",
+    "deterministic",
+]
+# No "License :: ..." classifier: PEP 639 license expressions
+# (license = "MPL-2.0" above) supersede license classifiers, and
+# setuptools>=77 rejects builds that carry both.
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.urls]
+Homepage = "https://github.com/majinbuhrnt/rhi-mynd"
+Repository = "https://github.com/majinbuhrnt/rhi-mynd"
+Documentation = "https://github.com/majinbuhrnt/rhi-mynd/blob/main/USER_GUIDE.md"
+Changelog = "https://github.com/majinbuhrnt/rhi-mynd/blob/main/CHANGELOG.md"
 
 [project.scripts]
 mynd = "rhi_mynd.cli:main"

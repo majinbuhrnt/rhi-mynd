@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased (toward v0.7.0)
+
+- **Language organ** (`rhi_mynd/language.py`): LLM adapter behind
+  the gate — fake (deterministic), local Ollama, OpenAI-compatible
+  (key from env var named in config, never ledgered). Off by
+  default; host allowlist; calls ledgered by hash. `mynd speak`,
+  `mynd language`, `MyndSession.speak()`. The LLM is
+  voice/translator, never memory or judge.
+- **MCP both ways** (`rhi_mynd/mcp.py`): stdio JSON-RPC server
+  (`mynd mcp-serve`; 7 mynd_* tools, 3 resources) and an
+  allowlist-only client; every call gate-checked and ledgered.
+- **Tools/skills** (`rhi_mynd/tools.py`): gate-checked read_file,
+  write_outbox, http_get, run_python (user-supplied code only,
+  temp sandbox, timeout, secret-free env, hash attestation);
+  skill JSON files map to built-in handlers only.
+- **Sleep-time consolidation** (`rhi_mynd/consolidation.py`):
+  canon review, CLARION rule retirement/confidence, fragment
+  archiving (never deletion). `mynd consolidate`, daemon
+  `--consolidate-every`.
+- **Optional Ollama embeddings** (`rhi_mynd/embed.py`): embedder
+  protocol, same-embedder comparison, hash fallback ledgered.
+  Default remains deterministic hash embeddings.
+- **Lineage** (`rhi_mynd/lineage.py`): instance identity,
+  hash-sealed canon export/import, spawn with swarm cap.
+- **Benchmarks** (`benchmarks/`, `docs/BENCHMARKS.md`): recall
+  2/20 (storage-side bottleneck measured), collapse recovery 0
+  unresolved, gate discipline 20/20, determinism identical,
+  ~23 ingest pulses/sec. Synthetic tasks; no external benchmark
+  run.
+- **Packaging:** PyPI-ready pyproject (sdist+wheel build and pass
+  twine check; not published), Dockerfile, README badges +
+  60-second quickstart.
+- Conformance suite extended 8 → 10 checks (tool + MCP gate
+  discipline). 212 tests. PRE-TRIAL stands; scoring gate closed.
+
 ## 0.6.1 — 2026-12-02
 
 - Guided first run: `mynd start` (plain-language welcome, sample or
