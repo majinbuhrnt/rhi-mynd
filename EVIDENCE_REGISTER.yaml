@@ -223,7 +223,7 @@ claims:
     artifact: "evidence/catalog_qa_v100.json"
     verified: 2026-12-03
     verified_by: benchmark
-    boundary: "Corrected 2026-12-03: the 3 live misses were sourced-but-wrong or adjacent answers, not fetch failures (a Bengals question answered with the 1937-41 team; npm/APOD questions answered with adjacent encyclopedia text). The benchmark ran with raised budgets (daily 1000 fetches, per-ask 10, top_k 5) versus shipped defaults (20/3/3). Accuracy means the expected pattern appears in the answer text. The fixture run (30/30) uses responses constructed per question, so it is a wiring check, not evidence of live accuracy. Corroboration rate low live (2/30 questions); single-source answers are labeled as such. v1.0.3 relevance fixes (geocode validation, exact-title preference, author extraction) address the miss family; live re-measurement is pending."
+    boundary: "Corrected 2026-12-03: the 3 live misses were sourced-but-wrong or adjacent answers, not fetch failures (a Bengals question answered with the 1937-41 team; npm/APOD questions answered with adjacent encyclopedia text). The benchmark ran with raised budgets (daily 1000 fetches, per-ask 10, top_k 5) versus shipped defaults (20/3/3). Accuracy means the expected pattern appears in the answer text. The fixture run (30/30) uses responses constructed per question, so it is a wiring check, not evidence of live accuracy. Corroboration rate low live (2/30 questions); single-source answers are labeled as such. v1.0.3 relevance fixes (geocode validation, exact-title preference, author extraction) address the miss family. Live re-measurement 2026-12-03 (evidence/catalog_qa_v103.json, same raised budgets): 26/30 accuracy, provenance 1.0, corroboration 0.0286, abstention honesty 4/5; all 4 misses had primary-source fetch failures in the sandbox with adjacent fallback answers — no regression vs v1.0.0; fallback relevance when primary sources fail remains the open weakness."
     next_step: null
   - id: catalog_abstention_honesty
     claim: "The catalog abstains rather than fabricates on unanswerable questions."
@@ -231,7 +231,7 @@ claims:
     artifact: "evidence/catalog_qa_v100.json"
     verified: 2026-12-03
     verified_by: benchmark
-    boundary: "4/5 controls abstained in both fixture and live runs. The Atlantis-population control drew Atlantis-myth claims that passed token relevance without answering 'population' — a relevance-gate limit, published as measured. The same relevance failure also produced wrong or adjacent answers on answerable questions (3/30 on the live run; see catalog_live_qa). The fabricated-answer metric counts uncited invention; sourced-but-wrong answers are not counted as fabricated, which is why this stays an open defect rather than a pass. v1.0.3 adds geocode validation, exact-title preference, and author extraction as mitigations; live re-measurement is pending."
+    boundary: "4/5 controls abstained in both fixture and live runs. The Atlantis-population control drew Atlantis-myth claims that passed token relevance without answering 'population' — a relevance-gate limit, published as measured. The same relevance failure also produced wrong or adjacent answers on answerable questions (3/30 on the live run; see catalog_live_qa). The fabricated-answer metric counts uncited invention; sourced-but-wrong answers are not counted as fabricated, which is why this stays an open defect rather than a pass. v1.0.3 adds geocode validation, exact-title preference, and author extraction as mitigations. Live re-measurement 2026-12-03: honesty still 4/5 (Atlantis-family control still draws sourced-but-irrelevant text); question-shape/attribute gating is the scoped next fix."
     next_step: "Tighten relevance gating for numeric-attribute questions (require the asked attribute in extracted claims); re-run the live benchmark and controls after the v1.0.3 relevance fixes."
   - id: ai_sources_never_corroborate
     claim: "Claims from AI services (model tier) never corroborate anything and promote only on independent non-model corroboration."
@@ -295,7 +295,7 @@ claims:
     artifact: "tests/test_catalog_relevance.py"
     verified: 2026-12-03
     verified_by: test_suite
-    boundary: "Fixture-level demonstration with a decoy geocode response; live re-measurement pending. Validation requires overlap between the returned place/admin name and the question's place tokens."
+    boundary: "Fixture demonstration with a decoy geocode response, plus live verification 2026-12-03: Dayton, Ohio weather answered for Dayton (39.75895, -84.19161), no wrong-place result. Validation requires overlap between the returned place/admin name and the question's place tokens."
     next_step: "Re-run the live catalog benchmark and publish the weather/scholarly outcomes."
   - id: scholarly_title_matching
     claim: "Scholarly answers prefer exact-title matches and carry author names: near-title decoy papers do not outrank the asked paper, and decoy-only results are not presented as answering who wrote it."
@@ -303,6 +303,6 @@ claims:
     artifact: "tests/test_catalog_relevance.py"
     verified: 2026-12-03
     verified_by: test_suite
-    boundary: "Fixture-level demonstration (Crossref-shaped responses with author extraction). Live re-measurement pending; title matching is lexical similarity, not semantic disambiguation."
+    boundary: "Fixture demonstration (Crossref-shaped responses with author extraction) plus live behavior 2026-12-03: with primary scholarly sources unreachable from the sandbox, the catalog abstained rather than answering with near-title decoys; title matching is lexical similarity, not semantic disambiguation."
     next_step: "Re-run the live catalog benchmark and publish the scholarly outcomes."
 

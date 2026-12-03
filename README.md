@@ -331,6 +331,10 @@ The checkable register for these limits and the positive claims is [EVIDENCE_REG
 The public break-it challenge is [CHALLENGE.md](CHALLENGE.md)
 — five attack classes with runnable reproduction commands.
 
+The [2026-12-03 full-stack audit](docs/AUDIT_2026-12-03.md)
+re-proved every register claim, found the relevance layer wanting,
+and records the fixes and the re-test — failures at full size.
+
 
 - T/granularity ruled (bigram T=120, multi-seed confirmed); longer-horizon
   calibration (1000+ pulses, real conversational input) before treating
