@@ -48,6 +48,7 @@ from .oct1 import DEFAULT_THRESHOLD, OctMonitor, OctState
 from .rebirth import (
     DEFAULT_CANON_DEDUP_THRESHOLD,
     DEFAULT_CANON_MIN_USED_SURVIVALS,
+    DEFAULT_CANON_PROVISIONAL_WINDOW,
     DEFAULT_CLAIM_GRACE_REBIRTHS,
     DEFAULT_PROTECTION_DECAY,
     DEFAULT_PROTECTION_GRANT,
@@ -102,6 +103,7 @@ class RhiMynd:
                  claim_grace_rebirths: int = DEFAULT_CLAIM_GRACE_REBIRTHS,
                  canon_dedup_threshold: float = DEFAULT_CANON_DEDUP_THRESHOLD,
                  canon_min_used_survivals: int = DEFAULT_CANON_MIN_USED_SURVIVALS,
+                 canon_provisional_window: int = DEFAULT_CANON_PROVISIONAL_WINDOW,
                  loop_learning_causal_penalty: bool = True,
                  loop_learning_use_reward: bool = True):
         self.ledger = Ledger(ledger_path)
@@ -124,6 +126,15 @@ class RhiMynd:
         self.claim_grace_rebirths = int(claim_grace_rebirths)
         self.canon_dedup_threshold = float(canon_dedup_threshold)
         self.canon_min_used_survivals = int(canon_min_used_survivals)
+        # Provisional canon (v0.8.2): ratification grants
+        # provisional status; full canon is earned by use in a
+        # strictly later rebirth cycle, else demotion after the
+        # window. 0 disables (immediate full canon).
+        self.canon_provisional_window = int(canon_provisional_window)
+        # Rebirth-cycle counter (v0.8.2): 1-based index of the
+        # most recent rebirth; provisional-canon ages are
+        # measured against it. Persisted in savepoints.
+        self._rebirth_cycle = 0
         # Loop-learning Fix 4 (v0.8.1): causal penalty + use-based
         # reward. False restores v0.8.0 presence/survival rules.
         self.loop_learning_causal_penalty = bool(loop_learning_causal_penalty)
@@ -166,6 +177,7 @@ class RhiMynd:
             "claim_grace_rebirths": self.claim_grace_rebirths,
             "canon_dedup_threshold": self.canon_dedup_threshold,
             "canon_min_used_survivals": self.canon_min_used_survivals,
+            "canon_provisional_window": self.canon_provisional_window,
         }
 
     def grant_retrieval_protection(self, hashes, source: str) -> list[str]:
@@ -303,6 +315,7 @@ class RhiMynd:
             # prunes it, so causal penalties judge the field that
             # actually collapsed.
             collapse_spiral = self.loops.spiral_snapshot(self.memory)
+            self._rebirth_cycle += 1
             summary = execute_rebirth(
                 self.memory, self.ledger, state, self.threshold, self.require_drag,
                 protection_threshold=self.retention_protection_threshold,
@@ -311,7 +324,9 @@ class RhiMynd:
                 relief_protected_exponent=self.relief_protected_exponent,
                 claim_grace_rebirths=self.claim_grace_rebirths,
                 canon_dedup_threshold=self.canon_dedup_threshold,
-                canon_min_used_survivals=self.canon_min_used_survivals)
+                canon_min_used_survivals=self.canon_min_used_survivals,
+                canon_provisional_window=self.canon_provisional_window,
+                cycle=self._rebirth_cycle)
             result.rebirths += 1
             result.new_canons.extend(summary["new_canons"])
             self.loops.jitter_on_rebirth(self.ledger)
@@ -336,6 +351,10 @@ class RhiMynd:
     def canons(self) -> list[dict]:
         return [
             {"hash": f.hash, "text": f.text, "survivals": f.rebirths_survived,
+             # Provisional canons (v0.8.2) are full-behavior
+             # canons still earning confirmation through
+             # later-cycle use.
+             **({"provisional": True} if f.canon_provisional else {}),
              # Web-derived canons expose staleness + source so
              # hosts can show provenance (research.py).
              **({"stale": True} if f.stale else {}),
@@ -455,6 +474,9 @@ class RhiMynd:
             # Retention-fix parameters (v0.8.0); fragment protection
             # values persist inside the memory body.
             "retention": self._retention_config(),
+            # Rebirth-cycle counter (v0.8.2): provisional-canon
+            # ages are measured against it across restarts.
+            "rebirth_cycle": self._rebirth_cycle,
             # Loop-learning Fix 4 parameters (v0.8.1); deferred-reward
             # state persists inside "loop_learning" above.
             "loop_learning_config": self._loop_learning_config(),
@@ -501,6 +523,12 @@ class RhiMynd:
         mind.canon_min_used_survivals = int(
             retention.get("canon_min_used_survivals",
                           DEFAULT_CANON_MIN_USED_SURVIVALS))
+        mind.canon_provisional_window = int(
+            retention.get("canon_provisional_window",
+                          DEFAULT_CANON_PROVISIONAL_WINDOW))
+        # Rebirth-cycle counter (absent in pre-v0.8.2 savepoints:
+        # 0; their canons load as full, so no age is owed).
+        mind._rebirth_cycle = int(snapshot.get("rebirth_cycle", 0))
         mind.memory = SymbolicMemory.from_json(snapshot["memory"])
         mind.oct = OctMonitor(mind.threshold, mind.require_drag)
         mind.oct.update(mind.memory)

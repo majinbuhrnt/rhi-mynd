@@ -44,6 +44,16 @@ daemon (--consolidate-every N pulses). It does three things, in order:
     this pass also clears it when the recorded fetch is back inside
     the window ('staleness_cleared'). Stale is marked, never removed.
 
+(e) Provisional-canon demotion (v0.8.2) — a provisional canon
+    whose confirmation window elapsed without later-cycle use
+    demotes back to an ordinary fragment ('canon_demoted'; see
+    rebirth.py). Rebirth runs the same check each cycle;
+    consolidation catches provisionals whose window elapsed
+    while no rebirth was due. Confirmation is a rebirth-cycle
+    event, so consolidation only demotes. A demoted hash leaves
+    the canon-review set (deliberate transition, not a missing
+    canon) until it re-ratifies.
+
 Strength floor (config consolidate_strength_floor, default 1.5):
 fragment strength starts at 1.0 and is multiplied by 1.5 for each
 rebirth survived under selection pressure (rebirth.py). Strength is
@@ -212,11 +222,18 @@ def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR,
     entries = ledger.entries()
     retrievals = retrieval_counts(entries)
     firings = rule_firing_counts(entries)
-    ratified = {
-        e["data"]["hash"]
-        for e in entries
-        if e["event"] == "canon_ratified" and e["data"].get("hash")
-    }
+    # Canon review set: hashes whose latest canon transition is
+    # a ratification. A demoted provisional canon (v0.8.2) is a
+    # deliberate, ledgered transition back to fragment status —
+    # not a missing canon — so demotions remove the hash from
+    # the review set until/unless it re-ratifies.
+    canon_status: dict[str, bool] = {}
+    for e in entries:
+        if e["event"] == "canon_ratified" and e["data"].get("hash"):
+            canon_status[e["data"]["hash"]] = True
+        elif e["event"] == "canon_demoted" and e["data"].get("hash"):
+            canon_status[e["data"]["hash"]] = False
+    ratified = {h for h, ok in canon_status.items() if ok}
 
     ledger.append("consolidation_start", {
         "ledger_head": ledger.head(),
@@ -239,6 +256,25 @@ def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR,
     # (a2) Staleness decay: web-derived canons past their window
     # without re-corroboration are flagged and down-weighted.
     staleness = staleness_pass(mind, entries, staleness_days, now=now)
+
+    # (a3) Provisional-canon demotion (v0.8.2): provisionals
+    # whose window elapsed without later-cycle use demote back
+    # to ordinary fragments. Rebirth runs the same check each
+    # cycle; consolidation catches provisionals whose window
+    # elapsed while no rebirth was due. Confirmation is a
+    # rebirth-cycle event (use flags are consumed there), so
+    # consolidation only demotes — it never confirms.
+    from .rebirth import demote_expired_provisionals
+    demoted = demote_expired_provisionals(
+        memory, ledger,
+        cycle=int(getattr(mind, "_rebirth_cycle", 0)),
+        window=int(getattr(mind, "canon_provisional_window", 0)),
+    )
+    demoted_hashes = [r["hash"] for r in demoted]
+    if demoted:
+        # Demoted fragments rejoin the spiral; record new OCT state.
+        oct_state = mind.oct.update(memory)
+        ledger.append("oct_update", oct_state.to_json())
 
     # (b) Rule refinement: retire never-fired, boost proven.
     newly_retired: list[str] = []
@@ -304,11 +340,13 @@ def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR,
         "stale_canons": len(staleness["stale_canons"]),
         "newly_stale": staleness["newly_stale"],
         "staleness_cleared": staleness["staleness_cleared"],
+        "canons_demoted": demoted_hashes,
     })
     return {
         "canons_reviewed": len(canon_hashes),
         "canons_present": len(canon_hashes) - len(missing),
         "canons_missing": missing,
+        "canons_demoted": demoted_hashes,
         "rules_retired": newly_retired,
         "rules_boosted": boosted,
         "fragments_archived": archived,

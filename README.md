@@ -2,9 +2,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 0.8.1](https://img.shields.io/badge/version-0.8.1-informational.svg)](CHANGELOG.md)
+[![Version 0.8.2](https://img.shields.io/badge/version-0.8.2-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24769357-blue.svg)](https://doi.org/10.5281/zenodo.24768741)
-[![Tests](https://img.shields.io/badge/tests-309%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-326%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -243,7 +243,12 @@ leading configs.
   v0.8.1 verified the 18 are distinct facts (max pairwise overlap
   0.159), each with a used survival — canon dedup and the
   used-survival rule now structurally prevent near-duplicate and
-  purely passive canons. Research-loop and reasoning benchmarks run
+  purely passive canons. v0.8.2 tested provisional canons
+  (confirm on later use, demote if unused): no window preserved
+  recall while demoting (w=5: 2/20, w=10: 6/20, w=20: 8/20 with
+  zero demotions) — canon status during ingest is load-bearing.
+  The mechanism ships disabled by default with measurements in
+  docs/BENCHMARKS.md. Research-loop and reasoning benchmarks run
   on fake corpora/providers; live-model numbers are reported as
   not run. No external benchmark (SWE-bench etc.) has been run;
   that needs a real model.

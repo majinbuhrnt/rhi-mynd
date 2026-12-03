@@ -92,6 +92,14 @@ DEFAULT_CONFIG = {
     "claim_grace_rebirths": 5,
     "canon_dedup_threshold": 0.5,
     "canon_min_used_survivals": 1,
+    # Provisional canon (v0.8.2): ratification grants provisional
+    # canon status (full canon behavior); full canon is earned by
+    # use in a strictly later rebirth cycle, else the canon
+    # demotes back to an ordinary fragment after this many
+    # rebirths. 0 disables (immediate full canon). Default 0:
+    # the retention-benchmark measurement gate found no window
+    # meeting the ship criterion (see rebirth.py).
+    "canon_provisional_window": 0,
     # Loop-learning Fix 4 (v0.8.1): collapse penalties require
     # load-bearing patterns in the collapsing spiral (causal
     # penalty), and survival rewards require retrieval of an
@@ -319,6 +327,7 @@ class Store:
             claim_grace_rebirths=int(cfg.get("claim_grace_rebirths", 5)),
             canon_dedup_threshold=float(cfg.get("canon_dedup_threshold", 0.5)),
             canon_min_used_survivals=int(cfg.get("canon_min_used_survivals", 1)),
+            canon_provisional_window=int(cfg.get("canon_provisional_window", 0)),
             loop_learning_causal_penalty=bool(cfg.get("loop_learning_causal_penalty", True)),
             loop_learning_use_reward=bool(cfg.get("loop_learning_use_reward", True)),
         )

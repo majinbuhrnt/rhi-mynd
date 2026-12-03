@@ -74,7 +74,28 @@ P and decay duration are calibration candidates for empirical
 work, like T was; they are not tuned to this benchmark.
 Canon count rose 7 → 18: use-based survival is selection
 pressure, but 18/50 facts canonizing in one ingest session
-dilutes canon selectivity — reported, not hidden.
+dilutes canon selectivity — reported, not hidden. v0.8.1
+verified the 18 are distinct facts (max pairwise shingle
+overlap 0.159), each with one used survival, and added canon
+dedup + the used-survival rule. v0.8.2 tested provisional
+canons (confirm on later-cycle use; demote if unused within
+`canon_provisional_window` rebirths) against a falsifiable
+gate — recall >= 8/20 AND demotions > 0 AND full canons < 18:
+
+| window | recall | frags | canons (full/prov) | demotions | confirmations |
+|---|---|---|---|---|---|
+| 0 (baseline) | 8/20 | 25 | 18 (18/0) | 0 | 0 |
+| 5 | 2/20 | 9 | 4 (4/0) | 5 | 4 |
+| 10 | 6/20 | 22 | 11 (4/7) | 3 | 4 |
+| 20 | 8/20 | 25 | 18 (4/14) | 0 | 4 |
+
+No window met the gate: demotion during ingest removes
+load-bearing retention (demoted facts rejoin the spiral and
+are pruned), and only 4 of 18 canons are ever reused during
+ingest, so "earned over time" cannot be earned in this
+regime. The mechanism ships disabled by default (window 0,
+v0.8.1 behavior bit-identical) for longer-horizon regimes
+where reuse actually occurs. Negative result, published.
 
 ### Research loop (g) — method and findings
 

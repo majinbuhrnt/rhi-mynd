@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.8.2 — 2026-12-02
+
+Provisional canons (Fix 1 completion attempt): canon status
+earned over time — provisional at ratification, confirmed on
+later-cycle use, demoted if unused within
+`canon_provisional_window` rebirths. **Measured negative result:**
+on the retention benchmark no window met the ship criterion
+(recall >= 8/20 AND demotions > 0 AND full canons < 18):
+w=5 recall 2/20, w=10 recall 6/20, w=20 recall 8/20 with zero
+demotions (window exceeds the 17-rebirth ingest horizon; only
+4 of 18 canons are reused during ingest). Canon status during
+ingest is load-bearing beyond the fragile window. The mechanism
+ships **disabled by default** (`canon_provisional_window = 0`,
+v0.8.1 behavior bit-identical on the benchmark), fully tested
+and A/B-switchable for longer-horizon regimes. 326 tests,
+conformance 12/12. Measurements in docs/BENCHMARKS.md.
+
 ## 0.8.1 — 2026-12-02
 
 Hardening patch: four fixes for measured v0.8.0 weaknesses, each

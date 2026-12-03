@@ -120,6 +120,13 @@ class Fragment:
     # defaults, so pre-v0.8.1 savepoints stay byte-identical.
     used_survivals: int = 0
     used_this_cycle: bool = False
+    # Basis of this cycle's use (v0.8.2): which kind of use first
+    # marked the fragment this cycle — "retrieval" (ACT-R hit),
+    # "reoccurrence" (add() on existing content), or
+    # "corroboration" (research re-corroboration / canon merge).
+    # Provisional-canon confirmation ledgers it. "" = unused this
+    # cycle; cleared with used_this_cycle at rebirth.
+    used_basis: str = ""
     # Canon dedup (v0.8.1 Fix 1a): hash of the existing canon this
     # fragment merged into at ratification instead of becoming a
     # second near-duplicate canon. None = not merged. Content is
@@ -131,6 +138,19 @@ class Fragment:
     # 0 = expired. Contested claims never hold grace. Grace never
     # canonizes: the trust gate is unchanged.
     grace_rebirths_left: int | None = None
+    # Provisional canon (v0.8.2, Fix 1 completion): ratification
+    # grants provisional canon status — full canon behavior
+    # (echoes, archive separation, prune exemption) so retention
+    # during the fragile window is unchanged — and full canon is
+    # earned by use in a cycle strictly after canonization.
+    # canon_cycle is the rebirth-cycle index at ratification
+    # (meaningful only while canon_provisional). A provisional not
+    # confirmed within canon_provisional_window rebirths demotes
+    # back to an ordinary fragment (rebirth.py). Both fields are
+    # omitted from JSON at defaults, so pre-v0.8.2 savepoints load
+    # with existing canons as full canons.
+    canon_provisional: bool = False
+    canon_cycle: int = -1
 
     def set_embedding(self, vector: list[float] | None, embedder_id: str) -> None:
         """Store (or clear) this fragment's embedding vector + provenance."""
@@ -170,10 +190,15 @@ class Fragment:
             data["used_survivals"] = self.used_survivals
         if self.used_this_cycle:
             data["used_this_cycle"] = True
+            if self.used_basis:
+                data["used_basis"] = self.used_basis
         if self.merged_into is not None:
             data["merged_into"] = self.merged_into
         if self.grace_rebirths_left is not None:
             data["grace_rebirths_left"] = self.grace_rebirths_left
+        if self.canon_provisional:
+            data["canon_provisional"] = True
+            data["canon_cycle"] = self.canon_cycle
         return data
 
     @classmethod
@@ -209,11 +234,16 @@ class Fragment:
             # evidence, not merged, grace not started.
             used_survivals=int(data.get("used_survivals", 0)),
             used_this_cycle=bool(data.get("used_this_cycle", False)),
+            used_basis=str(data.get("used_basis", "")),
             merged_into=(str(data["merged_into"])
                          if data.get("merged_into") is not None else None),
             grace_rebirths_left=(int(data["grace_rebirths_left"])
                                  if data.get("grace_rebirths_left") is not None
                                  else None),
+            # Absent in pre-v0.8.2 savepoints: existing canons are
+            # full canons (provisional status did not exist).
+            canon_provisional=bool(data.get("canon_provisional", False)),
+            canon_cycle=int(data.get("canon_cycle", -1)),
         )
 
 
@@ -268,7 +298,9 @@ class SymbolicMemory:
                 # emission match, owner re-ingest, or canon echo.
                 # Rebirth counts a survival in a used cycle as a
                 # used survival; passive presence does not qualify.
-                frag.used_this_cycle = True
+                if not frag.used_this_cycle:
+                    frag.used_this_cycle = True
+                    frag.used_basis = "reoccurrence"
                 if frag.archived:
                     # Re-occurrence revives an archived fragment: it is
                     # live input again, so it rejoins the spiral. The
@@ -317,6 +349,17 @@ class SymbolicMemory:
         """Canon hash -> live echo occurrences since last rebirth."""
         with self._lock:
             return dict(self._echoes)
+
+    def drop_echoes(self, hash_: str) -> int:
+        """Clear one fragment's spiral echoes (canon demotion).
+
+        A demoted canon rejoins the spiral as an ordinary
+        fragment whose patterns count directly; keeping its canon
+        echoes would double-count its live occurrences. Returns
+        the echo occurrences cleared.
+        """
+        with self._lock:
+            return self._echoes.pop(hash_, 0)
 
     def archive_counts(self) -> dict[str, int]:
         """Archive tallies: canon fragments plus consolidation-archived
@@ -390,13 +433,17 @@ class SymbolicMemory:
 
     # -- retrieval protection (v0.8.0 retention fix) ------------------------
 
-    def mark_used(self, hashes) -> list[str]:
+    def mark_used(self, hashes, basis: str = "retrieval") -> list[str]:
         """Mark fragments as used in the current rebirth cycle.
 
         Use = the fragment did work this cycle: an ACT-R retrieval
-        hit (grant_protection calls this) or a re-occurrence
-        (add()). Rebirth turns a survival in a used cycle into a
-        used survival (v0.8.1 Fix 1b). Returns hashes newly marked.
+        hit (grant_protection calls this), a re-occurrence
+        (add()), or a corroboration re-event (research). Rebirth
+        turns a survival in a used cycle into a used survival
+        (v0.8.1 Fix 1b) and confirms provisional canons used in a
+        later cycle (v0.8.2). `basis` records which kind of use
+        marked the fragment first this cycle. Returns hashes newly
+        marked.
         """
         marked = []
         with self._lock:
@@ -404,6 +451,7 @@ class SymbolicMemory:
                 frag = self._fragments.get(h)
                 if frag is not None and not frag.archived and not frag.used_this_cycle:
                     frag.used_this_cycle = True
+                    frag.used_basis = basis
                     marked.append(h)
         return marked
 
@@ -419,6 +467,7 @@ class SymbolicMemory:
             for frag in self._fragments.values():
                 if frag.used_this_cycle:
                     frag.used_this_cycle = False
+                    frag.used_basis = ""
                     cleared += 1
         return cleared
 

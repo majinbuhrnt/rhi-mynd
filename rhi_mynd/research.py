@@ -703,6 +703,10 @@ class ResearchOrgan:
         return claims
 
     def _recorroborate_canon(self, canon, url: str, domain: str, tier: str) -> None:
+        # Re-corroboration is a use event (v0.8.2): it counts
+        # toward provisional-canon confirmation at the next
+        # rebirth (strict later-cycle guard applies there).
+        self.mind.memory.mark_used([canon.hash], basis="corroboration")
         cleared = False
         if canon.provenance is not None:
             canon.provenance["fetched_at"] = _utc_now_iso()

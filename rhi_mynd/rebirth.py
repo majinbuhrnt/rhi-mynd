@@ -95,6 +95,31 @@ Rules:
   arrive. Grace expiry is ledgered (claim_grace_expired) and
   normal retention resumes. Grace never canonizes (trust gate
   unchanged) and contested claims never hold grace.
+- Provisional canon (v0.8.2, Fix 1 completion): v0.8.1
+  verified the retention benchmark's 18 canons are distinct
+  facts, each ratified on an arrival-cycle used survival;
+  blocking arrival-cycle use collapsed recall 8/20 -> 3/20
+  because canonization during ingest is load-bearing for
+  retention. Ratification therefore grants provisional canon
+  status — full canon behavior (echoes, archive separation,
+  prune exemption) so retention is unchanged — and full canon
+  is earned by use (retrieval hit, re-occurrence, or
+  corroboration re-event) in a rebirth cycle strictly after
+  the canonization cycle (canon_confirmed, basis ledgered). A
+  provisional not confirmed within canon_provisional_window
+  rebirths demotes back to an ordinary fragment (canon flags
+  cleared, survivals/used_survivals reset, merges into it
+  released, echoes dropped; nothing deleted; canon_demoted).
+  Full canons are never demoted by this mechanism.
+  canon_provisional_window = 0 disables it (immediate full
+  canon = v0.8.1 behavior). Demotion runs at the end of
+  execute_rebirth (after this rebirth's prune, so a demoted
+  fragment faces selection from the next cycle rather than
+  being demoted and pruned in the same breath) and in the
+  consolidation pass; both go through
+  demote_expired_provisionals. The default window is chosen by
+  the retention-benchmark measurement gate in
+  docs/V082_BUILD_SPEC.md.
 """
 
 from __future__ import annotations
@@ -125,6 +150,18 @@ DEFAULT_RELIEF_PROTECTED_EXPONENT = 0.5
 DEFAULT_CLAIM_GRACE_REBIRTHS = 5
 DEFAULT_CANON_DEDUP_THRESHOLD = 0.5
 DEFAULT_CANON_MIN_USED_SURVIVALS = 1
+# Provisional-canon default (v0.8.2): rebirths a provisional
+# canon has to earn confirmation through later-cycle use.
+# 0 disables the mechanism (immediate full canon).
+# Measurement gate (retention benchmark, windows 0/5/10/20):
+# no window met the ship criterion (recall >= 8/20 AND
+# demotions > 0 AND full canons < 18) — w=5: recall 2/20,
+# w=10: recall 6/20, w=20: recall 8/20 but 0 demotions (window
+# exceeds the benchmark's 17-rebirth ingest horizon; only 4 of
+# 18 canons ever confirm, so demotion during ingest removes
+# load-bearing retention). The mechanism therefore ships
+# disabled-by-default; see docs/V082_BUILD_SPEC.md.
+DEFAULT_CANON_PROVISIONAL_WINDOW = 0
 
 
 def _rarity_key(frag: Fragment):
@@ -176,6 +213,110 @@ def _find_merge_target(
         if overlap >= dedup_threshold and (best is None or overlap > best[1]):
             best = (canon, overlap)
     return best
+
+
+def confirm_provisional_canons(
+    memory: SymbolicMemory,
+    ledger,
+    cycle: int,
+) -> list[dict]:
+    """Confirm provisional canons used in a later cycle (v0.8.2).
+
+    A provisional canon becomes a full canon when it was used
+    (ACT-R retrieval hit, re-occurrence, or corroboration
+    re-event — memory.used_basis records which marked it first
+    this cycle) in a rebirth cycle strictly after its
+    canonization cycle. Use in the canonization cycle itself
+    (the arrival-cycle self-retrieval that ratified it) never
+    confirms: the cycle guard is strict. Confirmation is
+    ledgered (canon_confirmed) with the use basis. Returns the
+    confirmation records. Deterministic: fragments are scanned
+    in hash order.
+    """
+    confirmed: list[dict] = []
+    provisionals = sorted(
+        (f for f in memory.fragments() if f.canon and f.canon_provisional),
+        key=lambda f: f.hash,
+    )
+    for frag in provisionals:
+        if not frag.used_this_cycle or cycle <= frag.canon_cycle:
+            continue
+        basis = frag.used_basis or "retrieval"
+        frag.canon_provisional = False
+        record = {
+            "hash": frag.hash,
+            "text": frag.text,
+            "basis": basis,
+            "canon_cycle": frag.canon_cycle,
+            "cycle": cycle,
+            "age": cycle - frag.canon_cycle,
+        }
+        frag.canon_cycle = -1
+        ledger.append("canon_confirmed", record)
+        confirmed.append(record)
+    return confirmed
+
+
+def demote_expired_provisionals(
+    memory: SymbolicMemory,
+    ledger,
+    cycle: int,
+    window: int,
+) -> list[dict]:
+    """Demote provisional canons past their window (v0.8.2).
+
+    A provisional canon not confirmed within `window` rebirths
+    of its canonization cycle demotes back to an ordinary
+    fragment: canon flags cleared, survivals and used_survivals
+    reset to 0 (canonization must be re-earned), spiral echoes
+    dropped (its patterns count directly again), and merges
+    into it released (a merged fragment's verdict was permanent
+    only while the canon existed). Nothing is deleted; the
+    fragment rejoins the spiral and faces selection from the
+    next rebirth. Full canons are never demoted. window <= 0
+    disables the mechanism. Demotion is ledgered
+    (canon_demoted) with age, window, and released merges.
+    Returns the demotion records. Deterministic: hash order.
+    """
+    if window <= 0:
+        return []
+    demoted: list[dict] = []
+    provisionals = sorted(
+        (f for f in memory.fragments() if f.canon and f.canon_provisional),
+        key=lambda f: f.hash,
+    )
+    for frag in provisionals:
+        age = cycle - frag.canon_cycle
+        if age < window:
+            continue
+        released = sorted(
+            f.hash for f in memory.fragments(include_archived=True)
+            if f.merged_into == frag.hash
+        )
+        for other in memory.fragments(include_archived=True):
+            if other.merged_into == frag.hash:
+                other.merged_into = None
+        echoes_dropped = memory.drop_echoes(frag.hash)
+        record = {
+            "hash": frag.hash,
+            "text": frag.text,
+            "canon_cycle": frag.canon_cycle,
+            "cycle": cycle,
+            "age": age,
+            "window": window,
+            "released_merges": released,
+            "echoes_dropped": echoes_dropped,
+            "survivals_reset": frag.rebirths_survived,
+            "used_survivals_reset": frag.used_survivals,
+        }
+        frag.canon = False
+        frag.canon_provisional = False
+        frag.canon_cycle = -1
+        frag.rebirths_survived = 0
+        frag.used_survivals = 0
+        ledger.append("canon_demoted", record)
+        demoted.append(record)
+    return demoted
 
 
 def plan_rebirth(
@@ -344,6 +485,8 @@ def execute_rebirth(
     claim_grace_rebirths: int = DEFAULT_CLAIM_GRACE_REBIRTHS,
     canon_dedup_threshold: float = DEFAULT_CANON_DEDUP_THRESHOLD,
     canon_min_used_survivals: int = DEFAULT_CANON_MIN_USED_SURVIVALS,
+    canon_provisional_window: int = DEFAULT_CANON_PROVISIONAL_WINDOW,
+    cycle: int | None = None,
 ) -> dict:
     """Run one collapse/rebirth cycle. Returns a summary dict.
 
@@ -359,12 +502,26 @@ def execute_rebirth(
     6. Ratify canons at CANON_SURVIVALS survivals with the
        used-survival requirement met; near-duplicate candidates
        merge into the existing canon instead (Fix 1a; ledger:
-       canon_merged). Dedup by content hash as before.
-    7. Age claim-grace windows one rebirth; ledger expiries
-       (claim_grace_expired). Clear per-cycle use flags.
+       canon_merged). Ratification grants provisional canon
+       status when canon_provisional_window > 0 (v0.8.2).
+    7. Confirm provisional canons used in this cycle (strictly
+       after their canonization cycle; ledger: canon_confirmed),
+       then demote provisionals past their window (ledger:
+       canon_demoted). Age claim-grace windows one rebirth;
+       ledger expiries (claim_grace_expired). Clear per-cycle
+       use flags.
     8. Decay retrieval protection one cycle.
     9. Ledger: rebirth_complete with the post-rebirth OCT state.
+
+    `cycle` is this rebirth's cycle index (1-based count of
+    rebirths executed). RhiMynd passes its persisted counter;
+    direct callers may omit it, in which case it is derived
+    from the ledger's rebirth_complete count + 1.
     """
+    if cycle is None:
+        cycle = 1 + sum(
+            1 for e in ledger.entries() if e["event"] == "rebirth_complete"
+        )
     ledger.append(
         "collapse_detected",
         {"C": oct_state.C, "M": oct_state.M, "T": oct_state.threshold, "drag": oct_state.drag},
@@ -510,6 +667,12 @@ def execute_rebirth(
                 "candidate_hash": frag.hash,
                 "overlap": overlap,
             })
+            # A merge is a corroboration re-event (v0.8.2): it
+            # counts as use for provisional-canon confirmation.
+            # The strict cycle guard in confirm_provisional_canons
+            # keeps a same-cycle merge from confirming a canon
+            # ratified in this very rebirth.
+            memory.mark_used([canon.hash], basis="corroboration")
             frag.merged_into = canon.hash
             entry = ledger.append(
                 "canon_merged",
@@ -540,6 +703,14 @@ def execute_rebirth(
             )
             continue
         frag.canon = True
+        # Provisional canon (v0.8.2): ratification grants full
+        # canon behavior immediately (retention during the
+        # fragile window is unchanged), but full canon status
+        # is earned by use in a strictly later cycle. Window 0
+        # restores immediate full canon (v0.8.1 behavior).
+        provisional = canon_provisional_window > 0
+        frag.canon_provisional = provisional
+        frag.canon_cycle = cycle if provisional else -1
         new_canons.append(frag)
         if canon_min_used_survivals <= 0:
             basis = "survivals_only"
@@ -558,12 +729,27 @@ def execute_rebirth(
                 "used_survivals": frag.used_survivals,
                 "min_used_survivals": canon_min_used_survivals,
                 "basis": basis,
+                # Provisional canon (v0.8.2): status granted and
+                # the rebirth-cycle index it was granted in.
+                "provisional": provisional,
+                "cycle": cycle,
                 # Web-derived canons carry their fetch provenance
                 # into the canon record (staleness decay reads it).
                 **({"tier": frag.tier, "provenance": dict(frag.provenance)}
                    if frag.provenance is not None else {}),
             },
         )
+
+    # Provisional canon (v0.8.2): confirm provisionals used in
+    # this cycle (strictly after their canonization cycle — the
+    # arrival-cycle use that ratified them never confirms), then
+    # demote provisionals whose window has elapsed. Demotion
+    # runs after this rebirth's prune: a demoted fragment
+    # rejoins the spiral and faces selection from the next
+    # rebirth, so demotion is never a same-breath deletion.
+    confirmed_canons = confirm_provisional_canons(memory, ledger, cycle)
+    demoted_canons = demote_expired_provisionals(
+        memory, ledger, cycle, canon_provisional_window)
 
     # Claim grace aging (v0.8.1 Fix 2a): each rebirth consumes one
     # grace cycle for surviving claims. Window expiry is ledgered;
@@ -606,6 +792,11 @@ def execute_rebirth(
         "relief_dropped": sorted(f.hash for f in relief_dropped),
         "new_canons": [f.hash for f in new_canons],
         "merged_canons": merged_canons,
+        # Provisional canon (v0.8.2): this cycle's confirmations
+        # and demotions, with the cycle index they ran in.
+        "cycle": cycle,
+        "confirmed_canons": [r["hash"] for r in confirmed_canons],
+        "demoted_canons": [r["hash"] for r in demoted_canons],
         "grace_started": sorted(grace_started),
         "grace_expired": sorted(grace_expired),
         "grace_kept": grace_kept,
