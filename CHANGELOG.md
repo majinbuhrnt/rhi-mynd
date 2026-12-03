@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.1 — 2026-12-03
+
+- **Standalone app builds**: one-file executables for
+  Windows, macOS, and Linux (`mynd_app.py` /
+  `rhi_mynd/app.py`) so anyone can download and run Mynd
+  without Python or pip. The app starts the face on
+  loopback and opens it in the default browser; if the
+  port is busy it falls back to a free one. Built by the
+  `build.yml` GitHub Actions workflow and attached to each
+  release.
+- `mynd face` now opens the face in the default browser
+  (suppress with `--no-open`).
+- **Licensing clarified**: NOTICE now states explicitly
+  that the RHI Mynd name and chain-brain avatar are brand
+  assets of Bryan L Buhrman, not licensed under MPL-2.0;
+  the catalog seed data (`rhi_mynd/catalog_seed.json`) is
+  dedicated to the public domain under CC0 1.0. Code
+  remains MPL-2.0.
+- 461 tests, conformance 14/14.
+
 ## 1.0.0 — 2026-12-03
 
 Electric Being: Mynd gets a catalog, a soul, and a face.

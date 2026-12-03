@@ -333,6 +333,8 @@ def main(argv: list[str] | None = None) -> int:
                              "for non-loopback API calls")
     p_face.add_argument("--home", dest="face_home", default=None,
                         help="brain home directory (same as the global --home)")
+    p_face.add_argument("--no-open", action="store_true",
+                        help="do not open the face in the default browser")
     p_soul = sub.add_parser(
         "soul", help="the self-model: name, origin, commitments, relationships")
     p_soul.add_argument("--json", action="store_true",
@@ -697,6 +699,13 @@ def _dispatch(args) -> int:
                       "devices on your network (token required).",
                       flush=True)
             print("Ctrl-C to stop.", flush=True)
+            if not getattr(args, "no_open", False):
+                try:
+                    import webbrowser
+
+                    webbrowser.open(server.url)
+                except Exception:
+                    pass
             server.serve_forever()
         finally:
             server.shutdown()

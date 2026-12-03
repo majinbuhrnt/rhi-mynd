@@ -16,3 +16,18 @@ The RHI Mynd/RCAP/15D trio documents in this repository
 The 15D v3 paper and scoring sheet are published under
 CC BY 4.0 on their Zenodo record (DOI 10.5281/zenodo.24496719);
 RCAP300 under CC BY 4.0 (DOI 10.5281/zenodo.24315494).
+
+Brand and trademark: the name "RHI Mynd", the chain-brain
+avatar (assets/), and associated logos are trademarks and
+brand assets of Bryan L Buhrman. They are NOT licensed under
+the MPL-2.0 or any other license in this repository, and no
+trademark rights are granted by use of the software. You may
+state truthfully that your work uses or is built on RHI Mynd;
+you may not brand a product, service, or fork with the RHI
+Mynd name or avatar in a way that implies endorsement.
+
+Catalog seed data: rhi_mynd/catalog_seed.json (the source
+cards: names, URLs, categories, and extraction recipes) is
+dedicated to the public domain under CC0 1.0 Universal. Use
+the map however you like; the code that reads it remains
+MPL-2.0.

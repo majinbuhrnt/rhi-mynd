@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-informational.svg)](CHANGELOG.md)
+[![Version 1.0.0](https://img.shields.io/badge/version-1.0.1-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24769835-blue.svg)](https://doi.org/10.5281/zenodo.24768741)
-[![Tests](https://img.shields.io/badge/tests-459%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-461%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -58,9 +58,20 @@ Python 3.11+, no packages, no internet. Try
 Copyright (c) 2026 Bryan L Buhrman. **License:** MPL-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). In plain terms: people
 can use RHI Mynd in their own projects, including paid products, and
 combine it with other code; changes to RHI Mynd's own files that are
-shared must stay under MPL-2.0.
+shared must stay under MPL-2.0. The catalog seed data
+(`rhi_mynd/catalog_seed.json`) is CC0 — use the map however you
+like. The RHI Mynd name and chain-brain avatar are brand assets,
+not licensed under MPL-2.0 (see NOTICE).
 
 ## Quickstart
+
+**No Python?** Download the standalone app for your system
+from the [latest release](https://github.com/majinbuhrnt/rhi-mynd/releases)
+(`mynd-windows.exe`, `mynd-macos`, or `mynd-linux`), run it,
+and your Mynd opens in your browser. That's it — no install,
+no accounts, everything stays on your machine.
+
+**With Python:**
 
 ```
 pip install -e .          # or just run from this folder

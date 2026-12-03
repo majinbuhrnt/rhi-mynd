@@ -3202,5 +3202,7 @@
         "papua new guinea": "PNG"
       }
     }
-  ]
+  ],
+  "license": "CC0-1.0",
+  "license_note": "This seed data (source cards) is dedicated to the public domain under CC0 1.0 Universal. The RHI Mynd code that reads it is MPL-2.0 (see NOTICE)."
 }
