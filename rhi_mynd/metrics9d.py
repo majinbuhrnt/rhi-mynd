@@ -111,3 +111,34 @@ def compute_9d(memory: SymbolicMemory, oct_state: OctState,
         missing["emergence_score"] = f"missing terms: {', '.join(absent)}"
 
     return {"values": values, "inputs": inputs, "missing": missing}
+
+
+def summarize_series(samples: list[dict]) -> dict:
+    """Time-averaged summary over compute_9d samples (v0.6.1).
+
+    Final-state 9D is a noisy snapshot (framework §3, calibration
+    evidence). The time-averaged form reports mean, standard
+    deviation, min, and max per metric across samples taken during a
+    run, plus the final-state value for comparison. Metrics missing
+    from a sample are skipped for that sample, never imputed.
+    """
+    keys: list[str] = []
+    for s in samples:
+        for k in s.get("values", {}):
+            if k not in keys:
+                keys.append(k)
+    summary: dict = {"samples": len(samples), "metrics": {}}
+    for k in keys:
+        vals = [s["values"][k] for s in samples
+                if isinstance(s.get("values", {}).get(k), (int, float))]
+        if not vals:
+            continue
+        summary["metrics"][k] = {
+            "n": len(vals),
+            "mean": statistics.fmean(vals),
+            "stdev": statistics.pstdev(vals) if len(vals) > 1 else 0.0,
+            "min": min(vals),
+            "max": max(vals),
+            "final": vals[-1],
+        }
+    return summary
