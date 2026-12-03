@@ -101,12 +101,9 @@ takes real questions from the first minute.
 
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v1.1.0, DOI
+**Zenodo:** RHI Mynd v1.5.0, DOI
 [10.5281/zenodo.24797828](https://doi.org/10.5281/zenodo.24797828)
 (all versions: 10.5281/zenodo.24762731).
-*DOI note: 24797828 is the v1.1.0 record. v1.2.0–v1.5.0
-ship GitHub-first; the Zenodo record catches up in the
-next batch — the DOI above lags the code until then.*
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
 — 15D v3, RCAP300, RHI Mynd Working Framework, and the trio overview.
