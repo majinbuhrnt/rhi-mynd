@@ -5,7 +5,7 @@
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-informational.svg)](CHANGELOG.md)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24783917-blue.svg)](https://doi.org/10.5281/zenodo.24783917)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24788738-blue.svg)](https://doi.org/10.5281/zenodo.24788738)
 [![Tests](https://img.shields.io/badge/tests-540%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
@@ -48,11 +48,9 @@ fetches. Measured per release in `evidence/catalog_qa_v110.json`.
 **Author:** Bryan L Buhrman.
 
 **Zenodo:** RHI Mynd v1.1.0, DOI
-[10.5281/zenodo.24783917](https://doi.org/10.5281/zenodo.24783917)
+[10.5281/zenodo.24788738](https://doi.org/10.5281/zenodo.24788738)
 (all versions: 10.5281/zenodo.24762731).
-*DOI note: 24783917 is the v1.0.3 record; the v1.1.0 Zenodo
-record replaces it at ship — integration updates this line
-and the DOI badge after publish.*
+*DOI note: 24788738 is the v1.1.0 record.*
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
 — 15D v3, RCAP300, RHI Mynd Working Framework, and the trio overview.
