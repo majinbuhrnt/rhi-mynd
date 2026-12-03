@@ -2,7 +2,7 @@
 
 ## 1.5.1 — 2026-12-03
 
-- **Search when asked** (hotfix from B's Windows re-test on
+- **Shouldn't You Look?** (hotfix from B's Windows re-test on
   an existing v1.4.0 home): the greeting worked, but real
   questions still abstained — the home carried the old
   catalog-off default, and queued research goals could

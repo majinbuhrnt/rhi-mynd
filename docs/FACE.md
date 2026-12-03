@@ -75,7 +75,7 @@ Factual questions are never swallowed by the conversational
 layer: anything the question-shape gate recognizes stays a
 question for the grounded path.
 
-## Search when asked (v1.5.1)
+## Shouldn't You Look? (v1.5.1)
 
 When Mynd doesn't know, it searches — in the same turn.
 Chat cross-checks doubtful or missing memory against the
