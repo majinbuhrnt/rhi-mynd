@@ -368,21 +368,35 @@ class RhiMynd:
 
     def consolidate(self, strength_floor: float | None = None,
                     staleness_days: float | None = None,
-                    now=None) -> dict:
+                    now=None, catalog_ask=None,
+                    reverify_days: float | None = None,
+                    reverify_max: int | None = None,
+                    reverify_backoff_days: float | None = None) -> dict:
         """One consolidation pass: canon review, staleness decay,
-        CLARION rule refinement, memory compression (see
-        consolidation.py).
+        sleep-time canon re-verification, CLARION rule
+        refinement, memory compression (see consolidation.py).
 
         Deterministic given ledger state; fully ledgered. Archived
         fragments leave the spiral/retrieval but are never deleted.
         Missing canons are reported in the result, never removed.
         `now` (datetime) pins the staleness clock; default is the
-        latest ledger timestamp.
+        latest ledger timestamp. `catalog_ask` is the injected
+        catalog consult for re-verification (v1.3); without it
+        the re-verification pass is skipped and reported — the
+        deterministic core never fetches on its own.
         """
         floor = DEFAULT_STRENGTH_FLOOR if strength_floor is None else float(strength_floor)
         stale_days = (DEFAULT_STALENESS_DAYS if staleness_days is None
                       else float(staleness_days))
-        return run_consolidation(self, floor, stale_days, now=now)
+        kwargs = {}
+        if reverify_days is not None:
+            kwargs["reverify_days"] = float(reverify_days)
+        if reverify_max is not None:
+            kwargs["reverify_max"] = int(reverify_max)
+        if reverify_backoff_days is not None:
+            kwargs["reverify_backoff_days"] = float(reverify_backoff_days)
+        return run_consolidation(self, floor, stale_days, now=now,
+                                 catalog_ask=catalog_ask, **kwargs)
 
     def status(self) -> dict:
         state = self.oct.state

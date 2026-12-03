@@ -288,14 +288,24 @@ def exact_coverage(fragment: Fragment, cues: list[str]) -> float:
     return sum(1 for c in cues if c in chunk_tokens) / len(cues)
 
 
-def answer_score(fragment: Fragment, cues: list[str]) -> float:
+def answer_score(fragment: Fragment, cues: list[str],
+                 semantic_similarity: float = 0.0,
+                 semantic_weight: float = 0.0) -> float:
     """Relevance score for ordering answering candidates.
 
     match_quality (cue coverage, rehearsal-independent) plus
     standing terms: novel content, non-derived provenance, canon.
     Activation is deliberately not in the score — it breaks ties
     in rank_for_answering, so rehearsal can order equals but
-    cannot promote an echo over the fragment that answers."""
+    cannot promote an echo over the fragment that answers.
+
+    The semantic term (v1.3) is additive and bounded:
+    semantic_weight (clamped to [0, 0.5] by config) times the
+    floored embedding similarity. It can order near-equals and
+    lift a paraphrased answer above cue-poor fragments, but at
+    the default weight it cannot outvote the novel-content
+    term that keeps echoes from leading. Defaults (0.0/0.0)
+    keep pre-v1.3 scores byte-identical."""
     score = match_quality(fragment, cues)
     if novel_content_tokens(fragment, cues):
         score += ANSWER_NOVEL_WEIGHT
@@ -303,27 +313,38 @@ def answer_score(fragment: Fragment, cues: list[str]) -> float:
         score += ANSWER_NONDERIVED_WEIGHT
     if fragment.canon:
         score += ANSWER_CANON_WEIGHT
+    if semantic_weight:
+        score += semantic_weight * max(0.0, semantic_similarity)
     return score
 
 
 def rank_for_answering(
         candidates: list[tuple[Fragment, float]],
-        cues: list[str], k: int) -> list[tuple[Fragment, float]]:
+        cues: list[str], k: int,
+        semantic_sims: dict | None = None,
+        semantic_weight: float = 0.0) -> list[tuple[Fragment, float]]:
     """Order (fragment, activation) candidates for answering.
 
-    Primary: answer_score. Tiebreak: activation (recency/
-    frequency among equals), then hash for determinism."""
+    Primary: answer_score (plus the bounded semantic term
+    when semantic_sims maps fragment hash -> similarity).
+    Tiebreak: activation (recency/frequency among equals),
+    then hash for determinism."""
+    sims = semantic_sims or {}
     ranked = sorted(
         candidates,
-        key=lambda pair: (-answer_score(pair[0], cues), -pair[1],
-                          pair[0].hash))
+        key=lambda pair: (
+            -answer_score(pair[0], cues,
+                          semantic_similarity=sims.get(pair[0].hash, 0.0),
+                          semantic_weight=semantic_weight),
+            -pair[1], pair[0].hash))
     return ranked[:k]
 
 
 def answering_candidates(
         memory: SymbolicMemory, ledger, cues: list[str],
         threshold: float = DEFAULT_THRESHOLD, k: int = 5,
-        stale_factor: float = DEFAULT_STALE_FACTOR
+        stale_factor: float = DEFAULT_STALE_FACTOR,
+        semantic: dict | None = None
 ) -> list[tuple[Fragment, float]]:
     """Top-k fragments for answering `cues`, relevance-ranked.
 
@@ -333,20 +354,44 @@ def answering_candidates(
     candidate carries its true ACT-R activation (possibly below
     threshold for widened candidates) for reporting and
     tiebreaking. With no cues there is nothing to match, so this
-    falls back to plain ACT-R retrieval."""
+    falls back to plain ACT-R retrieval.
+
+    With `semantic` (v1.3: {"service", "query_text", "weight",
+    "recall_threshold"}), fragments whose embedding similarity
+    to the query reaches the threshold also join the candidate
+    set — paraphrase recall — and ranking blends the bounded
+    semantic term. Semantics never removes a lexical candidate
+    and never promotes an echo past the novel-content term at
+    default weight. Without `semantic`, behavior is
+    byte-identical to pre-v1.3."""
     if not cues:
         return retrieve(memory, ledger, cues, threshold=threshold, k=k,
                         stale_factor=stale_factor)
     times = occurrence_times(ledger)
     now = ledger.head()["seq"]
     fans = cue_fans(memory, cues)
+    sims: dict[str, float] = {}
+    weight = 0.0
+    recall_threshold = None
+    if semantic is not None:
+        service = semantic["service"]
+        query_text = semantic["query_text"]
+        weight = float(semantic.get("weight", 0.0))
+        recall_threshold = float(semantic.get("recall_threshold", 0.35))
+        for frag in memory.fragments():
+            sims[frag.hash] = service.similarity(query_text, frag)
     candidates: list[tuple[Fragment, float]] = []
     for frag in memory.fragments():
         a = activation(frag, times, now, cues, stale_factor=stale_factor,
                        fans=fans)
         if a > threshold or exact_coverage(frag, cues) >= ANSWER_WIDEN_COVERAGE:
             candidates.append((frag, a))
-    return rank_for_answering(candidates, cues, k)
+        elif recall_threshold is not None \
+                and sims.get(frag.hash, 0.0) >= recall_threshold:
+            candidates.append((frag, a))
+    return rank_for_answering(candidates, cues, k,
+                              semantic_sims=sims,
+                              semantic_weight=weight)
 
 
 def activation_variance(memory: SymbolicMemory, ledger) -> float:

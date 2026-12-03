@@ -1,5 +1,67 @@
 # Changelog
 
+## 1.3.0 — 2026-12-03
+
+- **Learning loop**: canons are re-checked against the
+  world while Mynd sleeps, and relevance learns to hear
+  paraphrases.
+  - **Sleep-time canon re-verification**: during
+    consolidation, canons whose last verification is older
+    than `research.canon_reverify_days` (default 30) are
+    re-checked against the card catalog, at most
+    `research.canon_reverify_max` (default 3) per sleep in
+    deterministic oldest-first order. Corroborated canons
+    refresh `verified_at` with sources appended
+    (`canon_reverified`); canons contradicted by
+    corroborated catalog claims are flagged contested +
+    stale (`canon_reverify_conflict` + `canon_contested`)
+    — the verify-and-learn demotion path, never deletion;
+    unresolved attempts (`canon_reverify_unresolved`) back
+    off 7 days instead of retrying every sleep. A
+    single-source contradiction does not contest a canon.
+    Owner-taught canons are re-verified too, but owner
+    ratification wins: `mynd ratify` on a contested canon
+    now reaffirms it (`canon_reaffirmed`), clearing
+    contested/stale and refreshing the verification clock.
+    The pass runs only with the catalog enabled and
+    reports its skip otherwise. Gates: planted-stale
+    (fixture answer changed → contested with ledger
+    trail), planted-true (verified_at refreshes, no false
+    contest), budget (10 due canons, budget 3 → exactly 3
+    attempts, deterministic order, backoff rotates to the
+    next three).
+  - **Semantic relevance layer**: embeddings become an
+    additive, bounded relevance signal (owner-enabled
+    `semantic_relevance`; off = byte-identical pre-v1.3
+    ranking). Catalog claims that fail lexical relevance
+    but embed close to the question are recalled as
+    candidates (numeric guard stays absolute), and a
+    bounded term (weight 0.15, clamped [0, 0.5]) orders
+    within shape-passing claims — it cannot outvote
+    corroboration. Answering rank gains paraphrase recall
+    the same way. The shape gate remains a hard gate in
+    every mode; routing stays lexical. Measured on a
+    fixed paraphrase fixture
+    (`evidence/semantic_paraphrase_v130.json`): answering
+    recall@5 2/8 → 5/8 (HashEmbedder) → 8/8 (mock synonym
+    embedder), direct questions 8/8 throughout; catalog
+    paraphrase accuracy 3/5 → 3/5 (hash rescue
+    similarities below threshold — published as measured)
+    → 5/5 (mock), abstention honesty 2/2 in every mode.
+    The mock embedder proves the wiring under a
+    synonym-aware embedder (Ollama path mocked in tests);
+    live-model validation stays not_claimed.
+  - **Gates (v1.2.0 → v1.3.0)**: fixture QA 30/30 held
+    with semantics on, honesty 5/5, sourced-but-wrong 0;
+    live re-measurement with the HashEmbedder semantic
+    layer on (same raised budgets): accuracy 27/30 held,
+    honesty 5/5, sourced-but-wrong 0
+    (`evidence/catalog_qa_v130.json`). Full suite 586
+    tests green (22 new); conformance 14/14; recall 8/20,
+    hit@1 40%; determinism identical over 2,573 events
+    (`evidence/benchmarks_v130.json`,
+    `evidence/conformance_v130.json`).
+
 ## 1.2.0 — 2026-12-03
 
 - **Relevance II**: answers now surface disagreement instead

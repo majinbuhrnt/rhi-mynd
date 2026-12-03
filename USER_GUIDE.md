@@ -125,7 +125,7 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd mcp-serve` | Serve Mynd as an MCP (Model Context Protocol) server over stdio, for AI hosts. |
 | `mynd tools` | List gate-checked tools and skills. |
 | `mynd tool <name> '<json>'` | Run one tool with JSON arguments (your invocation is the trigger). |
-| `mynd consolidate` | Sleep-time consolidation: canon review, rule refinement, fragment archiving, staleness flags for web-derived canons. |
+| `mynd consolidate` | Sleep-time consolidation: canon review, rule refinement, fragment archiving, staleness flags for web-derived canons, and (v1.3, catalog enabled) sleep-time re-verification — canons past `research.canon_reverify_days` (default 30) are re-checked against the catalog, at most 3 per sleep; corroborated canons refresh, contradicted ones are flagged contested (never deleted; `mynd ratify` reaffirms), unresolved attempts back off. |
 | `mynd learn "<topic>"` | Queue a research topic; the research organ fetches (allowlisted hosts, robots.txt respected, budgeted) and ingests claims with provenance. Needs a search provider configured (see config `research`). |
 | `mynd research [--run] [--json]` | Show research goals, claims, promotions; `--run` executes one research pulse. Weak retrievals also become goals (weak-hit gaps); corroboration for existing claims is fetched before new topics; unpromoted claims get a 5-rebirth grace window awaiting corroboration. |
 | `mynd ratify <id>` / `mynd reject <id>` | Owner judgment on a claim: ratify promotes it toward canon; reject archives it (never deletes). |
@@ -176,6 +176,25 @@ single-source, and show disagreements when sources fight.
 enable/disable` manages them. Claims from AI services are
 treated as the least trustworthy tier and can never
 corroborate anything on their own.
+
+**Paraphrase-friendly relevance (v1.3, optional):** set
+`"semantic_relevance": true` in config.json and Mynd also
+uses embedding similarity (local, deterministic with the
+default hash embedder) to recall memories and catalog
+claims phrased in different words than your question, and
+to order near-equal answers. It never overrides the
+checks that keep answers honest: a claim must still carry
+the attribute you asked for, and a wrong-year answer still
+cannot pass. Measured gains and limits are in
+docs/CATALOG.md ("Semantic relevance").
+
+**Canons re-checked in sleep (v1.3):** with the catalog
+enabled, `mynd consolidate` also re-verifies canons whose
+last check is older than 30 days (configurable) against
+the catalog. A canon the sources now contradict is
+flagged contested — visible, down-weighted, never
+deleted — and `mynd ratify <hash>` reaffirms it if you
+judge it still stands.
 
 **Who it thinks it is (`mynd soul`, `mynd whoami`):**
 `mynd soul` shows its name, origin, and commitments;

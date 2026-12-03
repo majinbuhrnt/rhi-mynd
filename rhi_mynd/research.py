@@ -114,6 +114,18 @@ DEFAULT_RESEARCH_CONFIG = {
     # ask ledgers `weak_hit` and becomes a research goal even
     # though a hit occurred. <= 0 disables weak-hit gaps.
     "weak_hit_margin": 0.5,
+    # Sleep-time canon re-verification (v1.3): during
+    # consolidation, canons whose last verification is older
+    # than canon_reverify_days are re-checked against the card
+    # catalog, at most canon_reverify_max per sleep. An
+    # unresolved attempt backs off for
+    # canon_reverify_backoff_days so a canon the catalog
+    # cannot currently settle is not retried every sleep.
+    # canon_reverify_days <= 0 or canon_reverify_max <= 0
+    # disables the pass. See consolidation.py.
+    "canon_reverify_days": 30,
+    "canon_reverify_max": 3,
+    "canon_reverify_backoff_days": 7,
 }
 
 SHINGLE_SIZE = 3
@@ -1313,6 +1325,31 @@ class ResearchOrgan:
         frag = self._resolve_fragment(fragment_id)
         ledger = self.mind.ledger
         if frag.canon:
+            # Owner ratification of an existing canon is a
+            # reaffirmation (v1.3): it wins over a sleep-time
+            # re-verification contest — contested/stale clear
+            # and the verification clock refreshes. The canon
+            # itself is untouched (removal stays a framework
+            # decision); the owner's word settles its standing.
+            was_contested = bool(frag.contested)
+            was_stale = bool(frag.stale)
+            if was_contested or was_stale:
+                frag.contested = False
+                frag.stale = False
+                if frag.provenance is None:
+                    frag.provenance = {}
+                frag.provenance["verified_at"] = _utc_now_iso()
+                frag.provenance["verified_by"] = "owner_ratification"
+                ledger.append("owner_ratification", {
+                    "hash": frag.hash, "ok": True,
+                    "effect": "canon_reaffirmed",
+                    "was_contested": was_contested,
+                    "was_stale": was_stale,
+                })
+                return {"ok": True, "hash": frag.hash, "tier": frag.tier,
+                        "effect": "canon_reaffirmed",
+                        "was_contested": was_contested,
+                        "was_stale": was_stale}
             ledger.append("owner_ratification", {
                 "hash": frag.hash, "ok": True, "effect": "already_canon",
             })

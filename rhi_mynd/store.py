@@ -63,6 +63,18 @@ DEFAULT_CONFIG = {
     # Embeddings (item 5): hash by default (zero-dep, deterministic).
     "embedder": "hash",
     "embed_model": None,
+    # Semantic relevance (v1.3): embeddings as an additive,
+    # bounded relevance signal (catalog claim recall/ordering
+    # + answering-rank candidates). Off by default — with it
+    # off, ranking is byte-identical to pre-v1.3. The weight
+    # is clamped to [0, 0.5] so semantics orders near-equals
+    # and recalls paraphrases but never outvotes corroboration
+    # or the shape gate. Hash similarities are deterministic;
+    # an owner-local model embedder is deterministic only for
+    # a fixed model version. See docs/CATALOG.md.
+    "semantic_relevance": False,
+    "semantic_weight": 0.15,
+    "semantic_recall_threshold": 0.35,
     # MCP client (item 2): no servers callable until allowlisted.
     "mcp_servers": {},
     # Consolidation + lineage (items 4+6).
@@ -148,6 +160,15 @@ DEFAULT_CONFIG = {
         # hit's cue-match quality falls below this floor ledgers
         # `weak_hit` and becomes a research goal. <= 0 disables.
         "weak_hit_margin": 0.5,
+        # Sleep-time canon re-verification (v1.3): canons past
+        # canon_reverify_days since last verification are
+        # re-checked against the catalog during consolidation,
+        # at most canon_reverify_max per sleep; unresolved
+        # attempts back off canon_reverify_backoff_days.
+        # <= 0 on days or max disables. See consolidation.py.
+        "canon_reverify_days": 30,
+        "canon_reverify_max": 3,
+        "canon_reverify_backoff_days": 7,
     },
     # Local-mind pairing preset (v0.8.0 section 5): name of the
     # applied config preset, or None for plain defaults.

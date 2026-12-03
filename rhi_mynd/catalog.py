@@ -105,6 +105,16 @@ DEFAULT_CATALOG_CONFIG = {
     # asked-for attribute (a person, a number, a temperature),
     # not merely share tokens with the question.
     "shape_gating": True,
+    # Semantic relevance (v1.3): embeddings as an additive,
+    # bounded signal — recall of paraphrased claims that miss
+    # the lexical gate, plus a small ordering term within
+    # shape-passing claims. The shape gate stays a hard gate
+    # and the numeric guard is never bypassed semantically.
+    # Off by default; the owner enables it (top-level
+    # semantic_relevance feeds these keys via the session).
+    "semantic_relevance": False,
+    "semantic_weight": 0.15,
+    "semantic_recall_threshold": 0.35,
 }
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
@@ -127,6 +137,48 @@ def catalog_config_from(store_config: dict | None) -> dict:
     merged = dict(DEFAULT_CATALOG_CONFIG)
     merged.update((store_config or {}).get("catalog") or {})
     return merged
+
+
+def build_catalog_organ(store, mind, research, embed_service=None):
+    """Build the catalog organ for a store home: the shared
+    wiring for the session API, the CLI, and the daemon.
+
+    The catalog's S4 world carries an augmented policy: when
+    the owner enables the catalog, catalog domains join the
+    fetch allowlist and HTTP is on for those hosts. The
+    Lattice gate, https rule, and robots checks are the same
+    as every other world crossing. The top-level semantic
+    switch feeds the catalog semantic keys; an explicit
+    catalog.semantic_* setting overrides it."""
+    from .embed import semantic_config_from
+    from .world import WorldInterface
+
+    raw_config = store.config()
+    config = catalog_config_from(raw_config)
+    policy = store.world_policy()
+    if config.get("enabled"):
+        catalog = Catalog(store.home)
+        policy.http_enabled = True
+        policy.http_allowlist = sorted(
+            set(policy.http_allowlist) | set(catalog.domains()))
+        # Plain http only for loopback ai_service endpoints
+        # (a local model server); every other host stays https.
+        if any(e.entry_type == "ai_service" and e.enabled
+               and e.host in ("localhost", "127.0.0.1", "::1")
+               for e in catalog.entries.values()):
+            policy.allow_http_loopback = True
+    world = WorldInterface(store.home, policy, mind.gate, mind.ledger)
+    world.ensure_dirs()
+    sem_cfg = semantic_config_from(raw_config)
+    catalog_raw = raw_config.get("catalog") or {}
+    config["semantic_relevance"] = bool(
+        catalog_raw.get("semantic_relevance", sem_cfg["enabled"]))
+    config["semantic_weight"] = catalog_raw.get(
+        "semantic_weight", sem_cfg["weight"])
+    config["semantic_recall_threshold"] = catalog_raw.get(
+        "semantic_recall_threshold", sem_cfg["recall_threshold"])
+    return CatalogOrgan(mind, world, research, store.home,
+                        config=config, embed_service=embed_service)
 
 
 # -- entry schema ---------------------------------------------------------------
@@ -1339,6 +1391,30 @@ _GENERIC_TOKENS = {
 }
 
 
+def _numeric_guard_ok(claim_text: str, question: str) -> bool:
+    """The numeric half of the relevance gate: numeric tokens
+    in the question must appear in the claim, and when the
+    question also carries specific (entity) tokens, at least
+    one of those must appear too. This guard is absolute —
+    the semantic layer (v1.3) may recall a paraphrased claim
+    past the lexical-overlap rule, never past this one: a
+    2026 answer to a 2099 question stays a fabrication by
+    substitution however similar it embeds."""
+    q_tokens = _content_tokens(question)
+    numeric = {t for t in q_tokens if any(ch.isdigit() for ch in t)}
+    if not numeric:
+        return True
+    c_tokens = set(tokenize(claim_text))
+    if not (numeric & c_tokens):
+        return False
+    specific_q = {t for t in q_tokens
+                  if t not in _GENERIC_TOKENS and len(t) >= 3
+                  and not any(ch.isdigit() for ch in t)}
+    if specific_q and not (specific_q & c_tokens):
+        return False
+    return True
+
+
 def claim_relevant(claim_text: str, question: str) -> bool:
     """Relevance gate: an answer claim must actually address the
     question. Numeric tokens in the question (years, quantities)
@@ -1357,15 +1433,8 @@ def claim_relevant(claim_text: str, question: str) -> bool:
     overlap = q_tokens & c_tokens
     if not overlap:
         return False
-    numeric = {t for t in q_tokens if any(ch.isdigit() for ch in t)}
-    specific_q = {t for t in q_tokens
-                  if t not in _GENERIC_TOKENS and len(t) >= 3
-                  and not any(ch.isdigit() for ch in t)}
-    if numeric:
-        if not (numeric & c_tokens):
-            return False
-        if specific_q and not (specific_q & c_tokens):
-            return False
+    if not _numeric_guard_ok(claim_text, question):
+        return False
     if len(overlap) >= 2:
         return True
     specific = {t for t in overlap if t not in _GENERIC_TOKENS and len(t) >= 3}
@@ -1424,13 +1493,23 @@ def _title_like(claim: dict) -> bool:
 
 
 def _order_claims(composed: list, question: str,
-                  shape_info: dict | None = None) -> list:
+                  shape_info: dict | None = None,
+                  semantic_sims: dict | None = None,
+                  semantic_weight: float = 0.0) -> list:
     """Order composed claims by corroboration x relevance with
     a primary-tier boost; title-like claims sink below every
     substantive claim, so the lead is the strongest
     substantive assertion. Claims carrying the asked
     attribute value (the formula, the figure) outrank claims
-    that merely discuss the topic. Deterministic tie-breaks."""
+    that merely discuss the topic. Deterministic tie-breaks.
+
+    The semantic term (v1.3) is additive and bounded
+    (semantic_weight x floored similarity, weight clamped to
+    [0, 0.5] by config): it orders within shape-passing
+    claims and can lift a paraphrased answer above
+    topic-discussion claims, but it cannot outvote the
+    corroboration gap (2.0 vs 1.0) or the title-like sink.
+    Shape gating happens before ordering and is untouched."""
     q_specific = {t for t in _content_tokens(question)
                   if t not in _GENERIC_TOKENS and len(t) >= 3}
     status_weight = {"corroborated": 2.0, "single_source": 1.0,
@@ -1453,6 +1532,9 @@ def _order_claims(composed: list, question: str,
         if shape_info is not None and _shape_assignment(
                 shape_info, claim):
             value += 0.75
+        if semantic_weight and semantic_sims:
+            value += semantic_weight * max(
+                0.0, semantic_sims.get(claim["hash"], 0.0))
         if claim.get("_title_like"):
             value -= 10.0
         return value
@@ -1851,7 +1933,7 @@ class CatalogOrgan:
 
     def __init__(self, mind, world, research, home: str,
                  config: dict | None = None, fetcher=None, now_fn=None,
-                 ai_fetcher=None):
+                 ai_fetcher=None, embed_service=None):
         self.mind = mind
         self.world = world
         self.research = research
@@ -1859,6 +1941,25 @@ class CatalogOrgan:
         merged = dict(DEFAULT_CATALOG_CONFIG)
         merged.update(config or {})
         self.config = merged
+        # Semantic relevance (v1.3): active only with an
+        # embed service AND the owner switch. Weight clamped
+        # so semantics orders/recalls, never outvotes.
+        self.embed_service = embed_service
+        try:
+            sem_weight = float(merged.get("semantic_weight", 0.15))
+        except (TypeError, ValueError):
+            sem_weight = 0.15
+        try:
+            sem_threshold = float(
+                merged.get("semantic_recall_threshold", 0.35))
+        except (TypeError, ValueError):
+            sem_threshold = 0.35
+        self.semantic = {
+            "enabled": bool(merged.get("semantic_relevance", False))
+            and embed_service is not None,
+            "weight": max(0.0, min(0.5, sem_weight)),
+            "recall_threshold": sem_threshold,
+        }
         self.fetcher = fetcher
         # ai_fetcher(url, payload, headers, triggered_by)
         #   -> (ok, text, reason); tests inject it, production
@@ -2401,8 +2502,29 @@ class CatalogOrgan:
                 seen_hashes.add(claim["hash"])
                 deduped.append(claim)
         all_claims = deduped
-        relevant = [c for c in all_claims
-                    if claim_relevant(c["text"], question)]
+        # Semantic relevance (v1.3): embedding similarity is
+        # computed once per claim when the owner enabled the
+        # layer. It may recall a paraphrased claim past the
+        # lexical-overlap rule (never past the numeric guard)
+        # and later orders within shape-passing claims with a
+        # bounded weight. The shape gate below is unchanged
+        # and remains a hard gate.
+        semantic_sims: dict[str, float] = {}
+        semantic_rescued = 0
+        if self.semantic["enabled"]:
+            for claim in all_claims:
+                semantic_sims[claim["hash"]] = \
+                    self.embed_service.similarity_texts(
+                        question, claim["text"])
+        relevant = []
+        for claim in all_claims:
+            if claim_relevant(claim["text"], question):
+                relevant.append(claim)
+            elif semantic_sims.get(claim["hash"], 0.0) \
+                    >= self.semantic["recall_threshold"] \
+                    and _numeric_guard_ok(claim["text"], question):
+                relevant.append(claim)
+                semantic_rescued += 1
         # Question-shape gate (v1.1): token overlap is not
         # answering. Claims must carry the asked-for attribute
         # bound to the asked-about entity; failures are demoted
@@ -2438,7 +2560,7 @@ class CatalogOrgan:
                 "answers_question": False,
             } for c in failed]
             relevant = passed
-        ledger.append("catalog_shape_gate", {
+        gate_event = {
             "question": question, "shape": shape_gate["shape"],
             "attribute": shape_gate["attribute"],
             "claims_passed": shape_gate["passed"],
@@ -2446,7 +2568,15 @@ class CatalogOrgan:
             "dated_stale": shape_gate["dated_stale"],
             "enabled": shape_gate["enabled"],
             "triggered_by": triggered_by,
-        })
+        }
+        if self.semantic["enabled"]:
+            gate_event["semantic"] = {
+                "rescued": semantic_rescued,
+                "weight": self.semantic["weight"],
+                "recall_threshold": self.semantic["recall_threshold"],
+                "embedder_id": self.embed_service.active_id,
+            }
+        ledger.append("catalog_shape_gate", gate_event)
         # Entity disambiguation (v1.2): a defunct namesake's
         # claims demote to related material when the current
         # entity is identifiable; genuine same-name ambiguity
@@ -2466,7 +2596,11 @@ class CatalogOrgan:
         answer_claims, disagreements = self._compose(
             relevant, promoted, question, shape_info=shape_info,
             ambiguity_attributes=ambiguity_attributes,
-            contested_hashes=contested_hashes)
+            contested_hashes=contested_hashes,
+            semantic_sims=semantic_sims if self.semantic["enabled"]
+            else None,
+            semantic_weight=self.semantic["weight"]
+            if self.semantic["enabled"] else 0.0)
         for disagreement in disagreements:
             ledger.append("catalog_disagreement", disagreement)
         abstained = not answer_claims
@@ -2506,6 +2640,13 @@ class CatalogOrgan:
                 "via": "catalog",
             })
         self._ledger_stats(route_records)
+        if self.semantic["enabled"]:
+            shape_gate = {**shape_gate, "semantic": {
+                "rescued": semantic_rescued,
+                "weight": self.semantic["weight"],
+                "recall_threshold": self.semantic["recall_threshold"],
+                "embedder_id": self.embed_service.active_id,
+            }}
         return {
             "question": question, "answer": answer,
             "claims": answer_claims, "abstained": abstained,
@@ -2764,7 +2905,8 @@ class CatalogOrgan:
 
     def _compose(self, claims, promoted_hashes, question="",
                  shape_info=None, ambiguity_attributes=(),
-                 contested_hashes=()):
+                 contested_hashes=(), semantic_sims=None,
+                 semantic_weight=0.0):
         groups: dict[tuple, list] = {}
         for claim in claims:
             key = (_normalize_subject(claim["subject"] or claim["text"][:40]),
@@ -2880,9 +3022,14 @@ class CatalogOrgan:
                         if entry["hash"] in shape_contested:
                             entry["corroboration"] = "contested"
         composed = _order_claims(composed, question,
-                                 shape_info=shape_info)
+                                 shape_info=shape_info,
+                                 semantic_sims=semantic_sims,
+                                 semantic_weight=semantic_weight)
         for claim in composed:
             claim["title_like"] = bool(claim.pop("_title_like", False))
+            if semantic_sims is not None:
+                claim["semantic_similarity"] = round(
+                    semantic_sims.get(claim["hash"], 0.0), 4)
         return composed, disagreements
 
     def _ledger_stats(self, route_records) -> None:
@@ -2921,6 +3068,14 @@ class CatalogOrgan:
                 "fetches_today": self._fetches_today(),
             },
             "source_stats": stats,
+            "semantic": {
+                "enabled": self.semantic["enabled"],
+                "weight": self.semantic["weight"],
+                "recall_threshold": self.semantic["recall_threshold"],
+                "embedder_id": (self.embed_service.active_id
+                                if self.embed_service is not None
+                                else None),
+            },
         }
 
     def list_entries(self) -> list:

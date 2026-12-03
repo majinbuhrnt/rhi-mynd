@@ -54,6 +54,48 @@ daemon (--consolidate-every N pulses). It does three things, in order:
     the canon-review set (deliberate transition, not a missing
     canon) until it re-ratifies.
 
+(f) Sleep-time canon re-verification (v1.3) — canons age
+    honestly instead of silently. A canon whose last
+    verification (provenance verified_at, else fetched_at /
+    learned_at; never-verified canons are due immediately) is
+    older than canon_reverify_days (config, default 30) is
+    re-checked against the card catalog during the sleep
+    pass, at most canon_reverify_max (default 3) per pass in
+    deterministic order (oldest verification first, then
+    hash). The verification query is built from the canon's
+    structured subject/predicate when present, else from its
+    text via the shape layer. Outcomes, all ledgered:
+
+    - corroborated ('canon_reverified'): shape-passing
+      catalog claims agree on the attribute value and none
+      contradict. verified_at refreshes, the agreeing
+      sources append to provenance, stale/contested clear,
+      and the re-corroboration counts as canon use.
+    - contradicted ('canon_reverify_conflict' +
+      'canon_contested', trigger sleep_reverification):
+      corroborated catalog claims (or two independent
+      domains) carry a different value for the same
+      attribute. The canon is flagged contested + stale —
+      the same demotion path as verify-and-learn — and
+      leaves unqualified answers until re-corroborated or
+      owner-ratified. It is never deleted.
+    - unresolved ('canon_reverify_unresolved'): the catalog
+      abstained, or only an uncorroborated single-domain
+      claim disagrees. The canon stands; the attempt is
+      recorded and backs off for
+      canon_reverify_backoff_days (default 7) so it is not
+      retried every sleep.
+
+    Owner-taught canons are re-verified too, but a conflict
+    only flags them contested: owner ratification wins on
+    the next owner action (research.ratify reaffirms the
+    canon, clearing contested/stale and refreshing
+    verified_at). The pass runs only when a catalog consult
+    is supplied (session/CLI/daemon wiring passes one when
+    the catalog is enabled); without it the pass is skipped
+    and reported, never faked. Re-verification fetches ride
+    the catalog's normal budgets and gates.
+
 Strength floor (config consolidate_strength_floor, default 1.5):
 fragment strength starts at 1.0 and is multiplied by 1.5 for each
 rebirth survived under selection pressure (rebirth.py). Strength is
@@ -79,11 +121,23 @@ from __future__ import annotations
 from collections import Counter
 from datetime import datetime, timezone
 
+from .memory import tokenize
+from .research import shingle_overlap
+from .shape import (attribution_persons, attribute_values,
+                    claim_answers_shape,
+                    classify as classify_shape, founding_years,
+                    values_contradict)
 from .soar import CONDITIONS
 
 DEFAULT_STRENGTH_FLOOR = 1.5
 DEFAULT_STALENESS_DAYS = 180
 CONFIDENCE_MIN_FIRINGS = 3
+# Sleep-time canon re-verification (v1.3). Re-verification
+# cadence is its own config, distinct from the staleness
+# window: staleness marks age, re-verification re-checks.
+DEFAULT_CANON_REVERIFY_DAYS = 30.0
+DEFAULT_CANON_REVERIFY_MAX = 3
+DEFAULT_CANON_REVERIFY_BACKOFF_DAYS = 7.0
 
 
 def default_state() -> dict:
@@ -208,9 +262,377 @@ def staleness_pass(mind, entries: list[dict],
     }
 
 
+# -- sleep-time canon re-verification (v1.3) -----------------------------------
+#
+# Knowledge ages honestly: canons are periodically re-checked
+# against the card catalog during consolidation. The pass is
+# a pure function of memory + ledger timestamps + config +
+# the catalog's answers; the catalog consult is injected
+# (`catalog_ask`) so the deterministic core never fetches on
+# its own — session/CLI/daemon wiring supplies the organ's
+# ask when the owner has enabled the catalog.
+
+_PREDICATE_QUESTIONS = (
+    (("capital",), "what is the capital of {subject}?"),
+    (("population",), "what is the population of {subject}?"),
+    (("author", "wrote", "writer"), "who wrote {subject}?"),
+    (("inception", "founded", "formed", "established", "founding"),
+     "when was {subject} formed?"),
+    (("formula",), "chemical formula of {subject}"),
+    (("version",), "{subject} package version"),
+    (("inventor", "invented"), "who invented {subject}?"),
+    (("discoverer", "discovered"), "who discovered {subject}?"),
+    (("color", "colour"), "what color is {subject}?"),
+)
+
+
+def _query_from_text(text: str) -> str | None:
+    """Build a shape-bearing verification question from a
+    canon's own text (owner-taught canons carry no structured
+    provenance). Recognizes the common assertion forms and
+    asks about the entity, so the shape layer's entity
+    binding stays clean — asking the raw assertion would put
+    the asserted value itself into the entity tokens."""
+    import re
+    flat = " ".join(str(text).split())
+    m = re.search(r"capital of (.+?) is [A-Z]", flat, re.IGNORECASE)
+    if m:
+        return f"what is the capital of {m.group(1).strip()}?"
+    m = re.search(r"is the capital of (.+?)[.?]", flat, re.IGNORECASE)
+    if m:
+        return f"what is the capital of {m.group(1).strip()}?"
+    m = re.search(r"population of (.+?) is [\d,]", flat, re.IGNORECASE)
+    if m:
+        return f"what is the population of {m.group(1).strip()}?"
+    m = re.search(r"(.+?) (?:was|were) (?:formed|founded|established) "
+                  r"in \d{4}", flat, re.IGNORECASE)
+    if m:
+        subject = re.sub(r"^(the|a|an)\s+", "", m.group(1).strip(),
+                         flags=re.IGNORECASE)
+        return f"when was {subject} formed?"
+    m = re.search(r"(.+?) (?:was|were) written by ", flat, re.IGNORECASE)
+    if m:
+        return f"who wrote {m.group(1).strip()}?"
+    m = re.search(r"formula (?:of|for) (.+?) is ", flat, re.IGNORECASE)
+    if m:
+        return f"chemical formula of {m.group(1).strip()}"
+    return None
+
+
+def canon_verification_query(frag) -> str:
+    """The catalog question that re-checks this canon.
+
+    Structured provenance (catalog subject/predicate) builds
+    a shape-bearing question for the known predicate
+    families; owner-taught text builds one from its
+    assertion form; anything else asks the canon's own text.
+    Bounded length: catalog questions are capped downstream
+    anyway."""
+    prov = frag.provenance or {}
+    subject = str(prov.get("catalog_subject") or "").strip()
+    predicate = str(prov.get("catalog_predicate") or "").strip().lower()
+    if subject and predicate:
+        for keys, template in _PREDICATE_QUESTIONS:
+            if any(k in predicate for k in keys):
+                return template.format(subject=subject)
+        return f"{subject} {predicate}"
+    derived = _query_from_text(frag.text)
+    if derived:
+        return derived
+    return " ".join(str(frag.text).split())[:200]
+
+
+def _norm_value(value) -> str:
+    """Value normalization shared with the catalog/research
+    structured comparison (case, diacritics, numeric form,
+    short-value name order)."""
+    import unicodedata
+    text = " ".join(str(value).lower().split()).strip(" .,;:")
+    text = "".join(ch for ch in unicodedata.normalize("NFKD", text)
+                   if not unicodedata.combining(ch))
+    try:
+        number = float(text.replace(",", ""))
+        return str(int(number)) if number == int(number) else repr(number)
+    except ValueError:
+        pass
+    tokens = tokenize(text)
+    if 1 < len(tokens) <= 4:
+        return " ".join(sorted(tokens))
+    return text
+
+
+def _subject_key(subject) -> str:
+    return " ".join(sorted(set(tokenize(str(subject or "")))))
+
+
+def _canon_values_for(shape_info: dict, frag, predicate: str) -> set:
+    """The canon's asserted values for a structured claim's
+    predicate family, extracted from the canon text. Covers
+    the single-token cases the shape layer's span-based
+    place values miss (a one-word capital is still a
+    value)."""
+    import re
+    shape = shape_info.get("shape", "none")
+    text = frag.text or ""
+    pred = predicate.strip().lower()
+    if shape == "place" or "capital" in pred:
+        values = set()
+        for pattern in (r"capital of .+? is ([A-Z][\w'’.-]*"
+                        r"(?: [A-Z][\w'’.-]*)*)",
+                        r"([A-Z][\w'’.-]*(?: [A-Z][\w'’.-]*)*)"
+                        r" is the capital",
+                        r"capital[:\s]+([A-Z][\w'’.-]*"
+                        r"(?: [A-Z][\w'’.-]*)*)"):
+            for m in re.finditer(pattern, text):
+                values.add(_norm_value(m.group(1)))
+        if values:
+            return values
+        entity = set(shape_info.get("entity_tokens") or [])
+        return {_norm_value(tok)
+                for tok in re.findall(r"\b[A-Z][a-z]{2,}\b", text)
+                if tok.lower() not in entity
+                and tok.lower() not in ("the", "this", "that")}
+    if shape == "date":
+        return {str(y) for y in founding_years(text)}
+    if shape == "person":
+        return {r["surname"]
+                for r in attribution_persons(shape_info, text)}
+    return attribute_values(shape_info, text)
+
+
+def _claim_verdict(shape_info: dict, frag, claim: dict) -> str:
+    """agree | contradict | neither for one catalog claim
+    against the canon. Structured subject+predicate+value
+    comparison wins when both sides carry it; a structured
+    claim against a text-only canon compares its value to
+    the canon's extracted values; otherwise the shape
+    layer's attribute values decide; shape-none falls back
+    to near-duplicate text."""
+    prov = frag.provenance or {}
+    c_subject = str(claim.get("subject") or "")
+    c_predicate = str(claim.get("predicate") or "")
+    c_value = str(claim.get("value") or "")
+    _prose_predicates = {"statement", "headline", "search result",
+                         "model answer", "full text", "summary", ""}
+    if prov.get("catalog_subject") and prov.get("catalog_predicate") \
+            and prov.get("catalog_value") and c_subject and c_predicate \
+            and c_value \
+            and c_predicate.strip().lower() not in _prose_predicates:
+        if _subject_key(prov["catalog_subject"]) == _subject_key(c_subject) \
+                and str(prov["catalog_predicate"]).strip().lower() \
+                == c_predicate.strip().lower():
+            return ("agree" if _norm_value(prov["catalog_value"])
+                    == _norm_value(c_value) else "contradict")
+    shape = shape_info.get("shape", "none")
+    # Prose predicates carry sentences as values; comparing
+    # a sentence to an extracted value would manufacture
+    # contradictions. They verdict through the shape layer.
+    if c_value and c_predicate.strip().lower() not in _prose_predicates \
+            and shape != "none" \
+            and claim_answers_shape(shape_info, claim.get("text", ""),
+                                    subject=c_subject,
+                                    predicate=c_predicate,
+                                    value=c_value):
+        # Structured claim vs text canon: the claim's value
+        # against the values the canon text asserts. The
+        # shape gate runs first: a structured claim about a
+        # different attribute never verdicts the canon.
+        if shape == "person":
+            claim_values = {tokenize(c_value)[-1]} if tokenize(c_value) \
+                else set()
+        else:
+            claim_values = {_norm_value(c_value)}
+        canon_values = _canon_values_for(shape_info, frag, c_predicate)
+        if claim_values and canon_values:
+            return ("agree" if claim_values & canon_values
+                    else "contradict")
+    if shape != "none":
+        if not claim_answers_shape(
+                shape_info, claim.get("text", ""), subject=c_subject,
+                predicate=c_predicate, value=c_value):
+            return "neither"
+        if values_contradict(shape_info, frag.text, claim.get("text", "")):
+            return "contradict"
+        canon_values = attribute_values(shape_info, frag.text)
+        claim_values = attribute_values(shape_info, claim.get("text", ""))
+        if canon_values and claim_values and canon_values & claim_values:
+            return "agree"
+        return "neither"
+    if claim.get("hash") == frag.hash:
+        return "agree"
+    if shingle_overlap(frag.tokens,
+                       tokenize(claim.get("text", ""))) >= 0.5:
+        return "agree"
+    return "neither"
+
+
+def _canon_baseline(frag):
+    """Last verification time: verified_at, else the fetch /
+    learn time that grounded the canon. None = never
+    verified (due immediately)."""
+    prov = frag.provenance or {}
+    for key in ("verified_at", "fetched_at", "learned_at"):
+        parsed = _parse_ts(prov.get(key))
+        if parsed is not None:
+            return parsed
+    return None
+
+
+def _owner_taught(frag) -> bool:
+    prov = frag.provenance or {}
+    return frag.kind == "user" or prov.get("verified_by") \
+        == "owner_ratification"
+
+
+def reverify_pass(mind, entries: list[dict], catalog_ask,
+                  reverify_days: float = DEFAULT_CANON_REVERIFY_DAYS,
+                  reverify_max: int = DEFAULT_CANON_REVERIFY_MAX,
+                  backoff_days: float
+                  = DEFAULT_CANON_REVERIFY_BACKOFF_DAYS,
+                  now: datetime | None = None) -> dict:
+    """Re-check due canons against the catalog. Returns the
+    report part; every attempt and outcome is ledgered.
+
+    `catalog_ask(question) -> dict` is the catalog organ's
+    ask (claims carry corroboration status). Deterministic
+    order: oldest baseline verification first, then hash.
+    At most `reverify_max` consults per pass."""
+    ledger = mind.ledger
+    report = {"reverify_attempted": 0, "reverified": [],
+              "reverify_conflicts": [], "reverify_unresolved": [],
+              "reverify_skipped": None,
+              "canon_reverify_days": float(reverify_days),
+              "canon_reverify_max": int(reverify_max)}
+    if float(reverify_days) <= 0 or int(reverify_max) <= 0:
+        report["reverify_skipped"] = "disabled"
+        return report
+    if catalog_ask is None:
+        report["reverify_skipped"] = "catalog_unavailable"
+        return report
+    moment = now or ledger_now(entries)
+    moment_iso = moment.isoformat()
+    today_iso = moment.date().isoformat()
+
+    due = []
+    for frag in mind.memory.fragments(include_archived=True):
+        if not frag.canon or frag.archived:
+            continue
+        baseline = _canon_baseline(frag)
+        age_days = None if baseline is None else (
+            (moment - baseline).total_seconds() / 86400.0)
+        if age_days is not None and age_days <= float(reverify_days):
+            continue
+        prov = frag.provenance or {}
+        last_attempt = _parse_ts(prov.get("reverify_last_attempt_at"))
+        if last_attempt is not None:
+            since_attempt = (moment - last_attempt).total_seconds() / 86400.0
+            if since_attempt < float(backoff_days):
+                continue
+        due.append((baseline.timestamp() if baseline else float("-inf"),
+                    frag.hash, frag, age_days))
+    due.sort(key=lambda row: (row[0], row[1]))
+
+    for _epoch, _hash, frag, age_days in due[:int(reverify_max)]:
+        query = canon_verification_query(frag)
+        shape_info = classify_shape(query, today=today_iso)
+        try:
+            result = catalog_ask(query)
+        except Exception as exc:  # catalog failure is data
+            result = {"abstained": True, "claims": [],
+                      "error": repr(exc)}
+        report["reverify_attempted"] += 1
+        if frag.provenance is None:
+            frag.provenance = {}
+        prov = frag.provenance
+        prov["reverify_last_attempt_at"] = moment_iso
+        prov["reverify_attempts"] = int(prov.get("reverify_attempts", 0)) + 1
+        claims = list(result.get("claims") or []) \
+            if isinstance(result, dict) else []
+        agreeing, contradicting = [], []
+        for claim in claims:
+            verdict = _claim_verdict(shape_info, frag, claim)
+            if verdict == "agree":
+                agreeing.append(claim)
+            elif verdict == "contradict":
+                contradicting.append(claim)
+        corroborated_contradiction = any(
+            c.get("corroboration") == "corroborated"
+            for c in contradicting)
+        contradicting_domains = {
+            str(c.get("source") or "") for c in contradicting}
+        owner_taught = _owner_taught(frag)
+        base = {"hash": frag.hash, "query": query,
+                "shape": shape_info.get("shape", "none"),
+                "age_days": (round(age_days, 2)
+                             if age_days is not None else None),
+                "owner_taught": owner_taught,
+                "attempts": prov["reverify_attempts"]}
+        if contradicting and (corroborated_contradiction
+                              or len(contradicting_domains) >= 2):
+            # Corroborated contradiction: same demotion path
+            # as verify-and-learn. Never deleted; owner
+            # ratification reaffirms (research.ratify).
+            frag.contested = True
+            frag.stale = True
+            sources = sorted({str(c.get("url") or "")
+                              for c in contradicting} - {""})
+            ledger.append("canon_reverify_conflict", {
+                **base, "sources": sources,
+                "claim_hashes": sorted(
+                    str(c.get("hash") or "") for c in contradicting),
+                "corroborated": corroborated_contradiction,
+            })
+            ledger.append("canon_contested", {
+                "canon_hash": frag.hash,
+                "trigger": "sleep_reverification",
+                "query": query, "owner_taught": owner_taught,
+            })
+            report["reverify_conflicts"].append(frag.hash)
+        elif agreeing and not contradicting:
+            was_contested = bool(frag.contested)
+            was_stale = bool(frag.stale)
+            frag.contested = False
+            frag.stale = False
+            sources = sorted({str(c.get("url") or "")
+                              for c in agreeing} - {""})
+            prov["verified_at"] = moment_iso
+            prov["verified_by"] = "sleep_reverification"
+            merged = list(prov.get("reverify_sources") or [])
+            for url in sources:
+                if url not in merged:
+                    merged.append(url)
+            prov["reverify_sources"] = merged
+            # Re-corroboration is a use event (provisional
+            # confirmation semantics, v0.8.2).
+            mind.memory.mark_used([frag.hash], basis="corroboration")
+            ledger.append("canon_reverified", {
+                **base, "sources": sources,
+                "claim_hashes": sorted(
+                    str(c.get("hash") or "") for c in agreeing),
+                "cleared_contested": was_contested,
+                "cleared_stale": was_stale,
+            })
+            report["reverified"].append(frag.hash)
+        else:
+            reason = ("unconfirmed_contradiction" if contradicting
+                      else "catalog_abstained"
+                      if result.get("abstained") else "no_agreement")
+            ledger.append("canon_reverify_unresolved", {
+                **base, "reason": reason,
+                "backoff_days": float(backoff_days),
+            })
+            report["reverify_unresolved"].append(frag.hash)
+    return report
+
+
 def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR,
                       staleness_days: float = DEFAULT_STALENESS_DAYS,
-                      now: datetime | None = None) -> dict:
+                      now: datetime | None = None,
+                      catalog_ask=None,
+                      reverify_days: float = DEFAULT_CANON_REVERIFY_DAYS,
+                      reverify_max: int = DEFAULT_CANON_REVERIFY_MAX,
+                      reverify_backoff_days: float
+                      = DEFAULT_CANON_REVERIFY_BACKOFF_DAYS) -> dict:
     """Run one consolidation pass over `mind`. Returns the result dict;
     every step is ledgered. Decisions use the pre-pass ledger snapshot."""
     ledger = mind.ledger
@@ -256,6 +678,17 @@ def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR,
     # (a2) Staleness decay: web-derived canons past their window
     # without re-corroboration are flagged and down-weighted.
     staleness = staleness_pass(mind, entries, staleness_days, now=now)
+
+    # (a2b) Sleep-time re-verification (v1.3): due canons are
+    # re-checked against the catalog (injected consult; the
+    # core never fetches on its own). Runs after staleness so
+    # a re-verified canon's refreshed clock is what later
+    # passes judge; a conflicted canon goes stale here even
+    # inside its staleness window — contradiction, not age.
+    reverify = reverify_pass(
+        mind, entries, catalog_ask, reverify_days=reverify_days,
+        reverify_max=reverify_max,
+        backoff_days=reverify_backoff_days, now=now)
 
     # (a3) Provisional-canon demotion (v0.8.2): provisionals
     # whose window elapsed without later-cycle use demote back
@@ -341,6 +774,11 @@ def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR,
         "newly_stale": staleness["newly_stale"],
         "staleness_cleared": staleness["staleness_cleared"],
         "canons_demoted": demoted_hashes,
+        "reverify_attempted": reverify["reverify_attempted"],
+        "reverified": reverify["reverified"],
+        "reverify_conflicts": reverify["reverify_conflicts"],
+        "reverify_unresolved": reverify["reverify_unresolved"],
+        "reverify_skipped": reverify["reverify_skipped"],
     })
     return {
         "canons_reviewed": len(canon_hashes),
@@ -354,6 +792,13 @@ def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR,
         "newly_stale": staleness["newly_stale"],
         "staleness_cleared": staleness["staleness_cleared"],
         "staleness_days": staleness["staleness_days"],
+        "reverify_attempted": reverify["reverify_attempted"],
+        "reverified": reverify["reverified"],
+        "reverify_conflicts": reverify["reverify_conflicts"],
+        "reverify_unresolved": reverify["reverify_unresolved"],
+        "reverify_skipped": reverify["reverify_skipped"],
+        "canon_reverify_days": reverify["canon_reverify_days"],
+        "canon_reverify_max": reverify["canon_reverify_max"],
         "strength_floor": strength_floor,
         "pass": state["passes"],
     }

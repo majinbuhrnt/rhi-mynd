@@ -1232,9 +1232,30 @@ def _dispatch(args) -> int:
         if args.command == "consolidate":
             cfg_floor = store.config().get("consolidate_strength_floor")
             cfg_stale = (store.config().get("research") or {}).get("staleness_days")
+            # Sleep-time re-verification (v1.3): with the
+            # catalog enabled, due canons are re-checked
+            # against it during the pass.
+            from .catalog import build_catalog_organ
+            from .embed import make_embedding_service
+            from .research import organ_from_config, research_config_from
+            research_cfg = research_config_from(store.config())
+            research_organ = organ_from_config(
+                mind, store.open_world(mind), store.config())
+            catalog_organ = build_catalog_organ(
+                store, mind, research_organ,
+                embed_service=make_embedding_service(
+                    store.config(),
+                    ledger_getter=lambda: mind.ledger))
+            catalog_ask = (catalog_organ.ask_catalog
+                           if catalog_organ.enabled else None)
             result = mind.consolidate(
                 float(cfg_floor) if cfg_floor is not None else None,
-                float(cfg_stale) if cfg_stale is not None else None)
+                float(cfg_stale) if cfg_stale is not None else None,
+                catalog_ask=catalog_ask,
+                reverify_days=research_cfg.get("canon_reverify_days"),
+                reverify_max=research_cfg.get("canon_reverify_max"),
+                reverify_backoff_days=research_cfg.get(
+                    "canon_reverify_backoff_days"))
             print(f"Consolidation pass {result['pass']} complete "
                   f"(strength floor {result['strength_floor']}).")
             print(f"Canons reviewed: {result['canons_reviewed']} "
@@ -1256,6 +1277,21 @@ def _dispatch(args) -> int:
                       "re-corroboration; down-weighted, not removed)")
                 for h in result["stale_canons"]:
                     print(f"  STALE CANON [{h[:12]}]")
+            if result.get("reverify_attempted"):
+                print(f"Canon re-verification: {result['reverify_attempted']} "
+                      f"checked, {len(result['reverified'])} re-verified, "
+                      f"{len(result['reverify_conflicts'])} contradicted "
+                      f"(flagged contested), "
+                      f"{len(result['reverify_unresolved'])} unresolved "
+                      "(backed off)")
+                for h in result["reverify_conflicts"]:
+                    print(f"  REVERIFY CONFLICT [{h[:12]}] — flagged "
+                          "contested; `mynd ratify` reaffirms if the "
+                          "canon still stands.")
+            elif result.get("reverify_skipped") == "catalog_unavailable":
+                print("Canon re-verification: skipped (catalog "
+                      "disabled; enable catalog.enabled to re-check "
+                      "aging canons in sleep).")
             return 0
         if args.command == "lineage":
             cfg = store.config()

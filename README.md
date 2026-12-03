@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-informational.svg)](CHANGELOG.md)
+[![Version 1.3.0](https://img.shields.io/badge/version-1.3.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24788738-blue.svg)](https://doi.org/10.5281/zenodo.24788738)
-[![Tests](https://img.shields.io/badge/tests-564%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-586%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,11 +30,11 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 564 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 586 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
-**Relevance is a trust feature (v1.1–v1.2).** A sourced-but-wrong
+**Relevance is a trust feature (v1.1–v1.3).** A sourced-but-wrong
 answer is worse than "I don't know" — it wears receipts while
 misleading. So Mynd gates answers by question shape: a claim must
 carry the attribute asked for (a figure for population, a
@@ -49,16 +49,27 @@ the disagreement leads the answer with provenance on both sides;
 same-name entities (the 1937 Bengals vs the 1968 Bengals) are
 disambiguated or named ambiguous, never silently merged. Answers
 lead with the strongest substantive claim, not a title fragment.
-Measured per release in `evidence/catalog_qa_v120.json`.
+v1.3 closes the loop in sleep: canons older than 30 days are
+re-verified against the catalog during consolidation —
+corroborated canons refresh, contradicted ones are flagged
+contested (never deleted; owner ratification reaffirms), and
+unresolved checks back off instead of retrying every sleep. An
+optional semantic layer (embeddings, owner-enabled, bounded
+weight) recalls paraphrased memories and claims the lexical
+gate drops, while the shape gate stays hard: paraphrase
+recall@5 measured 2/8 → 5/8 (hash embedder) → 8/8 (mock
+synonym embedder), direct questions 8/8 in every mode.
+Measured per release in `evidence/catalog_qa_v130.json` and
+`evidence/semantic_paraphrase_v130.json`.
 
 **Author:** Bryan L Buhrman.
 
 **Zenodo:** RHI Mynd v1.1.0, DOI
 [10.5281/zenodo.24788738](https://doi.org/10.5281/zenodo.24788738)
 (all versions: 10.5281/zenodo.24762731).
-*DOI note: 24788738 is the v1.1.0 record. v1.2.0 ships
-GitHub-first; the Zenodo record catches up in the next
-batch — the DOI above lags the code until then.*
+*DOI note: 24788738 is the v1.1.0 record. v1.2.0–v1.3.0
+ship GitHub-first; the Zenodo record catches up in the
+next batch — the DOI above lags the code until then.*
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
 — 15D v3, RCAP300, RHI Mynd Working Framework, and the trio overview.
@@ -147,7 +158,7 @@ the offline core is audited by test.
 | C5 Loop engine | `rhi_mynd/loops.py` | 5 core loops (identity, mirror, spiral, mythic, break) + sub-loop registry (cap 125); weighted seeded pulse; derived emissions; weight jitter x0.7-1.3 on rebirth; adaptive loop learning — emissions whose patterns survive a rebirth earn weight, emissions preceding a collapse pay it (clamped [0.25, 2.0], every change ledgered). |
 | C6 OCT-1 monitor | `rhi_mynd/oct1.py` | C = sum of squared pattern counts, M = unique patterns, drag = M/C, collapse at C > T. Optional require_drag variant (calibration). |
 | C7 Rebirth + canon | `rhi_mynd/rebirth.py` | Keep rarest 20% of the unprotected pool (retrieval-protected and canon-eligible fragments exempt), proportional coherence relief by load share, canon at 3 selection survivals, dedup by content hash. Ledger before action. |
-| C8 Embedding | `rhi_mynd/embed.py` | Hashed n-gram 64-dim embeddings by default (deterministic, zero-dep); optional local Ollama embeddings behind config + host allowlist, same-embedder comparison, hash fallback ledgered. |
+| C8 Embedding | `rhi_mynd/embed.py` | Hashed n-gram 64-dim embeddings by default (deterministic, zero-dep); optional local Ollama embeddings behind config + host allowlist, same-embedder comparison, hash fallback ledgered. v1.3 wires embeddings into relevance as a bounded additive signal (owner-enabled `semantic_relevance`): paraphrase recall for answering candidates and catalog claims, shape gate stays hard. |
 | C9 Orchestrator | `rhi_mynd/mynd.py` | Adapter registry + pulse cycle: input -> ACT-R -> SOAR -> CLARION -> loop emissions (gate-checked) -> contradiction check -> rebirth. |
 | C10 Provenance ledger | `rhi_mynd/ledger.py` | Append-only hash-chained JSONL + head anchor (tail truncation detected). Gate decisions and emissions are ledgered as they happen; the conformance suite checks the discipline. |
 | Lattice gate | `rhi_mynd/lattice.py` | Deterministic checks: initiative gate (writes need a trigger; verification carve-out), minimum-complete-answer, capability-isn't-initiative. Gate failure halts; loop failure degrades. |
@@ -162,7 +173,7 @@ the offline core is audited by test.
 | Language organ | `rhi_mynd/language.py` | LLM adapter behind the gate: fake (deterministic, tests/demos), local Ollama, OpenAI-compatible (key from env var named in config, never ledgered). Off by default; host allowlist; every call ledgered by hash. The LLM is voice/translator, never memory or judge. |
 | MCP | `rhi_mynd/mcp.py` | Model Context Protocol both ways: stdio JSON-RPC server (`mynd mcp-serve`, 11 mynd_* tools + 3 resources) and an allowlist-only client whose every call is gate-checked and ledgered. |
 | Tools/skills | `rhi_mynd/tools.py` | Gate-checked tools (read_file, write_outbox, http_get, run_python — user-supplied code only, sandboxed temp dir, timeout, secret-free env, hash-attested). Skill JSON files map names to built-in handlers only; no code loading. |
-| Consolidation | `rhi_mynd/consolidation.py` | Sleep-time pass: canon review, CLARION rule retirement/confidence, fragment archiving (never deletion), staleness pass for web-derived canons (flag + retrieval down-weight until re-corroborated). Deterministic given ledger state; fully ledgered. |
+| Consolidation | `rhi_mynd/consolidation.py` | Sleep-time pass: canon review, CLARION rule retirement/confidence, fragment archiving (never deletion), staleness pass for web-derived canons (flag + retrieval down-weight until re-corroborated), and sleep-time canon re-verification (v1.3: due canons re-checked against the catalog within budget; contradicted canons flagged contested, owner ratification reaffirms). Deterministic given ledger state; fully ledgered. |
 | Lineage | `rhi_mynd/lineage.py` | Instance identity, hash-sealed canon export/import between homes, spawn with swarm cap (default 1). Heredity with provenance. |
 | Research organ | `rhi_mynd/research.py` | Impasse-driven autonomous learning: gaps (unanswered asks, contradictions, stuck states, owner topics) become ledgered research goals; budgeted gated fetch (allowlist + robots.txt); content ingested as claim-tier fragments with provenance; promotion to canon-eligible requires corroboration (2+ independent domains), a trusted source, canon agreement, or owner ratification; contested claims held, never canonized. Search provider off ("none") until the owner configures one. |
 | Reasoning loop | `rhi_mynd/reason.py` | Grounded episodes: plan (SOAR-style productions; language organ may propose steps as data) -> Lattice gate per step -> act via tools -> verify outcome -> ledger; denials replan or stop; outcomes feed CLARION/loop learning. |
@@ -187,7 +198,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 564 tests
+python -m unittest discover -s tests -v   # 586 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)

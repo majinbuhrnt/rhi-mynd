@@ -58,7 +58,10 @@ world without breaking the split:
   attestation.
 - **Consolidation** (`rhi_mynd/consolidation.py`): sleep-time
   canon review, rule refinement, fragment archiving, staleness
-  decay for web-derived canons.
+  decay for web-derived canons, and (v1.3) sleep-time canon
+  re-verification against the catalog — contradicted canons
+  are flagged contested in the ledger, so RCAP elicitation
+  sees the contest as part of the record.
 - **Research organ** (`rhi_mynd/research.py`, v0.8.0):
   impasse-driven learning from the net under the gate —
   budgeted, allowlisted, robots-respecting fetch; claims enter

@@ -57,7 +57,8 @@ from __future__ import annotations
 import os
 
 from . import actr, lineage
-from .embed import embedder_status, make_embedding_service
+from .embed import (embedder_status, make_embedding_service,
+                    semantic_config_from)
 from .language import LanguageOrgan, language_config_from, language_status
 from .mcp import McpClient, configured_servers
 from .memory import content_hash, tokenize
@@ -228,14 +229,31 @@ class MyndSession:
         stale_factor = float(
             research_cfg.get("stale_retrieval_factor",
                              actr.DEFAULT_STALE_FACTOR))
+        # Semantic relevance (v1.3): owner-enabled additive
+        # signal for candidate recall + bounded ranking term.
+        semantic = None
+        sem_cfg = semantic_config_from(self.store.config())
+        if sem_cfg["enabled"]:
+            semantic = {"service": self._embed_service,
+                        "query_text": query,
+                        "weight": sem_cfg["weight"],
+                        "recall_threshold": sem_cfg["recall_threshold"]}
         hits = actr.answering_candidates(
             self.mind.memory, self.mind.ledger, cues,
-            threshold=threshold, k=k, stale_factor=stale_factor)
-        host_query = self.mind.ledger.append("host_query", {
+            threshold=threshold, k=k, stale_factor=stale_factor,
+            semantic=semantic)
+        host_query_data = {
             "query": query,
             "cues": cues,
             "hits": [{"hash": f.hash, "activation": round(a, 4)} for f, a in hits],
-        })
+        }
+        if semantic is not None:
+            host_query_data["semantic"] = {
+                "embedder_id": self._embed_service.active_id,
+                "weight": sem_cfg["weight"],
+                "recall_threshold": sem_cfg["recall_threshold"],
+            }
+        host_query = self.mind.ledger.append("host_query", host_query_data)
         # Weak-hit gap (v0.8.1 Fix 3a): a best hit can clear the
         # activation threshold on rehearsal alone while matching
         # the query poorly — the blind spot that suppressed gap
@@ -707,24 +725,44 @@ class MyndSession:
     def consolidate(self, strength_floor: float | None = None,
                     staleness_days: float | None = None, now=None) -> dict:
         """Run one sleep-time consolidation pass (canon review,
-        staleness decay, rule refinement, memory compression) and
-        save. `strength_floor` defaults to config
+        staleness decay, sleep-time canon re-verification, rule
+        refinement, memory compression) and save.
+        `strength_floor` defaults to config
         consolidate_strength_floor (1.5: the never-survived-
         selection tier); `staleness_days` defaults to config
         research.staleness_days (180). `now` pins the staleness
         clock (default: latest ledger timestamp). Deterministic
         given ledger state; missing canons are reported, never
         removed; stale canons are flagged and down-weighted,
-        never removed either."""
+        never removed either.
+
+        Sleep-time re-verification (v1.3): when the catalog is
+        enabled, canons past research.canon_reverify_days
+        (default 30) are re-checked against it, at most
+        research.canon_reverify_max (default 3) per pass —
+        corroborated canons refresh, contradicted canons are
+        flagged contested + stale (owner ratification
+        reaffirms), unresolved attempts back off. With the
+        catalog disabled the pass is skipped and reported."""
         self._require_open()
         if strength_floor is None:
             cfg_floor = self.store.config().get("consolidate_strength_floor")
             strength_floor = float(cfg_floor) if cfg_floor is not None else None
+        research_cfg = research_config_from(self.store.config())
         if staleness_days is None:
-            cfg_stale = research_config_from(self.store.config()).get(
-                "staleness_days")
+            cfg_stale = research_cfg.get("staleness_days")
             staleness_days = float(cfg_stale) if cfg_stale is not None else None
-        result = self.mind.consolidate(strength_floor, staleness_days, now=now)
+        catalog_ask = None
+        organ = self._catalog_organ()
+        if organ.enabled:
+            catalog_ask = organ.ask_catalog
+        result = self.mind.consolidate(
+            strength_floor, staleness_days, now=now,
+            catalog_ask=catalog_ask,
+            reverify_days=research_cfg.get("canon_reverify_days"),
+            reverify_max=research_cfg.get("canon_reverify_max"),
+            reverify_backoff_days=research_cfg.get(
+                "canon_reverify_backoff_days"))
         self.store.save(self.mind)
         return result
 
@@ -800,27 +838,11 @@ class MyndSession:
         as every other world crossing."""
         organ = getattr(self, "_catalog_cache", None)
         if organ is None or getattr(self, "_catalog_mind_id", None) != id(self.mind):
-            from .catalog import Catalog, CatalogOrgan, catalog_config_from
-            from .world import WorldInterface
+            from .catalog import build_catalog_organ
 
-            config = catalog_config_from(self.store.config())
-            policy = self.store.world_policy()
-            if config.get("enabled"):
-                catalog = Catalog(self.store.home)
-                policy.http_enabled = True
-                policy.http_allowlist = sorted(
-                    set(policy.http_allowlist) | set(catalog.domains()))
-                # Plain http only for loopback ai_service endpoints
-                # (a local model server); every other host stays https.
-                if any(e.entry_type == "ai_service" and e.enabled
-                       and e.host in ("localhost", "127.0.0.1", "::1")
-                       for e in catalog.entries.values()):
-                    policy.allow_http_loopback = True
-            world = WorldInterface(self.store.home, policy,
-                                   self.mind.gate, self.mind.ledger)
-            world.ensure_dirs()
-            organ = CatalogOrgan(self.mind, world, self._research_organ(),
-                                 self.store.home, config=config)
+            organ = build_catalog_organ(
+                self.store, self.mind, self._research_organ(),
+                embed_service=self._embed_service)
             self._catalog_cache = organ
             self._catalog_mind_id = id(self.mind)
         return organ

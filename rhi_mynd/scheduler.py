@@ -175,8 +175,44 @@ class Scheduler:
                     on_pulse(result)
                 if consolidate_every and ran % int(consolidate_every) == 0:
                     floor = self.store.config().get("consolidate_strength_floor")
+                    # Sleep-time re-verification (v1.3): with
+                    # the catalog enabled, due canons are
+                    # re-checked against it during the pass.
+                    catalog_ask = None
+                    reverify_kwargs = {}
+                    try:
+                        from .catalog import build_catalog_organ
+                        from .embed import make_embedding_service
+                        from .research import (organ_from_config,
+                                               research_config_from)
+                        research_cfg = research_config_from(
+                            self.store.config())
+                        reverify_kwargs = {
+                            "reverify_days": research_cfg.get(
+                                "canon_reverify_days"),
+                            "reverify_max": research_cfg.get(
+                                "canon_reverify_max"),
+                            "reverify_backoff_days": research_cfg.get(
+                                "canon_reverify_backoff_days"),
+                        }
+                        organ = build_catalog_organ(
+                            self.store, self.mind,
+                            organ_from_config(
+                                self.mind, self.world,
+                                self.store.config()),
+                            embed_service=make_embedding_service(
+                                self.store.config(),
+                                ledger_getter=lambda: self.mind.ledger))
+                        if organ.enabled:
+                            catalog_ask = organ.ask_catalog
+                    except Exception:
+                        # Re-verification is an enhancement of
+                        # the sleep pass; consolidation itself
+                        # must never fail because of it.
+                        catalog_ask = None
                     consolidation = self.mind.consolidate(
-                        float(floor) if floor is not None else None)
+                        float(floor) if floor is not None else None,
+                        catalog_ask=catalog_ask, **reverify_kwargs)
                     self.store.save(self.mind)
                     if on_consolidate is not None:
                         on_consolidate(consolidation)

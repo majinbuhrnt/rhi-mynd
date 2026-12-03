@@ -67,6 +67,13 @@ by activation: `{text, strength, hash, activation, canon}`.
   time, decay 0.5) + spreading from query cues. Older memories
   decay: content-rich queries retrieve better than terse ones.
   Lower `threshold` to widen recall.
+- Ranking is relevance-first (cue-match quality, answer-bearing
+  content, standing; activation breaks ties). With
+  `semantic_relevance` enabled in config (v1.3), embedding
+  similarity additionally recalls paraphrased fragments as
+  candidates and adds a bounded ordering term; the
+  `host_query` event then records the embedder id and weight.
+  Off (default) is byte-identical to the lexical ranking.
 
 ### `status() -> dict`
 Full machine-readable status: fragments, patterns, OCT-1 state,

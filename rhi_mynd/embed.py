@@ -315,6 +315,52 @@ class EmbeddingService:
         return cosine(self._hash.embed(text_a), self._hash.embed(text_b))
 
 
+# -- semantic relevance layer (v1.3) -----------------------------------------
+#
+# Embeddings as an additive relevance signal: catalog claim
+# ordering/recall and answering-rank candidate scoring may
+# blend a bounded semantic term when the owner enables it.
+# The shape gate stays a hard gate; lexical relevance stays
+# the floor. With the layer off (default), every ranking is
+# byte-identical to the pre-v1.3 behavior. The weight is
+# clamped so semantics can reorder near-equals and recall
+# paraphrased candidates, never outvote corroboration or
+# the shape gate. HashEmbedder similarities are
+# deterministic; an owner-local model embedder (Ollama) is
+# deterministic only for a fixed model version — vectors
+# from different model versions are not comparable, and the
+# same-embedder rule above keeps comparisons honest.
+
+DEFAULT_SEMANTIC_WEIGHT = 0.15
+MAX_SEMANTIC_WEIGHT = 0.5
+DEFAULT_SEMANTIC_RECALL_THRESHOLD = 0.35
+
+
+def semantic_config_from(config: dict | None) -> dict:
+    """Owner semantic-layer config from a store config dict.
+
+    Keys: semantic_relevance (bool, default False),
+    semantic_weight (bounded [0, 0.5], default 0.15),
+    semantic_recall_threshold (default 0.35)."""
+    cfg = config or {}
+    try:
+        weight = float(cfg.get("semantic_weight",
+                               DEFAULT_SEMANTIC_WEIGHT))
+    except (TypeError, ValueError):
+        weight = DEFAULT_SEMANTIC_WEIGHT
+    weight = max(0.0, min(MAX_SEMANTIC_WEIGHT, weight))
+    try:
+        threshold = float(cfg.get("semantic_recall_threshold",
+                                  DEFAULT_SEMANTIC_RECALL_THRESHOLD))
+    except (TypeError, ValueError):
+        threshold = DEFAULT_SEMANTIC_RECALL_THRESHOLD
+    return {
+        "enabled": bool(cfg.get("semantic_relevance", False)),
+        "weight": weight,
+        "recall_threshold": threshold,
+    }
+
+
 # -- module-level API (pre-item-5 behavior preserved) -------------------------
 
 def embed(text: str, dim: int = DIM) -> list[float]:

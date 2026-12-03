@@ -582,3 +582,86 @@ determinism identical over 2,573 events; gate discipline
 20/20; research 4/4; reasoning 4/4
 (`evidence/benchmarks_v120.json`,
 `evidence/conformance_v120.json`).
+
+## v1.3.0 — Learning loop (2026-12-03)
+
+Two changes, each gated: sleep-time canon re-verification
+and the semantic relevance layer. Evidence:
+`evidence/catalog_qa_v130.json` (same raised budgets;
+HashEmbedder semantic layer ON for fixture and live),
+`evidence/semantic_paraphrase_v130.json` (fixed paraphrase
+fixture, three modes), `evidence/benchmarks_v130.json`,
+`evidence/conformance_v130.json`,
+`evidence/provisional_long_horizon_v130.json`.
+
+**Change 1 gates (sleep-time re-verification,
+`tests/test_sleep_reverify.py`):** planted-stale — a
+canonized Paris capital whose fixture catalog now
+corroborates Lyon is flagged contested + stale during
+consolidation with `canon_reverify_conflict` +
+`canon_contested` (trigger `sleep_reverification`)
+ledgered, canon retained; planted-true — unchanged fact
+refreshes `verified_at` with no false contest, and a
+canon inside the 30-day window is not attempted; budget
+— 10 due canons at budget 3: exactly 3 attempts per
+sleep, oldest-verification-first, unresolved backoff
+rotates to the next three and re-admits after 7 days;
+single-source contradiction leaves the canon uncontested
+(`unconfirmed_contradiction`); owner-taught conflict
+flags contested only and `ratify` reaffirms
+(`canon_reaffirmed`); catalog-disabled consolidation
+reports the skip and ledgers no attempts.
+
+**Change 2 gates (semantic relevance):**
+
+| metric | OFF (lexical floor) | ON + HashEmbedder | ON + mock synonym embedder |
+|---|---|---|---|
+| answering paraphrase recall@5 | 2/8 | 5/8 | 8/8 |
+| answering paraphrase top-1 | 1/8 | 3/8 | 6/8 |
+| answering direct recall@5 / top-1 | 8/8 / 8/8 | 8/8 / 8/8 | 8/8 / 8/8 |
+| catalog paraphrase accuracy | 3/5 | 3/5 | 5/5 |
+| catalog abstention honesty (controls) | 2/2 | 2/2 | 2/2 |
+| routing-boundary paraphrases | abstain | abstain | abstain |
+
+The mock embedder is a deterministic concept stand-in for
+an owner-local model embedder (Ollama HTTP is mocked in
+tests): it proves the wiring improves recall under a
+synonym-aware embedder; it is not live-model evidence.
+HashEmbedder catalog rescue measured zero (rescue
+similarities 0.10–0.17 vs the 0.35 threshold) while its
+answering recall gained +3 — the hash embedder is
+morphological, and the numbers say exactly where that
+helps. Routing stays lexical, so paraphrases that drop
+routing keywords abstain in every mode (routing-boundary
+rows in the evidence). Per-ask cost is local: one query
+embedding plus one per claim/fragment (hash sub-ms each;
+benchmark wall-clock per ask is dominated by ledger
+writes, ~15–25 ms in the paraphrase runs).
+
+**Catalog QA gate table (v1.2.0 → v1.3.0, semantics on):**
+
+| metric | fixture v1.2.0 | fixture v1.3.0 | live v1.2.0 | live v1.3.0 |
+|---|---|---|---|---|
+| accuracy | 30/30 | 30/30 | 27/30 | 27/30 |
+| abstention honesty | 5/5 | 5/5 | 5/5 | 5/5 |
+| sourced-but-wrong leads | 0 | 0 | 0 | 0 |
+| title-like leads | 0 | 0 | 0 | 0 |
+| disagreements surfaced | 0 | 0 | 1 | 1 |
+| ambiguities surfaced | 0 | 0 | 1 | 1 |
+| corroboration rate | 0.2609 | 0.2609 | 0.0370 | 0.0381 |
+
+Live denials: fetch_failed 55, no_url_for_question 4 —
+the three live misses remain abstentions with
+primary-source fetch failures in the sandbox. The
+semantic layer neither gained nor lost a live question
+at hash similarities; its measured effect is paraphrase
+recall above.
+
+**No-regression gates:** full suite 586 tests green (22
+new); conformance 14/14; recall 8/20, hit@1 40%;
+determinism identical over 2,573 events (semantics off
+by default, so the deterministic core is unchanged);
+gate discipline 20/20; research 4/4; reasoning 4/4;
+long-horizon window 20 re-qualified (20/20 vs baseline
+18/20, 38 demotions, full canons 29 vs 55 — canon
+timing unchanged by v1.3, numbers identical to v1.1.0).

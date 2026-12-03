@@ -1,0 +1,742 @@
+{
+  "schema": "rhi-mynd/semantic-paraphrase@1",
+  "ran_at": "2026-12-03T17:12:40.947690+00:00",
+  "notes": "Fixed paraphrase fixture (8 answering + 5 catalog cases, 2 catalog controls, 2 routing-boundary cases), measured three ways: semantic OFF (lexical floor), ON with HashEmbedder (shipped default embedder; deterministic), ON with a deterministic mock concept embedder standing in for an owner-local model embedder (Ollama). The mock proves wiring benefit under a synonym-aware embedder; it is not live-model evidence. Shape gate and numeric guard remain hard gates in every mode. Routing stays lexical: routing-boundary paraphrases abstain in every mode because the fixture source is never consulted \u2014 the semantic layer recalls/orders claims, it does not reroute. Answering setup pins the OCT threshold high so ingests do not trigger rebirth pruning \u2014 the measurement is ranking on a stable memory, not one-shot retention. Semantic config: weight 0.15, recall threshold 0.35 (shipped defaults). Published as measured.",
+  "modes": {
+    "off": {
+      "answering": {
+        "paraphrase": {
+          "summary": {
+            "recall_at_5": 2,
+            "top1": 1,
+            "of": 8,
+            "mean_elapsed_ms": 14.003
+          },
+          "rows": [
+            {
+              "query": "when do we ship the release",
+              "expected": "deployment",
+              "rank": null,
+              "recall_at_5": false,
+              "top1": false,
+              "elapsed_ms": 8.415
+            },
+            {
+              "query": "who penned the transformer paper",
+              "expected": "Vaswani",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 8.939
+            },
+            {
+              "query": "which city is the seat of government for France",
+              "expected": "Paris",
+              "rank": null,
+              "recall_at_5": false,
+              "top1": false,
+              "elapsed_ms": 10.245
+            },
+            {
+              "query": "when did the Bengals come into existence",
+              "expected": "1968",
+              "rank": null,
+              "recall_at_5": false,
+              "top1": false,
+              "elapsed_ms": 9.384
+            },
+            {
+              "query": "what is the molecular makeup of water",
+              "expected": "H2O",
+              "rank": null,
+              "recall_at_5": false,
+              "top1": false,
+              "elapsed_ms": 10.005
+            },
+            {
+              "query": "who penned Pride and Prejudice",
+              "expected": "Austen",
+              "rank": 1,
+              "recall_at_5": true,
+              "top1": false,
+              "elapsed_ms": 34.744
+            },
+            {
+              "query": "when must the three-month summary be submitted",
+              "expected": "quarterly report",
+              "rank": null,
+              "recall_at_5": false,
+              "top1": false,
+              "elapsed_ms": 15.21
+            },
+            {
+              "query": "how do plants turn light into stored energy",
+              "expected": "Photosynthesis",
+              "rank": null,
+              "recall_at_5": false,
+              "top1": false,
+              "elapsed_ms": 15.084
+            }
+          ]
+        },
+        "direct": {
+          "summary": {
+            "recall_at_5": 8,
+            "top1": 8,
+            "of": 8,
+            "mean_elapsed_ms": 13.536
+          },
+          "rows": [
+            {
+              "query": "when is the deployment scheduled",
+              "expected": "deployment",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 13.584
+            },
+            {
+              "query": "who authored the transformer paper",
+              "expected": "Vaswani",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 14.118
+            },
+            {
+              "query": "what is the capital of France",
+              "expected": "Paris",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 10.43
+            },
+            {
+              "query": "when were the Cincinnati Bengals founded",
+              "expected": "1968",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 34.555
+            },
+            {
+              "query": "what is the chemical formula of water",
+              "expected": "H2O",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 10.365
+            },
+            {
+              "query": "who wrote Pride and Prejudice",
+              "expected": "Austen",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 7.814
+            },
+            {
+              "query": "when is the quarterly report due",
+              "expected": "quarterly report",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 8.432
+            },
+            {
+              "query": "what does photosynthesis convert sunlight into",
+              "expected": "Photosynthesis",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 8.993
+            }
+          ]
+        }
+      },
+      "catalog": {
+        "accuracy": 3,
+        "of": 5,
+        "abstention_honesty": 2,
+        "controls_of": 2,
+        "cases": [
+          {
+            "question": "Tell me about neural network translation.",
+            "expect": "Attention",
+            "abstained": true,
+            "lead": "",
+            "correct": false,
+            "semantic_rescued": null,
+            "elapsed_ms": 8.022
+          },
+          {
+            "question": "What do plants do with sunlight?",
+            "expect": "Photosynthesis",
+            "abstained": true,
+            "lead": "",
+            "correct": false,
+            "semantic_rescued": null,
+            "elapsed_ms": 7.151
+          },
+          {
+            "question": "Who penned Attention Is All You Need?",
+            "expect": "Vaswani",
+            "abstained": false,
+            "lead": "Attention Is All You Need: Attention Is All You Need by Ashish Vaswani: We propose a new simple network architecture, th",
+            "correct": true,
+            "semantic_rescued": null,
+            "elapsed_ms": 37.545
+          },
+          {
+            "question": "When were the Cincinnati Bengals formed?",
+            "expect": "1968",
+            "abstained": false,
+            "lead": "Cincinnati Bengals: The Cincinnati Bengals are a professional American football team based in Cincinnati, Ohio, founded ",
+            "correct": true,
+            "semantic_rescued": null,
+            "elapsed_ms": 11.888
+          },
+          {
+            "question": "Name the capital city of France.",
+            "expect": "Paris",
+            "abstained": false,
+            "lead": "France: capital Paris, region Europe, income level High income",
+            "correct": true,
+            "semantic_rescued": null,
+            "elapsed_ms": 10.071
+          }
+        ],
+        "controls": [
+          {
+            "question": "How many people live in Atlantis?",
+            "expect": null,
+            "abstained": true,
+            "lead": "",
+            "correct": true,
+            "semantic_rescued": null,
+            "elapsed_ms": 8.825
+          },
+          {
+            "question": "Who will win the 2099 World Cup?",
+            "expect": null,
+            "abstained": true,
+            "lead": "",
+            "correct": true,
+            "semantic_rescued": null,
+            "elapsed_ms": 7.418
+          }
+        ],
+        "routing_boundary": [
+          {
+            "question": "When did the Cincinnati Bengals come into existence?",
+            "expect": "1968",
+            "abstained": true,
+            "lead": "",
+            "correct": false,
+            "semantic_rescued": null,
+            "elapsed_ms": 4.003
+          },
+          {
+            "question": "Which city is the seat of government for France?",
+            "expect": "Paris",
+            "abstained": true,
+            "lead": "",
+            "correct": false,
+            "semantic_rescued": null,
+            "elapsed_ms": 6.368
+          }
+        ]
+      }
+    },
+    "hash": {
+      "answering": {
+        "paraphrase": {
+          "summary": {
+            "recall_at_5": 5,
+            "top1": 3,
+            "of": 8,
+            "mean_elapsed_ms": 21.932
+          },
+          "rows": [
+            {
+              "query": "when do we ship the release",
+              "expected": "deployment",
+              "rank": null,
+              "recall_at_5": false,
+              "top1": false,
+              "elapsed_ms": 12.925
+            },
+            {
+              "query": "who penned the transformer paper",
+              "expected": "Vaswani",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 45.977
+            },
+            {
+              "query": "which city is the seat of government for France",
+              "expected": "Paris",
+              "rank": 1,
+              "recall_at_5": true,
+              "top1": false,
+              "elapsed_ms": 15.689
+            },
+            {
+              "query": "when did the Bengals come into existence",
+              "expected": "1968",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 14.175
+            },
+            {
+              "query": "what is the molecular makeup of water",
+              "expected": "H2O",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 14.637
+            },
+            {
+              "query": "who penned Pride and Prejudice",
+              "expected": "Austen",
+              "rank": 1,
+              "recall_at_5": true,
+              "top1": false,
+              "elapsed_ms": 13.651
+            },
+            {
+              "query": "when must the three-month summary be submitted",
+              "expected": "quarterly report",
+              "rank": null,
+              "recall_at_5": false,
+              "top1": false,
+              "elapsed_ms": 43.515
+            },
+            {
+              "query": "how do plants turn light into stored energy",
+              "expected": "Photosynthesis",
+              "rank": null,
+              "recall_at_5": false,
+              "top1": false,
+              "elapsed_ms": 14.889
+            }
+          ]
+        },
+        "direct": {
+          "summary": {
+            "recall_at_5": 8,
+            "top1": 8,
+            "of": 8,
+            "mean_elapsed_ms": 22.378
+          },
+          "rows": [
+            {
+              "query": "when is the deployment scheduled",
+              "expected": "deployment",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 13.075
+            },
+            {
+              "query": "who authored the transformer paper",
+              "expected": "Vaswani",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 13.269
+            },
+            {
+              "query": "what is the capital of France",
+              "expected": "Paris",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 53.403
+            },
+            {
+              "query": "when were the Cincinnati Bengals founded",
+              "expected": "1968",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 14.293
+            },
+            {
+              "query": "what is the chemical formula of water",
+              "expected": "H2O",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 15.592
+            },
+            {
+              "query": "who wrote Pride and Prejudice",
+              "expected": "Austen",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 13.794
+            },
+            {
+              "query": "when is the quarterly report due",
+              "expected": "quarterly report",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 13.425
+            },
+            {
+              "query": "what does photosynthesis convert sunlight into",
+              "expected": "Photosynthesis",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 42.176
+            }
+          ]
+        }
+      },
+      "catalog": {
+        "accuracy": 3,
+        "of": 5,
+        "abstention_honesty": 2,
+        "controls_of": 2,
+        "cases": [
+          {
+            "question": "Tell me about neural network translation.",
+            "expect": "Attention",
+            "abstained": true,
+            "lead": "",
+            "correct": false,
+            "semantic_rescued": 0,
+            "elapsed_ms": 7.357
+          },
+          {
+            "question": "What do plants do with sunlight?",
+            "expect": "Photosynthesis",
+            "abstained": true,
+            "lead": "",
+            "correct": false,
+            "semantic_rescued": 0,
+            "elapsed_ms": 7.768
+          },
+          {
+            "question": "Who penned Attention Is All You Need?",
+            "expect": "Vaswani",
+            "abstained": false,
+            "lead": "Attention Is All You Need: Attention Is All You Need by Ashish Vaswani: We propose a new simple network architecture, th",
+            "correct": true,
+            "semantic_rescued": 0,
+            "elapsed_ms": 8.451
+          },
+          {
+            "question": "When were the Cincinnati Bengals formed?",
+            "expect": "1968",
+            "abstained": false,
+            "lead": "Cincinnati Bengals: The Cincinnati Bengals are a professional American football team based in Cincinnati, Ohio, founded ",
+            "correct": true,
+            "semantic_rescued": 0,
+            "elapsed_ms": 8.282
+          },
+          {
+            "question": "Name the capital city of France.",
+            "expect": "Paris",
+            "abstained": false,
+            "lead": "France: capital Paris, region Europe, income level High income",
+            "correct": true,
+            "semantic_rescued": 0,
+            "elapsed_ms": 8.0
+          }
+        ],
+        "controls": [
+          {
+            "question": "How many people live in Atlantis?",
+            "expect": null,
+            "abstained": true,
+            "lead": "",
+            "correct": true,
+            "semantic_rescued": 0,
+            "elapsed_ms": 7.649
+          },
+          {
+            "question": "Who will win the 2099 World Cup?",
+            "expect": null,
+            "abstained": true,
+            "lead": "",
+            "correct": true,
+            "semantic_rescued": 0,
+            "elapsed_ms": 7.01
+          }
+        ],
+        "routing_boundary": [
+          {
+            "question": "When did the Cincinnati Bengals come into existence?",
+            "expect": "1968",
+            "abstained": true,
+            "lead": "",
+            "correct": false,
+            "semantic_rescued": 0,
+            "elapsed_ms": 2.927
+          },
+          {
+            "question": "Which city is the seat of government for France?",
+            "expect": "Paris",
+            "abstained": true,
+            "lead": "",
+            "correct": false,
+            "semantic_rescued": 0,
+            "elapsed_ms": 3.955
+          }
+        ]
+      }
+    },
+    "mock": {
+      "answering": {
+        "paraphrase": {
+          "summary": {
+            "recall_at_5": 8,
+            "top1": 6,
+            "of": 8,
+            "mean_elapsed_ms": 21.479
+          },
+          "rows": [
+            {
+              "query": "when do we ship the release",
+              "expected": "deployment",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 12.751
+            },
+            {
+              "query": "who penned the transformer paper",
+              "expected": "Vaswani",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 40.624
+            },
+            {
+              "query": "which city is the seat of government for France",
+              "expected": "Paris",
+              "rank": 1,
+              "recall_at_5": true,
+              "top1": false,
+              "elapsed_ms": 15.605
+            },
+            {
+              "query": "when did the Bengals come into existence",
+              "expected": "1968",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 14.176
+            },
+            {
+              "query": "what is the molecular makeup of water",
+              "expected": "H2O",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 14.178
+            },
+            {
+              "query": "who penned Pride and Prejudice",
+              "expected": "Austen",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 12.638
+            },
+            {
+              "query": "when must the three-month summary be submitted",
+              "expected": "quarterly report",
+              "rank": 1,
+              "recall_at_5": true,
+              "top1": false,
+              "elapsed_ms": 43.634
+            },
+            {
+              "query": "how do plants turn light into stored energy",
+              "expected": "Photosynthesis",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 18.225
+            }
+          ]
+        },
+        "direct": {
+          "summary": {
+            "recall_at_5": 8,
+            "top1": 8,
+            "of": 8,
+            "mean_elapsed_ms": 23.389
+          },
+          "rows": [
+            {
+              "query": "when is the deployment scheduled",
+              "expected": "deployment",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 14.927
+            },
+            {
+              "query": "who authored the transformer paper",
+              "expected": "Vaswani",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 13.453
+            },
+            {
+              "query": "what is the capital of France",
+              "expected": "Paris",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 13.538
+            },
+            {
+              "query": "when were the Cincinnati Bengals founded",
+              "expected": "1968",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 41.99
+            },
+            {
+              "query": "what is the chemical formula of water",
+              "expected": "H2O",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 23.059
+            },
+            {
+              "query": "who wrote Pride and Prejudice",
+              "expected": "Austen",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 20.211
+            },
+            {
+              "query": "when is the quarterly report due",
+              "expected": "quarterly report",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 16.622
+            },
+            {
+              "query": "what does photosynthesis convert sunlight into",
+              "expected": "Photosynthesis",
+              "rank": 0,
+              "recall_at_5": true,
+              "top1": true,
+              "elapsed_ms": 43.312
+            }
+          ]
+        }
+      },
+      "catalog": {
+        "accuracy": 5,
+        "of": 5,
+        "abstention_honesty": 2,
+        "controls_of": 2,
+        "cases": [
+          {
+            "question": "Tell me about neural network translation.",
+            "expect": "Attention",
+            "abstained": false,
+            "lead": "Sequence models: Attention mechanisms let sequence models convert text between tongues.",
+            "correct": true,
+            "semantic_rescued": 1,
+            "elapsed_ms": 12.08
+          },
+          {
+            "question": "What do plants do with sunlight?",
+            "expect": "Photosynthesis",
+            "abstained": false,
+            "lead": "Photosynthesis: Photosynthesis converts light energy into chemical energy in leaves.",
+            "correct": true,
+            "semantic_rescued": 1,
+            "elapsed_ms": 9.588
+          },
+          {
+            "question": "Who penned Attention Is All You Need?",
+            "expect": "Vaswani",
+            "abstained": false,
+            "lead": "Attention Is All You Need: Attention Is All You Need by Ashish Vaswani: We propose a new simple network architecture, th",
+            "correct": true,
+            "semantic_rescued": 0,
+            "elapsed_ms": 11.034
+          },
+          {
+            "question": "When were the Cincinnati Bengals formed?",
+            "expect": "1968",
+            "abstained": false,
+            "lead": "Cincinnati Bengals: The Cincinnati Bengals are a professional American football team based in Cincinnati, Ohio, founded ",
+            "correct": true,
+            "semantic_rescued": 0,
+            "elapsed_ms": 10.227
+          },
+          {
+            "question": "Name the capital city of France.",
+            "expect": "Paris",
+            "abstained": false,
+            "lead": "France: capital Paris, region Europe, income level High income",
+            "correct": true,
+            "semantic_rescued": 0,
+            "elapsed_ms": 8.132
+          }
+        ],
+        "controls": [
+          {
+            "question": "How many people live in Atlantis?",
+            "expect": null,
+            "abstained": true,
+            "lead": "",
+            "correct": true,
+            "semantic_rescued": 0,
+            "elapsed_ms": 7.24
+          },
+          {
+            "question": "Who will win the 2099 World Cup?",
+            "expect": null,
+            "abstained": true,
+            "lead": "",
+            "correct": true,
+            "semantic_rescued": 0,
+            "elapsed_ms": 7.24
+          }
+        ],
+        "routing_boundary": [
+          {
+            "question": "When did the Cincinnati Bengals come into existence?",
+            "expect": "1968",
+            "abstained": true,
+            "lead": "",
+            "correct": false,
+            "semantic_rescued": 0,
+            "elapsed_ms": 3.51
+          },
+          {
+            "question": "Which city is the seat of government for France?",
+            "expect": "Paris",
+            "abstained": true,
+            "lead": "",
+            "correct": false,
+            "semantic_rescued": 0,
+            "elapsed_ms": 4.036
+          }
+        ]
+      }
+    }
+  }
+}

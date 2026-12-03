@@ -188,6 +188,69 @@ substantive claim, so the lead sentence is the strongest
 substantive assertion, never a collage fragment. Claims
 carry a `title_like` flag so hosts can see the judgment.
 
+### Semantic relevance (v1.3)
+
+Embeddings join relevance as an additive, bounded signal —
+never a replacement. With `semantic_relevance` on (owner
+opt-in; off by default, and off means byte-identical
+pre-v1.3 ranking), the session's embedding service scores
+each claim against the question, and:
+
+- **Recall**: a claim that fails the lexical relevance
+  gate but whose embedding similarity reaches
+  `semantic_recall_threshold` (default 0.35) becomes a
+  candidate — paraphrased claims ("convert text between
+  tongues" answering "translate languages") are no longer
+  dropped for missing the question's exact words. The
+  numeric guard is absolute: semantics never rescues a
+  claim past a numeric mismatch (a 2026 claim still cannot
+  answer a 2099 question).
+- **Ordering**: within shape-passing claims, a bounded
+  term (`semantic_weight`, default 0.15, clamped to
+  [0, 0.5], × floored similarity) blends into the
+  composition score. It orders near-equals; it cannot
+  outvote the corroboration gap or lift a title-like
+  claim. Claims carry `semantic_similarity` so hosts can
+  see the signal, and the `catalog_shape_gate` ledger
+  event records rescues and the embedder id.
+- **Answering rank** (memory side): the same signal
+  widens answering candidates (paraphrased memories can
+  answer) and adds the bounded term to `answer_score`.
+  Echo protection is unchanged: at default weight,
+  semantics cannot promote a query echo over the fragment
+  that answers.
+
+The shape gate remains a hard gate in every mode: a
+semantically rescued claim must still carry the asked
+attribute bound to the asked entity, or the answer
+abstains (the Atlantis control abstains with semantics
+on). Routing stays lexical and deterministic — semantics
+recalls and orders claims from sources routing already
+consulted; a paraphrase that drops every routing keyword
+still abstains, and the paraphrase benchmark publishes
+that boundary (`routing_boundary` rows).
+
+Measured (evidence/semantic_paraphrase_v130.json, fixed
+fixture): answering paraphrase recall@5 goes 2/8 (off) →
+5/8 (HashEmbedder) → 8/8 (mock synonym embedder), direct
+questions 8/8 in every mode; catalog paraphrase accuracy
+3/5 → 3/5 (hash: rescue similarities 0.10–0.17, below
+threshold) → 5/5 (mock). The shipped HashEmbedder is
+morphological (char n-grams + words), so it buys real
+answering recall but little catalog rescue; a
+synonym-aware embedder (owner-local Ollama) is where
+catalog rescue lands. The mock embedder proves the
+wiring; it is not live-model evidence, and live-model
+validation stays not_claimed. HashEmbedder similarities
+are deterministic; a model embedder is deterministic
+only for a fixed model version (vectors across versions
+are not comparable — the same-embedder rule keeps
+comparisons honest, and the ledger records the embedder
+id). Cost is local: one query embedding plus one per
+claim/fragment per ask (hash: sub-millisecond each;
+Ollama: one local HTTP call per text, bounded by the
+claims a single ask extracts).
+
 ### Verify-and-learn (v1.1)
 
 The catalog also verifies memory. In face chat (and
@@ -220,6 +283,55 @@ an existing canon demotes that canon to contested + stale —
 never deleted, out of unqualified answers until re-corroborated
 or owner-ratified. The net effect: ask once with a lookup, ask
 again from memory.
+
+### Sleep-time re-verification (v1.3)
+
+Canons age honestly instead of silently. During
+consolidation (sleep), a canon whose last verification —
+`verified_at`, else its fetch/learn time; never-verified
+canons are due immediately — is older than
+`research.canon_reverify_days` (default 30) is re-checked
+against the catalog, at most `research.canon_reverify_max`
+(default 3) per sleep, oldest verification first (hash
+tiebreak). The verification query is built from the
+canon's structured subject/predicate when present
+("what is the capital of France?"), else from its text's
+assertion form. Fetches ride the catalog's normal budgets
+and gates. Outcomes, all ledgered:
+
+- **Corroborated** (`canon_reverified`): shape-passing
+  catalog claims agree on the attribute value and none
+  contradict. `verified_at` refreshes, agreeing sources
+  append to provenance (`reverify_sources`), stale and
+  contested clear, and the re-corroboration counts as
+  canon use.
+- **Contradicted** (`canon_reverify_conflict` +
+  `canon_contested`, trigger `sleep_reverification`):
+  corroborated catalog claims (or two independent
+  domains) carry a different value. The canon is flagged
+  contested + stale — the same demotion path as
+  verify-and-learn — and leaves unqualified answers until
+  re-corroborated or owner-ratified. Never deleted.
+- **Unresolved** (`canon_reverify_unresolved`): the
+  catalog abstained, or only an uncorroborated
+  single-domain claim disagrees
+  (`unconfirmed_contradiction`). The canon stands; the
+  attempt is recorded and backs off
+  `research.canon_reverify_backoff_days` (default 7) so
+  it is not retried every sleep.
+
+Owner-taught canons are re-verified too, but a conflict
+only flags them contested: owner ratification wins on the
+next owner action (`mynd ratify` reaffirms the canon —
+`canon_reaffirmed` — clearing contested/stale and
+refreshing `verified_at`). The pass runs only when the
+catalog is enabled; otherwise consolidation reports
+`reverify_skipped: catalog_unavailable` and ledgers no
+attempts. `canon_reverify_days <= 0` or
+`canon_reverify_max <= 0` disables it. The catalog
+consult's own ledger events (`catalog_query`, fetches,
+promotions) appear inside the consolidation span — the
+ledger is the record, and the sleep pass shows its work.
 
 ### Routing
 
@@ -587,23 +699,41 @@ Nothing Mynd proposes ever fetches until you say so.
   A headline claim is evidence a headline ran, with the article
   link attached for the human to read.
 - **Relevance is token-based, shape-gated since v1.1,
-  disagreement-aware since v1.2.** Token overlap alone no
-  longer answers: the shape gate requires the asked-for
-  attribute (a figure, a person, a temperature, a fresh
-  date) bound to the named entity; same-name entities are
-  disambiguated or named ambiguous; attribute conflicts
-  across sources surface as disagreements. The machinery is
-  lexical, not semantic — attribution binding is verb- and
-  clause-based, quantity comparison uses a 5% tolerance, and
-  a same-named entity with no lifespan or qualifier signal
-  can still pass as the asked entity. Sourced-but-wrong
-  remains possible; it is measured per release in the QA
-  evidence rather than assumed away. The first v1.2.0 live
-  run caught three false-positive classes (region names
-  read as capitals, prose years read as populations,
-  unrelated articles read as ambiguity); all three are
-  fixed and regression-tested, and the re-measurement is
-  the published evidence.
+  disagreement-aware since v1.2, optionally semantic since
+  v1.3.** Token overlap alone no longer answers: the shape
+  gate requires the asked-for attribute (a figure, a
+  person, a temperature, a fresh date) bound to the named
+  entity; same-name entities are disambiguated or named
+  ambiguous; attribute conflicts across sources surface as
+  disagreements. The v1.3 semantic layer (owner-enabled)
+  recalls paraphrased claims and memories and orders
+  near-equals, but the gate machinery stays lexical —
+  attribution binding is verb- and clause-based, quantity
+  comparison uses a 5% tolerance, entity binding is
+  token-based, and routing is keyword-based, so a
+  paraphrase that drops every routing keyword still
+  abstains (measured: the paraphrase benchmark's
+  routing-boundary rows). A same-named entity with no
+  lifespan or qualifier signal can still pass as the asked
+  entity. Sourced-but-wrong remains possible; it is
+  measured per release in the QA evidence rather than
+  assumed away. The first v1.2.0 live run caught three
+  false-positive classes (region names read as capitals,
+  prose years read as populations, unrelated articles read
+  as ambiguity); all three are fixed and
+  regression-tested, and the re-measurement is the
+  published evidence.
+- **Re-verification is only as good as the catalog's
+  answer that day.** Sleep-time re-verification compares a
+  canon to what the catalog can corroborate at that
+  moment: a canon contradicted by a temporarily wrong
+  corroborated claim gets flagged (owner ratification
+  reaffirms; the next successful re-verification clears
+  it), and a canon the catalog cannot settle stays
+  unverified-but-standing with backoff. The budget (3 per
+  sleep by default) means a large stale canon set takes
+  many sleeps to fully re-check — oldest first, so the
+  stalest knowledge is checked soonest.
 - **Live availability varies.** robots.txt, rate limits, API keys,
   slow networks, and provider outages all produce honest denials,
   ledgered with reasons. Cards marked `robots: "api_terms"` (see
@@ -628,11 +758,19 @@ unanswerable controls against a deterministic fixture transport
 and, when the network allows, live. Results are published as
 measured in `evidence/catalog_qa_v100.json` (v1.0.0),
 `evidence/catalog_qa_v103.json` (v1.0.3 re-measurement),
-`evidence/catalog_qa_v110.json` (v1.1.0, shape gating), and
-`evidence/catalog_qa_v120.json` (v1.2.0, Relevance II) —
-accuracy, provenance completeness, corroboration rate,
-abstention honesty, sourced-but-wrong leads, disagreements
-and ambiguities surfaced, and per-question routes/denials.
+`evidence/catalog_qa_v110.json` (v1.1.0, shape gating),
+`evidence/catalog_qa_v120.json` (v1.2.0, Relevance II), and
+`evidence/catalog_qa_v130.json` (v1.3.0, semantic layer
+on) — accuracy, provenance completeness, corroboration
+rate, abstention honesty, sourced-but-wrong leads,
+disagreements and ambiguities surfaced, and per-question
+routes/denials. `benchmarks/semantic_paraphrase.py`
+measures paraphrase recall three ways (off / hash / mock
+synonym embedder) in
+`evidence/semantic_paraphrase_v130.json`, including the
+routing-boundary abstentions. Sleep-time re-verification
+is covered by `tests/test_sleep_reverify.py` (planted
+stale/true, budget, backoff, owner reaffirmation).
 Gate discipline (disabled fetches nothing, rate limits,
 model-tier rules, abstention) is also a conformance check:
 `mynd conformance`.

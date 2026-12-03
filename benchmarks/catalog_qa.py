@@ -387,6 +387,13 @@ def _fixture_fetcher(fixtures: dict):
     return fetch
 
 
+# v1.3: the semantic relevance layer (HashEmbedder) is ON
+# for both fixture and live runs unless --no-semantic is
+# passed. The shape gate remains a hard gate either way;
+# the evidence notes disclose the setting.
+SEMANTIC_ON = "--no-semantic" not in sys.argv
+
+
 def _run_fixture_question(spec: dict, control: bool = False) -> dict:
     with tempfile.TemporaryDirectory() as td:
         home = os.path.join(td, "brain")
@@ -401,12 +408,20 @@ def _run_fixture_question(spec: dict, control: bool = False) -> dict:
             world.ensure_dirs()
             research = ResearchOrgan(
                 mind, world, config={"max_fetches_per_day": 1000})
+            config = {"enabled": True, "top_k": 5,
+                      "max_fetches_per_ask": 10}
+            embed_service = None
+            if SEMANTIC_ON:
+                from rhi_mynd.embed import (EmbeddingService,
+                                            HashEmbedder)
+                config["semantic_relevance"] = True
+                embed_service = EmbeddingService(HashEmbedder())
             organ = CatalogOrgan(
                 mind, world, research, home,
-                config={"enabled": True, "top_k": 5,
-                        "max_fetches_per_ask": 10},
+                config=config,
                 fetcher=_fixture_fetcher(spec["fixtures"]),
-                now_fn=lambda: 1000.0)
+                now_fn=lambda: 1000.0,
+                embed_service=embed_service)
             result = organ.ask_catalog(spec["q"])
         finally:
             store.release_lock()
@@ -517,6 +532,9 @@ def _run_live_question(spec: dict, control: bool = False) -> dict:
                 "catalog": {"enabled": True, "top_k": 5,
                             "max_fetches_per_ask": 10},
                 "research": {"max_fetches_per_day": 1000},
+                # v1.3 gate: live re-measurement runs with the
+                # HashEmbedder semantic layer ON.
+                "semantic_relevance": SEMANTIC_ON,
             }, fh)
         session = MyndSession.open(home)
         try:
@@ -567,7 +585,12 @@ def main() -> int:
             "v1.2 metrics: sourced_but_wrong_leads (answerable, "
             "answered, wrong), disagreements_surfaced, "
             "ambiguities_surfaced, control_disagreements (false "
-            "disagreements on controls), title_like_leads."),
+            "disagreements on controls), title_like_leads. "
+            f"v1.3: semantic relevance layer (HashEmbedder) "
+            f"{'ON' if SEMANTIC_ON else 'OFF'} for fixture and "
+            "live; shape gate remains a hard gate. Paraphrase "
+            "recall is measured separately in "
+            "evidence/semantic_paraphrase_v130.json."),
         "fixture": fixture,
     }
     if live:
