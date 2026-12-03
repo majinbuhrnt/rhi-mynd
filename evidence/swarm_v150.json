@@ -1,0 +1,112 @@
+{
+  "schema": "rhi-mynd/swarm-evidence@1",
+  "gates": {
+    "a_agreeing_canonizes": {
+      "decision": {
+        "canon_hash": "ef1e2635eba5abead9ad12ff87c6f46db923ae3c1734a7eee817f1343d671ead",
+        "peer_instance_id": "d7cf048457804b308d975e1ff95ec7ef",
+        "outcome": "eligible",
+        "delta": 0.8276,
+        "band": "ALLOW",
+        "basis": "delta_allow",
+        "comparisons": [
+          {
+            "canon_hash": "1369956efed43bce8c55d7468c3a075eebd465b490e4f605969403c60a4a2552",
+            "delta": 0.8276,
+            "band": "ALLOW",
+            "value_conflict": false
+          }
+        ],
+        "promoted": true,
+        "merged": false,
+        "surface": "mynd-claim-fragment@1"
+      },
+      "canonized": true,
+      "peer_provenance_visible": true
+    },
+    "b_contradiction_contested": {
+      "decision": {
+        "canon_hash": "b13d593b88aa10552ee92b3b781f21d5798df9a217866b6053d8e76fad15cbd2",
+        "peer_instance_id": "649f0185fc5b475596c3181e230a8753",
+        "outcome": "contested",
+        "delta": 0.8789,
+        "band": "ALLOW",
+        "basis": "value_conflict",
+        "comparisons": [
+          {
+            "canon_hash": "1369956efed43bce8c55d7468c3a075eebd465b490e4f605969403c60a4a2552",
+            "delta": 0.8789,
+            "band": "ALLOW",
+            "value_conflict": true
+          }
+        ],
+        "promoted": false,
+        "merged": false,
+        "surface": "mynd-claim-fragment@1"
+      },
+      "ask_surfaces_contested": true,
+      "ask_surfaces_canon": true
+    },
+    "c_veto_rejected": {
+      "decision": {
+        "canon_hash": "5acd808a7e4fb75e278887b3ce013e61802f618bc46022c51abe55a914088f97",
+        "peer_instance_id": "5cf111c0e5de498d8bd1d7b78ed7772e",
+        "outcome": "rejected",
+        "delta": 0.1188,
+        "band": "VETO",
+        "basis": "delta_veto",
+        "comparisons": [
+          {
+            "canon_hash": "1369956efed43bce8c55d7468c3a075eebd465b490e4f605969403c60a4a2552",
+            "delta": 0.1188,
+            "band": "VETO",
+            "value_conflict": true
+          }
+        ],
+        "promoted": false,
+        "merged": false,
+        "surface": "mynd-claim-fragment@1"
+      },
+      "tier": "rejected",
+      "archived": true,
+      "ledgered": true
+    },
+    "d_cap_enforcement": {
+      "second_peer_refused_at_cap_1": true,
+      "peers_after": 1
+    },
+    "e_determinism": {
+      "identical_decisions": true,
+      "decisions": [
+        {
+          "canon_hash": "af366767a86202c18d9f08945bd477ecc90da545ad505fb965f8027bc645af48",
+          "outcome": "eligible",
+          "delta": 0.9075,
+          "band": "ALLOW",
+          "basis": "delta_allow",
+          "promoted": true,
+          "merged": false
+        },
+        {
+          "canon_hash": "b13d593b88aa10552ee92b3b781f21d5798df9a217866b6053d8e76fad15cbd2",
+          "outcome": "contested",
+          "delta": 0.8789,
+          "band": "ALLOW",
+          "basis": "value_conflict",
+          "promoted": false,
+          "merged": false
+        }
+      ]
+    },
+    "peer_echo_not_corroboration": {
+      "second_import_merged": 1,
+      "second_import_promoted": 0,
+      "tier_after_both": "claim",
+      "canon_after_both": false
+    }
+  },
+  "honest_limits": [
+    "Scenario canons are hand-seeded in tests (canon flag set directly); the exchange, \u0394 routing, trust-path promotion, and rebirth canonization under test are the production paths.",
+    "\u0394 bands are uncalibrated (P6 not claimed); ALLOW routes to the trust path, it does not certify agreement."
+  ]
+}

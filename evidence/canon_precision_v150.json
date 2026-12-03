@@ -1,0 +1,53 @@
+{
+  "schema": "rhi-mynd/canon-precision-evidence@1",
+  "corpus": {
+    "canon_count": 44,
+    "corpus_sha256": "804db38547417843a1105d684607b219c976193709aa8a1e80f0433bc29c2a01",
+    "web_derived": 11
+  },
+  "dry_run": {
+    "kappa": {
+      "kappa": 0.7829,
+      "observed_agreement": 0.9318,
+      "expected_agreement": 0.686,
+      "n": 44,
+      "confusion": {
+        "correct": {
+          "correct": 34,
+          "incorrect": 0,
+          "unverifiable": 0
+        },
+        "incorrect": {
+          "correct": 0,
+          "incorrect": 0,
+          "unverifiable": 0
+        },
+        "unverifiable": {
+          "correct": 3,
+          "incorrect": 0,
+          "unverifiable": 7
+        }
+      }
+    },
+    "precision_labeler_a": {
+      "correct": 34,
+      "incorrect": 0,
+      "unverifiable": 10,
+      "precision": 1.0
+    },
+    "precision_labeler_b": {
+      "correct": 37,
+      "incorrect": 0,
+      "unverifiable": 7,
+      "precision": 1.0
+    },
+    "precision_consensus": {
+      "correct": 34,
+      "incorrect": 0,
+      "unverifiable": 7,
+      "precision": 1.0
+    },
+    "adjudication_cases": 3
+  },
+  "status": "prep demonstrated; precision not claimed (human labeling pending)"
+}

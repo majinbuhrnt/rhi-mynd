@@ -20,6 +20,49 @@ Mynd wears the family face, each keeps its own mark). The
 whoami line under the name is composed from the ledger record:
 instance, pulses, canons, rebirths. Nothing in it is invented.
 
+## First run: the catalog starts on (v1.5)
+
+A fresh home created by the standalone app (the double-click
+builds, or `mynd face` on a home that does not exist yet)
+starts with the **card catalog enabled**. The reasoning is
+consent: downloading and running the app is the owner's
+choice to meet a mind that can answer questions, and a mind
+that abstains on everything until its owner finds a config
+switch is a broken first conversation. The catalog consults
+its seed sources only through the same S4 gate as every
+world crossing — https, robots posture per card, per-source
+rate limits, per-ask caps, and the shared daily fetch
+budget all still apply.
+
+The switch stays the owner's, visibly: the catalog panel
+carries a global "Consult catalog sources" toggle, and
+`mynd catalog on|off` does the same from the CLI. Turning
+it off persists; existing homes are never flipped silently
+— a stored `catalog.enabled: false` stays false through
+app launches. Library/embedded use (`MyndSession.open`)
+keeps the catalog off by default, exactly as before. The
+first-run choice is ledgered (`first_run_defaults`) with
+its basis, so the record shows why the catalog is on.
+
+## First conversation (v1.5)
+
+Chat handles conversation as conversation. Greetings,
+thanks, goodbyes, and small talk get honest replies labeled
+as conversation — not sourced claims, and never a research
+goal queued for "hello". "Who are you?" answers from the
+soul whoami report (computed from the ledger). "What can
+you do?" is generated from live state: catalog size and
+categories, memory counts, commitments. "How are you?"
+reports statistics — fragments, canons, open goals, ledger
+position — not feelings; this mind does not perform moods
+it does not have. The layer is deterministic and needs no
+language model; an owner-enabled language organ may voice
+the purely social replies, while state-bearing answers stay
+deterministic so numbers cannot be paraphrased into claims.
+Factual questions are never swallowed by the conversational
+layer: anything the question-shape gate recognizes stays a
+question for the grounded path.
+
 ## What the panels show
 
 - **Talk to Mynd** — ask a question. Answers are composed

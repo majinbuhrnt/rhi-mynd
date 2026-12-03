@@ -64,7 +64,24 @@ If `rhi` is not found afterward, use Option A. The program still works.
 
 ## First five minutes
 
-Start RHI Mynd, then type a few lines:
+The fastest first meeting is the face (or the standalone
+app download — double-click it):
+
+```text
+mynd face
+```
+
+Your browser opens on your Mynd. Say hello — it answers as
+conversation, not with an abstention. Ask "who are you" and
+"what can you do" for the grounded tour, then ask a real
+question ("what is the oldest tree in the world") and watch
+it answer from its sources with citations. On a fresh home
+the source catalog starts **on** (running the app is your
+consent to consult its seed sources, within fetch budgets);
+the catalog panel's global toggle — or `mynd catalog off` —
+turns it off, and the choice persists.
+
+Or start the terminal shell and type a few lines:
 
 ```text
 The harbor bell rings over quiet water.
@@ -202,6 +219,19 @@ judge it still stands.
 can be recomputed from its ledger. `mynd soul name "…"`
 renames it; `mynd soul name --choose` lets it pick from
 its own record.
+
+**Exchange knowledge with another Mynd (`mynd swarm`, v1.5):**
+two Mynds can swap canons — settled knowledge with its
+provenance. `mynd swarm export bundle.json` writes a sealed
+bundle of your Mynd's canons; the other owner runs
+`mynd swarm import bundle.json`. Imported canons do **not**
+become canon on arrival: each is checked against what your
+Mynd already holds (agreement, disagreement, or refusal —
+all recorded in the ledger), and only your Mynd's own trust
+rules can promote it. A peer repeating a claim never counts
+as corroboration. `mynd swarm status` shows accepted peers
+and decision counts; by default your Mynd accepts bundles
+from one peer (`swarm_cap` in config raises it).
 
 ## Trio evidence packet
 

@@ -190,3 +190,27 @@ class TestWorld(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TextContentTypeTests(unittest.TestCase):
+    """v1.5: JSON/XML suffix types are text payloads. The NWS
+    API serves application/geo+json; rejecting it silently
+    broke a primary weather source (found in live QA)."""
+
+    def test_suffix_json_and_xml_accepted(self):
+        from rhi_mynd.world import _is_text_content_type
+        self.assertTrue(_is_text_content_type("application/geo+json"))
+        self.assertTrue(_is_text_content_type("application/atom+xml"))
+        self.assertTrue(_is_text_content_type("application/json"))
+        self.assertTrue(_is_text_content_type("text/html"))
+        self.assertTrue(_is_text_content_type("application/xml"))
+        # DuckDuckGo Instant Answers serve JSON as x-javascript.
+        self.assertTrue(
+            _is_text_content_type("application/x-javascript"))
+
+    def test_binary_types_still_rejected(self):
+        from rhi_mynd.world import _is_text_content_type
+        self.assertFalse(_is_text_content_type("image/png"))
+        self.assertFalse(_is_text_content_type("application/pdf"))
+        self.assertFalse(_is_text_content_type("application/octet-stream"))
+        self.assertFalse(_is_text_content_type(""))

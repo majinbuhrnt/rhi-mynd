@@ -2554,6 +2554,54 @@ def chat_payload(session, question: str) -> dict:
     ask_verified = getattr(session, "ask_verified", None)
     if callable(ask_verified):
         verified = ask_verified(question, k=5)
+        # Conversational turn (v1.5): labeled conversation,
+        # not a grounded answer; no claims, no research goal.
+        conversation = verified.get("conversation")
+        if conversation:
+            answer = conversation["text"]
+            voice = "conversational"
+            # An owner-enabled language organ may voice purely
+            # social replies (greeting/thanks/goodbye/small
+            # talk). State-bearing replies (identity,
+            # capabilities, status) stay deterministic so the
+            # numbers cannot be paraphrased into claims.
+            if conversation.get("intent") in (
+                    "greeting", "thanks", "goodbye", "smalltalk"):
+                try:
+                    language = session.language_config().get(
+                        "language", {})
+                except Exception:
+                    language = {}
+                if language.get("enabled"):
+                    try:
+                        spoken = session.speak(question,
+                                               context="none")
+                        if spoken.get("text"):
+                            answer = spoken["text"]
+                            voice = "language"
+                    except Exception:
+                        pass
+            return {
+                "ok": True,
+                "question": question,
+                "abstained": False,
+                "answer": answer,
+                "claims": [],
+                "uncertainty": (
+                    "Conversational reply — not a sourced claim."
+                    if not conversation.get("grounded") else
+                    "Self-report computed from my ledger."),
+                "voice": voice,
+                "conversational": True,
+                "intent": conversation.get("intent"),
+                "catalog_used": False,
+                "catalog_note": None,
+                "research_goal_id": None,
+                "shape_gate": {"shape": shape_info["shape"],
+                               "attribute": shape_info["attribute"],
+                               "passed": 0, "failed": 0},
+                "crosscheck": verified.get("crosscheck") or crosscheck,
+            }
         hits = verified.get("hits") or []
         crosscheck = verified.get("crosscheck") or crosscheck
         catalog_result = verified.get("catalog")
@@ -3102,6 +3150,15 @@ class FaceServer:
                 result = _catalog_mutation(session, "catalog_remove",
                                            source_id)
                 return 200, {"ok": True, "removed": source_id,
+                             "result": result}
+            if path == "/api/catalog/global":
+                if "enabled" not in payload:
+                    raise FaceError(400, "enabled is required")
+                enabled = bool(payload["enabled"])
+                result = _catalog_mutation(session,
+                                           "catalog_set_global",
+                                           enabled)
+                return 200, {"ok": True, "enabled": enabled,
                              "result": result}
             if path == "/api/catalog/enabled":
                 source_id = str(payload.get("id") or "").strip()
@@ -3727,6 +3784,17 @@ function loadCatalog() {
     body.appendChild(el("p", "small", cat.enabled
       ? "Catalog enabled — Mynd may consult these sources on its own initiative."
       : "Catalog installed but disabled (owner switch: catalog.enabled)."));
+    var globalRow = el("p", "small");
+    var globalToggle = document.createElement("input");
+    globalToggle.type = "checkbox";
+    globalToggle.checked = !!cat.enabled;
+    globalToggle.addEventListener("change", function () {
+      catalogPost("/api/catalog/global", {enabled: globalToggle.checked});
+    });
+    globalRow.appendChild(globalToggle);
+    globalRow.appendChild(document.createTextNode(
+      " Consult catalog sources (global owner switch)"));
+    body.appendChild(globalRow);
     if (cat.summary && cat.summary.entries !== undefined) {
       body.appendChild(el("p", "small",
         cat.summary.enabled_entries + " of " + cat.summary.entries +

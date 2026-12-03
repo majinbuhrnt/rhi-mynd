@@ -189,7 +189,7 @@ DEFAULT_CONFIG = {
     # <home>/catalog/*.json. See docs/CATALOG.md.
     "catalog": {
         "enabled": False,
-        "top_k": 3,
+        "top_k": 5,
         "max_fetches_per_ask": 6,
         "max_claims_per_source": 5,
         "approved_proposals": [],
@@ -272,6 +272,18 @@ class Store:
 
     def _write_config(self, cfg: dict) -> None:
         self._atomic_write(self.config_path, json.dumps(cfg, indent=2, sort_keys=True))
+
+    def set_catalog_enabled(self, enabled: bool) -> dict:
+        """Persist the global catalog switch (catalog.enabled).
+
+        Writes the merged config so every other setting is
+        preserved. Returns the merged config."""
+        cfg = self.config()
+        catalog = dict(cfg.get("catalog") or {})
+        catalog["enabled"] = bool(enabled)
+        cfg["catalog"] = catalog
+        self._write_config(cfg)
+        return cfg
 
     # -- locking ----------------------------------------------------------------
 

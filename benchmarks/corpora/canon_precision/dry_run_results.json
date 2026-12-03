@@ -1,0 +1,545 @@
+{
+ "adjudication_list": [
+  {
+   "adjudication": "source re-fetch (protocol)",
+   "canon_id": "C-0002",
+   "evidence_sources": [
+    "https://api.worldbank.org/v2/country/FRA?format=json",
+    "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json"
+   ],
+   "label_a": "unverifiable",
+   "label_b": "correct",
+   "text": "France: capital Paris; location: Western Europe; population: 68,000,000 (2024 est.)"
+  },
+  {
+   "adjudication": "source re-fetch (protocol)",
+   "canon_id": "C-0007",
+   "evidence_sources": [
+    "https://api.worldbank.org/v2/country/BRA?format=json",
+    "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json"
+   ],
+   "label_a": "unverifiable",
+   "label_b": "correct",
+   "text": "Brazil: capital Brasilia; location: Eastern South America; population: 216,422,446 (2024 est.)"
+  },
+  {
+   "adjudication": "source re-fetch (protocol)",
+   "canon_id": "C-0030",
+   "evidence_sources": [
+    "https://api.worldbank.org/v2/country/JPN?format=json",
+    "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json"
+   ],
+   "label_a": "unverifiable",
+   "label_b": "correct",
+   "text": "Japan: capital Tokyo; location: Eastern Asia; population: 125,800,000 (2024 est.)"
+  }
+ ],
+ "canons": [
+  {
+   "canon_id": "C-0001",
+   "consensus_label": "correct",
+   "hash": "077f7d870e9b7f581a8dc1e630efe4a2321b111be1c7058f2c81282c05cf24b1",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0002",
+   "consensus_label": null,
+   "hash": "084262a287d7d40b0f1c83cbbcb56c379ed23244eb4e977e90f0b7526f1211ce",
+   "label_a": "unverifiable",
+   "label_b": "correct",
+   "regimes": [
+    "catalog_fixture"
+   ]
+  },
+  {
+   "canon_id": "C-0003",
+   "consensus_label": "correct",
+   "hash": "0f71f46af4e82cc5e61556cb6e60f5614e91d0fe17acd697aeff1af415b1c19a",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0004",
+   "consensus_label": "correct",
+   "hash": "1497976bb87cddd7fd2d77f37c1740e3995a6b2e5250b96a78515cb38dff6bd3",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0005",
+   "consensus_label": "unverifiable",
+   "hash": "18cde3f613a9f5d2d3df4140de694b28350c7209e90568249040a420ba6cdf28",
+   "label_a": "unverifiable",
+   "label_b": "unverifiable",
+   "regimes": [
+    "catalog_fixture"
+   ]
+  },
+  {
+   "canon_id": "C-0006",
+   "consensus_label": "unverifiable",
+   "hash": "1cb7ff46391c520af5d4ad90f94bcbd1bf17a880a0c2cb17cdee088386666932",
+   "label_a": "unverifiable",
+   "label_b": "unverifiable",
+   "regimes": [
+    "catalog_fixture"
+   ]
+  },
+  {
+   "canon_id": "C-0007",
+   "consensus_label": null,
+   "hash": "1fab217b00de5d7567b3f7e9e3dc470ea2b1367c2249e71c6ab35c168e7c697b",
+   "label_a": "unverifiable",
+   "label_b": "correct",
+   "regimes": [
+    "catalog_fixture"
+   ]
+  },
+  {
+   "canon_id": "C-0008",
+   "consensus_label": "correct",
+   "hash": "24e0410b9a980e7dcf57a60dc1e9f27f37101c2bf4462f88f9afcce6cedb5077",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0009",
+   "consensus_label": "correct",
+   "hash": "2689e37d69a7d5cb14b3bc15d243c607cf6463dc8527ac514368806761b780a4",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0010",
+   "consensus_label": "correct",
+   "hash": "337f96016b1807574c3aa1b2f904510705dd0231a6d490fa195bf4eef69580ea",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0011",
+   "consensus_label": "unverifiable",
+   "hash": "34fc3a2b4efd36a5a536c83dc2e5676cec1aa22aaf733235d356552620d0a71f",
+   "label_a": "unverifiable",
+   "label_b": "unverifiable",
+   "regimes": [
+    "catalog_fixture"
+   ]
+  },
+  {
+   "canon_id": "C-0012",
+   "consensus_label": "correct",
+   "hash": "3794798219223d27b36a88e01b783825c4afa8bbcdaf469dcb7822e1cf6220c5",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0013",
+   "consensus_label": "correct",
+   "hash": "3da481ee67d1f27a8e33529a97eb4b2c08b476a688c463f380eedf203d9524d1",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0014",
+   "consensus_label": "correct",
+   "hash": "41e834312a0becc4f15c80a97cb87c6841be3bf989b5ec1c3cb40858acea8467",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0015",
+   "consensus_label": "correct",
+   "hash": "49b32a4445bfa401ce55dc1e373b035af35d75050ad77ed0a1e71389c54b6987",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0016",
+   "consensus_label": "unverifiable",
+   "hash": "515f3d36a6db54f9a9e04d16bcc090a2995ef86599c670c009496bb1bb1ca726",
+   "label_a": "unverifiable",
+   "label_b": "unverifiable",
+   "regimes": [
+    "catalog_fixture"
+   ]
+  },
+  {
+   "canon_id": "C-0017",
+   "consensus_label": "correct",
+   "hash": "5223afcb8f9080cb68cf9ace00bbedac4ab098f83507ccd2367b61c4ffa411e7",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0018",
+   "consensus_label": "correct",
+   "hash": "52ffe63640fad1ee106a256eacaa6e15d5614e7d22fd2d5f294b85060f8b5ea7",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0019",
+   "consensus_label": "correct",
+   "hash": "5c314cd1740c3d030a90b1660f868767673a629d8c6d4392f25af20a4853ada5",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0020",
+   "consensus_label": "correct",
+   "hash": "671c6362c69bdc8c7bdf7100efadb84a40d0eb1e1368c8de893b89efaf1c855e",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0021",
+   "consensus_label": "correct",
+   "hash": "6ec660cc46c33121543b5a2aad8c4aabf8689a23cb701212e09cbf781774a3e3",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0022",
+   "consensus_label": "correct",
+   "hash": "75ae6dc270ff9ba5061130d7ca56ba1129f4fd69373d3e38a34eb5bef68f7e74",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0023",
+   "consensus_label": "correct",
+   "hash": "7d4d9e29636dea8c2ec819f674c01c16fe85e1733e6e80b86bec4eafd99dec5e",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0024",
+   "consensus_label": "unverifiable",
+   "hash": "9a6a6dfe722f85d71ca601a274675497b85ec697877572ce1db1ae96238ba814",
+   "label_a": "unverifiable",
+   "label_b": "unverifiable",
+   "regimes": [
+    "catalog_fixture"
+   ]
+  },
+  {
+   "canon_id": "C-0025",
+   "consensus_label": "correct",
+   "hash": "ad21f5a5cb5515407c5b690c35d8d96876652b52bc7d2a0a8dffd18947d24de4",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0026",
+   "consensus_label": "correct",
+   "hash": "addd0eec02aa015486caaeffe419a8d8e1a7d2e6d5c886d19036b6ddc174b74f",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0027",
+   "consensus_label": "correct",
+   "hash": "bd6d3963300528703c87e2ad1563fd55b8ed81eebac04934b72d663ad9afb6be",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0028",
+   "consensus_label": "correct",
+   "hash": "cecd048f785deee8a2e56efa32dcc97ea74a1e7e911f3d1960246fe8fe89c3f2",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0029",
+   "consensus_label": "correct",
+   "hash": "d479a97c7e0f9b43660ffec8d9141a715294357c34690cfaecdc160c0309e847",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0030",
+   "consensus_label": null,
+   "hash": "d485274ac36d8dbf37d14b47bc0f890249459d2e384036b34418769174400292",
+   "label_a": "unverifiable",
+   "label_b": "correct",
+   "regimes": [
+    "catalog_fixture"
+   ]
+  },
+  {
+   "canon_id": "C-0031",
+   "consensus_label": "correct",
+   "hash": "d58de349cde2857f0fb8ffa927baee246e814a27fcbad44d117f6899b59ffeee",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0032",
+   "consensus_label": "correct",
+   "hash": "d5f53acbe439a3ceb8c8fcc6a46a4e9c7363453315b47af0bc2fde217ca37317",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0033",
+   "consensus_label": "correct",
+   "hash": "d77b650fae62fa2cd46f08ea2934d70107db428e4ce4a1dd84846d9f1f44d58f",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention",
+    "research_loop"
+   ]
+  },
+  {
+   "canon_id": "C-0034",
+   "consensus_label": "correct",
+   "hash": "e5ac99073ab039419bc07866387b8b11d4737278fd42c058c5ac0e2c060e29be",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0035",
+   "consensus_label": "correct",
+   "hash": "e6b8082cea1ffb83a4a2dfc2c343047ff1d5c2ab828e67d451b2d00a47154aec",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "research_loop"
+   ]
+  },
+  {
+   "canon_id": "C-0036",
+   "consensus_label": "correct",
+   "hash": "e914b4b227b2f32d0e974380e87d9a243055c0ba9561764ee25b2816474cce48",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0037",
+   "consensus_label": "correct",
+   "hash": "eda71a0be7ebe93fcddf6dc6091a65c08c6e2143e0d2d13d9bc78154cc42d248",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0038",
+   "consensus_label": "correct",
+   "hash": "f180484bdf2a19f83e24e443198ad4759c23c414d2c9918f063d8bbde07dc4f1",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0039",
+   "consensus_label": "unverifiable",
+   "hash": "f2de868abebfccabafdf4c04f17865e0b46c281324e325ebf9126d5444acfffd",
+   "label_a": "unverifiable",
+   "label_b": "unverifiable",
+   "regimes": [
+    "catalog_fixture"
+   ]
+  },
+  {
+   "canon_id": "C-0040",
+   "consensus_label": "correct",
+   "hash": "f31307d28b543cf5f0a2befb747343a2dd29e40890292184e70e36874491deb5",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0041",
+   "consensus_label": "correct",
+   "hash": "f7b12ad9df1cf26d6e40d0fb66f44b52a67b3049e86aeed49f660254a5d9e949",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0042",
+   "consensus_label": "correct",
+   "hash": "f956f07c3a7444a88646126c231dfc7d2dab523c706f9727f5e23a60e243cf66",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon",
+    "retention"
+   ]
+  },
+  {
+   "canon_id": "C-0043",
+   "consensus_label": "correct",
+   "hash": "f9979f37f79b0696aa667d0fe00d0ee8262050faf7af4862979f9c8043daa78d",
+   "label_a": "correct",
+   "label_b": "correct",
+   "regimes": [
+    "long_horizon"
+   ]
+  },
+  {
+   "canon_id": "C-0044",
+   "consensus_label": "unverifiable",
+   "hash": "f9e8798fe8509cccd28ffb62e1293982a86fa7766f04bc4ea49420aadba91108",
+   "label_a": "unverifiable",
+   "label_b": "unverifiable",
+   "regimes": [
+    "catalog_fixture"
+   ]
+  }
+ ],
+ "consensus_canons": 41,
+ "dry_run": {
+  "honest_limits": [
+   "Pipeline proof only: scripted containment labels are not human judgments and the precision figures here are not a canon precision measurement.",
+   "Memory-tier canons carry their own ingest text as evidence, so containment is near-tautological for them; human labeling is the measurement."
+  ],
+  "labeler_a": "scripted containment stand-in",
+  "labeler_b": "scripted token-subset stand-in"
+ },
+ "kappa": {
+  "confusion": {
+   "correct": {
+    "correct": 34,
+    "incorrect": 0,
+    "unverifiable": 0
+   },
+   "incorrect": {
+    "correct": 0,
+    "incorrect": 0,
+    "unverifiable": 0
+   },
+   "unverifiable": {
+    "correct": 3,
+    "incorrect": 0,
+    "unverifiable": 7
+   }
+  },
+  "expected_agreement": 0.686,
+  "kappa": 0.7829,
+  "n": 44,
+  "observed_agreement": 0.9318
+ },
+ "precision_consensus": {
+  "correct": 34,
+  "incorrect": 0,
+  "precision": 1.0,
+  "unverifiable": 7
+ },
+ "precision_labeler_a": {
+  "correct": 34,
+  "incorrect": 0,
+  "precision": 1.0,
+  "unverifiable": 10
+ },
+ "precision_labeler_b": {
+  "correct": 37,
+  "incorrect": 0,
+  "precision": 1.0,
+  "unverifiable": 7
+ },
+ "publish_all_canons": true,
+ "schema": "rhi-mynd/canon-precision-score@1"
+}

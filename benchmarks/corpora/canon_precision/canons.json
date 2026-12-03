@@ -1,0 +1,1332 @@
+[
+ {
+  "canon_id": "C-0001",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the geologist samples basalt layers along the cliff"
+   }
+  ],
+  "hash": "077f7d870e9b7f581a8dc1e630efe4a2321b111be1c7058f2c81282c05cf24b1",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the geologist samples basalt layers along the cliff",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0002",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "worldbank.org",
+    "source_tier": "unknown",
+    "url": "https://api.worldbank.org/v2/country/FRA?format=json"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/FRA?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"France\", \"capitalCity\": \"Paris\", \"region\": {\"value\": \"Europe & Central Asia\"}, \"incomeLevel\": {\"value\": \"High income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"France\"}}, \"Capital\": {\"name\": {\"text\": \"Paris\"}}}, \"Geography\": {\"Location\": {\"text\": \"Western Europe\"}}, \"People and Society\": {\"Population\": {\"text\": \"68,000,000 (2024 est.)\"}}}"
+   }
+  ],
+  "hash": "084262a287d7d40b0f1c83cbbcb56c379ed23244eb4e977e90f0b7526f1211ce",
+  "provenance": {
+   "catalog_id": "cia_factbook",
+   "catalog_predicate": "capital",
+   "catalog_subject": "France",
+   "catalog_tier": "reference",
+   "catalog_value": "Paris",
+   "domain": "githubusercontent.com",
+   "learned_from": [
+    "https://api.worldbank.org/v2/country/FRA?format=json",
+    "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json"
+   ],
+   "learned_via": "corroboration",
+   "publisher_type": "state",
+   "sha256": "11913fbfb177b24a0452623a8c1bec6bb913e4749c8799b6ea1c28a952cf4883",
+   "source_tier": "unknown",
+   "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json"
+  },
+  "rebirths_survived": 4,
+  "regime": "catalog_fixture",
+  "regimes": [
+   "catalog_fixture"
+  ],
+  "stale": false,
+  "text": "France: capital Paris; location: Western Europe; population: 68,000,000 (2024 est.)",
+  "tier": "canon_eligible",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0003",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the mountain trail switchbacks above the pine forest"
+   }
+  ],
+  "hash": "0f71f46af4e82cc5e61556cb6e60f5614e91d0fe17acd697aeff1af415b1c19a",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the mountain trail switchbacks above the pine forest",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0004",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the tailor hems wool trousers at the fitting"
+   }
+  ],
+  "hash": "1497976bb87cddd7fd2d77f37c1740e3995a6b2e5250b96a78515cb38dff6bd3",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the tailor hems wool trousers at the fitting",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0005",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "gutendex.com",
+    "source_tier": "unknown",
+    "url": "https://gutendex.com/books/?search=who+wrote+Moby+Dick%3F"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://gutendex.com/books/?search=who+wrote+Moby+Dick%3F",
+    "text": "{\"results\": [{\"title\": \"Moby Dick\", \"authors\": [{\"name\": \"Melville, Herman\"}], \"download_count\": 60000}]}"
+   },
+   {
+    "source": "https://openlibrary.org/search.json?q=who+wrote+Moby+Dick%3F&limit=5",
+    "text": "{\"docs\": [{\"title\": \"Moby Dick\", \"author_name\": [\"Herman Melville\"], \"first_publish_year\": 1851}]}"
+   }
+  ],
+  "hash": "18cde3f613a9f5d2d3df4140de694b28350c7209e90568249040a420ba6cdf28",
+  "provenance": {
+   "catalog_id": "open_library",
+   "catalog_predicate": "author",
+   "catalog_subject": "Moby Dick",
+   "catalog_tier": "reference",
+   "catalog_value": "Herman Melville",
+   "domain": "openlibrary.org",
+   "learned_from": [
+    "https://gutendex.com/books/?search=who+wrote+Moby+Dick%3F",
+    "https://openlibrary.org/search.json?q=who+wrote+Moby+Dick%3F&limit=5"
+   ],
+   "learned_via": "corroboration",
+   "publisher_type": "community",
+   "sha256": "34cf48e48af5d3087c8f025ec8029340f3716b23749cb34ef77fb78b73215bba",
+   "source_tier": "unknown",
+   "url": "https://openlibrary.org/search.json?q=who+wrote+Moby+Dick%3F&limit=5"
+  },
+  "rebirths_survived": 3,
+  "regime": "catalog_fixture",
+  "regimes": [
+   "catalog_fixture"
+  ],
+  "stale": false,
+  "text": "Moby Dick by Herman Melville (first published 1851)",
+  "tier": "canon_eligible",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0006",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "githubusercontent.com",
+    "source_tier": "unknown",
+    "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json"
+   },
+   {
+    "domain": "",
+    "source_tier": "",
+    "url": ""
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/BRA?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"Brazil\", \"capitalCity\": \"Brasilia\", \"region\": {\"value\": \"Latin America & Caribbean\"}, \"incomeLevel\": {\"value\": \"Upper middle income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"Brazil\"}}, \"Capital\": {\"name\": {\"text\": \"Brasilia\"}}}, \"Geography\": {\"Location\": {\"text\": \"Eastern South America\"}}, \"People and Society\": {\"Population\": {\"text\": \"216,422,446 (2024 est.)\"}}}"
+   }
+  ],
+  "hash": "1cb7ff46391c520af5d4ad90f94bcbd1bf17a880a0c2cb17cdee088386666932",
+  "provenance": {
+   "catalog_id": "world_bank",
+   "catalog_predicate": "capital",
+   "catalog_subject": "Brazil",
+   "catalog_tier": "primary_data",
+   "catalog_value": "Brasilia",
+   "domain": "worldbank.org",
+   "last_corroborated_by": "canon_merge:8160bb163ebd2cfb6cd6c8fc7ac4120648e31e94fcc6945284c2c9c97ee9bcdd",
+   "learned_from": [
+    "https://api.worldbank.org/v2/country/BRA?format=json",
+    "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json"
+   ],
+   "learned_via": "corroboration",
+   "publisher_type": "primary",
+   "sha256": "7b54b906007876767c661119ed93a1157cdecb19527f3fd164a17c1687cd528d",
+   "source_tier": "unknown",
+   "url": "https://api.worldbank.org/v2/country/BRA?format=json"
+  },
+  "rebirths_survived": 3,
+  "regime": "catalog_fixture",
+  "regimes": [
+   "catalog_fixture"
+  ],
+  "stale": false,
+  "text": "Brazil: capital Brasilia, region Latin America & Caribbean, income level Upper middle income",
+  "tier": "canon_eligible",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0007",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "worldbank.org",
+    "source_tier": "unknown",
+    "url": "https://api.worldbank.org/v2/country/BRA?format=json"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/BRA?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"Brazil\", \"capitalCity\": \"Brasilia\", \"region\": {\"value\": \"Latin America & Caribbean\"}, \"incomeLevel\": {\"value\": \"Upper middle income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"Brazil\"}}, \"Capital\": {\"name\": {\"text\": \"Brasilia\"}}}, \"Geography\": {\"Location\": {\"text\": \"Eastern South America\"}}, \"People and Society\": {\"Population\": {\"text\": \"216,422,446 (2024 est.)\"}}}"
+   }
+  ],
+  "hash": "1fab217b00de5d7567b3f7e9e3dc470ea2b1367c2249e71c6ab35c168e7c697b",
+  "provenance": {
+   "catalog_id": "cia_factbook",
+   "catalog_predicate": "capital",
+   "catalog_subject": "Brazil",
+   "catalog_tier": "reference",
+   "catalog_value": "Brasilia",
+   "domain": "githubusercontent.com",
+   "learned_from": [
+    "https://api.worldbank.org/v2/country/BRA?format=json",
+    "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json"
+   ],
+   "learned_via": "corroboration",
+   "publisher_type": "state",
+   "sha256": "7547db37b8c86e220225c1478c19e470c495f11256b1506fc228063d7b846905",
+   "source_tier": "unknown",
+   "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json"
+  },
+  "rebirths_survived": 3,
+  "regime": "catalog_fixture",
+  "regimes": [
+   "catalog_fixture"
+  ],
+  "stale": false,
+  "text": "Brazil: capital Brasilia; location: Eastern South America; population: 216,422,446 (2024 est.)",
+  "tier": "canon_eligible",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0008",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the locksmith cuts duplicate keys for the door"
+   }
+  ],
+  "hash": "24e0410b9a980e7dcf57a60dc1e9f27f37101c2bf4462f88f9afcce6cedb5077",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the locksmith cuts duplicate keys for the door",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0009",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the ferry crosses the river at dawn"
+   }
+  ],
+  "hash": "2689e37d69a7d5cb14b3bc15d243c607cf6463dc8527ac514368806761b780a4",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the ferry crosses the river at dawn",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0010",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the glazier cuts the window pane with a diamond"
+   }
+  ],
+  "hash": "337f96016b1807574c3aa1b2f904510705dd0231a6d490fa195bf4eef69580ea",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the glazier cuts the window pane with a diamond",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0011",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "githubusercontent.com",
+    "source_tier": "unknown",
+    "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/FRA?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"France\", \"capitalCity\": \"Paris\", \"region\": {\"value\": \"Europe & Central Asia\"}, \"incomeLevel\": {\"value\": \"High income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"France\"}}, \"Capital\": {\"name\": {\"text\": \"Paris\"}}}, \"Geography\": {\"Location\": {\"text\": \"Western Europe\"}}, \"People and Society\": {\"Population\": {\"text\": \"68,000,000 (2024 est.)\"}}}"
+   }
+  ],
+  "hash": "34fc3a2b4efd36a5a536c83dc2e5676cec1aa22aaf733235d356552620d0a71f",
+  "provenance": {
+   "catalog_id": "world_bank",
+   "catalog_predicate": "capital",
+   "catalog_subject": "France",
+   "catalog_tier": "primary_data",
+   "catalog_value": "Paris",
+   "domain": "worldbank.org",
+   "learned_from": [
+    "https://api.worldbank.org/v2/country/FRA?format=json",
+    "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json"
+   ],
+   "learned_via": "corroboration",
+   "publisher_type": "primary",
+   "sha256": "715cc3bc988350062e5e4c730f34ae0180161018a11cdc7ab8c976e629e3fe9d",
+   "source_tier": "unknown",
+   "url": "https://api.worldbank.org/v2/country/FRA?format=json"
+  },
+  "rebirths_survived": 4,
+  "regime": "catalog_fixture",
+  "regimes": [
+   "catalog_fixture"
+  ],
+  "stale": false,
+  "text": "France: capital Paris, region Europe & Central Asia, income level High income",
+  "tier": "canon_eligible",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0012",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the farmer harvests barley in golden rows"
+   }
+  ],
+  "hash": "3794798219223d27b36a88e01b783825c4afa8bbcdaf469dcb7822e1cf6220c5",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the farmer harvests barley in golden rows",
+  "tier": "memory",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0013",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the blacksmith hammers the iron horseshoe on the anvil"
+   }
+  ],
+  "hash": "3da481ee67d1f27a8e33529a97eb4b2c08b476a688c463f380eedf203d9524d1",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the blacksmith hammers the iron horseshoe on the anvil",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0014",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the dancer rehearses the pirouette in the studio"
+   }
+  ],
+  "hash": "41e834312a0becc4f15c80a97cb87c6841be3bf989b5ec1c3cb40858acea8467",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "retention",
+  "regimes": [
+   "retention"
+  ],
+  "stale": false,
+  "text": "the dancer rehearses the pirouette in the studio",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0015",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the cartographer draws the island coastline on the map"
+   }
+  ],
+  "hash": "49b32a4445bfa401ce55dc1e373b035af35d75050ad77ed0a1e71389c54b6987",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the cartographer draws the island coastline on the map",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0016",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "openlibrary.org",
+    "source_tier": "unknown",
+    "url": "https://openlibrary.org/search.json?q=who+wrote+Pride+and+Prejudice%3F&limit=5"
+   },
+   {
+    "domain": "",
+    "source_tier": "",
+    "url": ""
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://gutendex.com/books/?search=who+wrote+Pride+and+Prejudice%3F",
+    "text": "{\"results\": [{\"title\": \"Pride and Prejudice\", \"authors\": [{\"name\": \"Austen, Jane\"}], \"download_count\": 80000}]}"
+   },
+   {
+    "source": "https://openlibrary.org/search.json?q=who+wrote+Pride+and+Prejudice%3F&limit=5",
+    "text": "{\"docs\": [{\"title\": \"Pride and Prejudice\", \"author_name\": [\"Jane Austen\"], \"first_publish_year\": 1813}]}"
+   }
+  ],
+  "hash": "515f3d36a6db54f9a9e04d16bcc090a2995ef86599c670c009496bb1bb1ca726",
+  "provenance": {
+   "catalog_id": "gutendex",
+   "catalog_predicate": "author",
+   "catalog_subject": "Pride and Prejudice",
+   "catalog_tier": "reference",
+   "catalog_value": "Austen, Jane",
+   "domain": "gutendex.com",
+   "last_corroborated_by": "canon_merge:6d9ffc7fa89663c99a8c2e81dd510d1e76744d12b80e68d876d4e8032fb38634",
+   "learned_from": [
+    "https://gutendex.com/books/?search=who+wrote+Pride+and+Prejudice%3F",
+    "https://openlibrary.org/search.json?q=who+wrote+Pride+and+Prejudice%3F&limit=5"
+   ],
+   "learned_via": "corroboration",
+   "publisher_type": "community",
+   "sha256": "285fe60a98a09bbb4098608cec411908acfcb8cc506a7b0cde4ab3c4cb19d054",
+   "source_tier": "unknown",
+   "url": "https://gutendex.com/books/?search=who+wrote+Pride+and+Prejudice%3F"
+  },
+  "rebirths_survived": 3,
+  "regime": "catalog_fixture",
+  "regimes": [
+   "catalog_fixture"
+  ],
+  "stale": false,
+  "text": "Pride and Prejudice by Austen, Jane (Project Gutenberg, 80000 downloads)",
+  "tier": "canon_eligible",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0017",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the teacher grades spelling tests in the classroom"
+   }
+  ],
+  "hash": "5223afcb8f9080cb68cf9ace00bbedac4ab098f83507ccd2367b61c4ffa411e7",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the teacher grades spelling tests in the classroom",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0018",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the brewer ferments lager in oak barrels"
+   }
+  ],
+  "hash": "52ffe63640fad1ee106a256eacaa6e15d5614e7d22fd2d5f294b85060f8b5ea7",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "retention",
+  "regimes": [
+   "retention"
+  ],
+  "stale": false,
+  "text": "the brewer ferments lager in oak barrels",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0019",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "",
+    "source_tier": "",
+    "url": ""
+   }
+  ],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the violinist rosins the bow before the concert"
+   }
+  ],
+  "hash": "5c314cd1740c3d030a90b1660f868767673a629d8c6d4392f25af20a4853ada5",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the violinist rosins the bow before the concert",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0020",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the orchard gate locks with a brass key"
+   }
+  ],
+  "hash": "671c6362c69bdc8c7bdf7100efadb84a40d0eb1e1368c8de893b89efaf1c855e",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the orchard gate locks with a brass key",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0021",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the ochre mirror hangs across the garden marker5"
+   }
+  ],
+  "hash": "6ec660cc46c33121543b5a2aad8c4aabf8689a23cb701212e09cbf781774a3e3",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the ochre mirror hangs across the garden marker5",
+  "tier": "memory",
+  "used_survivals": 3
+ },
+ {
+  "canon_id": "C-0022",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the workshop lathe needs a new belt"
+   }
+  ],
+  "hash": "75ae6dc270ff9ba5061130d7ca56ba1129f4fd69373d3e38a34eb5bef68f7e74",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the workshop lathe needs a new belt",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0023",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "ochre mirror hangs across garden marker5"
+   }
+  ],
+  "hash": "7d4d9e29636dea8c2ec819f674c01c16fe85e1733e6e80b86bec4eafd99dec5e",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "ochre mirror hangs across garden marker5",
+  "tier": "memory",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0024",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "gutendex.com",
+    "source_tier": "unknown",
+    "url": "https://gutendex.com/books/?search=who+wrote+Pride+and+Prejudice%3F"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://gutendex.com/books/?search=who+wrote+Pride+and+Prejudice%3F",
+    "text": "{\"results\": [{\"title\": \"Pride and Prejudice\", \"authors\": [{\"name\": \"Austen, Jane\"}], \"download_count\": 80000}]}"
+   },
+   {
+    "source": "https://openlibrary.org/search.json?q=who+wrote+Pride+and+Prejudice%3F&limit=5",
+    "text": "{\"docs\": [{\"title\": \"Pride and Prejudice\", \"author_name\": [\"Jane Austen\"], \"first_publish_year\": 1813}]}"
+   }
+  ],
+  "hash": "9a6a6dfe722f85d71ca601a274675497b85ec697877572ce1db1ae96238ba814",
+  "provenance": {
+   "catalog_id": "open_library",
+   "catalog_predicate": "author",
+   "catalog_subject": "Pride and Prejudice",
+   "catalog_tier": "reference",
+   "catalog_value": "Jane Austen",
+   "domain": "openlibrary.org",
+   "learned_from": [
+    "https://gutendex.com/books/?search=who+wrote+Pride+and+Prejudice%3F",
+    "https://openlibrary.org/search.json?q=who+wrote+Pride+and+Prejudice%3F&limit=5"
+   ],
+   "learned_via": "corroboration",
+   "publisher_type": "community",
+   "sha256": "0256397b8781a1e1e278c045cf64e06a257960a0cd6bf542491b9d1decdff886",
+   "source_tier": "unknown",
+   "url": "https://openlibrary.org/search.json?q=who+wrote+Pride+and+Prejudice%3F&limit=5"
+  },
+  "rebirths_survived": 3,
+  "regime": "catalog_fixture",
+  "regimes": [
+   "catalog_fixture"
+  ],
+  "stale": false,
+  "text": "Pride and Prejudice by Jane Austen (first published 1813)",
+  "tier": "canon_eligible",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0025",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the milliner trims the feathered hat brim"
+   }
+  ],
+  "hash": "ad21f5a5cb5515407c5b690c35d8d96876652b52bc7d2a0a8dffd18947d24de4",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the milliner trims the feathered hat brim",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0026",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the deploy window opens on friday morning"
+   }
+  ],
+  "hash": "addd0eec02aa015486caaeffe419a8d8e1a7d2e6d5c886d19036b6ddc174b74f",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the deploy window opens on friday morning",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0027",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the tanner soaks hides in the lime pits"
+   }
+  ],
+  "hash": "bd6d3963300528703c87e2ad1563fd55b8ed81eebac04934b72d663ad9afb6be",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "retention",
+  "regimes": [
+   "retention"
+  ],
+  "stale": false,
+  "text": "the tanner soaks hides in the lime pits",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0028",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the chemist titrates the acid solution in the flask"
+   }
+  ],
+  "hash": "cecd048f785deee8a2e56efa32dcc97ea74a1e7e911f3d1960246fe8fe89c3f2",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the chemist titrates the acid solution in the flask",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0029",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the fisherman mends the torn net at the dock"
+   }
+  ],
+  "hash": "d479a97c7e0f9b43660ffec8d9141a715294357c34690cfaecdc160c0309e847",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "retention",
+  "regimes": [
+   "retention"
+  ],
+  "stale": false,
+  "text": "the fisherman mends the torn net at the dock",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0030",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "worldbank.org",
+    "source_tier": "unknown",
+    "url": "https://api.worldbank.org/v2/country/JPN?format=json"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/JPN?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"Japan\", \"capitalCity\": \"Tokyo\", \"region\": {\"value\": \"East Asia & Pacific\"}, \"incomeLevel\": {\"value\": \"High income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"Japan\"}}, \"Capital\": {\"name\": {\"text\": \"Tokyo\"}}}, \"Geography\": {\"Location\": {\"text\": \"Eastern Asia\"}}, \"People and Society\": {\"Population\": {\"text\": \"125,800,000 (2024 est.)\"}}}"
+   }
+  ],
+  "hash": "d485274ac36d8dbf37d14b47bc0f890249459d2e384036b34418769174400292",
+  "provenance": {
+   "catalog_id": "cia_factbook",
+   "catalog_predicate": "capital",
+   "catalog_subject": "Japan",
+   "catalog_tier": "reference",
+   "catalog_value": "Tokyo",
+   "domain": "githubusercontent.com",
+   "learned_from": [
+    "https://api.worldbank.org/v2/country/JPN?format=json",
+    "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json"
+   ],
+   "learned_via": "corroboration",
+   "publisher_type": "state",
+   "sha256": "23474fb30494fd0d59876e456ef21ce0e56e94cc7edba4fab89461901d2e130a",
+   "source_tier": "unknown",
+   "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json"
+  },
+  "rebirths_survived": 3,
+  "regime": "catalog_fixture",
+  "regimes": [
+   "catalog_fixture"
+  ],
+  "stale": false,
+  "text": "Japan: capital Tokyo; location: Eastern Asia; population: 125,800,000 (2024 est.)",
+  "tier": "canon_eligible",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0031",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "grandma keeps the recipe book in the blue drawer"
+   }
+  ],
+  "hash": "d58de349cde2857f0fb8ffa927baee246e814a27fcbad44d117f6899b59ffeee",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "grandma keeps the recipe book in the blue drawer",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0032",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the copper kettle whistles on the kitchen stove"
+   }
+  ],
+  "hash": "d5f53acbe439a3ceb8c8fcc6a46a4e9c7363453315b47af0bc2fde217ca37317",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the copper kettle whistles on the kitchen stove",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0033",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "winter wheat grows best in the north field"
+   }
+  ],
+  "hash": "d77b650fae62fa2cd46f08ea2934d70107db428e4ce4a1dd84846d9f1f44d58f",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention",
+   "research_loop"
+  ],
+  "stale": false,
+  "text": "winter wheat grows best in the north field",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0034",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the granite quarry supplies stone for the bridge"
+   }
+  ],
+  "hash": "e5ac99073ab039419bc07866387b8b11d4737278fd42c058c5ac0e2c060e29be",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the granite quarry supplies stone for the bridge",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0035",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "beta.example",
+    "source_tier": "unknown",
+    "url": "https://beta.example/lighthouse"
+   },
+   {
+    "domain": "",
+    "source_tier": "",
+    "url": ""
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://alpha.example/lighthouse",
+    "text": "the harbor lighthouse flashes twice each night to guide ships"
+   },
+   {
+    "source": "https://beta.example/lighthouse",
+    "text": "the harbor lighthouse flashes twice each night to guide ships home"
+   }
+  ],
+  "hash": "e6b8082cea1ffb83a4a2dfc2c343047ff1d5c2ab828e67d451b2d00a47154aec",
+  "provenance": {
+   "domain": "alpha.example",
+   "last_corroborated_by": "https://alpha.example/lighthouse",
+   "learned_from": [
+    "https://alpha.example/lighthouse",
+    "https://beta.example/lighthouse"
+   ],
+   "learned_via": "corroboration",
+   "sha256": "e6b8082cea1ffb83a4a2dfc2c343047ff1d5c2ab828e67d451b2d00a47154aec",
+   "source_tier": "unknown",
+   "url": "https://alpha.example/lighthouse"
+  },
+  "rebirths_survived": 3,
+  "regime": "research_loop",
+  "regimes": [
+   "research_loop"
+  ],
+  "stale": false,
+  "text": "the harbor lighthouse flashes twice each night to guide ships",
+  "tier": "canon_eligible",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0036",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the plumber fixes the leaking copper pipe"
+   }
+  ],
+  "hash": "e914b4b227b2f32d0e974380e87d9a243055c0ba9561764ee25b2816474cce48",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "retention",
+  "regimes": [
+   "retention"
+  ],
+  "stale": false,
+  "text": "the plumber fixes the leaking copper pipe",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0037",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the museum archive stores letters from the war"
+   }
+  ],
+  "hash": "eda71a0be7ebe93fcddf6dc6091a65c08c6e2143e0d2d13d9bc78154cc42d248",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the museum archive stores letters from the war",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0038",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the potter glazes ceramic bowls in the kiln"
+   }
+  ],
+  "hash": "f180484bdf2a19f83e24e443198ad4759c23c414d2c9918f063d8bbde07dc4f1",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "retention",
+  "regimes": [
+   "retention"
+  ],
+  "stale": false,
+  "text": "the potter glazes ceramic bowls in the kiln",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0039",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "githubusercontent.com",
+    "source_tier": "unknown",
+    "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/JPN?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"Japan\", \"capitalCity\": \"Tokyo\", \"region\": {\"value\": \"East Asia & Pacific\"}, \"incomeLevel\": {\"value\": \"High income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"Japan\"}}, \"Capital\": {\"name\": {\"text\": \"Tokyo\"}}}, \"Geography\": {\"Location\": {\"text\": \"Eastern Asia\"}}, \"People and Society\": {\"Population\": {\"text\": \"125,800,000 (2024 est.)\"}}}"
+   }
+  ],
+  "hash": "f2de868abebfccabafdf4c04f17865e0b46c281324e325ebf9126d5444acfffd",
+  "provenance": {
+   "catalog_id": "world_bank",
+   "catalog_predicate": "capital",
+   "catalog_subject": "Japan",
+   "catalog_tier": "primary_data",
+   "catalog_value": "Tokyo",
+   "domain": "worldbank.org",
+   "learned_from": [
+    "https://api.worldbank.org/v2/country/JPN?format=json",
+    "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json"
+   ],
+   "learned_via": "corroboration",
+   "publisher_type": "primary",
+   "sha256": "f18cee18dd74d39b8f0d51027256c409625b5163ecaa7a202a940a7f2268ab0f",
+   "source_tier": "unknown",
+   "url": "https://api.worldbank.org/v2/country/JPN?format=json"
+  },
+  "rebirths_survived": 3,
+  "regime": "catalog_fixture",
+  "regimes": [
+   "catalog_fixture"
+  ],
+  "stale": false,
+  "text": "Japan: capital Tokyo, region East Asia & Pacific, income level High income",
+  "tier": "canon_eligible",
+  "used_survivals": 2
+ },
+ {
+  "canon_id": "C-0040",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the library reading room closes at nine"
+   }
+  ],
+  "hash": "f31307d28b543cf5f0a2befb747343a2dd29e40890292184e70e36874491deb5",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the library reading room closes at nine",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0041",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the ornithologist bands migrating warblers in the marsh"
+   }
+  ],
+  "hash": "f7b12ad9df1cf26d6e40d0fb66f44b52a67b3049e86aeed49f660254a5d9e949",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the ornithologist bands migrating warblers in the marsh",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0042",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the astronomer tracks the comet tail through the telescope"
+   }
+  ],
+  "hash": "f956f07c3a7444a88646126c231dfc7d2dab523c706f9727f5e23a60e243cf66",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon",
+   "retention"
+  ],
+  "stale": false,
+  "text": "the astronomer tracks the comet tail through the telescope",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0043",
+  "canon_provisional": false,
+  "contested": false,
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the mason mixes mortar for the brick wall"
+   }
+  ],
+  "hash": "f9979f37f79b0696aa667d0fe00d0ee8262050faf7af4862979f9c8043daa78d",
+  "provenance": {},
+  "rebirths_survived": 3,
+  "regime": "long_horizon",
+  "regimes": [
+   "long_horizon"
+  ],
+  "stale": false,
+  "text": "the mason mixes mortar for the brick wall",
+  "tier": "memory",
+  "used_survivals": 1
+ },
+ {
+  "canon_id": "C-0044",
+  "canon_provisional": true,
+  "contested": false,
+  "corroborated_by": [
+   {
+    "domain": "openlibrary.org",
+    "source_tier": "unknown",
+    "url": "https://openlibrary.org/search.json?q=who+wrote+Moby+Dick%3F&limit=5"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://gutendex.com/books/?search=who+wrote+Moby+Dick%3F",
+    "text": "{\"results\": [{\"title\": \"Moby Dick\", \"authors\": [{\"name\": \"Melville, Herman\"}], \"download_count\": 60000}]}"
+   },
+   {
+    "source": "https://openlibrary.org/search.json?q=who+wrote+Moby+Dick%3F&limit=5",
+    "text": "{\"docs\": [{\"title\": \"Moby Dick\", \"author_name\": [\"Herman Melville\"], \"first_publish_year\": 1851}]}"
+   }
+  ],
+  "hash": "f9e8798fe8509cccd28ffb62e1293982a86fa7766f04bc4ea49420aadba91108",
+  "provenance": {
+   "catalog_id": "gutendex",
+   "catalog_predicate": "author",
+   "catalog_subject": "Moby Dick",
+   "catalog_tier": "reference",
+   "catalog_value": "Melville, Herman",
+   "domain": "gutendex.com",
+   "learned_from": [
+    "https://gutendex.com/books/?search=who+wrote+Moby+Dick%3F",
+    "https://openlibrary.org/search.json?q=who+wrote+Moby+Dick%3F&limit=5"
+   ],
+   "learned_via": "corroboration",
+   "publisher_type": "community",
+   "sha256": "ea6816a5e435666efc02e17e2555004603d49ccf4bcd60232d1bb0ee1234c904",
+   "source_tier": "unknown",
+   "url": "https://gutendex.com/books/?search=who+wrote+Moby+Dick%3F"
+  },
+  "rebirths_survived": 3,
+  "regime": "catalog_fixture",
+  "regimes": [
+   "catalog_fixture"
+  ],
+  "stale": false,
+  "text": "Moby Dick by Melville, Herman (Project Gutenberg, 60000 downloads)",
+  "tier": "canon_eligible",
+  "used_survivals": 1
+ }
+]

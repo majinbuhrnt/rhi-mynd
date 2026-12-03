@@ -1,0 +1,2029 @@
+{
+ "consensus_pairs": 68,
+ "dry_run": {
+  "delta_by_kind": {
+   "direct_contradiction": {
+    "count": 36,
+    "max": 0.8803,
+    "mean": 0.7343,
+    "min": 0.5189
+   },
+   "identical": {
+    "count": 36,
+    "max": 1.0,
+    "mean": 1.0,
+    "min": 1.0
+   },
+   "numeric_near_miss": {
+    "count": 36,
+    "max": 0.8956,
+    "mean": 0.884,
+    "min": 0.8783
+   },
+   "paraphrase": {
+    "count": 36,
+    "max": 0.75,
+    "mean": 0.7012,
+    "min": 0.6721
+   },
+   "partial_overlap": {
+    "count": 36,
+    "max": 0.8466,
+    "mean": 0.8321,
+    "min": 0.8192
+   },
+   "unrelated": {
+    "count": 36,
+    "max": 0.6078,
+    "mean": 0.3352,
+    "min": 0.2137
+   }
+  },
+  "honest_limits": [
+   "Pipeline proof only: no human labels exist, P6 calibration is not claimed, and the fitted bands from this dry run must not be adopted.",
+   "Labeler B derives from the declared bands, so kappa here measures construction-vs-declared-band agreement, not inter-rater reliability."
+  ],
+  "labeler_a": "construction labels (stand-in, not ground truth)",
+  "labeler_b": "declared-band labels (stand-in)"
+ },
+ "fitted_bands": {
+  "accuracy": 1.0,
+  "allow_floor": 0.7,
+  "amber_floor": 0.25,
+  "consensus_pairs": 68,
+  "declared_bands_accuracy": 1.0,
+  "rule": "maximize band accuracy vs consensus labels; ties toward declared defaults (0.70, 0.25), then higher allow floor; 0.01 grid"
+ },
+ "kappa": {
+  "confusion": {
+   "agree": {
+    "agree": 53,
+    "disagree": 0,
+    "partial": 19
+   },
+   "disagree": {
+    "agree": 25,
+    "disagree": 15,
+    "partial": 32
+   },
+   "partial": {
+    "agree": 72,
+    "disagree": 0,
+    "partial": 0
+   }
+  },
+  "expected_agreement": 0.3333,
+  "kappa": -0.0278,
+  "n": 216,
+  "observed_agreement": 0.3148
+ },
+ "pairs": [
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0001"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8377,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0002"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8419,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0003"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8762,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0004"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5218,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0005"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.24,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0006"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.2617,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0007"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0008"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6833,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0009"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8316,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0010"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0011"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8232,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0012"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5273,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0013"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8783,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0014"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5982,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0015"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8839,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0016"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2317,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0017"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0018"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8327,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0019"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0020"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0021"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.3092,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0022"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8348,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0023"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.7242,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0024"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8839,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0025"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8377,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0026"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.3663,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0027"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6755,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0028"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7179,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0029"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8316,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0030"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5247,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0031"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8362,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0032"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8362,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0033"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8791,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0034"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.3849,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0035"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8832,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0036"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8258,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0037"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2255,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0038"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0039"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6972,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0040"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8835,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0041"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.2989,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0042"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2214,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0043"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8838,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0044"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8258,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0045"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.871,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0046"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8841,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0047"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.833,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0048"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.75,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0049"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2302,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0050"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8341,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0051"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8448,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0052"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5289,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0053"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.23,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0054"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8344,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0055"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8466,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0056"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8832,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0057"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.719,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0058"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8951,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0059"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8656,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0060"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0061"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8837,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0062"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8837,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0063"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8722,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0064"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8843,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0065"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0066"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.4558,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0067"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8736,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0068"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6867,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0069"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8795,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0070"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2137,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0071"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8258,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0072"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8233,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0073"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.7156,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0074"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6078,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0075"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.26,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0076"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6729,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0077"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7383,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0078"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.4437,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0079"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7298,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0080"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8736,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0081"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8739,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0082"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8314,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0083"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8803,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0084"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7117,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0085"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2148,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0086"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6816,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0087"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8956,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0088"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8245,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0089"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8838,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0090"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.4756,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0091"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5745,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0092"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8258,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0093"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7307,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0094"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8295,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0095"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8667,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0096"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8828,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0097"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.69,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0098"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7171,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0099"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.7366,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0100"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0101"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.4088,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0102"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.3817,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0103"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0104"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7146,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0105"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.3955,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0106"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8828,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0107"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6833,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0108"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0109"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7078,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0110"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7029,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0111"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0112"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0113"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0114"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.26,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0115"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8316,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0116"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8954,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0117"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0118"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.7236,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0119"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7161,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0120"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5295,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0121"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8409,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0122"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8791,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0123"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8281,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0124"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0125"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0126"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0127"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8718,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0128"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6913,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0129"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.7229,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0130"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8367,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0131"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0132"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.68,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0133"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.688,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0134"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.88,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0135"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8742,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0136"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5189,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0137"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2214,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0138"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8835,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0139"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.75,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0140"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0141"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8833,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0142"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6817,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0143"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8838,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0144"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8832,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0145"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0146"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.4533,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0147"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8783,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0148"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0149"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0150"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8729,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0151"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.7247,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0152"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8838,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0153"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8839,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0154"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8726,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0155"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.435,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0156"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8192,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0157"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0158"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2255,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0159"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8839,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0160"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8837,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0161"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0162"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0163"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0164"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.827,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0165"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6769,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0166"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0167"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6833,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0168"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.708,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0169"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0170"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.7295,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0171"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7337,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0172"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8362,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0173"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7023,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0174"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5247,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0175"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0176"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8791,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0177"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8381,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0178"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8841,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0179"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8831,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0180"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.528,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0181"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8245,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0182"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8836,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0183"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0184"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0185"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.448,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0186"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5189,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0187"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0188"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.235,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0189"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2194,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0190"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8271,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0191"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.685,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0192"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.2559,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0193"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8681,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0194"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 0.7053,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0195"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5773,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0196"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.68,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0197"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8836,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0198"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2316,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0199"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8839,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0200"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6944,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0201"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8835,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0202"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.7233,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0203"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.528,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0204"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0205"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6721,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0206"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8845,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0207"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.5325,
+   "fitted_band": "AMBER",
+   "label_a": "disagree",
+   "label_b": "partial",
+   "pair_id": "P-0208"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8221,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0209"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.2298,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0210"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.839,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0211"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8789,
+   "fitted_band": "ALLOW",
+   "label_a": "disagree",
+   "label_b": "agree",
+   "pair_id": "P-0212"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "AMBER",
+   "delta": 0.6865,
+   "fitted_band": "AMBER",
+   "label_a": "agree",
+   "label_b": "partial",
+   "pair_id": "P-0213"
+  },
+  {
+   "consensus_label": "disagree",
+   "declared_band": "VETO",
+   "delta": 0.245,
+   "fitted_band": "VETO",
+   "label_a": "disagree",
+   "label_b": "disagree",
+   "pair_id": "P-0214"
+  },
+  {
+   "consensus_label": null,
+   "declared_band": "ALLOW",
+   "delta": 0.8351,
+   "fitted_band": "ALLOW",
+   "label_a": "partial",
+   "label_b": "agree",
+   "pair_id": "P-0215"
+  },
+  {
+   "consensus_label": "agree",
+   "declared_band": "ALLOW",
+   "delta": 1.0,
+   "fitted_band": "ALLOW",
+   "label_a": "agree",
+   "label_b": "agree",
+   "pair_id": "P-0216"
+  }
+ ],
+ "publish_all_pairs": true,
+ "schema": "rhi-mynd/coherence-calibration-score@1",
+ "surface": "mynd-claim-fragment@1"
+}

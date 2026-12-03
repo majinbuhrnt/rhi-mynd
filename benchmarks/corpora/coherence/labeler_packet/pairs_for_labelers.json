@@ -1,0 +1,3242 @@
+[
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the library reading room shelters 169 steps each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the library reading room shelters 169 steps each week",
+   "tier": "claim"
+  },
+  "pair_id": "P-0001"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the forest trail supplies 435 barrels at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the forest trail supplies 435 barrels at dusk near the old mill",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0002"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the fisherman net glazes 283 liters every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the fisherman net glazes 283 liters every morning near the old mill",
+   "tier": "memory"
+  },
+  "pair_id": "P-0003"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the mountain observatory samples 205 barrels before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the mountain observatory samples 623 barrels before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0004"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the plumber wrench hammers 305 steps at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "delta.example",
+   "text": "the plumber wrench hammers 932 steps at dusk",
+   "tier": "claim"
+  },
+  "pair_id": "P-0005"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the velvet curtain crosses 267 steps every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the pilot cockpit draws 112 liters at dusk",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0006"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the potter kiln rosins 243 barrels each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the fisherman net crosses 381 steps each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0007"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the stone tower glazes 140 barrels at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the stone tower glazes 140 barrels at dusk",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0008"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the electrician panel holds 98 units before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "before sunrise the electrician panel contains 98 units",
+   "tier": "claim"
+  },
+  "pair_id": "P-0009"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the velvet curtain samples 277 stones each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the velvet curtain samples 277 stones each season during the dry months",
+   "tier": "memory"
+  },
+  "pair_id": "P-0010"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the farmer barley supplies 35 stones each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the farmer barley supplies 35 stones each week",
+   "tier": "memory"
+  },
+  "pair_id": "P-0011"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the potter kiln shelters 412 units at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the potter kiln shelters 412 units at dusk beside the north gate",
+   "tier": "memory"
+  },
+  "pair_id": "P-0012"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the north field employs 42 baskets at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "delta.example",
+   "text": "the north field employs 232 baskets at dusk",
+   "tier": "claim"
+  },
+  "pair_id": "P-0013"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the fisherman net scrubs 388 crates each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the fisherman net scrubs 390 crates each season",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0014"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the gardener shed records 478 barrels each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mountain observatory draws 249 barrels every morning",
+   "tier": "claim"
+  },
+  "pair_id": "P-0015"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the teacher classroom stores 475 barrels each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the teacher classroom stores 474 barrels each week",
+   "tier": "memory"
+  },
+  "pair_id": "P-0016"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the harbor market replaces 286 units before sunrise",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the mountain trail supplies 131 crates every morning",
+   "tier": "claim"
+  },
+  "pair_id": "P-0017"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the plumber wrench stands 59 stones each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the plumber wrench stands 59 stones each season",
+   "tier": "memory"
+  },
+  "pair_id": "P-0018"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the chemist flask needs 453 barrels before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the chemist flask needs 453 barrels before sunrise beside the north gate",
+   "tier": "memory"
+  },
+  "pair_id": "P-0019"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the forest trail grades 355 crates each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the forest trail grades 355 crates each week",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0020"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the mason trowel rises 316 meters each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the mason trowel rises 316 meters each week",
+   "tier": "memory"
+  },
+  "pair_id": "P-0021"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the violinist bow samples 124 steps before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the forest trail scrubs 244 crates before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0022"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the historian manuscript scrubs 449 liters each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the historian manuscript scrubs 449 liters each week during the dry months",
+   "tier": "memory"
+  },
+  "pair_id": "P-0023"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the plumber wrench rises 372 liters before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "delta.example",
+   "text": "the plumber wrench rises 1879 liters before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0024"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the chemist flask charts 124 barrels every morning",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the chemist flask charts 122 barrels every morning",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0025"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the museum archive titrates 335 steps at dusk",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the museum archive titrates 335 steps at dusk near the old mill",
+   "tier": "claim"
+  },
+  "pair_id": "P-0026"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the sailor charts tracks 300 stones every morning",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the cartographer map employs 257 liters each week",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0027"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the velvet curtain yields 335 meters before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "before sunrise the velvet curtain produces 335 meters",
+   "tier": "memory"
+  },
+  "pair_id": "P-0028"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the historian manuscript hangs 479 steps each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "each season the historian manuscript drapes 479 steps",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0029"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the teacher classroom hangs 188 units each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the teacher classroom hangs 188 units each season beside the north gate",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0030"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the electrician panel replaces 103 stones each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "alpha.example",
+   "text": "the electrician panel replaces 529 stones each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0031"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the astronomer telescope employs 4 liters each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the astronomer telescope employs 4 liters each week along the lower path",
+   "tier": "memory"
+  },
+  "pair_id": "P-0032"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the electrician panel harvests 37 units each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the electrician panel harvests 37 units each season along the lower path",
+   "tier": "claim"
+  },
+  "pair_id": "P-0033"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain observatory samples 18 steps each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain observatory samples 21 steps each week",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0034"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the dancer studio glazes 19 stones each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the harbor market rehearses 433 crates before sunrise",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0035"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the pilot cockpit spans 73 baskets each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the pilot cockpit spans 72 baskets each week",
+   "tier": "claim"
+  },
+  "pair_id": "P-0036"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mountain trail checks 270 stones at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mountain trail checks 270 stones at dusk beside the north gate",
+   "tier": "memory"
+  },
+  "pair_id": "P-0037"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the plumber wrench needs 177 baskets each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the electrician panel spans 288 crates before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0038"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the river ferry stores 205 meters every morning",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the river ferry stores 205 meters every morning",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0039"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the blacksmith anvil crosses 363 steps every morning",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "every morning the blacksmith anvil traverses 363 steps",
+   "tier": "claim"
+  },
+  "pair_id": "P-0040"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the dancer studio rehearses 464 meters at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the dancer studio rehearses 467 meters at dusk",
+   "tier": "memory"
+  },
+  "pair_id": "P-0041"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the basalt cliff charts 190 stones during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the harbor lighthouse yields 294 baskets during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0042"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the stone tower stores 221 baskets at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the velvet curtain rises 192 liters during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0043"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the farmer barley grades 469 units before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the farmer barley grades 467 units before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0044"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the pilot cockpit locks 25 baskets at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the pilot cockpit locks 25 baskets at dusk under the stone arch",
+   "tier": "memory"
+  },
+  "pair_id": "P-0045"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mason trowel charts 110 crates at dusk",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mason trowel charts 351 crates at dusk",
+   "tier": "claim"
+  },
+  "pair_id": "P-0046"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the violinist bow inspects 462 crates before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the violinist bow inspects 461 crates before sunrise",
+   "tier": "memory"
+  },
+  "pair_id": "P-0047"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the beekeeper apiary tracks 366 meters each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the beekeeper apiary tracks 366 meters each week under the stone arch",
+   "tier": "claim"
+  },
+  "pair_id": "P-0048"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain observatory grades 276 crates at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "at dusk the mountain observatory marks 276 crates",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0049"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the fisherman net rises 459 barrels during winter",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain trail inspects 453 liters before sunrise",
+   "tier": "memory"
+  },
+  "pair_id": "P-0050"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the chemist flask charts 418 units at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the chemist flask charts 418 units at dusk near the old mill",
+   "tier": "memory"
+  },
+  "pair_id": "P-0051"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the library reading room whistles 303 steps every morning",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the library reading room whistles 303 steps every morning after the spring rains",
+   "tier": "claim"
+  },
+  "pair_id": "P-0052"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the geologist hammer rosins 9 units during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "epsilon.example",
+   "text": "the geologist hammer rosins 65 units during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0053"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the fisherman net closes 339 stones every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the surgeon scalpel climbs 31 crates during winter",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0054"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the astronomer telescope tracks 321 crates each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the astronomer telescope tracks 321 crates each season behind the cedar fence",
+   "tier": "claim"
+  },
+  "pair_id": "P-0055"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the teacher classroom samples 393 crates every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the teacher classroom samples 393 crates every morning near the old mill",
+   "tier": "memory"
+  },
+  "pair_id": "P-0056"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the pilot cockpit checks 335 baskets at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the pilot cockpit checks 338 baskets at dusk",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0057"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the desert well holds 455 units at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "at dusk the desert well contains 455 units",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0058"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the library reading room supplies 5 baskets at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the library reading room supplies 3 baskets at dusk",
+   "tier": "memory"
+  },
+  "pair_id": "P-0059"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the farmer barley tracks 217 steps at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the farmer barley tracks 1092 steps at dusk",
+   "tier": "memory"
+  },
+  "pair_id": "P-0060"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the electrician panel grades 88 stones during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the electrician panel grades 88 stones during winter",
+   "tier": "memory"
+  },
+  "pair_id": "P-0061"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the coastal marsh tracks 416 steps during winter",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the coastal marsh tracks 419 steps during winter",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0062"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the dancer studio rosins 347 units during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the dancer studio rosins 345 units during winter",
+   "tier": "memory"
+  },
+  "pair_id": "P-0063"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the fisherman net glazes 390 units each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the fisherman net glazes 1200 units each week",
+   "tier": "memory"
+  },
+  "pair_id": "P-0064"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the blacksmith anvil rehearses 153 meters every morning",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the blacksmith anvil rehearses 152 meters every morning",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0065"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the desert well yields 461 crates during winter",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the desert well yields 461 crates during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0066"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the historian manuscript climbs 270 liters each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the cartographer map rises 215 steps each season",
+   "tier": "memory"
+  },
+  "pair_id": "P-0067"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the museum archive checks 37 units during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the museum archive checks 203 units during winter",
+   "tier": "memory"
+  },
+  "pair_id": "P-0068"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the farmer barley rises 467 stones during winter",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "during winter the farmer barley climbs 467 stones",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0069"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the cartographer map replaces 239 units during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the cartographer map replaces 240 units during winter",
+   "tier": "memory"
+  },
+  "pair_id": "P-0070"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the plumber wrench records 159 crates during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the orchard gate draws 114 baskets every morning",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0071"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the river ferry shelters 435 steps during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the river ferry shelters 435 steps during winter across the shallow ford",
+   "tier": "memory"
+  },
+  "pair_id": "P-0072"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the chemist flask holds 46 units each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the chemist flask holds 46 units each season after the spring rains",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0073"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the baker oven needs 260 barrels each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "delta.example",
+   "text": "the baker oven needs 1071 barrels each week",
+   "tier": "claim"
+  },
+  "pair_id": "P-0074"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the forest trail mends 200 liters each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the cartographer map kneads 356 baskets each season",
+   "tier": "memory"
+  },
+  "pair_id": "P-0075"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the sailor charts titrates 177 stones each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the velvet curtain charts 367 stones every morning",
+   "tier": "memory"
+  },
+  "pair_id": "P-0076"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the north field supplies 41 crates every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "every morning the north field provides 41 crates",
+   "tier": "memory"
+  },
+  "pair_id": "P-0077"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the blacksmith anvil opens 302 baskets at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "at dusk the blacksmith anvil starts 302 baskets",
+   "tier": "memory"
+  },
+  "pair_id": "P-0078"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the museum archive titrates 377 crates each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the pilot cockpit hangs 280 units each season",
+   "tier": "memory"
+  },
+  "pair_id": "P-0079"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the historian manuscript stands 41 baskets each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "each week the historian manuscript rises 41 baskets",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0080"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the plumber wrench stores 191 baskets each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the plumber wrench stores 803 baskets each season",
+   "tier": "memory"
+  },
+  "pair_id": "P-0081"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the beekeeper apiary yields 83 meters each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the beekeeper apiary yields 342 meters each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0082"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the surgeon scalpel crosses 256 units every morning",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the surgeon scalpel crosses 256 units every morning behind the cedar fence",
+   "tier": "claim"
+  },
+  "pair_id": "P-0083"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the historian manuscript locks 421 barrels before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the historian manuscript locks 1721 barrels before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0084"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain trail whistles 9 baskets each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "each week the mountain trail sings 9 baskets",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0085"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the beekeeper apiary rehearses 452 units during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the stone tower locks 372 stones before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0086"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the workshop lathe mixes 112 units every morning",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "every morning the workshop lathe blends 112 units",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0087"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the library reading room stands 456 liters before sunrise",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the library reading room stands 458 liters before sunrise",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0088"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the desert well holds 464 units each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the desert well holds 464 units each season beside the north gate",
+   "tier": "memory"
+  },
+  "pair_id": "P-0089"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the mountain observatory hangs 171 stones at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the mountain observatory hangs 174 stones at dusk",
+   "tier": "memory"
+  },
+  "pair_id": "P-0090"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the iron bridge supplies 191 barrels at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the cartographer map rehearses 77 steps at dusk",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0091"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the baker oven rehearses 115 stones each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the workshop lathe stands 191 meters at dusk",
+   "tier": "memory"
+  },
+  "pair_id": "P-0092"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the coastal marsh climbs 130 baskets each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the coastal marsh climbs 130 baskets each season across the shallow ford",
+   "tier": "memory"
+  },
+  "pair_id": "P-0093"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the violinist bow inspects 149 steps at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "at dusk the violinist bow checks 149 steps",
+   "tier": "memory"
+  },
+  "pair_id": "P-0094"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the orchard gate crosses 126 crates each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the orchard gate crosses 126 crates each week along the lower path",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0095"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the iron bridge harvests 231 baskets at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the iron bridge harvests 1184 baskets at dusk",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0096"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the baker oven scrubs 436 barrels at dusk",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the baker oven scrubs 437 barrels at dusk",
+   "tier": "claim"
+  },
+  "pair_id": "P-0097"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the velvet curtain glazes 458 meters every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "every morning the velvet curtain fires 458 meters",
+   "tier": "memory"
+  },
+  "pair_id": "P-0098"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the library reading room climbs 177 baskets during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "during winter the library reading room ascends 177 baskets",
+   "tier": "memory"
+  },
+  "pair_id": "P-0099"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the library reading room whistles 128 meters each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "epsilon.example",
+   "text": "the library reading room whistles 671 meters each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0100"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain observatory flashes 115 baskets before sunrise",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain observatory flashes 115 baskets before sunrise",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0101"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the historian manuscript yields 267 units each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the farmer barley checks 428 meters every morning",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0102"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the geologist hammer locks 306 meters before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the sailor charts records 339 units during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0103"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mason trowel transcribes 301 liters at dusk",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mason trowel transcribes 301 liters at dusk",
+   "tier": "claim"
+  },
+  "pair_id": "P-0104"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the plumber wrench needs 378 liters each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "each week the plumber wrench requires 378 liters",
+   "tier": "memory"
+  },
+  "pair_id": "P-0105"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the library reading room yields 289 units during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the plumber wrench kneads 107 units before sunrise",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0106"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the desert well opens 108 barrels at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the desert well opens 106 barrels at dusk",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0107"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the electrician panel climbs 173 steps before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "before sunrise the electrician panel ascends 173 steps",
+   "tier": "memory"
+  },
+  "pair_id": "P-0108"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the chemist flask rehearses 60 steps each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the chemist flask rehearses 60 steps each week",
+   "tier": "claim"
+  },
+  "pair_id": "P-0109"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the teacher classroom records 373 units each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "each season the teacher classroom logs 373 units",
+   "tier": "memory"
+  },
+  "pair_id": "P-0110"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the geologist hammer climbs 128 crates each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "each season the geologist hammer ascends 128 crates",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0111"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the harbor lighthouse transcribes 261 barrels at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the harbor lighthouse transcribes 261 barrels at dusk",
+   "tier": "memory"
+  },
+  "pair_id": "P-0112"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the dancer studio fixes 255 steps every morning",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the dancer studio fixes 255 steps every morning",
+   "tier": "claim"
+  },
+  "pair_id": "P-0113"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the harbor market tracks 373 liters during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the harbor market tracks 373 liters during winter",
+   "tier": "memory"
+  },
+  "pair_id": "P-0114"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the north field grades 83 liters at dusk",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the geologist hammer grades 30 baskets each season",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0115"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the copper kettle locks 149 crates before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the copper kettle locks 149 crates before sunrise beside the north gate",
+   "tier": "memory"
+  },
+  "pair_id": "P-0116"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the library reading room flashes 393 units each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the library reading room flashes 391 units each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0117"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mountain observatory scrubs 461 steps every morning",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mountain observatory scrubs 461 steps every morning",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0118"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the gardener shed grades 176 meters during winter",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "alpha.example",
+   "text": "the gardener shed grades 735 meters during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0119"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the mountain observatory whistles 115 crates each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "each season the mountain observatory sings 115 crates",
+   "tier": "memory"
+  },
+  "pair_id": "P-0120"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the geologist hammer stores 150 barrels during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "gamma.example",
+   "text": "the geologist hammer stores 790 barrels during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0121"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the coastal marsh stands 365 baskets each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the coastal marsh stands 365 baskets each season near the old mill",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0122"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the plumber wrench glazes 178 barrels during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the plumber wrench glazes 180 barrels during winter",
+   "tier": "memory"
+  },
+  "pair_id": "P-0123"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the orchard gate climbs 399 meters every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the orchard gate climbs 399 meters every morning behind the cedar fence",
+   "tier": "memory"
+  },
+  "pair_id": "P-0124"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the dancer studio kneads 226 stones each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the dancer studio kneads 226 stones each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0125"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the fisherman net supplies 266 liters each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the fisherman net supplies 266 liters each week",
+   "tier": "memory"
+  },
+  "pair_id": "P-0126"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the pilot cockpit mends 218 meters each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the pilot cockpit mends 218 meters each season",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0127"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the north field glazes 158 steps each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the north field glazes 513 steps each season",
+   "tier": "memory"
+  },
+  "pair_id": "P-0128"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the electrician panel mixes 389 steps every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "every morning the electrician panel blends 389 steps",
+   "tier": "memory"
+  },
+  "pair_id": "P-0129"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the velvet curtain checks 97 barrels each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "beta.example",
+   "text": "the velvet curtain checks 320 barrels each week",
+   "tier": "claim"
+  },
+  "pair_id": "P-0130"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain observatory stores 290 crates each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain observatory stores 290 crates each season beside the north gate",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0131"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the harbor market supplies 379 stones at dusk",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the harbor market supplies 379 stones at dusk",
+   "tier": "claim"
+  },
+  "pair_id": "P-0132"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the harbor market grades 412 meters before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "before sunrise the harbor market marks 412 meters",
+   "tier": "memory"
+  },
+  "pair_id": "P-0133"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the beekeeper apiary draws 169 crates during winter",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "during winter the beekeeper apiary sketches 169 crates",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0134"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mountain observatory yields 197 crates during winter",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mountain observatory yields 998 crates during winter",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0135"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the granite quarry whistles 390 liters each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the granite quarry whistles 1198 liters each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0136"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the fisherman net prunes 427 stones during winter",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "epsilon.example",
+   "text": "the fisherman net prunes 1719 stones during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0137"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the river ferry inspects 311 stones every morning",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain trail checks 27 steps at dusk",
+   "tier": "memory"
+  },
+  "pair_id": "P-0138"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the stone tower hangs 425 liters during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the stone tower hangs 423 liters during winter",
+   "tier": "memory"
+  },
+  "pair_id": "P-0139"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the historian manuscript prunes 185 liters at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "at dusk the historian manuscript trims 185 liters",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0140"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the baker oven needs 172 stones at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the baker oven needs 172 stones at dusk",
+   "tier": "memory"
+  },
+  "pair_id": "P-0141"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the pilot cockpit flashes 252 barrels at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the pilot cockpit flashes 253 barrels at dusk",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0142"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the museum archive shelters 290 units before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "before sunrise the museum archive hosts 290 units",
+   "tier": "memory"
+  },
+  "pair_id": "P-0143"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the chemist flask climbs 185 liters every morning",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the chemist flask climbs 184 liters every morning",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0144"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the orchard gate locks 39 crates each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the orchard gate locks 37 crates each season",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0145"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the farmer barley employs 428 crates every morning",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the farmer barley employs 428 crates every morning",
+   "tier": "claim"
+  },
+  "pair_id": "P-0146"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the farmer barley needs 155 liters each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the orchard gate holds 51 liters during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0147"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the sailor charts rises 30 steps before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the sailor charts rises 28 steps before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0148"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the dancer studio flashes 82 units each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the dancer studio flashes 82 units each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0149"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the pilot cockpit rises 71 units at dusk",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the pilot cockpit rises 71 units at dusk",
+   "tier": "claim"
+  },
+  "pair_id": "P-0150"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the dancer studio replaces 95 crates each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the dancer studio replaces 313 crates each week",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0151"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the historian manuscript supplies 467 meters at dusk",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "gamma.example",
+   "text": "the historian manuscript supplies 2365 meters at dusk",
+   "tier": "claim"
+  },
+  "pair_id": "P-0152"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the mountain trail stands 214 units every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the mountain trail stands 212 units every morning",
+   "tier": "memory"
+  },
+  "pair_id": "P-0153"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the harbor market titrates 130 units during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the harbor market titrates 132 units during winter",
+   "tier": "memory"
+  },
+  "pair_id": "P-0154"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the stone tower spans 128 meters during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the stone tower spans 397 meters during winter",
+   "tier": "memory"
+  },
+  "pair_id": "P-0155"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the fisherman net crosses 122 crates every morning",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the blacksmith anvil rises 129 liters at dusk",
+   "tier": "claim"
+  },
+  "pair_id": "P-0156"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the iron bridge glazes 479 crates at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the iron bridge glazes 479 crates at dusk behind the cedar fence",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0157"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the plumber wrench grades 356 crates each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the plumber wrench grades 356 crates each week",
+   "tier": "claim"
+  },
+  "pair_id": "P-0158"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the baker oven hammers 265 liters each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the surgeon scalpel replaces 324 steps before sunrise",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0159"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the farmer barley whistles 146 steps every morning",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the farmer barley whistles 144 steps every morning",
+   "tier": "claim"
+  },
+  "pair_id": "P-0160"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the electrician panel spans 412 crates each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the electrician panel spans 411 crates each week",
+   "tier": "claim"
+  },
+  "pair_id": "P-0161"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the mountain trail tracks 471 stones before sunrise",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the mountain trail tracks 471 stones before sunrise",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0162"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the plumber wrench hammers 477 stones at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the plumber wrench hammers 477 stones at dusk",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0163"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the mason trowel flashes 154 barrels at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the mason trowel flashes 154 barrels at dusk",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0164"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the violinist bow flashes 438 steps each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the violinist bow flashes 438 steps each week during the dry months",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0165"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the copper kettle whistles 343 liters before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "before sunrise the copper kettle sings 343 liters",
+   "tier": "memory"
+  },
+  "pair_id": "P-0166"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the cartographer map rosins 319 crates before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the cartographer map rosins 319 crates before sunrise",
+   "tier": "memory"
+  },
+  "pair_id": "P-0167"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the coastal marsh rosins 10 crates during winter",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "during winter the coastal marsh coats 10 crates",
+   "tier": "claim"
+  },
+  "pair_id": "P-0168"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the chemist flask closes 403 units each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "each week the chemist flask shuts 403 units",
+   "tier": "memory"
+  },
+  "pair_id": "P-0169"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the orchard gate transcribes 56 crates each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the orchard gate transcribes 56 crates each season",
+   "tier": "memory"
+  },
+  "pair_id": "P-0170"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the beekeeper apiary hammers 282 meters every morning",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "gamma.example",
+   "text": "the beekeeper apiary hammers 885 meters every morning",
+   "tier": "claim"
+  },
+  "pair_id": "P-0171"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mason trowel prunes 313 baskets at dusk",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "at dusk the mason trowel trims 313 baskets",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0172"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the museum archive replaces 44 meters during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the museum archive replaces 44 meters during winter under the stone arch",
+   "tier": "memory"
+  },
+  "pair_id": "P-0173"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the baker oven tracks 119 barrels each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "each week the baker oven follows 119 barrels",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0174"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the copper kettle shelters 463 baskets during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "gamma.example",
+   "text": "the copper kettle shelters 2343 baskets during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0175"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the coastal marsh whistles 433 barrels each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the coastal marsh whistles 433 barrels each week",
+   "tier": "memory"
+  },
+  "pair_id": "P-0176"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the historian manuscript hammers 26 units each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the historian manuscript hammers 97 units each week",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0177"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the teacher classroom prunes 338 liters during winter",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the teacher classroom prunes 338 liters during winter under the stone arch",
+   "tier": "claim"
+  },
+  "pair_id": "P-0178"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the surgeon scalpel mixes 135 baskets before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the surgeon scalpel mixes 133 baskets before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0179"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the basalt cliff tracks 112 steps each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the basalt cliff tracks 115 steps each week",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0180"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the chemist flask yields 42 barrels each week",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "gamma.example",
+   "text": "the chemist flask yields 146 barrels each week",
+   "tier": "claim"
+  },
+  "pair_id": "P-0181"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the chemist flask yields 294 liters each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the chemist flask yields 294 liters each week behind the cedar fence",
+   "tier": "claim"
+  },
+  "pair_id": "P-0182"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the river ferry glazes 122 crates every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the river ferry glazes 121 crates every morning",
+   "tier": "memory"
+  },
+  "pair_id": "P-0183"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the farmer barley needs 41 crates each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the farmer barley needs 41 crates each season",
+   "tier": "memory"
+  },
+  "pair_id": "P-0184"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the dancer studio mends 24 crates each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the dancer studio mends 24 crates each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0185"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the chemist flask fixes 348 barrels each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the geologist hammer employs 291 stones each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0186"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the coastal marsh closes 230 crates every morning",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "alpha.example",
+   "text": "the coastal marsh closes 1158 crates every morning",
+   "tier": "claim"
+  },
+  "pair_id": "P-0187"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the workshop lathe samples 314 units each season",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the workshop lathe samples 314 units each season",
+   "tier": "memory"
+  },
+  "pair_id": "P-0188"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the plumber wrench mixes 190 crates each week",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the river ferry employs 100 barrels before sunrise",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0189"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the plumber wrench rehearses 326 meters during winter",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the historian manuscript supplies 166 liters each week",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0190"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mason trowel charts 349 barrels at dusk",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the mason trowel charts 349 barrels at dusk under the stone arch",
+   "tier": "claim"
+  },
+  "pair_id": "P-0191"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the workshop lathe shelters 12 steps every morning",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "every morning the workshop lathe hosts 12 steps",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0192"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the mountain observatory replaces 379 stones before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the farmer barley prunes 67 stones each season",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0193"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the stone tower locks 447 barrels during winter",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the stone tower locks 1356 barrels during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0194"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the mountain observatory stands 252 barrels every morning",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "every morning the mountain observatory rises 252 barrels",
+   "tier": "memory"
+  },
+  "pair_id": "P-0195"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the sailor charts climbs 333 stones each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the copper kettle transcribes 158 liters before sunrise",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0196"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the harbor market climbs 186 liters during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "during winter the harbor market ascends 186 liters",
+   "tier": "memory"
+  },
+  "pair_id": "P-0197"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the velvet curtain scrubs 196 steps each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the velvet curtain scrubs 198 steps each season",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0198"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the velvet curtain holds 95 liters at dusk",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the workshop lathe mixes 209 liters during winter",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0199"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the chemist flask records 335 stones during winter",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the chemist flask records 338 stones during winter",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0200"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the orchard gate grades 225 units each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "each season the orchard gate marks 225 units",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0201"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the iron bridge prunes 99 liters every morning",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the iron bridge prunes 98 liters every morning",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0202"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the orchard gate holds 450 stones during winter",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "alpha.example",
+   "text": "the orchard gate holds 2257 stones during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0203"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the river ferry harvests 290 barrels each week",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "gamma.example",
+   "text": "the river ferry harvests 905 barrels each week",
+   "tier": "claim"
+  },
+  "pair_id": "P-0204"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the north field inspects 394 barrels each season",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the north field inspects 394 barrels each season",
+   "tier": "claim"
+  },
+  "pair_id": "P-0205"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the harbor market yields 123 liters before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "before sunrise the harbor market produces 123 liters",
+   "tier": "claim"
+  },
+  "pair_id": "P-0206"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the mountain observatory yields 203 meters before sunrise",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the mountain observatory yields 202 meters before sunrise",
+   "tier": "memory"
+  },
+  "pair_id": "P-0207"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the library reading room charts 302 stones during winter",
+   "tier": "memory"
+  },
+  "b": {
+   "contested": true,
+   "source_domain": "gamma.example",
+   "text": "the library reading room charts 1540 stones during winter",
+   "tier": "claim"
+  },
+  "pair_id": "P-0208"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the desert well rises 364 barrels each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the desert well rises 364 barrels each season across the shallow ford",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0209"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "gamma.example",
+   "text": "the iron bridge whistles 29 meters at dusk",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the pilot cockpit holds 241 units every morning",
+   "tier": "memory"
+  },
+  "pair_id": "P-0210"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the historian manuscript transcribes 437 liters each season",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "delta.example",
+   "text": "the historian manuscript transcribes 437 liters each season after the spring rains",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0211"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the workshop lathe mends 46 stones before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the workshop lathe mends 160 stones before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0212"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the gardener shed supplies 451 baskets during winter",
+   "tier": "canon_eligible"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "during winter the gardener shed provides 451 baskets",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0213"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the blacksmith anvil yields 68 units every morning",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "beta.example",
+   "text": "the copper kettle yields 341 steps each season",
+   "tier": "canon_eligible"
+  },
+  "pair_id": "P-0214"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the workshop lathe yields 480 crates during winter",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "epsilon.example",
+   "text": "the workshop lathe yields 480 crates during winter along the lower path",
+   "tier": "claim"
+  },
+  "pair_id": "P-0215"
+ },
+ {
+  "a": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the north field crosses 292 units before sunrise",
+   "tier": "claim"
+  },
+  "b": {
+   "contested": false,
+   "source_domain": "alpha.example",
+   "text": "the north field crosses 292 units before sunrise",
+   "tier": "claim"
+  },
+  "pair_id": "P-0216"
+ }
+]

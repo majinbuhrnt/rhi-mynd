@@ -97,7 +97,12 @@ PLACEHOLDERS = ("query", "query_path", "query_title", "query_map",
 
 DEFAULT_CATALOG_CONFIG = {
     "enabled": False,
-    "top_k": 3,
+    # top_k 5 (v1.5): the shipped default now matches the
+    # configuration catalog QA is measured at. At top_k 3,
+    # tied general sources (search/Wikidata/Wikipedia) cut
+    # each other off and a fresh mind abstained on questions
+    # its sources could answer (B's Windows test).
+    "top_k": 5,
     "max_fetches_per_ask": 6,
     "max_claims_per_source": 5,
     "approved_proposals": [],
@@ -2475,7 +2480,7 @@ class CatalogOrgan:
                 "related_claims": [],
             }
         weights = self.weights()
-        top_k = int(self.config.get("top_k", 3))
+        top_k = int(self.config.get("top_k", 5))
         routable = [e for e in self.catalog.active()
                     if self._entry_configured(e)]
         routes = route(question, routable, weights, top_k)
@@ -3053,7 +3058,7 @@ class CatalogOrgan:
         entries = self.list_entries()
         return {
             "enabled": self.enabled,
-            "top_k": int(self.config.get("top_k", 3)),
+            "top_k": int(self.config.get("top_k", 5)),
             "entries": len(entries),
             "enabled_entries": sum(1 for e in entries if e["enabled"]),
             "by_category": _count_by(entries, "category"),

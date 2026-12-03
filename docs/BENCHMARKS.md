@@ -855,3 +855,131 @@ events; gate discipline 20/20; research 4/4; reasoning
 honesty 5/5, sourced-but-wrong leads 0 (live denials:
 fetch_failed 55, no_url_for_question 4 — sandbox egress,
 same as v1.3.0).
+
+## v1.5.0 — Instruments + swarm (2026-12-03)
+
+Four measurement-gated workstreams. Evidence:
+`evidence/benchmarks_v150.json`,
+`evidence/conformance_v150.json`,
+`evidence/catalog_qa_v150.json`,
+`evidence/coherence_calibration_v150.json`,
+`evidence/canon_precision_v150.json`,
+`evidence/swarm_v150.json`,
+`evidence/catalog_expansion_v150.json`.
+
+### Coherence P6 calibration prep
+
+Frozen corpus: 216 pairs (36 per kind: identical,
+paraphrase, partial overlap, numeric near-miss, direct
+contradiction, unrelated), seed 20261203, manifest
+`pairs_sha256`
+2b51905e118effb48651aad0da85a8e2d2c35e4e2c01f66c06e1ed67a55100f2,
+stable across regeneration (test-enforced). Construction
+labels are stored separately from the labeler packet and
+are not ground truth. Scoring reproduces hand-computed
+kappa (0.6923 on the synthetic test set). Dry run
+(construction labels vs declared-band labels): kappa
+−0.0278, consensus 68 pairs. Δ by kind: identical 1.0;
+paraphrase 0.672–0.750 (mean 0.701); partial overlap
+0.819–0.847; numeric near-miss 0.878–0.896; direct
+contradiction 0.519–0.880; unrelated 0.214–0.608. The
+declared bands do not separate near-misses or partial
+overlaps from agreement — surface agreement is high
+exactly where human agreement is not. That is the finding
+human calibration must quantify; the dry run's fitted
+bands are circular and are not adopted. Protocol:
+`docs/COHERENCE_CALIBRATION.md`. Gate: corpus frozen +
+hash stable, scoring verified — **pass**; P6 stays
+not_claimed.
+
+### Canon precision labeling prep
+
+Frozen corpus: 44 canons (long-horizon 27, retention 19,
+catalog fixture 10, research loop 2; deduplicated by
+hash), 11 web-derived with cited source texts, manifest
+`corpus_sha256`
+804db38547417843a1105d684607b219c976193709aa8a1e80f0433bc29c2a01.
+Scoring verified on synthetic labels (hand-computed
+kappa 0.6667, precision math exact). Dry run with
+scripted containment stand-ins: kappa 0.7829, consensus
+precision 1.0 on 41 consensus canons, 3 adjudication
+cases — pipeline proof only; containment is
+near-tautological for memory canons whose evidence is
+their ingest text. Protocol: `docs/CANON_PRECISION.md`.
+Gate: corpus frozen + reproducible (reduced-horizon
+double-build hash-identical in tests; frozen corpus used
+the full horizon) — **pass**; precision stays
+not_claimed.
+
+### Swarm canon exchange
+
+Two-instance gates (`evidence/swarm_v150.json`): (a)
+agreeing peer canon (structured corroboration, Δ ALLOW)
+promotes through the trust path and canonizes with peer
+provenance visible; (b) contradicting canon (12 vs 3
+units) contests at ALLOW Δ via value conflict and `ask`
+surfaces both sides; (c) VETO-band canon lands
+rejected-tier, archived, Δ ledgered; (d) second peer
+refused at swarm_cap 1; (e) determinism — identical
+decisions across two fresh receivers. Peer-echo check:
+two peers repeating one claim merge but never promote
+(exchange is not corroboration). Scenario canons are
+hand-seeded; exchange, Δ routing, trust promotion, and
+rebirth canonization are production paths.
+
+### Catalog expansion
+
+15 new seed cards (82 total, 75 enabled), each
+live-probed through the real catalog gate
+(`evidence/catalog_expansion_v150.json`): 14 produce
+claims; Art Institute of Chicago returned Cloudflare
+403 and ships disabled with the reason on the card.
+First QA re-run caught a real regression — the
+data.gov.uk card's domain token "open" routed it into
+"open library book The Hobbit" and its dataset titles
+led wrongly (live 26/30, sourced-but-wrong 1). Fixed by
+narrowing both CKAN cards' domains to country-qualified
+tokens; the failing question then answered correctly
+from Open Library. Catalog QA re-run (31 questions; the 31st is the oldest-tree first-conversation question): fixture 31/31, honesty 5/5, sourced-but-wrong 0; live 28/31 (90.3%), honesty 5/5, sourced-but-wrong 0, 3 honest abstentions (npm, Bengals, APOD — primary sources unreachable from the sandbox, same three as v1.4.0; fetch_failed 55). The first re-run caught a real regression from the new data.gov.uk card (domain token "open" routed it into the Hobbit question); fixed by narrowing CKAN domains, verified on the failing question, then re-measured.
+
+### Docker
+
+`.github/workflows/docker.yml` builds the image and runs
+`mynd conformance` + status/verify/swarm smokes inside
+it. No Docker exists in the release sandbox; the
+Dockerfile was step-simulated (clean venv, install from
+exactly the copied files, conformance 14/14, status,
+verify, swarm status pass). CI is the verifier for the
+container path — stated as such, not claimed locally.
+
+### First-conversation fix
+
+Triggered by B's live Windows test of the standalone
+build: a fresh Mynd abstained on "hello there friend" and
+on "what is the oldest tree in the world" (catalog off by
+default, no conversational layer). Fixes, each gated:
+(a) fresh app-created homes (standalone app, `mynd face`
+first run) start with the catalog enabled — consent
+reasoning and toggle visibility in `docs/FACE.md`;
+existing homes never flipped, library default unchanged
+(test-asserted). (b) Deterministic conversational layer
+(`rhi_mynd/conversation.py`): greeting → conversational
+reply, no abstention, no research goal (gap detection
+skips conversational host_queries); identity → soul
+whoami; capabilities → live state; status → statistics,
+not feelings; factual questions never swallowed
+(shape-gate guard). (c) Oldest tree joined the QA set
+(31 questions): fixture sourced, live sourced. The QA
+re-run also exposed an S4 bug — NWS serves
+`application/geo+json`, rejected by the text-type
+allowlist; suffix JSON/XML types are now accepted and
+Dayton weather answers live via NWS (regression test in
+`tests/test_world.py`).
+
+### No-regression gates (v1.5.0)
+
+Full suite 669 tests green (53 new: 11 coherence
+calibration, 13 canon precision, 10 swarm, 3 catalog
+expansion, 14 first-conversation, 2 content-type); conformance 14/14; recall 8/20, hit@1 40%;
+determinism identical over 2,713 events; gate discipline
+20/20; research 4/4; reasoning 4/4.

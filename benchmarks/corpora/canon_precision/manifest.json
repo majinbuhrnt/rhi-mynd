@@ -1,0 +1,22 @@
+{
+ "canon_count": 44,
+ "corpus_sha256": "804db38547417843a1105d684607b219c976193709aa8a1e80f0433bc29c2a01",
+ "generator": "benchmarks/corpora/canon_precision.py",
+ "honest_limits": [
+  "Benchmark regimes are synthetic; human labels on this corpus measure canon quality on benchmark knowledge, not on real-world input.",
+  "Memory-tier canons cite the benchmark ingest text as evidence; judging them verifies retention fidelity, not world truth. Web-derived canons (research_loop regime) cite source texts."
+ ],
+ "labels": [
+  "correct",
+  "incorrect",
+  "unverifiable"
+ ],
+ "precision_definition": "precision = correct / (correct + incorrect); unverifiable reported separately, never folded into either side",
+ "regimes": {
+  "catalog_fixture": 10,
+  "long_horizon": 27,
+  "research_loop": 2,
+  "retention": 19
+ },
+ "schema": "rhi-mynd/canon-precision-corpus@1"
+}

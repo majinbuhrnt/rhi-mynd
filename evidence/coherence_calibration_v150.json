@@ -1,0 +1,89 @@
+{
+  "schema": "rhi-mynd/coherence-calibration-evidence@1",
+  "corpus": {
+    "pair_count": 216,
+    "pairs_sha256": "2b51905e118effb48651aad0da85a8e2d2c35e4e2c01f66c06e1ed67a55100f2",
+    "kinds": {
+      "identical": 36,
+      "paraphrase": 36,
+      "partial_overlap": 36,
+      "numeric_near_miss": 36,
+      "direct_contradiction": 36,
+      "unrelated": 36
+    },
+    "seed": 20261203
+  },
+  "dry_run": {
+    "kappa": {
+      "kappa": -0.0278,
+      "observed_agreement": 0.3148,
+      "expected_agreement": 0.3333,
+      "n": 216,
+      "confusion": {
+        "agree": {
+          "agree": 53,
+          "partial": 19,
+          "disagree": 0
+        },
+        "partial": {
+          "agree": 72,
+          "partial": 0,
+          "disagree": 0
+        },
+        "disagree": {
+          "agree": 25,
+          "partial": 32,
+          "disagree": 15
+        }
+      }
+    },
+    "fitted_bands": {
+      "allow_floor": 0.7,
+      "amber_floor": 0.25,
+      "accuracy": 1.0,
+      "consensus_pairs": 68,
+      "declared_bands_accuracy": 1.0,
+      "rule": "maximize band accuracy vs consensus labels; ties toward declared defaults (0.70, 0.25), then higher allow floor; 0.01 grid"
+    },
+    "delta_by_kind": {
+      "direct_contradiction": {
+        "count": 36,
+        "min": 0.5189,
+        "max": 0.8803,
+        "mean": 0.7343
+      },
+      "identical": {
+        "count": 36,
+        "min": 1.0,
+        "max": 1.0,
+        "mean": 1.0
+      },
+      "numeric_near_miss": {
+        "count": 36,
+        "min": 0.8783,
+        "max": 0.8956,
+        "mean": 0.884
+      },
+      "paraphrase": {
+        "count": 36,
+        "min": 0.6721,
+        "max": 0.75,
+        "mean": 0.7012
+      },
+      "partial_overlap": {
+        "count": 36,
+        "min": 0.8192,
+        "max": 0.8466,
+        "mean": 0.8321
+      },
+      "unrelated": {
+        "count": 36,
+        "min": 0.2137,
+        "max": 0.6078,
+        "mean": 0.3352
+      }
+    },
+    "consensus_pairs": 68
+  },
+  "status": "prep demonstrated; P6 calibration not claimed (human labeling pending)"
+}

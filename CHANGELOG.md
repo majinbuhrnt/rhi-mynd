@@ -1,5 +1,129 @@
 # Changelog
 
+## 1.5.0 — 2026-12-03
+
+- **Instruments + swarm**: the two unmeasured numbers get
+  frozen corpora and predeclared protocols; minds learn to
+  exchange canons without echo-chambering.
+  - **Coherence P6 calibration prep**: frozen corpus of 216
+    claim-fragment pairs on the `mynd-claim-fragment@1`
+    surface across the agreement spectrum (identical,
+    paraphrase, partial overlap, numeric near-miss, direct
+    contradiction, unrelated; 36 per kind, seed 20261203,
+    manifest SHA-256 test-stable across regeneration).
+    Construction labels are recorded separately from the
+    labeler packet and are explicitly not ground truth.
+    Protocol (`docs/COHERENCE_CALIBRATION.md`): two
+    independent labelers, agree/partial/disagree scale,
+    Cohen's kappa, predeclared band fitting (maximize band
+    accuracy on consensus pairs; ties toward declared
+    defaults), publish-all-pairs. Scoring script reproduces
+    hand-computed kappa on synthetic labels. Dry run is
+    pipeline proof only — and it is honest: construction vs
+    declared-band kappa −0.0278; numeric near-misses score
+    Δ 0.88–0.90 and partial overlaps 0.82–0.85, inside the
+    ALLOW region. Declared bands do not separate them from
+    agreement; that is what human calibration must measure.
+    Register: `coherence_calibration_prep` demonstrated;
+    P6 itself stays `not_claimed`.
+  - **Canon precision labeling prep**: frozen corpus of 44
+    canonized fragments from four regimes (long-horizon 27,
+    retention 19, catalog fixture 10, research loop 2;
+    deduplicated by hash), 11 web-derived with cited source
+    texts, every canon carrying provenance, corroboration,
+    and used-survivals. Protocol (`docs/CANON_PRECISION.md`):
+    correct/incorrect/unverifiable against cited evidence;
+    precision = correct/(correct+incorrect) with
+    unverifiable reported separately; adjudication by source
+    re-fetch. Scoring verified on synthetic labels. Dry run
+    with scripted containment stand-ins (kappa 0.7829, 3
+    adjudication cases) proves the pipeline; it is not a
+    precision measurement. Register: `canon_precision_prep`
+    demonstrated; precision stays `not_claimed`.
+  - **Swarm canon exchange** (`rhi_mynd/swarm.py`,
+    `mynd swarm export/import/status`): hash-sealed bundles
+    (canons + provenance + ledger head + instance id).
+    Import Δ-checks each canon against same-subject canons
+    (minimum Δ governs; structured subject equality or
+    significant-token overlap) and ledgers every decision.
+    ALLOW → eligible through the normal trust path (still
+    needs corroboration; peer provenance `peer:<instance>`);
+    value conflict or AMBER → contested claim, disagreement
+    surfaced on ask; VETO → rejected-tier, archived, Δ
+    recorded — never silently dropped. Peer claims never
+    corroborate (excluded from corroborator sets; peer echo
+    never refreshes a canon). Swarm cap (default 1) bounds
+    accepted peers. Gates: agreeing canon canonizes via
+    trust path with peer provenance; contradiction contests
+    at ALLOW Δ via value conflict; VETO rejected + ledgered;
+    cap refusal; determinism across fresh receivers;
+    tampered bundle and self-exchange refused
+    (`evidence/swarm_v150.json`).
+  - **Catalog expansion**: 15 new seed cards (82 total, 75
+    enabled) emphasizing primary data and archives —
+    data.gov.uk, Open Canada, NASA Image Library, BLS
+    unemployment, UK National Archives, OBIS, Paleobiology
+    Database, ChEMBL, UniProt, openFDA, ClinicalTrials.gov,
+    Ensembl, ONS, Open-Meteo air quality — each live-probed
+    through the real catalog gate. Art Institute of Chicago
+    ships disabled: its API returned a Cloudflare 403 from
+    the build sandbox (reason on the card). Catalog QA
+    re-run: Catalog QA re-run (31 questions; the 31st is the oldest-tree first-conversation question): fixture 31/31, honesty 5/5, sourced-but-wrong 0; live 28/31 (90.3%), honesty 5/5, sourced-but-wrong 0, 3 honest abstentions (npm, Bengals, APOD — primary sources unreachable from the sandbox, same three as v1.4.0; fetch_failed 55). The first re-run caught a real regression from the new data.gov.uk card (domain token "open" routed it into the Hobbit question); fixed by narrowing CKAN domains, verified on the failing question, then re-measured.. Register:
+    `catalog_expansion_v150`.
+  - **Docker CI**: `.github/workflows/docker.yml` builds the
+    Dockerfile and runs `mynd conformance` + status/verify/
+    swarm smokes inside the image. The release sandbox has
+    no Docker; the Dockerfile was validated by
+    step-simulation (clean venv install from exactly the
+    files the Dockerfile copies; conformance 14/14, status,
+    verify, swarm status all pass) and CI is the verifier
+    for the container path.
+  - **First-conversation fix** (from B's live Windows test:
+    a fresh Mynd abstained on "hello there friend" and on
+    real questions because the catalog was off and there
+    was no conversational layer). Three parts:
+    (a) **Catalog on by default in the app path**: a fresh
+    home created by the standalone app or `mynd face`
+    starts with `catalog.enabled=true` — downloading and
+    running the app is consent to consult seed sources
+    within existing budgets/rate limits; the choice is
+    ledgered (`first_run_defaults`) and the toggle stays
+    visible (face catalog panel global switch,
+    `mynd catalog on|off`). Existing homes are never
+    flipped silently; library/embedded use keeps the
+    catalog off by default (test-asserted).
+    (b) **Conversational layer** (`rhi_mynd/conversation.py`,
+    deterministic, zero-LLM): greetings, thanks, goodbyes,
+    identity (soul whoami), capabilities (generated from
+    live catalog/memory/commitment state), status
+    (statistics, not feelings), and honest small-talk
+    fallbacks. Replies are labeled conversation, ledgered
+    as `host_query` with a conversational marker, and
+    never queue research goals. Factual questions are
+    never swallowed (shape-gate guard). An owner-enabled
+    language organ may voice purely social replies;
+    state-bearing replies stay deterministic.
+    (c) **Oldest tree**: added to the catalog QA set (31
+    questions now) — fixture answers sourced (Methuselah,
+    Wikipedia search + DuckDuckGo fixtures), live answers
+    sourced from Wikipedia search. The fresh-home
+    simulation then caught two more out-of-box defects,
+    both fixed: S4 rejected the NWS API's
+    `application/geo+json` and DuckDuckGo's
+    `application/x-javascript` content types (JSON/XML
+    suffix types and the DDG type are now accepted;
+    Dayton weather answers live via NWS again), and the
+    shipped `catalog.top_k` default (3) cut tied general
+    sources off before Wikipedia could answer — the
+    shipped default is now 5, matching the configuration
+    catalog QA is measured at (existing homes keep their
+    stored value). Fresh-home simulation after the fixes:
+    greeting, whoami, capabilities, status, oldest tree
+    (sourced), and capital of France all answer.
+  - No regression: 669 tests, conformance 14/14, recall
+    8/20, determinism identical over 2,713 events
+    (`evidence/benchmarks_v150.json`).
+
 ## 1.4.0 — 2026-12-03
 
 - **The mind**: Mynd notices when it is stuck, learns from

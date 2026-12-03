@@ -52,6 +52,7 @@ import os
 import sys
 
 from . import lineage as lineage_mod
+from . import swarm as swarm_mod
 from .api import MyndSession
 from .api import plain_status as _plain_status
 from .language import LanguageError
@@ -240,6 +241,8 @@ def main(argv: list[str] | None = None) -> int:
     p_cat_enable.add_argument("entry_id", help="catalog entry id")
     p_cat_disable = cat_sub.add_parser("disable", help="disable a catalog source")
     p_cat_disable.add_argument("entry_id", help="catalog entry id")
+    cat_sub.add_parser("on", help="turn the catalog on (owner switch)")
+    cat_sub.add_parser("off", help="turn the catalog off (owner switch)")
     cat_sub.add_parser("proposals", help="list pending catalog proposals")
     p_cat_approve = cat_sub.add_parser("approve", help="approve a pending proposal")
     p_cat_approve.add_argument("entry_id", help="proposed entry id")
@@ -313,6 +316,20 @@ def main(argv: list[str] | None = None) -> int:
                               help="replace an existing parent")
     p_lin_spawn = lin_sub.add_parser("spawn", help="spawn a child instance inheriting canons")
     p_lin_spawn.add_argument("new_home")
+    p_swarm = sub.add_parser(
+        "swarm",
+        help="canon exchange with peer instances (Δ-checked, trust-routed)")
+    swarm_sub = p_swarm.add_subparsers(dest="swarm_command")
+    p_swarm_export = swarm_sub.add_parser(
+        "export", help="write a sealed swarm bundle for a peer")
+    p_swarm_export.add_argument("file")
+    p_swarm_import = swarm_sub.add_parser(
+        "import", help="import a peer's swarm bundle (Δ check + trust path)")
+    p_swarm_import.add_argument("file")
+    p_swarm_status = swarm_sub.add_parser(
+        "status", help="swarm state: peers, cap, decision outcomes")
+    p_swarm_status.add_argument("--json", action="store_true",
+                                help="print the full status as JSON")
     sub.add_parser("mcp-serve",
                    help="serve MCP over stdio (JSON-RPC 2.0; protocol on stdout, logs on stderr)")
     p_tools = sub.add_parser("tools",
@@ -445,6 +462,12 @@ def _cmd_catalog(args, input_fn=None) -> int:
     input_fn = input_fn or input
     command = args.catalog_command or "list"
     with MyndSession.open(args.home) as session:
+        if command in ("on", "off"):
+            status = session.catalog_set_global(command == "on")
+            print(f"Catalog {'enabled' if status['enabled'] else 'disabled'}"
+                  f" — {status['enabled_entries']}/{status['entries']} "
+                  f"sources enabled.")
+            return 0
         if command == "list":
             entries = session.catalog_list()
             print(f"{'id':<24} {'tier':<14} {'enabled':<8} {'origin':<7} name")
@@ -683,7 +706,7 @@ def _dispatch(args) -> int:
         from .face import FaceServer
 
         home = getattr(args, "face_home", None) or args.home
-        session = MyndSession.open(home)
+        session = MyndSession.open(home, app_first_run=True)
         server = FaceServer(session, port=args.port, lan=args.lan)
         try:
             server.start()
@@ -1293,6 +1316,58 @@ def _dispatch(args) -> int:
                       "disabled; enable catalog.enabled to re-check "
                       "aging canons in sleep).")
             return 0
+        if args.command == "swarm":
+            cfg = store.config()
+            try:
+                if args.swarm_command == "export":
+                    bundle = swarm_mod.export_bundle(mind, store.home, args.file)
+                    print(f"Swarm bundle written to {args.file}")
+                    print(f"Instance: {bundle['instance_id']}")
+                    print(f"Canons: {len(bundle['canons'])}  "
+                          f"Bundle hash: {bundle['bundle_hash'][:16]}...")
+                    return 0
+                if args.swarm_command == "import":
+                    session = MyndSession(store, mind)
+                    result = session.swarm_import(args.file)
+                    counts = result["counts"]
+                    print(f"Imported swarm bundle from peer "
+                          f"{result['peer_instance_id']}: "
+                          f"{counts['eligible']} eligible "
+                          f"({counts['promoted']} promoted, "
+                          f"{counts['merged']} merged), "
+                          f"{counts['contested']} contested, "
+                          f"{counts['rejected']} rejected.")
+                    for decision in result["decisions"]:
+                        delta_txt = ("n/a" if decision["delta"] is None
+                                     else f"{decision['delta']:.3f}")
+                        print(f"  [{decision['canon_hash'][:12]}] "
+                              f"{decision['outcome']} "
+                              f"(Δ {delta_txt}, {decision['basis']})")
+                    return 0
+                status = swarm_mod.swarm_status(store.home, mind, cfg)
+                if getattr(args, "json", False):
+                    print(json.dumps(status, indent=2, default=str))
+                    return 0
+                print(f"Instance: {status['instance_id']}")
+                print(f"Peers: {status['peer_count']} of swarm_cap "
+                      f"{status['swarm_cap']}")
+                for peer in status["peers"]:
+                    print(f"  {peer['instance_id']} "
+                          f"(accepted {peer.get('accepted_at', '?')})")
+                print(f"Imports: {status['imports']}  "
+                      f"Exports: {status['exports']}")
+                if status["decision_outcomes"]:
+                    outcomes = ", ".join(
+                        f"{k}={v}" for k, v in
+                        sorted(status["decision_outcomes"].items()))
+                    print(f"Decisions: {outcomes}")
+                print("Δ bands are uncalibrated (P6 not claimed); "
+                      "they route peer knowledge into trust paths, "
+                      "they do not certify it.")
+                return 0
+            except swarm_mod.SwarmError as exc:
+                print(f"Refused: {exc}", file=sys.stderr)
+                return 1
         if args.command == "lineage":
             cfg = store.config()
             try:

@@ -27,7 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     from .face import FaceServer
 
     print("RHI Mynd — starting your local mind…", flush=True)
-    session = MyndSession.open()
+    session = MyndSession.open(app_first_run=True)
     server = FaceServer(session, port=port, lan=lan)
     try:
         server.start()

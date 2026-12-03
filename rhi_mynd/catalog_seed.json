@@ -3223,6 +3223,670 @@
         "fiji": "FJI",
         "papua new guinea": "PNG"
       }
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "data_gov_uk",
+      "name": "data.gov.uk catalog",
+      "homepage": "https://data.gov.uk",
+      "category": "primary_government",
+      "domains": [
+        "uk datasets",
+        "british datasets"
+      ],
+      "keywords": [
+        "uk government data",
+        "uk dataset",
+        "britain open data"
+      ],
+      "url_template": "https://ckan.publishing.service.gov.uk/api/3/action/package_search?q={query}&rows=5",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "result.results",
+        "fields": {
+          "title": "title",
+          "org": "organization.title"
+        },
+        "claim_template": "{title} ({org})",
+        "predicate": "dataset",
+        "subject_field": "title",
+        "value_field": "org",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "UK government open data catalog (CKAN API, final host after data.gov.uk redirect). Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "open_canada_ckan",
+      "name": "Open Government Canada catalog",
+      "homepage": "https://open.canada.ca",
+      "category": "primary_government",
+      "domains": [
+        "canadian datasets",
+        "canada datasets"
+      ],
+      "keywords": [
+        "canada open data",
+        "canadian dataset",
+        "canada government data"
+      ],
+      "url_template": "https://open.canada.ca/data/en/api/3/action/package_search?q={query}&rows=5",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "result.results",
+        "fields": {
+          "title": "title",
+          "org": "organization.title"
+        },
+        "claim_template": "{title} ({org})",
+        "predicate": "dataset",
+        "subject_field": "title",
+        "value_field": "org",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Canadian federal open data catalog (CKAN API). Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "nasa_image_library",
+      "name": "NASA Image Library",
+      "homepage": "https://images.nasa.gov",
+      "category": "earth_space_life",
+      "domains": [
+        "space imagery",
+        "orbital photography"
+      ],
+      "keywords": [
+        "nasa image",
+        "space photo",
+        "apollo photo",
+        "mars photo",
+        "nebula photo"
+      ],
+      "url_template": "https://images-api.nasa.gov/search?q={query}&media_type=image&page_size=3",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "collection.items",
+        "fields": {
+          "title": "data.0.title",
+          "date": "data.0.date_created",
+          "desc": "data.0.description"
+        },
+        "claim_template": "{title} ({date}): {desc}",
+        "predicate": "image",
+        "subject_field": "title",
+        "value_field": "date",
+        "required": [
+          "title"
+        ],
+        "max_items": 3
+      },
+      "terms_note": "NASA Image and Video Library API; NASA media is generally not copyrighted. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "bls_unemployment",
+      "name": "BLS unemployment rate",
+      "homepage": "https://www.bls.gov",
+      "category": "primary_government",
+      "domains": [
+        "employment statistics",
+        "labor force"
+      ],
+      "keywords": [
+        "unemployment",
+        "jobless rate",
+        "labor statistics",
+        "unemployment rate"
+      ],
+      "url_template": "https://api.bls.gov/publicAPI/v2/timeseries/data/LNS14000000?latest=true",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "Results.series.0.data",
+        "fields": {
+          "value": "value",
+          "year": "year",
+          "period": "periodName"
+        },
+        "claim_template": "US unemployment rate (BLS series LNS14000000): {value}% in {period} {year}",
+        "predicate": "unemployment rate",
+        "subject_field": null,
+        "value_field": "value",
+        "required": [
+          "value"
+        ],
+        "max_items": 1
+      },
+      "terms_note": "US Bureau of Labor Statistics public API v2 (no key; daily query limits apply). Fixed series LNS14000000 (seasonally adjusted unemployment rate). Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "uk_national_archives",
+      "name": "UK National Archives (Discovery)",
+      "homepage": "https://discovery.nationalarchives.gov.uk",
+      "category": "books_history",
+      "domains": [
+        "archival records",
+        "historical documents"
+      ],
+      "keywords": [
+        "national archives",
+        "uk archive records",
+        "historical archive uk"
+      ],
+      "url_template": "https://discovery.nationalarchives.gov.uk/API/search/v1/records?sps.searchQuery={query}&sps.resultsPageSize=3",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "records",
+        "fields": {
+          "title": "title",
+          "held": "heldBy.0",
+          "dates": "coveringDates"
+        },
+        "claim_template": "{title} — held by {held} ({dates})",
+        "predicate": "archive record",
+        "subject_field": "title",
+        "value_field": "held",
+        "required": [
+          "title"
+        ],
+        "max_items": 3
+      },
+      "terms_note": "The National Archives Discovery API (UK). Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "obis_occurrences",
+      "name": "OBIS marine occurrences",
+      "homepage": "https://obis.org",
+      "category": "earth_space_life",
+      "domains": [
+        "marine biodiversity",
+        "sea life"
+      ],
+      "keywords": [
+        "marine species",
+        "ocean species",
+        "sea life records",
+        "marine life"
+      ],
+      "url_template": "https://api.obis.org/v3/occurrence?scientificname={query_path}&size=3",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "name": "scientificName",
+          "country": "countryCode",
+          "dataset": "datasetName"
+        },
+        "claim_template": "{name} recorded in {country} ({dataset})",
+        "predicate": "occurrence",
+        "subject_field": "name",
+        "value_field": "country",
+        "required": [
+          "name"
+        ],
+        "max_items": 3
+      },
+      "terms_note": "Ocean Biodiversity Information System (OBIS) API v3; CC BY data. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "paleobiodb_taxa",
+      "name": "Paleobiology Database taxa",
+      "homepage": "https://paleobiodb.org",
+      "category": "earth_space_life",
+      "domains": [
+        "fossils",
+        "paleobiology"
+      ],
+      "keywords": [
+        "fossil",
+        "dinosaur",
+        "extinct species",
+        "paleontology"
+      ],
+      "url_template": "https://paleobiodb.org/data1.2/taxa/list.json?name={query_path}&show=attr",
+      "trust_tier": "primary_data",
+      "publisher_type": "academic",
+      "extraction": {
+        "kind": "json",
+        "items_path": "records",
+        "fields": {
+          "name": "nam",
+          "att": "att",
+          "noc": "noc"
+        },
+        "claim_template": "{name} ({att}), {noc} occurrences in the Paleobiology Database",
+        "predicate": "fossil taxon",
+        "subject_field": "name",
+        "value_field": "noc",
+        "required": [
+          "name"
+        ],
+        "max_items": 3
+      },
+      "terms_note": "Paleobiology Database data service 1.2; CC BY data. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "chembl_molecule",
+      "name": "ChEMBL molecules",
+      "homepage": "https://www.ebi.ac.uk/chembl",
+      "category": "scholarly",
+      "domains": [
+        "medicinal chemistry",
+        "drug discovery"
+      ],
+      "keywords": [
+        "drug compound",
+        "molecule",
+        "pharmaceutical compound",
+        "chembl"
+      ],
+      "url_template": "https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?q={query_path}&limit=3",
+      "trust_tier": "scholarly",
+      "publisher_type": "academic",
+      "extraction": {
+        "kind": "json",
+        "items_path": "molecules",
+        "fields": {
+          "name": "pref_name",
+          "cid": "molecule_chembl_id",
+          "phase": "max_phase",
+          "mtype": "molecule_type"
+        },
+        "claim_template": "{name}: ChEMBL {cid}, {mtype}, max phase {phase}",
+        "predicate": "compound",
+        "subject_field": "name",
+        "value_field": "cid",
+        "required": [
+          "cid"
+        ],
+        "max_items": 3
+      },
+      "terms_note": "ChEMBL (EMBL-EBI) molecule search API; CC BY-SA data. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "uniprot_protein",
+      "name": "UniProt proteins",
+      "homepage": "https://www.uniprot.org",
+      "category": "scholarly",
+      "domains": [
+        "proteins",
+        "protein sequences"
+      ],
+      "keywords": [
+        "protein",
+        "uniprot",
+        "amino acid sequence"
+      ],
+      "url_template": "https://rest.uniprot.org/uniprotkb/search?query=gene:{query_path}&format=json&size=3&fields=accession,id,protein_name,gene_names",
+      "trust_tier": "scholarly",
+      "publisher_type": "academic",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "gene": "genes.0.geneName.value",
+          "protein": "proteinDescription.recommendedName.fullName.value",
+          "accession": "primaryAccession"
+        },
+        "claim_template": "{gene}: {protein} (UniProt {accession})",
+        "predicate": "protein",
+        "subject_field": "gene",
+        "value_field": "accession",
+        "required": [
+          "accession"
+        ],
+        "max_items": 3
+      },
+      "terms_note": "UniProtKB REST API (EMBL-EBI); CC BY data. Gene-symbol lookup. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "openfda_drug_label",
+      "name": "openFDA drug labels",
+      "homepage": "https://open.fda.gov",
+      "category": "primary_government",
+      "domains": [
+        "drug safety",
+        "medication labels"
+      ],
+      "keywords": [
+        "drug label",
+        "medication label",
+        "drug warnings",
+        "fda label"
+      ],
+      "url_template": "https://api.fda.gov/drug/label.json?search=openfda.brand_name:%22{query_path}%22&limit=3",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "brand": "openfda.brand_name.0",
+          "generic": "openfda.generic_name.0",
+          "purpose": "purpose.0"
+        },
+        "claim_template": "{brand} ({generic}): {purpose}",
+        "predicate": "drug label",
+        "subject_field": "brand",
+        "value_field": "generic",
+        "required": [
+          "brand"
+        ],
+        "max_items": 3
+      },
+      "terms_note": "openFDA drug label endpoint (US FDA). openFDA disclaimer: do not rely on openFDA to make decisions regarding medical care. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "clinicaltrials_studies",
+      "name": "ClinicalTrials.gov studies",
+      "homepage": "https://clinicaltrials.gov",
+      "category": "primary_government",
+      "domains": [
+        "clinical studies",
+        "medical trials"
+      ],
+      "keywords": [
+        "clinical trial",
+        "clinical trials",
+        "trial study"
+      ],
+      "url_template": "https://clinicaltrials.gov/api/v2/studies?query.term={query}&pageSize=3",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "studies",
+        "fields": {
+          "title": "protocolSection.identificationModule.briefTitle",
+          "nct": "protocolSection.identificationModule.nctId",
+          "status": "protocolSection.statusModule.overallStatus"
+        },
+        "claim_template": "{title} ({nct}, status {status})",
+        "predicate": "clinical trial",
+        "subject_field": "title",
+        "value_field": "status",
+        "required": [
+          "title"
+        ],
+        "max_items": 3
+      },
+      "terms_note": "ClinicalTrials.gov API v2 (US National Library of Medicine registry). Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "ensembl_gene",
+      "name": "Ensembl gene lookup",
+      "homepage": "https://rest.ensembl.org",
+      "category": "scholarly",
+      "domains": [
+        "genomics",
+        "gene lookup"
+      ],
+      "keywords": [
+        "gene",
+        "genome",
+        "chromosome",
+        "ensembl"
+      ],
+      "url_template": "https://rest.ensembl.org/lookup/symbol/homo_sapiens/{query_path}?content-type=application/json",
+      "trust_tier": "scholarly",
+      "publisher_type": "academic",
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "gid": "id",
+          "biotype": "biotype",
+          "chrom": "seq_region_name",
+          "desc": "description"
+        },
+        "claim_template": "Ensembl gene {gid}: {biotype} on chromosome {chrom} — {desc}",
+        "predicate": "gene",
+        "subject_field": "gid",
+        "value_field": "chrom",
+        "required": [
+          "gid"
+        ],
+        "max_items": 1
+      },
+      "terms_note": "Ensembl REST lookup by human gene symbol (EMBL-EBI). Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "ons_datasets",
+      "name": "ONS datasets (UK statistics)",
+      "homepage": "https://www.ons.gov.uk",
+      "category": "primary_government",
+      "domains": [
+        "uk official statistics",
+        "british statistics"
+      ],
+      "keywords": [
+        "uk statistics",
+        "ons dataset",
+        "british statistics"
+      ],
+      "url_template": "https://api.beta.ons.gov.uk/v1/search?content_type=dataset&q={query}&limit=3",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "items",
+        "fields": {
+          "title": "title",
+          "summary": "summary"
+        },
+        "claim_template": "{title}: {summary}",
+        "predicate": "dataset",
+        "subject_field": "title",
+        "value_field": "summary",
+        "required": [
+          "title"
+        ],
+        "max_items": 3
+      },
+      "terms_note": "UK Office for National Statistics beta API (dataset search). Beta API: shape may change. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "open_meteo_air_quality",
+      "name": "Open-Meteo air quality",
+      "homepage": "https://open-meteo.com",
+      "category": "earth_space_life",
+      "domains": [
+        "particulates",
+        "smog"
+      ],
+      "keywords": [
+        "air quality index",
+        "pm2.5",
+        "aqi",
+        "smog",
+        "pollution levels"
+      ],
+      "url_template": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude={lat}&longitude={lon}&current=pm2_5,pm10,us_aqi&forecast_days=1",
+      "trust_tier": "primary_data",
+      "publisher_type": "independent",
+      "depends_on": {
+        "entry": "open_meteo_geocode",
+        "place_query": true,
+        "fills": {
+          "lat": "results.0.latitude",
+          "lon": "results.0.longitude",
+          "place": "results.0.name"
+        }
+      },
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "pm25": "current.pm2_5",
+          "pm10": "current.pm10",
+          "aqi": "current.us_aqi",
+          "time": "current.time"
+        },
+        "claim_template": "Air quality in {place} (latitude {lat}, longitude {lon}): PM2.5 {pm25} µg/m³, PM10 {pm10} µg/m³, US AQI {aqi} (as of {time})",
+        "predicate": "air quality",
+        "subject_field": null,
+        "value_field": "aqi",
+        "required": [
+          "aqi"
+        ],
+        "max_items": 1
+      },
+      "terms_note": "Open-Meteo air quality API (CAMS data), CC BY. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": false,
+      "rate_limit_s": 0.5,
+      "response_format": "json",
+      "robots": "api_terms",
+      "id": "artic_artworks",
+      "name": "Art Institute of Chicago artworks",
+      "homepage": "https://api.artic.edu",
+      "category": "culture_practical",
+      "domains": [
+        "artworks",
+        "museum art"
+      ],
+      "keywords": [
+        "artwork",
+        "painting",
+        "art institute"
+      ],
+      "url_template": "https://api.artic.edu/api/v1/artworks/search?q={query}&fields=title,artist_title,date_display&limit=3",
+      "trust_tier": "reference",
+      "publisher_type": "academic",
+      "extraction": {
+        "kind": "json",
+        "items_path": "data",
+        "fields": {
+          "title": "title",
+          "artist": "artist_title",
+          "date": "date_display"
+        },
+        "claim_template": "{title} by {artist} ({date})",
+        "predicate": "artwork",
+        "subject_field": "title",
+        "value_field": "artist",
+        "required": [
+          "title"
+        ],
+        "max_items": 3
+      },
+      "terms_note": "Art Institute of Chicago public API (CC0 data). Disabled by default: live probe on 2026-12-03 returned a Cloudflare bot-check page (HTTP 403) from the build sandbox; the API may answer from owner networks — enable and test with `mynd catalog add --test` semantics via catalog enable. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered."
     }
   ],
   "license": "CC0-1.0",

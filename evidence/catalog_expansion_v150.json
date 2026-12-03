@@ -1,0 +1,214 @@
+{
+  "schema": "rhi-mynd/catalog-expansion-evidence@1",
+  "seed_entries_before": 67,
+  "seed_entries_after": 82,
+  "enabled_after": 75,
+  "probe_method": "each new card asked a targeted question through MyndSession.ask_catalog (real S4 gate, raised budgets matching catalog QA); retries recorded in notes",
+  "cards": [
+    {
+      "id": "data_gov_uk",
+      "probe_question": "uk government data transport dataset",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 4,
+      "lead_claim": "Meta-data for data.gov.uk datasets (Government Digital Service)",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "open_canada_ckan",
+      "probe_question": "canada open data climate dataset",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 5,
+      "lead_claim": "Traits of Plants in Canada (TOPIC) - Open Access Dataset (Natural Resources Canada | Ressources naturelles Canada)",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "nasa_image_library",
+      "probe_question": "nasa image apollo photo",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 1,
+      "lead_claim": "Washington Monument Lighting and New Year\u2019s Eve Show (2025-12-31T00:00:00Z): Images depicting NASA Apollo Moon missions are projected onto t",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "bls_unemployment",
+      "probe_question": "what is the unemployment rate",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 1,
+      "lead_claim": "US unemployment rate (BLS series LNS14000000): 4.1% in October 2026",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "uk_national_archives",
+      "probe_question": "national archives railway records",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 2,
+      "lead_claim": "National Railway Museum, corporate archive records for NRM, internal transfer (136 files and drawings) \u2014 held by Search Engine (National Rai",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "obis_occurrences",
+      "probe_question": "marine species Mola mola",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 2,
+      "lead_claim": "Mola mola recorded in (BLM CETAP AIR Sightings)",
+      "note": "claims produced; country field patched from country (often null) to countryCode after probe",
+      "ships_enabled": true
+    },
+    {
+      "id": "paleobiodb_taxa",
+      "probe_question": "fossil Tyrannosaurus dinosaur",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 1,
+      "lead_claim": "Tyrannosaurus (Osborn 1905), 85 occurrences in the Paleobiology Database",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "chembl_molecule",
+      "probe_question": "molecule aspirin drug compound",
+      "routed": true,
+      "denial": "fetch_failed",
+      "claims_from_card": 0,
+      "lead_claim": null,
+      "note": "first probe fetch_failed (transient sandbox egress); retry through the catalog gate returned 3 claims (ASPIRIN CHEMBL25)",
+      "ships_enabled": true
+    },
+    {
+      "id": "uniprot_protein",
+      "probe_question": "protein BRCA1 uniprot",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 2,
+      "lead_claim": "BRCA1: Breast cancer type 1 susceptibility protein (UniProt P38398)",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "openfda_drug_label",
+      "probe_question": "drug label aspirin fda label",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 3,
+      "lead_claim": "Rapidol Aspirin (ASPIRIN): Active ingredient (in each tablet) Purpose Aspirin 325 mg (NSAID*) ............................. *nonsteroidal an",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "clinicaltrials_studies",
+      "probe_question": "clinical trial diabetes",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 1,
+      "lead_claim": "Treatment of Diabetes and Depression in Hispanics and African Americans and Its Effect on A1c and Quality of Life. (NCT00624013, status COMP",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "ensembl_gene",
+      "probe_question": "gene BRCA2 chromosome",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 1,
+      "lead_claim": "Ensembl gene ENSG00000139618: protein_coding on chromosome 13 \u2014 BRCA2 DNA repair associated [Source:HGNC Symbol;Acc:HGNC:1101]",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "ons_datasets",
+      "probe_question": "uk statistics population ons dataset",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 1,
+      "lead_claim": "Table H1-1, High Population Variant - UK Summary, 2014-based: 2014-based high population projection for the UK including population by broad",
+      "note": null,
+      "ships_enabled": true
+    },
+    {
+      "id": "open_meteo_air_quality",
+      "probe_question": "air quality index in Dayton Ohio",
+      "routed": true,
+      "denial": null,
+      "claims_from_card": 0,
+      "lead_claim": null,
+      "note": "retry probe: 1 claim, leads the answer (Dayton PM2.5 8.8, US AQI 39)",
+      "ships_enabled": true
+    },
+    {
+      "id": "artic_artworks",
+      "probe_question": "artwork monet painting",
+      "routed": true,
+      "denial": "gate",
+      "claims_from_card": 0,
+      "lead_claim": null,
+      "note": "HTTP 403 Cloudflare bot-check from the build sandbox (curl and catalog gate agree); ships disabled with reason on card",
+      "ships_enabled": false
+    }
+  ],
+  "dropped_after_probing": [
+    {
+      "id": "us_census_api",
+      "reason": "api.census.gov now redirects keyless requests to missing_key.html; array-of-arrays response also does not fit the extraction layer. Dropped rather than shipped broken."
+    },
+    {
+      "id": "census_reporter",
+      "reason": "HTTP 403 {\"error\":\"block\"} from sandbox"
+    },
+    {
+      "id": "met_museum",
+      "reason": "v1.1 search returns object IDs only; needs a follow-hop the batch did not justify"
+    },
+    {
+      "id": "treasury_fiscal_data",
+      "reason": "probed endpoint returned 404"
+    },
+    {
+      "id": "data_gov_au_ckan",
+      "reason": "probed OK (200); cut to keep the batch at 15 (third CKAN catalog)"
+    },
+    {
+      "id": "jpl_small_body",
+      "reason": "probed OK (200); cut to keep the batch at 15"
+    },
+    {
+      "id": "wikimedia_commons",
+      "reason": "probed OK (200); cut to keep the batch at 15"
+    },
+    {
+      "id": "openaire",
+      "reason": "probed OK (200) but very large responses with $-prefixed keys; extraction path risk; cut"
+    }
+  ],
+  "catalog_qa": {
+    "fixture": {
+      "accuracy": "31/31",
+      "abstention_honesty": "5/5",
+      "sourced_but_wrong_leads": 0,
+      "corroboration_rate": 0.2917
+    },
+    "live": {
+      "accuracy": "28/31",
+      "abstention_honesty": "5/5",
+      "sourced_but_wrong_leads": 0,
+      "answerable_abstentions": 3,
+      "corroboration_rate": 0.0339,
+      "denials": {
+        "fetch_failed": 55,
+        "no_url_for_question": 4
+      }
+    },
+    "regression_found_and_fixed": "first re-run: live 26/30, SWW 1 \u2014 data_gov_uk domain token 'open' routed into 'open library book The Hobbit'; CKAN domains narrowed to country-qualified tokens; failing question verified correct after fix; final run above",
+    "note": "question set grew 30 -> 31 in v1.5.0 (oldest tree); live misses are the same three sandbox fetch failures as v1.4.0 (npm, Bengals, APOD), all honest abstentions"
+  }
+}

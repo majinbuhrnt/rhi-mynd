@@ -1,0 +1,32 @@
+{
+ "band_mapping": {
+  "ALLOW": "agree",
+  "AMBER": "partial",
+  "VETO": "disagree"
+ },
+ "construction_labels_note": "Construction labels (construction_labels.json) record how each pair was built. They are not ground truth, are never shown to labelers, and must not be used as calibration data.",
+ "declared_bands": {
+  "allow_floor": 0.7,
+  "amber_floor": 0.25,
+  "calibrated": false
+ },
+ "generator": "benchmarks/corpora/coherence_calibration.py",
+ "kinds": {
+  "direct_contradiction": 36,
+  "identical": 36,
+  "numeric_near_miss": 36,
+  "paraphrase": 36,
+  "partial_overlap": 36,
+  "unrelated": 36
+ },
+ "labels": [
+  "agree",
+  "partial",
+  "disagree"
+ ],
+ "pair_count": 216,
+ "pairs_sha256": "2b51905e118effb48651aad0da85a8e2d2c35e4e2c01f66c06e1ed67a55100f2",
+ "schema": "rhi-mynd/coherence-calibration-corpus@1",
+ "seed": 20261203,
+ "surface": "mynd-claim-fragment@1"
+}

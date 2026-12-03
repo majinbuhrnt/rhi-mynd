@@ -19,6 +19,20 @@ explicit choice, because it means questions leave the machine.
 
 ## The inclusion principle
 
+**v1.5 expansion:** 15 cards added (82 total, 75 enabled),
+emphasizing primary data and archives — data.gov.uk and Open
+Canada catalogs, NASA Image Library, BLS unemployment, UK
+National Archives, OBIS marine occurrences, Paleobiology
+Database, ChEMBL, UniProt, openFDA drug labels,
+ClinicalTrials.gov, Ensembl, ONS datasets, Open-Meteo air
+quality. Every new card was live-probed through the real
+catalog gate before shipping (evidence in
+`evidence/catalog_expansion_v150.json`). One card, the Art
+Institute of Chicago, ships **disabled**: its API returned a
+Cloudflare bot-check (HTTP 403) from the build sandbox; the
+reason is on the card, and owners can enable it and test
+from their own network.
+
 **Breadth over gatekeeping.** The catalog includes sources across
 the whole range of publishers — state broadcasters and independent
 outlets, corporate wires and community wikis, primary government
@@ -513,7 +527,7 @@ In `<home>/config.json`:
 
 ```json
 {
-  "catalog": {"enabled": true, "top_k": 3}
+  "catalog": {"enabled": true, "top_k": 5}
 }
 ```
 

@@ -56,7 +56,7 @@ from __future__ import annotations
 
 import os
 
-from . import actr, lineage
+from . import actr, lineage, swarm
 from .embed import (embedder_status, make_embedding_service,
                     semantic_config_from)
 from .language import LanguageOrgan, language_config_from, language_status
@@ -131,13 +131,37 @@ class MyndSession:
     # -- lifecycle -----------------------------------------------------------
 
     @classmethod
-    def open(cls, home: str | None = None) -> "MyndSession":
-        """Load-or-create the brain in `home` (default ~/.rhi-mynd)."""
+    def open(cls, home: str | None = None,
+             app_first_run: bool = False) -> "MyndSession":
+        """Load-or-create the brain in `home` (default ~/.rhi-mynd).
+
+        `app_first_run` is the standalone-app path (double-click
+        builds and `mynd face`): a *fresh* home created through
+        it starts with the card catalog enabled — downloading
+        and running the app is the owner's consent to consult
+        its seed sources within the existing budgets and rate
+        limits, and the toggle stays visible in the face and
+        CLI. Existing homes are never flipped silently: a
+        stored `catalog.enabled: false` stays false. Library /
+        embedded use keeps the catalog off by default.
+        """
         store = Store(os.path.expanduser(home) if home else None)
+        fresh = not os.path.exists(store.config_path) and not (
+            os.path.exists(store.savepoint_path))
         mind = store.open()
         # Instance identity: created once on first open (ledgered),
         # stable thereafter. See lineage.py.
         lineage.ensure_instance(store.home, mind.ledger)
+        if app_first_run and fresh:
+            store.set_catalog_enabled(True)
+            mind.ledger.append("first_run_defaults", {
+                "catalog_enabled": True,
+                "basis": "standalone app first run: downloading "
+                         "and running the app is consent to "
+                         "consult seed sources within budgets; "
+                         "toggle in face catalog panel or "
+                         "`mynd catalog off`",
+            })
         return cls(store, mind)
 
     def close(self) -> None:
@@ -224,6 +248,24 @@ class MyndSession:
         `threshold` to widen the activation-based candidate set.
         """
         self._require_open()
+        # Conversational intents (v1.5): greetings, identity,
+        # capabilities, status, small talk are answered by the
+        # conversational layer, not retrieval. Ledgered as a
+        # host_query with the conversational marker (gap
+        # detection skips it — a greeting is not a knowledge
+        # gap) and returns no hits; hosts that want the reply
+        # text use converse()/ask_verified.
+        from .conversation import classify_intent
+        intent = classify_intent(query)
+        if intent is not None:
+            self.mind.ledger.append("host_query", {
+                "query": query,
+                "cues": list(tokenize(query))[:8],
+                "hits": [],
+                "conversational": True,
+                "intent": intent,
+            })
+            return []
         cues = list(tokenize(query))[:8]
         research_cfg = research_config_from(self.store.config())
         stale_factor = float(
@@ -353,6 +395,31 @@ class MyndSession:
                 })
         return merged
 
+    def converse(self, text: str) -> dict | None:
+        """Conversational reply for `text`, or None when the
+        grounded path should handle it (v1.5).
+
+        Deterministic, zero-LLM: greetings, thanks, goodbyes,
+        identity (soul whoami), capabilities (generated from
+        live state), status (statistics, not feelings), and
+        honest small-talk fallbacks. Ledgered as host_query
+        with a conversational marker; never queues a research
+        goal. Returns {intent, text, kind, grounded, claims}.
+        """
+        from .conversation import conversational_reply
+        self._require_open()
+        reply = conversational_reply(self, text)
+        if reply is None:
+            return None
+        self.mind.ledger.append("host_query", {
+            "query": text,
+            "cues": list(tokenize(text))[:8],
+            "hits": [],
+            "conversational": True,
+            "intent": reply["intent"],
+        })
+        return reply
+
     def ask_verified(self, question: str, k: int = 5) -> dict:
         """Ask memory, verifying doubtful hits against the
         catalog before answering (v1.1 verify-and-learn).
@@ -377,6 +444,18 @@ class MyndSession:
         from .shape import classify as classify_shape
         from .shape import values_contradict
         self._require_open()
+        # Conversational intents answer from the conversational
+        # layer (v1.5): no retrieval, no catalog consult, no
+        # research goal. The reply rides back under
+        # "conversation" for hosts (face chat) to render.
+        reply = self.converse(question)
+        if reply is not None:
+            return {"hits": [], "shape": classify_shape(question),
+                    "crosscheck": {"performed": False,
+                                   "outcome": "conversational",
+                                   "memory_hash": None,
+                                   "catalog_claims": 0},
+                    "catalog": None, "conversation": reply}
         shape_info = classify_shape(question)
         hits = self._settled_scan_hits(shape_info, self.ask(question, k=k))
         crosscheck = {"performed": False, "outcome": "not_needed",
@@ -862,6 +941,22 @@ class MyndSession:
         self.store.save(self.mind)
         return result
 
+    def catalog_set_global(self, enabled: bool) -> dict:
+        """Flip the global catalog switch (owner toggle).
+
+        Persists `catalog.enabled`, rebuilds the catalog organ
+        so the change takes effect immediately, and ledgers the
+        toggle. Returns the catalog status."""
+        self._require_open()
+        self.store.set_catalog_enabled(bool(enabled))
+        self._store_config = self.store.config()
+        self._catalog_cache = None
+        self.mind.ledger.append("catalog_global_toggled", {
+            "enabled": bool(enabled), "origin": "owner",
+        })
+        self.store.save(self.mind)
+        return self.catalog_status()
+
     def catalog_status(self) -> dict:
         """Catalog status: enabled, entry counts by category /
         publisher type / tier, budgets, per-source track records,
@@ -980,6 +1075,44 @@ class MyndSession:
             self.store.config())
         self.store.save(self.mind)
         return result
+
+    # -- swarm canon exchange (v1.5) -------------------------------------------
+
+    def swarm_export(self, path: str) -> dict:
+        """Write a sealed swarm bundle (canons + provenance +
+        ledger head) to `path` for a peer instance. Returns a
+        summary {path, bundle_hash, instance_id, canons}."""
+        self._require_open()
+        bundle = swarm.export_bundle(
+            self.mind, self.store.home, os.path.expanduser(path))
+        return {
+            "path": path,
+            "bundle_hash": bundle["bundle_hash"],
+            "instance_id": bundle["instance_id"],
+            "canons": len(bundle["canons"]),
+        }
+
+    def swarm_import(self, path: str) -> dict:
+        """Import a peer's swarm bundle: each canon is Δ-checked
+        against same-subject canons and routed eligible /
+        contested / rejected through the trust path (exchange
+        is not corroboration). Refusals (tampered bundle, self
+        exchange, swarm_cap) raise swarm.SwarmError and are
+        ledgered. Returns per-canon decisions + counts."""
+        self._require_open()
+        result = swarm.import_bundle(
+            self.mind, self.store.home, os.path.expanduser(path),
+            self._research_organ(), self.store.config())
+        self.store.save(self.mind)
+        return result
+
+    def swarm_status(self) -> dict:
+        """Swarm state: instance, cap, accepted peers, import/
+        export counts, decision outcomes. Bands are uncalibrated
+        (P6 not claimed)."""
+        self._require_open()
+        return swarm.swarm_status(self.store.home, self.mind,
+                                  self.store.config())
 
     # -- tools (item 3) ----------------------------------------------------------
 

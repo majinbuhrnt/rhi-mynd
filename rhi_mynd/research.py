@@ -467,6 +467,11 @@ class ResearchOrgan:
                     continue
                 add(str(data.get("topic", "")), "soar_impasse", seq)
             elif entry["event"] == "host_query" and not data.get("hits"):
+                # Conversational queries (v1.5) are not
+                # knowledge gaps: a greeting must never queue
+                # research.
+                if data.get("conversational"):
+                    continue
                 add(str(data.get("query", "")), "unanswered_ask", seq)
             elif entry["event"] == "weak_hit":
                 # Fix 3a: a hit occurred but matched poorly; the
@@ -863,6 +868,17 @@ class ResearchOrgan:
         from non-model independent sources."""
         return str((frag.provenance or {}).get("catalog_tier", "")) == "model"
 
+    def _is_peer_claim(self, frag) -> bool:
+        """Peer claims arrive via swarm canon exchange (v1.5).
+        Exchange is not corroboration: a peer's canon is a claim
+        with peer provenance, and peer claims never corroborate
+        other claims or re-corroborate canons — the same
+        exclusion model-tier claims get. A peer claim promotes
+        only through the normal trust path on non-peer evidence
+        (canon agreement, trusted source, independent domains).
+        """
+        return bool((frag.provenance or {}).get("peer_instance"))
+
     def _corroborators(self, frag) -> list[dict]:
         """Independent sources carrying near-duplicate content.
 
@@ -873,7 +889,9 @@ class ResearchOrgan:
         claim meets the configured threshold — or, for catalog
         claims, whose structured subject/predicate/value matches
         (`_structured_match`). Model-tier fragments are never
-        corroborators: AI agreement corroborates nothing."""
+        corroborators: AI agreement corroborates nothing.
+        Peer (swarm) fragments are never corroborators either:
+        exchange is not corroboration (v1.5)."""
         threshold = float(self.config.get("corroboration_threshold", 0.5))
         own_domain = registrable_domain(
             str((frag.provenance or {}).get("url", "")))
@@ -882,6 +900,8 @@ class ResearchOrgan:
             if other.hash == frag.hash or other.tier == "rejected":
                 continue
             if self._is_model_claim(other):
+                continue
+            if self._is_peer_claim(other):
                 continue
             if other.provenance and other.provenance.get("url"):
                 domain = registrable_domain(str(other.provenance["url"]))
@@ -925,9 +945,12 @@ class ResearchOrgan:
         # Agreement with canon re-corroborates the canon (and
         # clears staleness) whether or not the claim promotes.
         # Model-tier agreement does not: an AI echoing canon is
-        # not evidence the canon still holds.
+        # not evidence the canon still holds. Peer agreement
+        # does not either: swarm exchange is not corroboration
+        # (v1.5), so a peer echo never refreshes a canon.
+        frag_peer = self._is_peer_claim(frag)
         for corr in corroborators:
-            if corr["canon"] and not frag_model:
+            if corr["canon"] and not frag_model and not frag_peer:
                 canon = self.mind.memory.get(corr["hash"])
                 if canon is not None:
                     prov = frag.provenance or {}

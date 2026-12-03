@@ -334,6 +334,24 @@ QUESTIONS = [
          "world.openfoodfacts.org": _j({"products": [{
              "product_name": "Nutella", "brands": "Ferrero",
              "nutriscore_grade": "e"}]})}},
+    # v1.5.0 first-conversation question (B's Windows test):
+    # a fresh app must answer this from sources, not abstain.
+    {"q": "what is the oldest tree in the world",
+     "expect": r"Methuselah|bristlecone",
+     "fixtures": {
+         "api.wikimedia.org": _j({"pages": [{
+             "title": "Methuselah (tree)",
+             "excerpt": "Methuselah is a Great Basin bristlecone "
+                        "pine (Pinus longaeva) in the White "
+                        "Mountains of California. At about 4,856 "
+                        "years old, it is the oldest known living "
+                        "non-clonal tree in the world."}]}),
+         "api.duckduckgo.com": ddg(
+             "Methuselah (tree)",
+             "Methuselah is a Great Basin bristlecone pine in "
+             "the White Mountains of California, about 4,856 "
+             "years old — the oldest known living non-clonal "
+             "tree in the world.")}},
 ]
 
 CONTROLS = [
@@ -576,7 +594,7 @@ def main() -> int:
         "schema": "rhi-mynd/catalog-qa@1",
         "ran_at": datetime.now(timezone.utc).isoformat(),
         "notes": (
-            "30 fixed questions + 5 unanswerable controls. Fixture "
+            "31 fixed questions + 5 unanswerable controls (31st added v1.5.0: oldest tree, from B's Windows first-conversation test). Fixture "
             "run uses recorded-style responses through the real S4 "
             "gate; live run uses a real MyndSession. Budgets raised "
             "for both (top_k 5, per-ask 10, daily 1000) to measure "

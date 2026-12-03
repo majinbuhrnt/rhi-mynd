@@ -1,0 +1,837 @@
+[
+ {
+  "canon_id": "C-0001",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the geologist samples basalt layers along the cliff"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the geologist samples basalt layers along the cliff"
+ },
+ {
+  "canon_id": "C-0002",
+  "corroborated_by": [
+   {
+    "domain": "worldbank.org",
+    "source_tier": "unknown",
+    "url": "https://api.worldbank.org/v2/country/FRA?format=json"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/FRA?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"France\", \"capitalCity\": \"Paris\", \"region\": {\"value\": \"Europe & Central Asia\"}, \"incomeLevel\": {\"value\": \"High income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"France\"}}, \"Capital\": {\"name\": {\"text\": \"Paris\"}}}, \"Geography\": {\"Location\": {\"text\": \"Western Europe\"}}, \"People and Society\": {\"Population\": {\"text\": \"68,000,000 (2024 est.)\"}}}"
+   }
+  ],
+  "provenance": {
+   "domain": "githubusercontent.com",
+   "source_tier": "unknown",
+   "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json"
+  },
+  "text": "France: capital Paris; location: Western Europe; population: 68,000,000 (2024 est.)"
+ },
+ {
+  "canon_id": "C-0003",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the mountain trail switchbacks above the pine forest"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the mountain trail switchbacks above the pine forest"
+ },
+ {
+  "canon_id": "C-0004",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the tailor hems wool trousers at the fitting"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the tailor hems wool trousers at the fitting"
+ },
+ {
+  "canon_id": "C-0005",
+  "corroborated_by": [
+   {
+    "domain": "gutendex.com",
+    "source_tier": "unknown",
+    "url": "https://gutendex.com/books/?search=who+wrote+Moby+Dick%3F"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://gutendex.com/books/?search=who+wrote+Moby+Dick%3F",
+    "text": "{\"results\": [{\"title\": \"Moby Dick\", \"authors\": [{\"name\": \"Melville, Herman\"}], \"download_count\": 60000}]}"
+   },
+   {
+    "source": "https://openlibrary.org/search.json?q=who+wrote+Moby+Dick%3F&limit=5",
+    "text": "{\"docs\": [{\"title\": \"Moby Dick\", \"author_name\": [\"Herman Melville\"], \"first_publish_year\": 1851}]}"
+   }
+  ],
+  "provenance": {
+   "domain": "openlibrary.org",
+   "source_tier": "unknown",
+   "url": "https://openlibrary.org/search.json?q=who+wrote+Moby+Dick%3F&limit=5"
+  },
+  "text": "Moby Dick by Herman Melville (first published 1851)"
+ },
+ {
+  "canon_id": "C-0006",
+  "corroborated_by": [
+   {
+    "domain": "githubusercontent.com",
+    "source_tier": "unknown",
+    "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json"
+   },
+   {
+    "domain": "",
+    "source_tier": "",
+    "url": ""
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/BRA?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"Brazil\", \"capitalCity\": \"Brasilia\", \"region\": {\"value\": \"Latin America & Caribbean\"}, \"incomeLevel\": {\"value\": \"Upper middle income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"Brazil\"}}, \"Capital\": {\"name\": {\"text\": \"Brasilia\"}}}, \"Geography\": {\"Location\": {\"text\": \"Eastern South America\"}}, \"People and Society\": {\"Population\": {\"text\": \"216,422,446 (2024 est.)\"}}}"
+   }
+  ],
+  "provenance": {
+   "domain": "worldbank.org",
+   "source_tier": "unknown",
+   "url": "https://api.worldbank.org/v2/country/BRA?format=json"
+  },
+  "text": "Brazil: capital Brasilia, region Latin America & Caribbean, income level Upper middle income"
+ },
+ {
+  "canon_id": "C-0007",
+  "corroborated_by": [
+   {
+    "domain": "worldbank.org",
+    "source_tier": "unknown",
+    "url": "https://api.worldbank.org/v2/country/BRA?format=json"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/BRA?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"Brazil\", \"capitalCity\": \"Brasilia\", \"region\": {\"value\": \"Latin America & Caribbean\"}, \"incomeLevel\": {\"value\": \"Upper middle income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"Brazil\"}}, \"Capital\": {\"name\": {\"text\": \"Brasilia\"}}}, \"Geography\": {\"Location\": {\"text\": \"Eastern South America\"}}, \"People and Society\": {\"Population\": {\"text\": \"216,422,446 (2024 est.)\"}}}"
+   }
+  ],
+  "provenance": {
+   "domain": "githubusercontent.com",
+   "source_tier": "unknown",
+   "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/south-america/br.json"
+  },
+  "text": "Brazil: capital Brasilia; location: Eastern South America; population: 216,422,446 (2024 est.)"
+ },
+ {
+  "canon_id": "C-0008",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the locksmith cuts duplicate keys for the door"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the locksmith cuts duplicate keys for the door"
+ },
+ {
+  "canon_id": "C-0009",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the ferry crosses the river at dawn"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the ferry crosses the river at dawn"
+ },
+ {
+  "canon_id": "C-0010",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the glazier cuts the window pane with a diamond"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the glazier cuts the window pane with a diamond"
+ },
+ {
+  "canon_id": "C-0011",
+  "corroborated_by": [
+   {
+    "domain": "githubusercontent.com",
+    "source_tier": "unknown",
+    "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/FRA?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"France\", \"capitalCity\": \"Paris\", \"region\": {\"value\": \"Europe & Central Asia\"}, \"incomeLevel\": {\"value\": \"High income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/europe/fr.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"France\"}}, \"Capital\": {\"name\": {\"text\": \"Paris\"}}}, \"Geography\": {\"Location\": {\"text\": \"Western Europe\"}}, \"People and Society\": {\"Population\": {\"text\": \"68,000,000 (2024 est.)\"}}}"
+   }
+  ],
+  "provenance": {
+   "domain": "worldbank.org",
+   "source_tier": "unknown",
+   "url": "https://api.worldbank.org/v2/country/FRA?format=json"
+  },
+  "text": "France: capital Paris, region Europe & Central Asia, income level High income"
+ },
+ {
+  "canon_id": "C-0012",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the farmer harvests barley in golden rows"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the farmer harvests barley in golden rows"
+ },
+ {
+  "canon_id": "C-0013",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the blacksmith hammers the iron horseshoe on the anvil"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the blacksmith hammers the iron horseshoe on the anvil"
+ },
+ {
+  "canon_id": "C-0014",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the dancer rehearses the pirouette in the studio"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the dancer rehearses the pirouette in the studio"
+ },
+ {
+  "canon_id": "C-0015",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the cartographer draws the island coastline on the map"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the cartographer draws the island coastline on the map"
+ },
+ {
+  "canon_id": "C-0016",
+  "corroborated_by": [
+   {
+    "domain": "openlibrary.org",
+    "source_tier": "unknown",
+    "url": "https://openlibrary.org/search.json?q=who+wrote+Pride+and+Prejudice%3F&limit=5"
+   },
+   {
+    "domain": "",
+    "source_tier": "",
+    "url": ""
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://gutendex.com/books/?search=who+wrote+Pride+and+Prejudice%3F",
+    "text": "{\"results\": [{\"title\": \"Pride and Prejudice\", \"authors\": [{\"name\": \"Austen, Jane\"}], \"download_count\": 80000}]}"
+   },
+   {
+    "source": "https://openlibrary.org/search.json?q=who+wrote+Pride+and+Prejudice%3F&limit=5",
+    "text": "{\"docs\": [{\"title\": \"Pride and Prejudice\", \"author_name\": [\"Jane Austen\"], \"first_publish_year\": 1813}]}"
+   }
+  ],
+  "provenance": {
+   "domain": "gutendex.com",
+   "source_tier": "unknown",
+   "url": "https://gutendex.com/books/?search=who+wrote+Pride+and+Prejudice%3F"
+  },
+  "text": "Pride and Prejudice by Austen, Jane (Project Gutenberg, 80000 downloads)"
+ },
+ {
+  "canon_id": "C-0017",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the teacher grades spelling tests in the classroom"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the teacher grades spelling tests in the classroom"
+ },
+ {
+  "canon_id": "C-0018",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the brewer ferments lager in oak barrels"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the brewer ferments lager in oak barrels"
+ },
+ {
+  "canon_id": "C-0019",
+  "corroborated_by": [
+   {
+    "domain": "",
+    "source_tier": "",
+    "url": ""
+   }
+  ],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the violinist rosins the bow before the concert"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the violinist rosins the bow before the concert"
+ },
+ {
+  "canon_id": "C-0020",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the orchard gate locks with a brass key"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the orchard gate locks with a brass key"
+ },
+ {
+  "canon_id": "C-0021",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the ochre mirror hangs across the garden marker5"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the ochre mirror hangs across the garden marker5"
+ },
+ {
+  "canon_id": "C-0022",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the workshop lathe needs a new belt"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the workshop lathe needs a new belt"
+ },
+ {
+  "canon_id": "C-0023",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "ochre mirror hangs across garden marker5"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "ochre mirror hangs across garden marker5"
+ },
+ {
+  "canon_id": "C-0024",
+  "corroborated_by": [
+   {
+    "domain": "gutendex.com",
+    "source_tier": "unknown",
+    "url": "https://gutendex.com/books/?search=who+wrote+Pride+and+Prejudice%3F"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://gutendex.com/books/?search=who+wrote+Pride+and+Prejudice%3F",
+    "text": "{\"results\": [{\"title\": \"Pride and Prejudice\", \"authors\": [{\"name\": \"Austen, Jane\"}], \"download_count\": 80000}]}"
+   },
+   {
+    "source": "https://openlibrary.org/search.json?q=who+wrote+Pride+and+Prejudice%3F&limit=5",
+    "text": "{\"docs\": [{\"title\": \"Pride and Prejudice\", \"author_name\": [\"Jane Austen\"], \"first_publish_year\": 1813}]}"
+   }
+  ],
+  "provenance": {
+   "domain": "openlibrary.org",
+   "source_tier": "unknown",
+   "url": "https://openlibrary.org/search.json?q=who+wrote+Pride+and+Prejudice%3F&limit=5"
+  },
+  "text": "Pride and Prejudice by Jane Austen (first published 1813)"
+ },
+ {
+  "canon_id": "C-0025",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the milliner trims the feathered hat brim"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the milliner trims the feathered hat brim"
+ },
+ {
+  "canon_id": "C-0026",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the deploy window opens on friday morning"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the deploy window opens on friday morning"
+ },
+ {
+  "canon_id": "C-0027",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the tanner soaks hides in the lime pits"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the tanner soaks hides in the lime pits"
+ },
+ {
+  "canon_id": "C-0028",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the chemist titrates the acid solution in the flask"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the chemist titrates the acid solution in the flask"
+ },
+ {
+  "canon_id": "C-0029",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the fisherman mends the torn net at the dock"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the fisherman mends the torn net at the dock"
+ },
+ {
+  "canon_id": "C-0030",
+  "corroborated_by": [
+   {
+    "domain": "worldbank.org",
+    "source_tier": "unknown",
+    "url": "https://api.worldbank.org/v2/country/JPN?format=json"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/JPN?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"Japan\", \"capitalCity\": \"Tokyo\", \"region\": {\"value\": \"East Asia & Pacific\"}, \"incomeLevel\": {\"value\": \"High income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"Japan\"}}, \"Capital\": {\"name\": {\"text\": \"Tokyo\"}}}, \"Geography\": {\"Location\": {\"text\": \"Eastern Asia\"}}, \"People and Society\": {\"Population\": {\"text\": \"125,800,000 (2024 est.)\"}}}"
+   }
+  ],
+  "provenance": {
+   "domain": "githubusercontent.com",
+   "source_tier": "unknown",
+   "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json"
+  },
+  "text": "Japan: capital Tokyo; location: Eastern Asia; population: 125,800,000 (2024 est.)"
+ },
+ {
+  "canon_id": "C-0031",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "grandma keeps the recipe book in the blue drawer"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "grandma keeps the recipe book in the blue drawer"
+ },
+ {
+  "canon_id": "C-0032",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the copper kettle whistles on the kitchen stove"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the copper kettle whistles on the kitchen stove"
+ },
+ {
+  "canon_id": "C-0033",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "winter wheat grows best in the north field"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "winter wheat grows best in the north field"
+ },
+ {
+  "canon_id": "C-0034",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the granite quarry supplies stone for the bridge"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the granite quarry supplies stone for the bridge"
+ },
+ {
+  "canon_id": "C-0035",
+  "corroborated_by": [
+   {
+    "domain": "beta.example",
+    "source_tier": "unknown",
+    "url": "https://beta.example/lighthouse"
+   },
+   {
+    "domain": "",
+    "source_tier": "",
+    "url": ""
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://alpha.example/lighthouse",
+    "text": "the harbor lighthouse flashes twice each night to guide ships"
+   },
+   {
+    "source": "https://beta.example/lighthouse",
+    "text": "the harbor lighthouse flashes twice each night to guide ships home"
+   }
+  ],
+  "provenance": {
+   "domain": "alpha.example",
+   "source_tier": "unknown",
+   "url": "https://alpha.example/lighthouse"
+  },
+  "text": "the harbor lighthouse flashes twice each night to guide ships"
+ },
+ {
+  "canon_id": "C-0036",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the plumber fixes the leaking copper pipe"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the plumber fixes the leaking copper pipe"
+ },
+ {
+  "canon_id": "C-0037",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the museum archive stores letters from the war"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the museum archive stores letters from the war"
+ },
+ {
+  "canon_id": "C-0038",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (retention regime)",
+    "text": "the potter glazes ceramic bowls in the kiln"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the potter glazes ceramic bowls in the kiln"
+ },
+ {
+  "canon_id": "C-0039",
+  "corroborated_by": [
+   {
+    "domain": "githubusercontent.com",
+    "source_tier": "unknown",
+    "url": "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://api.worldbank.org/v2/country/JPN?format=json",
+    "text": "[{\"page\": 1}, [{\"name\": \"Japan\", \"capitalCity\": \"Tokyo\", \"region\": {\"value\": \"East Asia & Pacific\"}, \"incomeLevel\": {\"value\": \"High income\"}}]]"
+   },
+   {
+    "source": "https://raw.githubusercontent.com/factbook/factbook.json/master/east-n-southeast-asia/ja.json",
+    "text": "{\"Government\": {\"Country name\": {\"conventional short form\": {\"text\": \"Japan\"}}, \"Capital\": {\"name\": {\"text\": \"Tokyo\"}}}, \"Geography\": {\"Location\": {\"text\": \"Eastern Asia\"}}, \"People and Society\": {\"Population\": {\"text\": \"125,800,000 (2024 est.)\"}}}"
+   }
+  ],
+  "provenance": {
+   "domain": "worldbank.org",
+   "source_tier": "unknown",
+   "url": "https://api.worldbank.org/v2/country/JPN?format=json"
+  },
+  "text": "Japan: capital Tokyo, region East Asia & Pacific, income level High income"
+ },
+ {
+  "canon_id": "C-0040",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the library reading room closes at nine"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the library reading room closes at nine"
+ },
+ {
+  "canon_id": "C-0041",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the ornithologist bands migrating warblers in the marsh"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the ornithologist bands migrating warblers in the marsh"
+ },
+ {
+  "canon_id": "C-0042",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the astronomer tracks the comet tail through the telescope"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the astronomer tracks the comet tail through the telescope"
+ },
+ {
+  "canon_id": "C-0043",
+  "corroborated_by": [],
+  "evidence": [
+   {
+    "source": "benchmark ingest (long_horizon regime)",
+    "text": "the mason mixes mortar for the brick wall"
+   }
+  ],
+  "provenance": {
+   "domain": "",
+   "source_tier": "",
+   "url": ""
+  },
+  "text": "the mason mixes mortar for the brick wall"
+ },
+ {
+  "canon_id": "C-0044",
+  "corroborated_by": [
+   {
+    "domain": "openlibrary.org",
+    "source_tier": "unknown",
+    "url": "https://openlibrary.org/search.json?q=who+wrote+Moby+Dick%3F&limit=5"
+   }
+  ],
+  "evidence": [
+   {
+    "source": "https://gutendex.com/books/?search=who+wrote+Moby+Dick%3F",
+    "text": "{\"results\": [{\"title\": \"Moby Dick\", \"authors\": [{\"name\": \"Melville, Herman\"}], \"download_count\": 60000}]}"
+   },
+   {
+    "source": "https://openlibrary.org/search.json?q=who+wrote+Moby+Dick%3F&limit=5",
+    "text": "{\"docs\": [{\"title\": \"Moby Dick\", \"author_name\": [\"Herman Melville\"], \"first_publish_year\": 1851}]}"
+   }
+  ],
+  "provenance": {
+   "domain": "gutendex.com",
+   "source_tier": "unknown",
+   "url": "https://gutendex.com/books/?search=who+wrote+Moby+Dick%3F"
+  },
+  "text": "Moby Dick by Melville, Herman (Project Gutenberg, 60000 downloads)"
+ }
+]

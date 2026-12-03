@@ -42,6 +42,23 @@ from .ledger import Ledger
 
 TEXT_CONTENT_TYPES = ("text/", "application/json", "application/xml")
 
+
+def _is_text_content_type(ctype: str) -> bool:
+    """Text-family content types the S4 fetch accepts. JSON/XML
+    suffix types (application/geo+json, application/atom+xml)
+    are text payloads with a structured-syntax suffix — the
+    NWS API serves geo+json, and rejecting it silently broke
+    a primary weather source (found in v1.5 live QA). The
+    DuckDuckGo Instant Answer API serves its JSON as
+    application/x-javascript; content is parsed as data by
+    the extraction layer, never executed."""
+    ctype = (ctype or "").lower()
+    if any(ctype.startswith(t) for t in TEXT_CONTENT_TYPES):
+        return True
+    if ctype == "application/x-javascript":
+        return True
+    return ctype.endswith("+json") or ctype.endswith("+xml")
+
 USER_AGENT = "RHI-Mynd/0.8 (local; user-enabled fetch)"
 ROBOTS_AGENT = "RHI-Mynd"
 
@@ -297,7 +314,7 @@ class WorldInterface:
         try:
             with opener.open(request, timeout=10) as resp:
                 ctype = resp.headers.get_content_type()
-                if not any(ctype.startswith(t) for t in TEXT_CONTENT_TYPES):
+                if not _is_text_content_type(ctype):
                     return WorldResult(False, f"non-text content-type: {ctype}",
                                        source=url)
                 data = resp.read(self.policy.max_bytes + 1)
@@ -345,7 +362,7 @@ class WorldInterface:
         try:
             with opener.open(request, timeout=timeout) as resp:
                 ctype = resp.headers.get_content_type()
-                if not any(ctype.startswith(t) for t in TEXT_CONTENT_TYPES):
+                if not _is_text_content_type(ctype):
                     return WorldResult(False, f"non-text content-type: {ctype}",
                                        source=url)
                 data = resp.read(self.policy.max_bytes + 1)

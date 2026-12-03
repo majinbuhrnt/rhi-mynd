@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.4.0](https://img.shields.io/badge/version-1.4.0-informational.svg)](CHANGELOG.md)
+[![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24788738-blue.svg)](https://doi.org/10.5281/zenodo.24788738)
-[![Tests](https://img.shields.io/badge/tests-616%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-669%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 616 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 669 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -78,12 +78,33 @@ default): the old discrete protected-cycles cliff (8/20 or
 intermediate settings (11, 16) on the λ sweep, with the default
 reproducing prior behavior exactly at integer cycles.
 
+**Instruments + swarm (v1.5).** The two unmeasured numbers now
+have frozen corpora and predeclared protocols ready for human
+labelers: coherence Δ band calibration (216 pairs across the
+agreement spectrum; the dry run is honest that declared bands
+do not yet separate numeric near-misses from agreement) and
+canon precision (44 canons with provenance and cited evidence;
+precision = correct/(correct+incorrect), unverifiable reported
+separately). Both are prep, not results — P6 and precision stay
+`not_claimed` until humans label. Minds can also exchange
+canons: a peer's canon arrives as a claim with peer provenance,
+Δ routes it, and only the receiving mind's own trust path can
+canonize it — two peers repeating a claim cannot canonize it
+between them. The catalog grows to 82 sources (15 new primary
+and archive cards, each live-probed; one ships disabled after
+a Cloudflare 403), and a Docker CI job builds the image and
+runs conformance inside it. And the first conversation works:
+a fresh app install starts with the catalog on (toggle in the
+face and CLI), greets back instead of abstaining, answers
+"who are you" from its own ledger-grounded self-report, and
+takes real questions from the first minute.
+
 **Author:** Bryan L Buhrman.
 
 **Zenodo:** RHI Mynd v1.1.0, DOI
 [10.5281/zenodo.24788738](https://doi.org/10.5281/zenodo.24788738)
 (all versions: 10.5281/zenodo.24762731).
-*DOI note: 24788738 is the v1.1.0 record. v1.2.0–v1.4.0
+*DOI note: 24788738 is the v1.1.0 record. v1.2.0–v1.5.0
 ship GitHub-first; the Zenodo record catches up in the
 next batch — the DOI above lags the code until then.*
 
@@ -194,13 +215,14 @@ the offline core is audited by test.
 | Research organ | `rhi_mynd/research.py` | Impasse-driven autonomous learning: gaps (unanswered asks, contradictions, stuck states, owner topics) become ledgered research goals; budgeted gated fetch (allowlist + robots.txt); content ingested as claim-tier fragments with provenance; promotion to canon-eligible requires corroboration (2+ independent domains), a trusted source, canon agreement, or owner ratification; contested claims held, never canonized. Search provider off ("none") until the owner configures one. |
 | Reasoning loop | `rhi_mynd/reason.py` | Grounded episodes: plan (SOAR-style productions; language organ may propose steps as data) -> Lattice gate per step -> act via tools -> verify outcome -> ledger; denials replan or stop; outcomes feed CLARION/loop learning. |
 | Local-mind preset | `rhi_mynd/preset.py` | `mynd start --detect` finds a local Ollama and, on owner acceptance, wires language + embeddings to it and enables research budgets — a self-owned mind unit on local hardware. |
-| Card catalog | `rhi_mynd/catalog.py` | 67-source seed catalog (reference, scholarly, news, primary data, search, AI services): deterministic routing, fetches only through S4, claims corroborated across independent sources or labeled single-source/contested; model-tier (AI) claims never corroborate. Owner add/remove/enable; every change ledgered. |
+| Card catalog | `rhi_mynd/catalog.py` | 82-source seed catalog (reference, scholarly, news, primary data, search, AI services): deterministic routing, fetches only through S4, claims corroborated across independent sources or labeled single-source/contested; model-tier (AI) claims never corroborate. Owner add/remove/enable; every change ledgered. |
 | Question-shape gate | `rhi_mynd/shape.py` | Deterministic relevance layer (v1.1–v1.2): an answer claim must carry the asked-for attribute bound to the asked-about entity — a person for "who", a figure for "population", a temperature for weather, a fresh date for a daily item — or it is demoted to labeled related material and the answer abstains. Token overlap is not answering. |
 | Disagreement + disambiguation | `rhi_mynd/catalog.py` | v1.2: attribute conflicts across independent sources (competing attributions included) lead the answer with provenance on both sides; same-name entities are disambiguated (defunct namesakes demote) or named ambiguous; answers order by corroboration x relevance with title fragments sunk below substantive claims. |
 | Verify-and-learn | `rhi_mynd/api.py` (`ask_verified`), `rhi_mynd/research.py` | Doubtful memory (single-source, contested, stale, unverified) is cross-checked against the catalog before answering; corroborated claims are learned with provenance and protection so repeat questions answer from memory with zero fetches; contradictions mark memory contested and demote conflicting canons. Settled knowledge skips the check. |
 | Soul | `rhi_mynd/soul.py` | Persistent self-model: name (owner-set or self-naming ritual), origin from lineage, commitments (mechanical ones name their enforcement point), preferences as record statistics, relationships from interaction history, and a whoami self-report recomputable from the ledger. |
 | Face | `rhi_mynd/face.py` | Local web face (`mynd face`): grounded chat with citations, live status/canons/goals/catalog panels, soul + memory editing. Loopback by default; LAN requires a token. Stdlib http.server only. |
-| Coherence Δ | `rhi_mynd/coherence.py` | Agreement measure over declared versioned surfaces (MVS-1 properties P1–P5 proven by tests; bands declared but uncalibrated — gates nothing). |
+| Coherence Δ | `rhi_mynd/coherence.py` | Agreement measure over declared versioned surfaces (MVS-1 properties P1–P5 proven by tests; bands declared, calibration prepped — frozen 216-pair corpus + predeclared fitting protocol in `docs/COHERENCE_CALIBRATION.md`, human labeling pending). |
+| Swarm exchange | `rhi_mynd/swarm.py` | Two instances exchange hash-sealed canon bundles; Δ routes each peer canon (eligible → trust path, contested → disagreement surfaced, VETO → rejected-tier ledgered), exchange is not corroboration, swarm cap default 1. `mynd swarm export/import/status` (`docs/SWARM.md`). |
 | Standalone app | `rhi_mynd/app.py` | Download-and-run entry for the one-file builds: opens the session, starts the face, opens the browser. No Python needed. |
 | Benchmarks | `benchmarks/` | Runnable harness (`python3 -m benchmarks.run`): memory recall, collapse recovery, gate discipline, determinism, throughput, language pipeline, research loop, reasoning, Mynd+model vs model-alone. Results + honest limits in `docs/BENCHMARKS.md`. |
 
@@ -214,7 +236,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 616 tests
+python -m unittest discover -s tests -v   # 669 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
