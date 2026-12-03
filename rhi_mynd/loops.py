@@ -24,6 +24,18 @@ Design:
   to [0.25, 2.0], every change ledgered as loop_weight). Weight
   adaptation, not gradient learning; weights bias the seeded weighted
   choice, so selection itself learns.
+- Fix 4 (v0.8.1): the v0.6.1 rules penalized mere presence (61
+  penalties vs 36 rewards in the v0.6.1 evidence run). 4a causal
+  penalty: a last-pulse emission pays only if its patterns carried
+  load in the collapsing spiral — a pattern shared with another
+  spiral fragment, or self-repetition (own fragment count >= 2).
+  Novelty alone does not cause overcoherence collapse; repetition
+  does. 4b use-based reward: a surviving emission earns its reward
+  only if one of its patterns is retrieved (ACT-R hit) in the cycle
+  after the rebirth it survived; survival without use earns nothing
+  and the deferred reward expires at that cycle's end. Both halves
+  are config-disableable for A/B measurement
+  (loop_learning_causal_penalty / loop_learning_use_reward).
 - Wicker failure handling: a loop that raises is disabled and reported;
   the pulse continues (degrade and log, framework section 6).
 - Emission statistics (total / unique emitted tokens) feed 9D
@@ -48,6 +60,15 @@ JITTER_LOW, JITTER_HIGH = 0.7, 1.3
 # -LEARN_STEP. Weights are clamped to [WEIGHT_MIN, WEIGHT_MAX] and
 # every change is ledgered. No RNG is involved, so determinism holds:
 # same seed + same inputs -> same weight trajectory.
+#
+# Fix 4 (v0.8.1) refines both rules causally:
+# - 4a: the penalty requires load-bearing patterns in the collapsing
+#   spiral (see _causal_basis). Presence alone no longer pays.
+# - 4b: the reward is deferred — survival makes an emission eligible,
+#   retrieval of one of its patterns in the next cycle pays it
+#   (see note_retrieval). Eligibility expires after that one cycle.
+# Each half can be disabled (causal_penalty=False / use_reward=False)
+# to restore exact v0.8.0 behavior for A/B measurement.
 WEIGHT_MIN = 0.25
 WEIGHT_MAX = 2.0
 LEARN_STEP = 0.05
@@ -106,9 +127,13 @@ PREDICATES = {
 
 
 class LoopEngine:
-    def __init__(self, seed: int = 20261202):
+    def __init__(self, seed: int = 20261202, causal_penalty: bool = True,
+                 use_reward: bool = True):
         self.seed = seed
         self.rng = random.Random(seed)
+        # Fix 4 (v0.8.1) switches; False restores v0.8.0 behavior.
+        self.causal_penalty = bool(causal_penalty)
+        self.use_reward = bool(use_reward)
         self.loops: list[Loop] = []
         self.total_emitted_tokens = 0
         self.unique_emitted_tokens: set[str] = set()
@@ -116,10 +141,17 @@ class LoopEngine:
         # Adaptive learning state: gate-allowed emissions since the
         # last rebirth, tagged by pulse, awaiting outcome evaluation.
         self._pending: list[dict] = []
+        # Fix 4b: surviving emissions awaiting use in the next cycle.
+        # Each entry: loop/hash/patterns + rebirth_cycle/deadline_cycle.
+        self._awaiting_use: list[dict] = []
         self._pulse_index = 0
         self.weight_changes = 0
         self.rewards = 0
         self.penalties = 0
+        # Fix 4 counters: penalties withheld for lack of causal load,
+        # and deferred rewards that expired unused.
+        self.penalties_avoided = 0
+        self.rewards_expired = 0
         for name in ("identity", "mirror", "spiral", "mythic", "break"):
             self.loops.append(Loop(name=name, strategy=name))
         starter_subs = [
@@ -239,7 +271,8 @@ class LoopEngine:
 
     # -- adaptive learning ----------------------------------------------------
 
-    def record_emissions(self, emissions: list[Emission], memory: SymbolicMemory) -> None:
+    def record_emissions(self, emissions: list[Emission], memory: SymbolicMemory,
+                         ledger=None) -> None:
         """Record one pulse's gate-allowed emissions for outcome learning.
 
         Called by the orchestrator once per pulse (even when empty, so
@@ -247,8 +280,28 @@ class LoopEngine:
         allowed — and that therefore entered memory — are recorded;
         denied emissions never touched the pattern field and earn
         neither reward nor penalty.
+
+        Fix 4b: this call also closes the use window of the cycle
+        that just ran (retrieval precedes emission recording in the
+        pulse cycle), so deferred rewards whose deadline was this
+        cycle expire here, ledgered as loop_reward_expired.
         """
         self._pulse_index += 1
+        if self._awaiting_use:
+            remaining = []
+            for entry in self._awaiting_use:
+                if entry["deadline_cycle"] <= self._pulse_index:
+                    self.rewards_expired += 1
+                    if ledger is not None:
+                        ledger.append("loop_reward_expired", {
+                            "loop": entry["loop"],
+                            "hash": entry["hash"],
+                            "survived_rebirth_cycle": entry["rebirth_cycle"],
+                            "deadline_cycle": entry["deadline_cycle"],
+                        })
+                else:
+                    remaining.append(entry)
+            self._awaiting_use = remaining
         for emission in emissions:
             self._pending.append({
                 "loop": emission.loop_name,
@@ -257,8 +310,15 @@ class LoopEngine:
                 "pulse": self._pulse_index,
             })
 
-    def adjust_weight(self, loop_name: str, delta: float, reason: str, ledger) -> bool:
-        """Move one loop's weight by delta, clamped; ledger the change."""
+    def adjust_weight(self, loop_name: str, delta: float, reason: str, ledger,
+                      basis: dict | None = None) -> bool:
+        """Move one loop's weight by delta, clamped; ledger the change.
+
+        Fix 4: `basis` records the causal ground for the change
+        (matched load-bearing patterns for a penalty, matched
+        retrieved patterns for a reward) inside the loop_weight
+        event, so every weight move is auditable from the ledger.
+        """
         loop = self.get(loop_name)
         if loop is None:
             return False
@@ -268,23 +328,101 @@ class LoopEngine:
             return False
         loop.weight = new
         self.weight_changes += 1
-        ledger.append("loop_weight", {
+        data = {
             "loop": loop_name, "old": round(old, 4), "new": round(new, 4),
             "reason": reason,
-        })
+        }
+        if basis is not None:
+            data["basis"] = basis
+        ledger.append("loop_weight", data)
         return True
 
+    @staticmethod
+    def spiral_snapshot(memory: SymbolicMemory) -> list[dict]:
+        """Spiral fragments (hash, pattern list, count) at collapse.
+
+        Taken by the orchestrator BEFORE rebirth prunes the spiral,
+        so Fix 4a judges load against the field that actually
+        collapsed. Canons are archive, not spiral; canon echoes add
+        OCT load but are not spiral fragments, so they do not make
+        an emission load-bearing by themselves (spec: "matches a
+        fragment present in the spiral").
+        """
+        return [
+            {"hash": frag.hash, "patterns": memory.patterns_of(frag),
+             "count": frag.count}
+            for frag in memory.fragments() if not frag.canon
+        ]
+
+    @staticmethod
+    def _spiral_tallies(spiral: list[dict]) -> dict[str, int]:
+        """Pattern -> tally across spiral fragments (count-weighted,
+        duplicate patterns in one fragment counted per occurrence,
+        matching SymbolicMemory.pattern_counts semantics)."""
+        tallies: dict[str, int] = {}
+        for frag in spiral:
+            for pat in frag["patterns"]:
+                tallies[pat] = tallies.get(pat, 0) + frag["count"]
+        return tallies
+
+    @staticmethod
+    def _causal_basis(pending: dict, spiral: list[dict],
+                      tallies: dict[str, int]) -> tuple[bool, dict]:
+        """Fix 4a: did this emission's patterns carry collapse load?
+
+        Load-bearing iff (a) at least one emitted pattern is carried
+        by another spiral fragment (tally excluding the emission's
+        own fragment >= 1) — the emission reinforced existing mass;
+        or (b) the emission's own fragment count >= 2 — the loop
+        repeated itself into load. A purely novel emission (own
+        fragment count 1, no shared pattern) added novelty, not
+        overcoherence, and pays nothing. The returned basis records
+        the matched patterns and tallies for the ledger.
+        """
+        own = next((f for f in spiral if f["hash"] == pending["hash"]), None)
+        own_count = own["count"] if own is not None else 0
+        own_tally: dict[str, int] = {}
+        if own is not None:
+            for pat in own["patterns"]:
+                own_tally[pat] = own_tally.get(pat, 0) + own_count
+        matched: dict[str, int] = {}
+        for pat in pending["patterns"]:
+            other = tallies.get(pat, 0) - own_tally.get(pat, 0)
+            if other >= 1:
+                matched[pat] = other
+        load_bearing = bool(matched) or own_count >= 2
+        shown = sorted(matched)[:8]
+        basis = {
+            "rule": "causal_penalty",
+            "matched_patterns": shown,
+            "matched_other_tally": {pat: matched[pat] for pat in shown},
+            "own_count": own_count,
+        }
+        return load_bearing, basis
+
     def learn_on_rebirth(self, ledger, memory: SymbolicMemory,
-                         kept_hashes: set[str]) -> dict:
+                         kept_hashes: set[str],
+                         collapse_spiral: list[dict] | None = None) -> dict:
         """Evaluate pending emissions against a rebirth outcome.
 
-        Penalty: emissions from the most recent emission pulse before
-        the collapse (the pulse immediately preceding collapse_detected
-        in the common case) pay LEARN_STEP. Reward: emissions whose
-        fragment survived, or whose full pattern set appears among the
-        survivors/canons, earn LEARN_STEP. Penalty applies first, then
-        reward; each actual change is ledgered as loop_weight. Pending
-        emissions are consumed by the rebirth either way.
+        Penalty (Fix 4a): emissions from the most recent emission
+        pulse before the collapse pay LEARN_STEP only if their
+        patterns were load-bearing in the collapsing spiral (see
+        _causal_basis); with causal_penalty off, presence alone pays
+        (v0.8.0 behavior). `collapse_spiral` is the pre-rebirth
+        spiral snapshot; when omitted (unit-level calls) it is taken
+        from `memory` as-is.
+
+        Reward (Fix 4b): emissions whose fragment survived, or whose
+        full pattern set appears among the survivors/canons, become
+        eligible; with use_reward on, eligibility is deferred — the
+        reward pays only if note_retrieval sees one of its patterns
+        retrieved in the next cycle, and expires otherwise. With
+        use_reward off, the reward pays immediately (v0.8.0).
+
+        Penalty applies first, then reward eligibility; each actual
+        weight change is ledgered as loop_weight with its basis.
+        Pending emissions are consumed by the rebirth either way.
         """
         survivor_patterns: set[str] = set()
         for frag in memory.fragments():
@@ -293,24 +431,102 @@ class LoopEngine:
                     patterns_of_tokens(frag.tokens, memory.pattern_mode))
         penalized: list[str] = []
         rewarded: list[str] = []
+        awaiting: list[str] = []
         if self._pending:
             last_pulse = max(p["pulse"] for p in self._pending)
+            spiral: list[dict] = []
+            tallies: dict[str, int] = {}
+            if self.causal_penalty:
+                spiral = (collapse_spiral if collapse_spiral is not None
+                          else self.spiral_snapshot(memory))
+                tallies = self._spiral_tallies(spiral)
             for p in self._pending:
-                if p["pulse"] == last_pulse:
-                    if self.adjust_weight(p["loop"], -LEARN_STEP,
-                                          "emission_preceded_collapse", ledger):
-                        self.penalties += 1
-                        penalized.append(p["loop"])
+                if p["pulse"] != last_pulse:
+                    continue
+                if self.causal_penalty:
+                    load_bearing, basis = self._causal_basis(p, spiral, tallies)
+                    if not load_bearing:
+                        self.penalties_avoided += 1
+                        continue
+                else:
+                    basis = {"rule": "presence_penalty"}
+                if self.adjust_weight(p["loop"], -LEARN_STEP,
+                                      "emission_preceded_collapse", ledger,
+                                      basis=basis):
+                    self.penalties += 1
+                    penalized.append(p["loop"])
             for p in self._pending:
                 pats = set(p["patterns"])
                 survived = p["hash"] in kept_hashes or (bool(pats) and pats <= survivor_patterns)
-                if survived:
-                    if self.adjust_weight(p["loop"], LEARN_STEP,
-                                          "emission_survived_rebirth", ledger):
-                        self.rewards += 1
-                        rewarded.append(p["loop"])
+                if not survived:
+                    continue
+                if self.use_reward:
+                    self._awaiting_use.append({
+                        "loop": p["loop"],
+                        "hash": p["hash"],
+                        "patterns": list(p["patterns"]),
+                        "rebirth_cycle": self._pulse_index,
+                        "deadline_cycle": self._pulse_index + 1,
+                    })
+                    awaiting.append(p["loop"])
+                elif self.adjust_weight(p["loop"], LEARN_STEP,
+                                        "emission_survived_rebirth", ledger,
+                                        basis={"rule": "survival_reward"}):
+                    self.rewards += 1
+                    rewarded.append(p["loop"])
         self._pending = []
-        return {"penalized": penalized, "rewarded": rewarded}
+        return {"penalized": penalized, "rewarded": rewarded,
+                "awaiting_use": awaiting}
+
+    def note_retrieval(self, hashes, memory: SymbolicMemory, ledger) -> list[str]:
+        """Fix 4b: pay deferred rewards for patterns retrieved now.
+
+        Called with the hashes ACT-R returned above threshold (pulse
+        retrieval and host ask share this path). An awaiting emission
+        earns LEARN_STEP if at least one of its patterns appears in a
+        retrieved fragment and the retrieval falls in its one-cycle
+        window (the cycle after the rebirth it survived; host asks
+        between cycles count as that window, since no later cycle
+        has run yet). The entry is consumed whether or not the
+        weight actually moved (clamped at WEIGHT_MAX still counts as
+        used). Returns loop names actually rewarded.
+        """
+        if not self.use_reward or not self._awaiting_use:
+            return []
+        retrieved_patterns: dict[str, list[str]] = {}
+        for h in hashes:
+            frag = memory.get(h)
+            if frag is None:
+                continue
+            for pat in patterns_of_tokens(frag.tokens, memory.pattern_mode):
+                retrieved_patterns.setdefault(pat, []).append(h)
+        if not retrieved_patterns:
+            return []
+        rewarded: list[str] = []
+        remaining: list[dict] = []
+        for entry in self._awaiting_use:
+            if entry["deadline_cycle"] != self._pulse_index + 1:
+                remaining.append(entry)
+                continue
+            matched = sorted(set(entry["patterns"]) & set(retrieved_patterns))
+            if not matched:
+                remaining.append(entry)
+                continue
+            shown = matched[:8]
+            basis = {
+                "rule": "use_reward",
+                "matched_patterns": shown,
+                "retrieved_hashes": sorted(
+                    {h for pat in shown for h in retrieved_patterns[pat]})[:8],
+                "survived_rebirth_cycle": entry["rebirth_cycle"],
+            }
+            if self.adjust_weight(entry["loop"], LEARN_STEP,
+                                  "emission_survived_and_used", ledger,
+                                  basis=basis):
+                self.rewards += 1
+                rewarded.append(entry["loop"])
+        self._awaiting_use = remaining
+        return rewarded
 
     def jitter_on_rebirth(self, ledger) -> dict:
         changed = 0
@@ -349,7 +565,12 @@ class LoopEngine:
                 "weight_changes": self.weight_changes,
                 "rewards": self.rewards,
                 "penalties": self.penalties,
+                "penalties_avoided": self.penalties_avoided,
+                "rewards_expired": self.rewards_expired,
                 "pending_emissions": len(self._pending),
+                "awaiting_use": len(self._awaiting_use),
+                "causal_penalty": self.causal_penalty,
+                "use_reward": self.use_reward,
                 "weight_min": WEIGHT_MIN,
                 "weight_max": WEIGHT_MAX,
                 "learn_step": LEARN_STEP,
@@ -362,10 +583,13 @@ class LoopEngine:
         """Adaptive-learning state for the savepoint snapshot."""
         return {
             "pending": list(self._pending),
+            "awaiting_use": list(self._awaiting_use),
             "pulse_index": self._pulse_index,
             "weight_changes": self.weight_changes,
             "rewards": self.rewards,
             "penalties": self.penalties,
+            "penalties_avoided": self.penalties_avoided,
+            "rewards_expired": self.rewards_expired,
         }
 
     def restore_learning_state(self, state: dict | None) -> None:
@@ -377,7 +601,16 @@ class LoopEngine:
              "pulse": int(p.get("pulse", 0))}
             for p in state.get("pending", [])
         ]
+        self._awaiting_use = [
+            {"loop": str(p["loop"]), "hash": str(p["hash"]),
+             "patterns": [str(x) for x in p.get("patterns", [])],
+             "rebirth_cycle": int(p.get("rebirth_cycle", 0)),
+             "deadline_cycle": int(p.get("deadline_cycle", 0))}
+            for p in state.get("awaiting_use", [])
+        ]
         self._pulse_index = int(state.get("pulse_index", 0))
         self.weight_changes = int(state.get("weight_changes", 0))
         self.rewards = int(state.get("rewards", 0))
         self.penalties = int(state.get("penalties", 0))
+        self.penalties_avoided = int(state.get("penalties_avoided", 0))
+        self.rewards_expired = int(state.get("rewards_expired", 0))

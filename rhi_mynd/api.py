@@ -216,17 +216,43 @@ class MyndSession:
         """
         self._require_open()
         cues = list(tokenize(query))[:8]
+        research_cfg = research_config_from(self.store.config())
         stale_factor = float(
-            research_config_from(self.store.config()).get(
-                "stale_retrieval_factor", actr.DEFAULT_STALE_FACTOR))
+            research_cfg.get("stale_retrieval_factor",
+                             actr.DEFAULT_STALE_FACTOR))
         hits = actr.retrieve(self.mind.memory, self.mind.ledger, cues,
                              threshold=threshold, k=k,
                              stale_factor=stale_factor)
-        self.mind.ledger.append("host_query", {
+        host_query = self.mind.ledger.append("host_query", {
             "query": query,
             "cues": cues,
             "hits": [{"hash": f.hash, "activation": round(a, 4)} for f, a in hits],
         })
+        # Weak-hit gap (v0.8.1 Fix 3a): a best hit can clear the
+        # activation threshold on rehearsal alone while matching
+        # the query poorly — the blind spot that suppressed gap
+        # detection. Judge the hit by cue-match quality (actr.
+        # match_quality, rehearsal-independent); below the floor
+        # the ask ledgers `weak_hit`, which research gap
+        # detection turns into a `weak_hit` research goal.
+        # weak_hit_margin <= 0 disables the fix (A/B measurement).
+        weak_hit_margin = float(research_cfg.get("weak_hit_margin", 0.5))
+        if hits and weak_hit_margin > 0:
+            best_frag, best_activation = hits[0]
+            quality = actr.match_quality(best_frag, cues)
+            if quality < weak_hit_margin:
+                self.mind.ledger.append("weak_hit", {
+                    "query": query,
+                    "cues": cues,
+                    "hash": best_frag.hash,
+                    "activation": round(best_activation, 4),
+                    "activation_margin": round(
+                        actr.activation_margin(best_activation, threshold), 4),
+                    "match_quality": round(quality, 4),
+                    "weak_hit_margin": weak_hit_margin,
+                    "threshold": threshold,
+                    "host_query_seq": int(host_query["seq"]),
+                })
         self.mind.grant_retrieval_protection(
             [f.hash for f, _ in hits], "host_query")
         return [

@@ -308,13 +308,21 @@ class TestContested(ResearchSessionTest):
         execute_rebirth(session.mind.memory, session.mind.ledger,
                         session.mind.oct.state, session.mind.threshold,
                         session.mind.require_drag)
-        self.assertTrue(good.canon)
+        # v0.8.1 Fix 1a: `good` near-duplicates the seeded canon
+        # (shingle overlap >= 0.5), so at ratification it merges
+        # into that canon instead of becoming a second canon. The
+        # contested claim still cannot canonize.
+        seeded = self._frag(CANON_TEXT)
+        self.assertFalse(good.canon)
+        self.assertEqual(good.merged_into, seeded.hash)
         self.assertFalse(contested.canon)
-        # Web canon carries provenance into the canon record.
-        ratified = [e for e in self._events("canon_ratified")
-                    if e["data"]["hash"] == good.hash]
-        self.assertEqual(ratified[0]["data"]["provenance"]["url"],
-                         "https://good.example/sky")
+        merged = [e for e in self._events("canon_merged")
+                  if e["data"]["candidate_hash"] == good.hash]
+        self.assertTrue(merged)
+        self.assertEqual(merged[0]["data"]["canon_hash"], seeded.hash)
+        self.assertTrue(seeded.canon)  # canon itself untouched
+        self.assertTrue(any(
+            c.get("via") == "canon_merge" for c in seeded.corroborated_by))
 
     def test_promoted_claim_survives_to_canonization(self):
         # Regression (v0.8.0 research benchmark): promoted claims were
@@ -344,7 +352,14 @@ class TestContested(ResearchSessionTest):
             execute_rebirth(session.mind.memory, session.mind.ledger,
                             session.mind.oct.state, session.mind.threshold,
                             session.mind.require_drag)
-        self.assertTrue(good.canon)
+        # The regression intent stands: promotion protected `good`
+        # through every prune (it is still in memory). At the
+        # third survival it merges into the seeded canon it
+        # near-duplicates (v0.8.1 Fix 1a) instead of becoming a
+        # second canon; the contested twin never canonizes.
+        self.assertIsNotNone(self._frag(SKY_GOOD))
+        seeded = self._frag(CANON_TEXT)
+        self.assertEqual(good.merged_into, seeded.hash)
         self.assertFalse(contested.canon)
 
 

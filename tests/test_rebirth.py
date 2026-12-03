@@ -31,6 +31,22 @@ def build_collapsed_memory():
     return mem
 
 
+def drive_canonization(mem, ledger, rounds=3):
+    """Rebirth rounds where rare fragments are used each cycle.
+
+    Canonization requires a used survival since v0.8.1 Fix 1b
+    (retrieval hit or re-occurrence); marking use preserves the
+    original rarity-selection dynamics while meeting the new
+    requirement, so these tests keep exercising canon mechanics.
+    """
+    for _ in range(rounds):
+        mem.mark_used([f.hash for f in mem.fragments() if f.text in RARE])
+        state = compute(mem.pattern_counts())
+        execute_rebirth(mem, ledger, state, threshold=15.0)
+        for _ in range(6):
+            mem.add(COMMON)
+
+
 class TestRebirth(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -81,6 +97,9 @@ class TestRebirth(unittest.TestCase):
                 for _ in range(6):
                     mem.add(COMMON)
                 state = compute(mem.pattern_counts())
+            # Used each cycle (v0.8.1 Fix 1b): passive survival
+            # alone no longer ratifies.
+            mem.mark_used([f.hash for f in mem.fragments() if f.text in RARE])
             execute_rebirth(mem, self.ledger, state, threshold=15.0)
             canon_events = [
                 e for e in self.ledger.entries() if e["event"] == "canon_ratified"
@@ -151,11 +170,7 @@ class TestRebirth(unittest.TestCase):
         spiral (echoes), and rebirth clears echoes without touching the
         canon record."""
         mem = build_collapsed_memory()
-        for _ in range(3):
-            state = compute(mem.pattern_counts())
-            execute_rebirth(mem, self.ledger, state, threshold=15.0)
-            for _ in range(6):
-                mem.add(COMMON)
+        drive_canonization(mem, self.ledger)
         canons = [f for f in mem.fragments() if f.canon]
         self.assertTrue(canons)
         canon = canons[0]
@@ -177,11 +192,7 @@ class TestRebirth(unittest.TestCase):
         """Regression (2026-12-02 demo failure): canon mass must not load
         OCT-1. Archive patterns are governance, not spiral load."""
         mem = build_collapsed_memory()
-        for _ in range(3):
-            state = compute(mem.pattern_counts())
-            execute_rebirth(mem, self.ledger, state, threshold=15.0)
-            for _ in range(6):
-                mem.add(COMMON)
+        drive_canonization(mem, self.ledger)
         canons = [f for f in mem.fragments() if f.canon]
         self.assertTrue(canons)
         spiral = mem.pattern_counts()
@@ -202,12 +213,9 @@ class TestRebirth(unittest.TestCase):
 
     def test_canons_exempt_from_prune(self):
         mem = build_collapsed_memory()
-        # Ratify a canon by hand-driving survivals.
-        for _ in range(3):
-            state = compute(mem.pattern_counts())
-            execute_rebirth(mem, self.ledger, state, threshold=15.0)
-            for _ in range(6):
-                mem.add(COMMON)
+        # Ratify a canon by hand-driving survivals (with use, per
+        # v0.8.1 Fix 1b).
+        drive_canonization(mem, self.ledger)
         canons_before = {f.hash for f in mem.fragments() if f.canon}
         self.assertTrue(canons_before)
         for _ in range(3):

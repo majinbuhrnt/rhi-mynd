@@ -30,7 +30,7 @@ Environment: CPython 3.12.3, Linux x86_64 (sandbox VM).
 | (e) Throughput | 22.85 ingest/s | **21.15 ingest pulses/sec**, 20.66 idle/sec | 500 pulses each |
 | (f) Language pipeline (fake) | 1/20 grounded, context 2/20 | **1/20 grounded, context 8/20** | context improved with retention; grounded still bounded by the fake echo rule (see below) |
 | (f) Language pipeline (ollama) | not run | **not run** | no Ollama server/model in the sandbox (`unreachable`) |
-| (g) Research loop | — | **5 claims, 2 promotions, 1 contested hold** | fetches 5 ok / 2 denied; goals: 3 unanswered-ask, 2 owner, 1 unresolved-contradiction; ask hits 1→3; expectations 4/4 |
+| (g) Research loop | — | **6 claims, 2 promotions, 1 contested hold** | fetches 6 ok / 3 denied; goals: 3 unanswered-ask, 2 owner, 1 unresolved-contradiction, 1 corroboration (v0.8.1); ask hits 1→3; expectations 4/4 |
 | (h) Reasoning | — | **4/4 tasks passed** | 3 gate denials handled, 2 replans; compute/write outcomes verified |
 | (i) Mynd+model vs model-alone (fake) | — | **session1 3/5, session2 3/5, alone 0/5** | persistence across close/reopen holds; 3/3 grounded answers provenance-verifiable; live model not run |
 
@@ -100,10 +100,23 @@ promotion is earned survival, and the trust ladder must be
 climbable. Re-run: expectations 4/4, ask hits 1→3, promoted
 claims survive to canonization; regression test
 `test_promoted_claim_survives_to_canonization`. A second
-finding stands: a hyper-rehearsed fragment can weakly answer
+finding stood: a hyper-rehearsed fragment can weakly answer
 every query above threshold and suppress unanswered-ask gap
 detection (observed when seeding by repeated ingest; the
-benchmark seeds by rebirth cycles instead).
+benchmark seeds by rebirth cycles instead). **v0.8.1 Fix 3a
+closes the host-ask side of that blind spot:** an ask whose
+best hit's cue-match quality (`actr.match_quality`,
+rehearsal-independent) falls below `research.weak_hit_margin`
+(default 0.5) ledgers `weak_hit` and becomes a research goal
+even though a hit occurred; regression tests in
+`tests/test_v081_gaps.py`. **Fix 3b — true impasse emission
+from C2 — is a designed follow-up, not in v0.8.1:** impasse
+gaps remain proxy-based (collapse_unresolved / seek_novelty)
+plus the weak-hit signal. **Fix 2b** adds corroboration
+priority: pulses open `corroboration` goals for existing
+unpromoted claims and fetch independent-domain sources for
+them before new-topic goals (this run: 1 corroboration goal;
+fetches 6 ok / 3 denied; expectations unchanged at 4/4).
 
 ### Reasoning (h) — method
 
@@ -257,10 +270,14 @@ not present" and skips the task.
   canons 7 → 18 on the recall task. Canon still requires an
   unprotected survival at default decay, but canon review
   (consolidation) carries more load than before.
-- **Gap detection has a blind spot.** A hyper-rehearsed
+- **Gap detection blind spot, narrowed.** A hyper-rehearsed
   fragment answering every query weakly (above threshold)
-  suppresses unanswered-ask gaps; gap quality depends on
-  retrieval threshold discipline.
+  suppressed unanswered-ask gaps. v0.8.1 Fix 3a ledgers
+  `weak_hit` when the best hit's cue-match quality falls
+  below `research.weak_hit_margin` and turns it into a
+  research goal. Remaining: pulse-cycle retrieval has no
+  weak-hit signal, and true C2 impasse emission (Fix 3b) is
+  still pending — impasse gaps stay proxy-based.
 - **Reasoning tasks are harness-shaped.** Four episodes with
   stated success criteria over the rule planner + one injected
   proposal; they measure gate/replan/verify mechanics, not

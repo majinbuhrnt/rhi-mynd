@@ -34,11 +34,29 @@ Gap detection (spec section 1) reads the ledger, because the
 ledger is the record of what the brain actually hit:
 
 - unanswered ``ask`` queries (``host_query`` with no hits),
+- weak ``ask`` answers (``weak_hit`` events, v0.8.1 Fix 3a: the
+  best hit's cue-match quality fell below
+  ``research.weak_hit_margin`` — a hit occurred, but it only
+  partially matched, so the question is still open),
 - unresolved ``contradiction_detected`` findings,
 - SOAR impasse proxies: ``collapse_unresolved`` events and
   active ``seek_novelty`` goals (the C2 subset has no impasse
   events of its own; these are its recorded stuck states),
 - explicit owner-queued topics (``mynd learn``).
+
+Fix 3b (true impasse emission from C2) is a designed follow-up
+and is NOT in the v0.8.1 patch: the C2 subset still emits no
+impasse events of its own, so impasse gaps remain proxy-based
+(collapse_unresolved / seek_novelty) plus the weak-hit signal.
+
+Corroboration priority (v0.8.1 Fix 2b): before new-topic goals
+are worked, the organ opens ``corroboration`` goals for existing
+unpromoted claims and fetches independent-domain sources for
+them first (within the same budgets), so a claim's second source
+is sought before the brain spends fetches on new topics.
+Contested claims join only when trusted domains are configured
+(trusted corroboration is their only web promotion path), and
+their corroboration fetches are restricted to trusted domains.
 
 Fetch discipline: every fetch passes the S4 Lattice gate
 (``WorldInterface.fetch_url`` / ``check_fetch`` — https,
@@ -90,6 +108,11 @@ DEFAULT_RESEARCH_CONFIG = {
     "corroboration_threshold": 0.5,
     "staleness_days": 180,
     "stale_retrieval_factor": 0.5,
+    # Weak-hit gap (v0.8.1 Fix 3a): minimum acceptable ACT-R
+    # cue-match quality for a host ask's best hit. Below it, the
+    # ask ledgers `weak_hit` and becomes a research goal even
+    # though a hit occurred. <= 0 disables weak-hit gaps.
+    "weak_hit_margin": 0.5,
 }
 
 SHINGLE_SIZE = 3
@@ -352,6 +375,11 @@ class ResearchOrgan:
                     "trigger_seq": data.get("trigger_seq"),
                     "status": "open",
                 }
+                # Corroboration goals (Fix 2b) name their claim.
+                if data.get("claim_hash"):
+                    goals[int(entry["seq"])]["claim_hash"] = data["claim_hash"]
+                    goals[int(entry["seq"])]["claim_domain"] = (
+                        data.get("claim_domain", ""))
             elif entry["event"] in ("research_goal_done", "research_goal_failed"):
                 goal = goals.get(int(data.get("goal_id", -1)))
                 if goal is not None:
@@ -362,12 +390,21 @@ class ResearchOrgan:
         return [goals[k] for k in sorted(goals)]
 
     def _create_goal(self, topic: str, trigger: str,
-                     trigger_seq: int | None) -> dict:
-        entry = self.mind.ledger.append("research_goal", {
-            "topic": topic, "trigger": trigger, "trigger_seq": trigger_seq,
-        })
-        return {"id": int(entry["seq"]), "topic": topic,
-                "trigger": trigger, "trigger_seq": trigger_seq, "status": "open"}
+                     trigger_seq: int | None,
+                     claim_hash: str | None = None,
+                     claim_domain: str | None = None) -> dict:
+        data = {"topic": topic, "trigger": trigger,
+                "trigger_seq": trigger_seq}
+        goal = {"topic": topic, "trigger": trigger,
+                "trigger_seq": trigger_seq, "status": "open"}
+        if claim_hash:
+            data["claim_hash"] = claim_hash
+            data["claim_domain"] = claim_domain or ""
+            goal["claim_hash"] = claim_hash
+            goal["claim_domain"] = claim_domain or ""
+        entry = self.mind.ledger.append("research_goal", data)
+        goal["id"] = int(entry["seq"])
+        return goal
 
     # -- gap detection -------------------------------------------------------------
 
@@ -407,6 +444,11 @@ class ResearchOrgan:
             seq = int(entry["seq"])
             if entry["event"] == "host_query" and not data.get("hits"):
                 add(str(data.get("query", "")), "unanswered_ask", seq)
+            elif entry["event"] == "weak_hit":
+                # Fix 3a: a hit occurred but matched poorly; the
+                # question stays open. Dedupes exactly like an
+                # unanswered ask (open topic / finished trigger).
+                add(str(data.get("query", "")), "weak_hit", seq)
             elif entry["event"] == "contradiction_detected":
                 if data.get("fragment") in resolved_fragments:
                     continue
@@ -432,6 +474,65 @@ class ResearchOrgan:
         if not counts:
             return None
         return max(counts, key=lambda t: (counts[t], t))
+
+    # -- corroboration priority (v0.8.1 Fix 2b) --------------------------------
+
+    def _claim_trigger_seqs(self) -> dict[str, int]:
+        """Claim hash -> latest `research_claim` ledger seq.
+
+        The trigger identity for corroboration-goal dedup: one
+        corroboration attempt per claim ingest record. A later
+        re-fetch of the claim's chunk ledgers a fresh
+        `research_claim` (existing_claim merge), which re-arms
+        one further attempt."""
+        seqs: dict[str, int] = {}
+        for entry in self.mind.ledger.entries():
+            if entry["event"] == "research_claim":
+                h = entry["data"].get("hash")
+                if h:
+                    seqs[str(h)] = int(entry["seq"])
+        return seqs
+
+    def _ensure_corroboration_goals(self, summary: dict) -> None:
+        """Open corroboration goals for unpromoted claims (Fix 2b).
+
+        Called once at pulse start: claims that exist when the
+        pulse begins get their corroboration sought before
+        new-topic goals are worked. (Claims created mid-pulse
+        wait for the next pulse — "existing" claims are the
+        priority, and mid-pulse spawning churned goals and
+        double-fetched URLs in testing.) Eligible: claim-tier
+        fragments awaiting corroboration. Contested claims are
+        eligible only when trusted domains are configured
+        (trusted corroboration is their only web promotion path;
+        ordinary corroboration cannot promote them, so fetching
+        it would burn budget for nothing). Dedup: no goal when a
+        corroboration goal already exists for the claim's current
+        ingest record (any status), so a failed attempt does not
+        re-open every pulse."""
+        goals = self.goals()
+        attempted = {g["trigger_seq"] for g in goals
+                     if g["trigger"] == "corroboration"}
+        trigger_seqs = self._claim_trigger_seqs()
+        trusted = self._trusted_domains()
+        claims = sorted(
+            (f for f in self.mind.memory.fragments()
+             if f.tier == "claim" and f.provenance),
+            key=lambda f: f.hash)
+        for frag in claims:
+            if frag.contested and not trusted:
+                continue
+            trigger_seq = trigger_seqs.get(frag.hash)
+            if trigger_seq is None or trigger_seq in attempted:
+                continue
+            domain = registrable_domain(
+                str((frag.provenance or {}).get("url", "")))
+            goal = self._create_goal(
+                frag.text, "corroboration", trigger_seq,
+                claim_hash=frag.hash, claim_domain=domain)
+            summary["goals_created"].append(goal["id"])
+            attempted.add(trigger_seq)
+
 
     # -- budgets ---------------------------------------------------------------------
 
@@ -766,6 +867,19 @@ class ResearchOrgan:
                       summary: dict) -> str:
         """Run one goal. Returns done | failed | budget | error."""
         ledger = self.mind.ledger
+        # Corroboration goals (Fix 2b) target one claim: if it
+        # already promoted (another goal's fetch corroborated
+        # it), the goal is satisfied without spending budget.
+        claim = None
+        if goal.get("trigger") == "corroboration":
+            claim = self.mind.memory.get(str(goal.get("claim_hash", "")))
+            if claim is None or claim.tier != "claim":
+                ledger.append("research_goal_done", {
+                    "goal_id": goal["id"], "fetches_ok": 0,
+                    "claims": [], "reason": "claim already resolved",
+                })
+                summary["goals_done"].append(goal["id"])
+                return "done"
         try:
             results = self.provider.search(goal["topic"], triggered_by)
         except ResearchError as exc:
@@ -775,6 +889,44 @@ class ResearchOrgan:
             })
             summary["errors"].append({"goal_id": goal["id"], "reason": str(exc)})
             return "error"
+        if claim is not None:
+            # Corroboration must be independent and new: never
+            # the claim's own domain, never a source already
+            # counted for it, and never a URL already fetched
+            # successfully — its content is in memory and was
+            # already evaluated, so re-fetching it cannot
+            # corroborate anything new (and re-fetch ping-pong
+            # between claims' corroboration goals burned budget
+            # in testing). Contested claims accept trusted
+            # domains only.
+            own_domain = str(goal.get("claim_domain") or
+                             registrable_domain(
+                                 str((claim.provenance or {}).get("url", ""))))
+            counted_urls = {str(c.get("url", ""))
+                            for c in claim.corroborated_by}
+            known_urls = {
+                str(e["data"].get("url", ""))
+                for e in ledger.entries()
+                if e["event"] == "research_fetch" and e["data"].get("ok")
+            }
+            trusted = self._trusted_domains()
+            filtered = []
+            for result in results:
+                domain = registrable_domain(result.url)
+                if (domain == own_domain or result.url in counted_urls
+                        or result.url in known_urls):
+                    continue
+                if claim.contested and domain not in trusted:
+                    continue
+                filtered.append(result)
+            results = filtered
+            if not results:
+                ledger.append("research_goal_failed", {
+                    "goal_id": goal["id"],
+                    "reason": "no independent corroboration source found",
+                })
+                summary["goals_failed"].append(goal["id"])
+                return "failed"
         if not results:
             ledger.append("research_goal_failed", {
                 "goal_id": goal["id"], "reason": "no search results",
@@ -789,12 +941,26 @@ class ResearchOrgan:
         # re-fetched (a budget-limited goal resumes where it left
         # off instead of burning its budget on repeats). A *new*
         # goal may re-fetch the same URL: that is re-corroboration.
+        # Fix 2b credit: fetches a corroboration goal made for a
+        # claim this goal produced also count — the content was
+        # ingested and evaluated, so this goal's fetch plan for
+        # that URL is substantively complete.
+        produced_claims = {
+            str(e["data"].get("hash", ""))
+            for e in ledger.entries()
+            if e["event"] == "research_claim"
+            and int(e["data"].get("goal_id", -1)) == goal["id"]
+        }
+        credited_goal_ids = {goal["id"]} | {
+            g["id"] for g in self.goals()
+            if g.get("claim_hash") in produced_claims
+        }
         already_fetched = {
             str(e["data"].get("url", ""))
             for e in ledger.entries()
             if e["event"] == "research_fetch"
             and e["data"].get("ok")
-            and int(e["data"].get("goal_id", -1)) == goal["id"]
+            and int(e["data"].get("goal_id", -1)) in credited_goal_ids
         }
         for result in results[:max_results]:
             if result.url in already_fetched:
@@ -816,6 +982,9 @@ class ResearchOrgan:
                     summary["promotions"].append(outcome["hash"])
                 if outcome["contested"]:
                     summary["contested"].append(outcome["hash"])
+            if claim is not None and claim.tier != "claim":
+                # Corroboration achieved: stop spending budget.
+                break
         summary["claims"].extend(c["hash"] for c in goal_claims)
         if fetched_ok == 0:
             ledger.append("research_goal_failed", {
@@ -849,6 +1018,10 @@ class ResearchOrgan:
                 "skipped": "research organ disabled in config",
             })
             return summary
+        # Fix 2b: corroboration goals for existing unpromoted
+        # claims open before new-topic (gap) goals, and are
+        # worked first within the same budgets.
+        self._ensure_corroboration_goals(summary)
         for gap in self.detect_gaps():
             goal = self._create_goal(gap["topic"], gap["trigger"],
                                      gap["trigger_seq"])
@@ -857,9 +1030,13 @@ class ResearchOrgan:
             summary["note"] = ("no search provider configured; goals are "
                                "queued in the ledger")
         else:
-            for goal in self.goals():
-                if goal["status"] != "open":
-                    continue
+            # Priority order (Fix 2b): corroboration goals first
+            # (oldest first among them), then new-topic goals in
+            # ledger order.
+            open_goals = [g for g in self.goals() if g["status"] == "open"]
+            open_goals.sort(key=lambda g: (
+                0 if g["trigger"] == "corroboration" else 1, g["id"]))
+            for goal in open_goals:
                 outcome = self._process_goal(goal, triggered_by, summary)
                 if outcome == "budget":
                     break

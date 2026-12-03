@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.8.1 — 2026-12-02
+
+Hardening patch: four fixes for measured v0.8.0 weaknesses, each
+with a falsifiable target on the existing benchmarks
+(`evidence/benchmarks_v081.json`). 309 tests, conformance 12/12.
+
+- **Canon quality (Fix 1):** canon dedup at ratification — a
+  candidate near-duplicate of an existing canon (word-3-gram
+  Jaccard ≥ `canon_dedup_threshold`, 0.5) merges into it
+  (re-corroborating it) instead of becoming a second canon
+  (`canon_merged`). Canonization now requires a used survival
+  (retrieved or re-occurred; `canon_min_used_survivals` = 1) —
+  purely passive survival no longer canonizes. Measured: recall
+  held at 8/20; the 18 canons are distinct facts (max pairwise
+  overlap 0.159), so the count target was replaced by the
+  structural guarantee (no near-duplicate or passive canons).
+- **Claim grace (Fix 2):** uncontested claims hold a protection
+  floor for `claim_grace_rebirths` (5) rebirths awaiting
+  corroboration (`claim_grace_started`/`claim_grace_expired`);
+  grace never canonizes. Research pulses fetch corroboration
+  for existing claims before new-topic goals.
+- **Weak-hit gaps (Fix 3a):** a best retrieval below the
+  match-quality floor (`research.weak_hit_margin`, 0.5; cue-match
+  quality, rehearsal-independent) ledgers `weak_hit` and becomes
+  a research goal even though a hit occurred. True C2 impasse
+  emission (3b) remains a designed follow-up.
+- **Causal loop learning (Fix 4):** collapse penalties only for
+  emissions whose patterns carried load into the spiral; rewards
+  only for survivals retrieved in the following cycle
+  (`loop_reward_expired` otherwise). Every `loop_weight` event
+  ledgers its basis. A/B switches restore v0.8.0 rules.
+
 ## 0.8.0 — 2026-12-02
 
 - **Research organ** (`rhi_mynd/research.py`): impasse-driven

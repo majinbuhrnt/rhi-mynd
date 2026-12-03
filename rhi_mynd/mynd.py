@@ -46,6 +46,9 @@ from .loops import LoopEngine
 from .memory import SymbolicMemory, tokenize
 from .oct1 import DEFAULT_THRESHOLD, OctMonitor, OctState
 from .rebirth import (
+    DEFAULT_CANON_DEDUP_THRESHOLD,
+    DEFAULT_CANON_MIN_USED_SURVIVALS,
+    DEFAULT_CLAIM_GRACE_REBIRTHS,
     DEFAULT_PROTECTION_DECAY,
     DEFAULT_PROTECTION_GRANT,
     DEFAULT_PROTECTION_THRESHOLD,
@@ -95,7 +98,12 @@ class RhiMynd:
                  retention_protection_decay: float = DEFAULT_PROTECTION_DECAY,
                  retention_protection_threshold: float = DEFAULT_PROTECTION_THRESHOLD,
                  relief_max_passes: int = DEFAULT_RELIEF_MAX_PASSES,
-                 relief_protected_exponent: float = DEFAULT_RELIEF_PROTECTED_EXPONENT):
+                 relief_protected_exponent: float = DEFAULT_RELIEF_PROTECTED_EXPONENT,
+                 claim_grace_rebirths: int = DEFAULT_CLAIM_GRACE_REBIRTHS,
+                 canon_dedup_threshold: float = DEFAULT_CANON_DEDUP_THRESHOLD,
+                 canon_min_used_survivals: int = DEFAULT_CANON_MIN_USED_SURVIVALS,
+                 loop_learning_causal_penalty: bool = True,
+                 loop_learning_use_reward: bool = True):
         self.ledger = Ledger(ledger_path)
         self.memory = SymbolicMemory(pattern_mode=pattern_mode)
         self.oct = OctMonitor(threshold, require_drag)
@@ -110,7 +118,20 @@ class RhiMynd:
         self.retention_protection_threshold = float(retention_protection_threshold)
         self.relief_max_passes = int(relief_max_passes)
         self.relief_protected_exponent = float(relief_protected_exponent)
-        self.loops = LoopEngine(seed=loop_seed)
+        # v0.8.1 hardening Fixes 1+2a (rebirth.py): claim grace
+        # window, canon dedup at ratification, used-survival
+        # requirement. Each has a disabling value for A/B runs.
+        self.claim_grace_rebirths = int(claim_grace_rebirths)
+        self.canon_dedup_threshold = float(canon_dedup_threshold)
+        self.canon_min_used_survivals = int(canon_min_used_survivals)
+        # Loop-learning Fix 4 (v0.8.1): causal penalty + use-based
+        # reward. False restores v0.8.0 presence/survival rules.
+        self.loop_learning_causal_penalty = bool(loop_learning_causal_penalty)
+        self.loop_learning_use_reward = bool(loop_learning_use_reward)
+        self.loops = LoopEngine(
+            seed=loop_seed,
+            causal_penalty=self.loop_learning_causal_penalty,
+            use_reward=self.loop_learning_use_reward)
         self.soar = Soar()
         self.clarion = Clarion()
         self.gate = Gate()
@@ -123,8 +144,16 @@ class RhiMynd:
             "threshold": threshold, "pattern_mode": pattern_mode,
             "require_drag": require_drag, "loop_seed": loop_seed,
             "retention": self._retention_config(),
+            "loop_learning": self._loop_learning_config(),
             "adapters": sorted(self.adapters.keys()),
         })
+
+    def _loop_learning_config(self) -> dict:
+        """Loop-learning Fix 4 parameters (v0.8.1), for ledger/savepoints."""
+        return {
+            "causal_penalty": self.loop_learning_causal_penalty,
+            "use_reward": self.loop_learning_use_reward,
+        }
 
     def _retention_config(self) -> dict:
         """Retention-fix parameters (v0.8.0), for ledger/savepoints."""
@@ -134,6 +163,9 @@ class RhiMynd:
             "protection_threshold": self.retention_protection_threshold,
             "relief_max_passes": self.relief_max_passes,
             "relief_protected_exponent": self.relief_protected_exponent,
+            "claim_grace_rebirths": self.claim_grace_rebirths,
+            "canon_dedup_threshold": self.canon_dedup_threshold,
+            "canon_min_used_survivals": self.canon_min_used_survivals,
         }
 
     def grant_retrieval_protection(self, hashes, source: str) -> list[str]:
@@ -143,7 +175,12 @@ class RhiMynd:
         threshold is recently used, and rebirth selection may not
         prune it while protection holds. Shared by the pulse cycle
         and the host ask path. Returns hashes actually raised.
+
+        Fix 4b: the same retrieval also counts as *use* for loop
+        learning — surviving emissions whose patterns were retrieved
+        earn their deferred reward here.
         """
+        hashes = list(hashes)
         granted = self.memory.grant_protection(
             hashes, self.retention_protection_grant)
         if granted:
@@ -152,6 +189,7 @@ class RhiMynd:
                 "value": self.retention_protection_grant,
                 "source": source,
             })
+        self.loops.note_retrieval(hashes, self.memory, self.ledger)
         return granted
 
     # -- C9 adapter registry ---------------------------------------------------
@@ -243,7 +281,10 @@ class RhiMynd:
                 allowed_emissions.append(emission)
             # Adaptive loop learning: record this pulse's allowed
             # emissions for outcome evaluation at the next rebirth.
-            self.loops.record_emissions(allowed_emissions, self.memory)
+            # The ledger is passed so Fix 4b reward expiries at this
+            # cycle boundary are ledgered.
+            self.loops.record_emissions(allowed_emissions, self.memory,
+                                        self.ledger)
             if emissions:
                 state = self.oct.update(self.memory)
                 self.ledger.append("oct_update", state.to_json())
@@ -258,12 +299,19 @@ class RhiMynd:
 
         # Rebirth cycle (Stage B core, unchanged semantics).
         while state.collapsed and result.rebirths < MAX_REBIRTHS_PER_PULSE:
+            # Fix 4a: snapshot the collapsing spiral BEFORE rebirth
+            # prunes it, so causal penalties judge the field that
+            # actually collapsed.
+            collapse_spiral = self.loops.spiral_snapshot(self.memory)
             summary = execute_rebirth(
                 self.memory, self.ledger, state, self.threshold, self.require_drag,
                 protection_threshold=self.retention_protection_threshold,
                 protection_decay=self.retention_protection_decay,
                 relief_max_passes=self.relief_max_passes,
-                relief_protected_exponent=self.relief_protected_exponent)
+                relief_protected_exponent=self.relief_protected_exponent,
+                claim_grace_rebirths=self.claim_grace_rebirths,
+                canon_dedup_threshold=self.canon_dedup_threshold,
+                canon_min_used_survivals=self.canon_min_used_survivals)
             result.rebirths += 1
             result.new_canons.extend(summary["new_canons"])
             self.loops.jitter_on_rebirth(self.ledger)
@@ -271,7 +319,8 @@ class RhiMynd:
             # against what actually survived (after jitter, so the
             # learned signal is what selection sees next pulse).
             self.loops.learn_on_rebirth(
-                self.ledger, self.memory, set(summary["kept"]))
+                self.ledger, self.memory, set(summary["kept"]),
+                collapse_spiral=collapse_spiral)
             state = self.oct.update(self.memory)
             self.ledger.append("oct_update", state.to_json())
 
@@ -406,6 +455,9 @@ class RhiMynd:
             # Retention-fix parameters (v0.8.0); fragment protection
             # values persist inside the memory body.
             "retention": self._retention_config(),
+            # Loop-learning Fix 4 parameters (v0.8.1); deferred-reward
+            # state persists inside "loop_learning" above.
+            "loop_learning_config": self._loop_learning_config(),
         }
         snapshot["checksum"] = _snapshot_checksum(snapshot)
         with open(path, "w", encoding="utf-8") as fh:
@@ -440,10 +492,29 @@ class RhiMynd:
         mind.relief_protected_exponent = float(
             retention.get("relief_protected_exponent",
                           DEFAULT_RELIEF_PROTECTED_EXPONENT))
+        mind.claim_grace_rebirths = int(
+            retention.get("claim_grace_rebirths",
+                          DEFAULT_CLAIM_GRACE_REBIRTHS))
+        mind.canon_dedup_threshold = float(
+            retention.get("canon_dedup_threshold",
+                          DEFAULT_CANON_DEDUP_THRESHOLD))
+        mind.canon_min_used_survivals = int(
+            retention.get("canon_min_used_survivals",
+                          DEFAULT_CANON_MIN_USED_SURVIVALS))
         mind.memory = SymbolicMemory.from_json(snapshot["memory"])
         mind.oct = OctMonitor(mind.threshold, mind.require_drag)
         mind.oct.update(mind.memory)
-        mind.loops = LoopEngine(seed=20261202)
+        # Loop-learning Fix 4 parameters (absent in pre-v0.8.1
+        # savepoints: defaults apply — causal penalty + use reward).
+        loop_learning = snapshot.get("loop_learning_config", {})
+        mind.loop_learning_causal_penalty = bool(
+            loop_learning.get("causal_penalty", True))
+        mind.loop_learning_use_reward = bool(
+            loop_learning.get("use_reward", True))
+        mind.loops = LoopEngine(
+            seed=20261202,
+            causal_penalty=mind.loop_learning_causal_penalty,
+            use_reward=mind.loop_learning_use_reward)
         mind.soar = Soar()
         mind.clarion = Clarion()
         mind.gate = Gate()

@@ -109,6 +109,28 @@ class Fragment:
     # Omitted from JSON while 0.0, so pre-v0.8 savepoints and
     # never-retrieved fragments serialize exactly as before.
     protection: float = 0.0
+    # Canonization evidence (v0.8.1 Fix 1b): survivals in rebirth
+    # cycles where the fragment was used — returned by ACT-R
+    # retrieval (grant_protection marks it) or re-occurred (add()
+    # on existing content: loop-emission match / re-ingest / canon
+    # echo). Canonization requires at least one used survival
+    # (config canon_min_used_survivals); passive rarity survival
+    # alone no longer ratifies. used_this_cycle is the per-cycle
+    # flag rebirth consumes and clears. Omitted from JSON at
+    # defaults, so pre-v0.8.1 savepoints stay byte-identical.
+    used_survivals: int = 0
+    used_this_cycle: bool = False
+    # Canon dedup (v0.8.1 Fix 1a): hash of the existing canon this
+    # fragment merged into at ratification instead of becoming a
+    # second near-duplicate canon. None = not merged. Content is
+    # immutable per hash, so a merge verdict never expires.
+    merged_into: str | None = None
+    # Claim grace (v0.8.1 Fix 2a): rebirths of protection-floor
+    # grace remaining for an uncorroborated claim awaiting
+    # corroboration. None = grace not started; >0 = grace active;
+    # 0 = expired. Contested claims never hold grace. Grace never
+    # canonizes: the trust gate is unchanged.
+    grace_rebirths_left: int | None = None
 
     def set_embedding(self, vector: list[float] | None, embedder_id: str) -> None:
         """Store (or clear) this fragment's embedding vector + provenance."""
@@ -144,6 +166,14 @@ class Fragment:
             data["provenance"] = dict(self.provenance)
         if self.corroborated_by:
             data["corroborated_by"] = [dict(c) for c in self.corroborated_by]
+        if self.used_survivals:
+            data["used_survivals"] = self.used_survivals
+        if self.used_this_cycle:
+            data["used_this_cycle"] = True
+        if self.merged_into is not None:
+            data["merged_into"] = self.merged_into
+        if self.grace_rebirths_left is not None:
+            data["grace_rebirths_left"] = self.grace_rebirths_left
         return data
 
     @classmethod
@@ -175,6 +205,15 @@ class Fragment:
                         if isinstance(data.get("provenance"), dict) else None),
             corroborated_by=[dict(c) for c in data.get("corroborated_by", [])
                              if isinstance(c, dict)],
+            # Absent in pre-v0.8.1 savepoints: no used-survival
+            # evidence, not merged, grace not started.
+            used_survivals=int(data.get("used_survivals", 0)),
+            used_this_cycle=bool(data.get("used_this_cycle", False)),
+            merged_into=(str(data["merged_into"])
+                         if data.get("merged_into") is not None else None),
+            grace_rebirths_left=(int(data["grace_rebirths_left"])
+                                 if data.get("grace_rebirths_left") is not None
+                                 else None),
         )
 
 
@@ -224,6 +263,12 @@ class SymbolicMemory:
             else:
                 frag.count += 1
                 frag.last_seen_seq = self._seq
+                # Re-occurrence is use (v0.8.1 Fix 1b): the live
+                # field encountered this content again — loop
+                # emission match, owner re-ingest, or canon echo.
+                # Rebirth counts a survival in a used cycle as a
+                # used survival; passive presence does not qualify.
+                frag.used_this_cycle = True
                 if frag.archived:
                     # Re-occurrence revives an archived fragment: it is
                     # live input again, so it rejoins the spiral. The
@@ -345,16 +390,52 @@ class SymbolicMemory:
 
     # -- retrieval protection (v0.8.0 retention fix) ------------------------
 
+    def mark_used(self, hashes) -> list[str]:
+        """Mark fragments as used in the current rebirth cycle.
+
+        Use = the fragment did work this cycle: an ACT-R retrieval
+        hit (grant_protection calls this) or a re-occurrence
+        (add()). Rebirth turns a survival in a used cycle into a
+        used survival (v0.8.1 Fix 1b). Returns hashes newly marked.
+        """
+        marked = []
+        with self._lock:
+            for h in hashes:
+                frag = self._fragments.get(h)
+                if frag is not None and not frag.archived and not frag.used_this_cycle:
+                    frag.used_this_cycle = True
+                    marked.append(h)
+        return marked
+
+    def clear_used_cycle(self) -> int:
+        """Reset per-cycle use flags (rebirth consumed them).
+
+        Returns how many fragments carried the flag. A survival
+        counts as used only for the cycle in which the use
+        happened, so flags never leak across rebirth cycles.
+        """
+        cleared = 0
+        with self._lock:
+            for frag in self._fragments.values():
+                if frag.used_this_cycle:
+                    frag.used_this_cycle = False
+                    cleared += 1
+        return cleared
+
     def grant_protection(self, hashes, value: float) -> list[str]:
         """Raise protection to at least `value` for the named fragments.
 
         Called when ACT-R retrieval returns a fragment above
         threshold (pulse cycle and host ask): retrieval practice
         marks the fragment as recently used, and rebirth selection
-        may not prune it while protection holds. Returns the hashes
-        whose protection actually rose (for ledgering). A value
-        <= 0 disables grants.
+        may not prune it while protection holds. A retrieval hit
+        is also use evidence for canonization (v0.8.1 Fix 1b), so
+        named fragments are marked used even when their protection
+        is already at the grant value or protection is disabled
+        (value <= 0). Returns the hashes whose protection actually
+        rose (for ledgering). A value <= 0 disables grants.
         """
+        self.mark_used(hashes)
         if value <= 0.0:
             return []
         granted = []

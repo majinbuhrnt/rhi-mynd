@@ -80,6 +80,26 @@ DEFAULT_CONFIG = {
     "retention_protection_threshold": 0.5,
     "relief_max_passes": 8,
     "relief_protected_exponent": 0.5,
+    # v0.8.1 hardening (rebirth.py): uncorroborated claims hold a
+    # protection floor for claim_grace_rebirths rebirths after
+    # ingest (0 disables grace); a canon candidate whose word-
+    # 3-gram Jaccard overlap with an existing canon reaches
+    # canon_dedup_threshold merges into that canon instead of
+    # becoming a second canon (>1.0 disables dedup); canonization
+    # requires canon_min_used_survivals used survivals — survivals
+    # in cycles where the fragment was retrieved or re-occurred
+    # (0 restores passive canonization).
+    "claim_grace_rebirths": 5,
+    "canon_dedup_threshold": 0.5,
+    "canon_min_used_survivals": 1,
+    # Loop-learning Fix 4 (v0.8.1): collapse penalties require
+    # load-bearing patterns in the collapsing spiral (causal
+    # penalty), and survival rewards require retrieval of an
+    # emitted pattern in the cycle after the rebirth (use reward).
+    # Setting either to False restores the v0.8.0 presence/survival
+    # rule for A/B measurement.
+    "loop_learning_causal_penalty": True,
+    "loop_learning_use_reward": True,
     # Grounded reasoning loop (v0.8.0 section 4): bounded episodes.
     "reason": {
         "max_steps_per_episode": 12,
@@ -116,6 +136,10 @@ DEFAULT_CONFIG = {
         "corroboration_threshold": 0.5,
         "staleness_days": 180,
         "stale_retrieval_factor": 0.5,
+        # Weak-hit gap (v0.8.1 Fix 3a): a host ask whose best
+        # hit's cue-match quality falls below this floor ledgers
+        # `weak_hit` and becomes a research goal. <= 0 disables.
+        "weak_hit_margin": 0.5,
     },
     # Local-mind pairing preset (v0.8.0 section 5): name of the
     # applied config preset, or None for plain defaults.
@@ -292,6 +316,11 @@ class Store:
             retention_protection_threshold=float(cfg.get("retention_protection_threshold", 0.5)),
             relief_max_passes=int(cfg.get("relief_max_passes", 8)),
             relief_protected_exponent=float(cfg.get("relief_protected_exponent", 0.5)),
+            claim_grace_rebirths=int(cfg.get("claim_grace_rebirths", 5)),
+            canon_dedup_threshold=float(cfg.get("canon_dedup_threshold", 0.5)),
+            canon_min_used_survivals=int(cfg.get("canon_min_used_survivals", 1)),
+            loop_learning_causal_penalty=bool(cfg.get("loop_learning_causal_penalty", True)),
+            loop_learning_use_reward=bool(cfg.get("loop_learning_use_reward", True)),
         )
         self.save(mind)
         return mind

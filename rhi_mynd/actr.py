@@ -159,6 +159,45 @@ def activation(fragment: Fragment, times: dict[str, list[int]], now: int,
     return a
 
 
+def activation_margin(activation_value: float,
+                      threshold: float = DEFAULT_THRESHOLD) -> float:
+    """How far an activation sits above the retrieval threshold.
+
+    Reported alongside match quality for audit; it is NOT the
+    weak-hit criterion (v0.8.1 Fix 3a): base-level rehearsal
+    inflates activation for hyper-rehearsed fragments, so a large
+    margin can hide a poor cue match — exactly the blind spot
+    Fix 3a closes."""
+    return activation_value - threshold
+
+
+def match_quality(fragment: Fragment, cues: list[str]) -> float:
+    """Cue-match quality of a chunk in [0, 1] (v0.8.1 Fix 3a).
+
+    Mean per-cue match: an exact cue token in the chunk scores
+    1.0; an absent cue scores its (floored) embedding cosine
+    against the chunk, so morphological near-matches earn partial
+    credit and unrelated cues earn ~0. Deliberately independent
+    of base-level rehearsal: a hyper-rehearsed fragment that
+    contains one of four query cues scores ~0.25 no matter how
+    often it has been retrieved, while a fragment matching every
+    cue scores 1.0. This is the partial-match measure the
+    weak-hit gap uses (config `research.weak_hit_margin` is the
+    minimum acceptable quality; <= 0 disables weak-hit gaps)."""
+    if not cues:
+        return 1.0
+    chunk_tokens = set(fragment.tokens)
+    chunk_vec = embed_mod.embed(fragment.text)
+    total = 0.0
+    for cue in cues:
+        if cue in chunk_tokens:
+            total += 1.0
+        else:
+            total += max(0.0, embed_mod.cosine(embed_mod.embed(cue),
+                                               chunk_vec))
+    return total / len(cues)
+
+
 def retrieve(memory: SymbolicMemory, ledger, cues: list[str],
              threshold: float = DEFAULT_THRESHOLD, k: int = 5,
              stale_factor: float = DEFAULT_STALE_FACTOR) -> list[tuple[Fragment, float]]:

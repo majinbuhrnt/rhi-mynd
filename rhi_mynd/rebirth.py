@@ -46,6 +46,55 @@ Rules:
   canon. This answers the v0.7.0 benchmark finding (memory recall
   2/20, loss storage-side: rarity ordering alone penalized new
   fragments against strength-boosted incumbents).
+- Canon dedup (v0.8.1 Fix 1a): protection also let mediocre
+  fragments canonize and near-duplicate canons accumulate (canons
+  7 -> 18 in the retention benchmark). At ratification a candidate
+  is compared against existing canons with the corroboration
+  machinery (word-3-gram Jaccard, research.shingle_overlap,
+  threshold canon_dedup_threshold). A near-duplicate candidate
+  merges into the existing canon instead of becoming a second
+  canon: the canon is re-corroborated (staleness cleared,
+  provenance refreshed), the candidate stays in memory at its
+  tier with merged_into set, and the merge is ledgered
+  (canon_merged). Content is immutable per hash, so a merge
+  verdict is permanent while the canon exists (canons are never
+  removed).
+- Used-survival requirement (v0.8.1 Fix 1b): canonization
+  requires at least canon_min_used_survivals (default 1) used
+  survivals — survivals in cycles where the fragment was
+  retrieved (ACT-R hit) or re-occurred (loop-emission match /
+  re-ingest / echo). Passive rarity survival still counts toward
+  the survival total but cannot by itself ratify. Measured
+  boundary (retention benchmark): the benchmark's 18 canons are
+  distinct facts (pairwise shingle overlap < 0.3), each with one
+  arrival-cycle used survival (the ingest pulse retrieves the
+  just-ingested fragment by its own cues); excluding arrival-
+  cycle use dropped canon count to 1 but collapsed recall
+  8/20 -> 3/20, because canonization during ingest is
+  load-bearing for retention. The Fix 1 canon-count target is
+  therefore not met on this benchmark and is reported as such;
+  the mechanisms stand (dedup merges true near-duplicates;
+  used-survival blocks purely passive canonization), and the
+  count target needs a quality-based replacement, not tuning. Canon-eligible
+  fragments (corroborated/owner-ratified claims) satisfy the
+  requirement through corroboration: external validation is use
+  evidence of a stronger kind, and blocking the trust ladder's
+  final step would break the research contract. The basis is
+  ledgered in canon_ratified. Note on the spec's "unprotected
+  used survival" wording: under default config a retrieval hit
+  grants protection, so a same-cycle unprotected+retrieved
+  survival cannot occur via the retrieval path; the requirement
+  is therefore implemented as a used-survival requirement (any
+  protection state), which is what stops passive canonization
+  while keeping ACT-R hits qualifying, as the spec's own
+  "retrieved (ACT-R hit)" wording intends.
+- Claim grace (v0.8.1 Fix 2a): uncorroborated claim-tier
+  fragments hold a protection floor (treated as protected) for
+  up to claim_grace_rebirths (default 5) rebirths after ingest,
+  so a claim is not pruned before a corroborating source can
+  arrive. Grace expiry is ledgered (claim_grace_expired) and
+  normal retention resumes. Grace never canonizes (trust gate
+  unchanged) and contested claims never hold grace.
 """
 
 from __future__ import annotations
@@ -54,6 +103,7 @@ import math
 
 from .memory import Fragment, SymbolicMemory
 from .oct1 import OctState, compute
+from .research import shingle_overlap
 
 KEEP_FRACTION = 0.20        # doc 01: keep the rarest 20%
 SURVIVOR_STRENGTH_FACTOR = 1.5
@@ -68,6 +118,13 @@ DEFAULT_PROTECTION_THRESHOLD = 0.5
 # Proportional-relief defaults (config: relief_*).
 DEFAULT_RELIEF_MAX_PASSES = 8
 DEFAULT_RELIEF_PROTECTED_EXPONENT = 0.5
+# v0.8.1 hardening defaults. Each is settable to a disabling
+# value for A/B measurement: claim_grace_rebirths 0 (no grace),
+# canon_dedup_threshold > 1.0 (Jaccard never reaches it),
+# canon_min_used_survivals 0 (passive canonization restored).
+DEFAULT_CLAIM_GRACE_REBIRTHS = 5
+DEFAULT_CANON_DEDUP_THRESHOLD = 0.5
+DEFAULT_CANON_MIN_USED_SURVIVALS = 1
 
 
 def _rarity_key(frag: Fragment):
@@ -75,10 +132,50 @@ def _rarity_key(frag: Fragment):
     return (frag.count, -frag.strength, frag.first_seen_seq)
 
 
+def _grace_active(frag: Fragment) -> bool:
+    """Claim grace (v0.8.1 Fix 2a): an uncorroborated, uncontested
+    claim inside its grace window holds a protection floor."""
+    return (
+        frag.tier == "claim"
+        and not frag.contested
+        and (frag.grace_rebirths_left or 0) > 0
+    )
+
+
 def _is_protected(frag: Fragment, protection_threshold: float) -> bool:
     """Prune/relief protection: retrieval protection at/over threshold,
-    or canon-eligible tier (a claim that earned promotion)."""
-    return frag.protection >= protection_threshold or frag.tier == "canon_eligible"
+    canon-eligible tier (a claim that earned promotion), or an
+    active claim-grace window (v0.8.1 Fix 2a)."""
+    return (
+        frag.protection >= protection_threshold
+        or frag.tier == "canon_eligible"
+        or _grace_active(frag)
+    )
+
+
+def _find_merge_target(
+    memory: SymbolicMemory,
+    candidate: Fragment,
+    dedup_threshold: float,
+) -> tuple[Fragment, float] | None:
+    """Existing canon near-duplicating `candidate`, if any (Fix 1a).
+
+    Word-3-gram Jaccard via research.shingle_overlap — the same
+    near-duplicate machinery corroboration uses. Deterministic:
+    canons are scanned in hash order and the highest overlap wins
+    (ties keep the first, i.e. smallest hash). A threshold > 1.0
+    disables dedup (Jaccard never exceeds 1.0).
+    """
+    best: tuple[Fragment, float] | None = None
+    canons = sorted(
+        (f for f in memory.fragments() if f.canon and f.hash != candidate.hash),
+        key=lambda f: f.hash,
+    )
+    for canon in canons:
+        overlap = shingle_overlap(candidate.tokens, canon.tokens)
+        if overlap >= dedup_threshold and (best is None or overlap > best[1]):
+            best = (canon, overlap)
+    return best
 
 
 def plan_rebirth(
@@ -96,8 +193,11 @@ def plan_rebirth(
     promotion is earned survival, and pruning a promoted claim
     before it can accrue the survivals canonization requires would
     make the trust ladder unclimbable (research benchmark, v0.8.0).
-    From the remaining unprotected pool, the rarest KEEP_FRACTION
-    survive (at least one, if that pool is non-empty).
+    Claim-tier fragments inside their grace window (v0.8.1 Fix 2a)
+    are likewise kept: the grace floor exists so corroboration has
+    time to arrive. From the remaining unprotected pool, the
+    rarest KEEP_FRACTION survive (at least one, if that pool is
+    non-empty).
     """
     fragments = memory.fragments()
     canons = [f for f in fragments if f.canon]
@@ -241,28 +341,83 @@ def execute_rebirth(
     protection_decay: float = DEFAULT_PROTECTION_DECAY,
     relief_max_passes: int = DEFAULT_RELIEF_MAX_PASSES,
     relief_protected_exponent: float = DEFAULT_RELIEF_PROTECTED_EXPONENT,
+    claim_grace_rebirths: int = DEFAULT_CLAIM_GRACE_REBIRTHS,
+    canon_dedup_threshold: float = DEFAULT_CANON_DEDUP_THRESHOLD,
+    canon_min_used_survivals: int = DEFAULT_CANON_MIN_USED_SURVIVALS,
 ) -> dict:
     """Run one collapse/rebirth cycle. Returns a summary dict.
 
     Order of operations (framework section 5):
     1. Ledger: collapse_detected (C, M, T, drag).
-    2. Plan keep/drop (canons + retrieval-protected kept; rarest
-       unprotected survive); ledger: rebirth_planned.
-    3. Prune; survivors gain a survival and strength.
-    4. Proportional relief until C <= T (scaling, then drops).
-    5. Ratify canons at CANON_SURVIVALS survivals (dedup by content hash).
-    6. Decay retrieval protection one cycle.
-    7. Ledger: rebirth_complete with the post-rebirth OCT state.
+    2. Start claim-grace windows for newly seen claims (Fix 2a);
+       ledger: claim_grace_started.
+    3. Plan keep/drop (canons + retrieval-protected + grace-held
+       kept; rarest unprotected survive); ledger: rebirth_planned.
+    4. Prune; survivors gain a survival and strength; survivals
+       in used cycles also gain a used survival (Fix 1b).
+    5. Proportional relief until C <= T (scaling, then drops).
+    6. Ratify canons at CANON_SURVIVALS survivals with the
+       used-survival requirement met; near-duplicate candidates
+       merge into the existing canon instead (Fix 1a; ledger:
+       canon_merged). Dedup by content hash as before.
+    7. Age claim-grace windows one rebirth; ledger expiries
+       (claim_grace_expired). Clear per-cycle use flags.
+    8. Decay retrieval protection one cycle.
+    9. Ledger: rebirth_complete with the post-rebirth OCT state.
     """
     ledger.append(
         "collapse_detected",
         {"C": oct_state.C, "M": oct_state.M, "T": oct_state.threshold, "drag": oct_state.drag},
     )
+
+    # Claim grace (v0.8.1 Fix 2a): a claim's window starts at the
+    # first rebirth after its ingest. Contested claims never start
+    # one (held for owner/trusted resolution by design).
+    grace_started: list[str] = []
+    grace_expired: list[str] = []
+    if claim_grace_rebirths > 0:
+        for frag in memory.fragments():
+            if (
+                frag.tier == "claim"
+                and not frag.contested
+                and frag.grace_rebirths_left is None
+            ):
+                frag.grace_rebirths_left = int(claim_grace_rebirths)
+                grace_started.append(frag.hash)
+                ledger.append(
+                    "claim_grace_started",
+                    {
+                        "hash": frag.hash,
+                        "text": frag.text,
+                        "rebirths": int(claim_grace_rebirths),
+                    },
+                )
+    # A claim contested mid-window loses grace immediately
+    # (contested claims are held for owner/trusted resolution, not
+    # corroboration). Revoke before planning so the revocation is
+    # ledgered even if the now-unprotected claim is pruned by
+    # this same rebirth.
+    for frag in memory.fragments():
+        if (
+            frag.tier == "claim"
+            and frag.contested
+            and (frag.grace_rebirths_left or 0) > 0
+        ):
+            frag.grace_rebirths_left = 0
+            grace_expired.append(frag.hash)
+            ledger.append(
+                "claim_grace_expired",
+                {"hash": frag.hash, "text": frag.text, "reason": "contested"},
+            )
+
     keep, drop = plan_rebirth(memory, protection_threshold)
     keep_hashes = {f.hash for f in keep}
     protected_kept = sorted(
         f.hash for f in keep
         if not f.canon and f.protection >= protection_threshold
+    )
+    grace_kept = sorted(
+        f.hash for f in keep if not f.canon and _grace_active(f)
     )
     ledger.append(
         "rebirth_planned",
@@ -272,6 +427,7 @@ def execute_rebirth(
             "keep_count": len(keep),
             "drop_count": len(drop),
             "protected_kept": protected_kept,
+            "grace_kept": grace_kept,
         },
     )
 
@@ -295,6 +451,7 @@ def execute_rebirth(
     )
 
     new_canons: list[Fragment] = []
+    merged_canons: list[dict] = []
     for frag in memory.fragments():
         if frag.canon or not selection_pressure:
             continue
@@ -306,6 +463,15 @@ def execute_rebirth(
         # cycle — use plus selection, not use alone.
         frag.rebirths_survived += 1
         frag.strength *= SURVIVOR_STRENGTH_FACTOR
+        # Used-survival accounting (v0.8.1 Fix 1b): a survival in
+        # a cycle where the fragment was retrieved or re-occurred
+        # is evidence of use; passive presence is not. (Arrival-
+        # cycle self-retrieval counts: excluding it was measured
+        # to collapse retention-benchmark recall 8/20 -> 3/20,
+        # because canonization during ingest is load-bearing for
+        # retention — see docs/BENCHMARKS.md v0.8.1 notes.)
+        if frag.used_this_cycle:
+            frag.used_survivals += 1
         # Research trust gate (v0.8): web-derived fragments ratify
         # only once corroborated/owner-ratified (tier canon_eligible).
         # Claim-tier and contested fragments accrue survivals but are
@@ -313,21 +479,115 @@ def execute_rebirth(
         # overwritten or joined by uncorroborated web content.
         if frag.tier == "claim" or frag.contested:
             continue
-        if frag.rebirths_survived >= CANON_SURVIVALS:
-            frag.canon = True
-            new_canons.append(frag)
-            ledger.append(
-                "canon_ratified",
+        if frag.merged_into is not None:
+            # Already merged into an existing canon (Fix 1a):
+            # content is immutable, so the verdict stands.
+            continue
+        if frag.rebirths_survived < CANON_SURVIVALS:
+            continue
+        # Used-survival requirement (Fix 1b): passive rarity
+        # survival alone no longer ratifies. Canon-eligible
+        # fragments meet the requirement through corroboration —
+        # external validation is stronger use evidence than a
+        # retrieval hit, and the trust ladder's final step must
+        # stay climbable (research contract).
+        used_ok = (
+            canon_min_used_survivals <= 0
+            or frag.used_survivals >= canon_min_used_survivals
+            or frag.tier == "canon_eligible"
+        )
+        if not used_ok:
+            continue
+        # Canon dedup (Fix 1a): a near-duplicate of an existing
+        # canon merges into it instead of becoming a second canon.
+        merge = _find_merge_target(memory, frag, canon_dedup_threshold)
+        if merge is not None:
+            canon, overlap = merge
+            cleared_stale = canon.stale
+            canon.stale = False
+            canon.corroborated_by.append({
+                "via": "canon_merge",
+                "candidate_hash": frag.hash,
+                "overlap": overlap,
+            })
+            frag.merged_into = canon.hash
+            entry = ledger.append(
+                "canon_merged",
                 {
-                    "hash": frag.hash,
-                    "text": frag.text,
+                    "candidate_hash": frag.hash,
+                    "candidate_text": frag.text,
+                    "canon_hash": canon.hash,
+                    "overlap": overlap,
+                    "cleared_stale": cleared_stale,
                     "survivals": frag.rebirths_survived,
-                    # Web-derived canons carry their fetch provenance
-                    # into the canon record (staleness decay reads it).
-                    **({"tier": frag.tier, "provenance": dict(frag.provenance)}
-                       if frag.provenance is not None else {}),
+                    "used_survivals": frag.used_survivals,
                 },
             )
+            # Merge counts as re-corroboration: refresh the
+            # canon's provenance clock so the staleness pass
+            # measures age from the merge, mirroring
+            # research._recorroborate_canon. The timestamp comes
+            # from the ledger entry just written (logical time
+            # of the record), not a fresh wall-clock read.
+            if canon.provenance is not None:
+                canon.provenance["fetched_at"] = entry["ts"]
+                canon.provenance["fetched_seq"] = entry["seq"]
+                canon.provenance["last_corroborated_by"] = (
+                    f"canon_merge:{frag.hash}"
+                )
+            merged_canons.append(
+                {"candidate": frag.hash, "canon": canon.hash}
+            )
+            continue
+        frag.canon = True
+        new_canons.append(frag)
+        if canon_min_used_survivals <= 0:
+            basis = "survivals_only"
+        elif frag.used_survivals >= canon_min_used_survivals:
+            basis = "used_survival"
+        else:
+            basis = "corroboration"
+        ledger.append(
+            "canon_ratified",
+            {
+                "hash": frag.hash,
+                "text": frag.text,
+                "survivals": frag.rebirths_survived,
+                # Ratification basis (Fix 1b): why the survival
+                # evidence was sufficient.
+                "used_survivals": frag.used_survivals,
+                "min_used_survivals": canon_min_used_survivals,
+                "basis": basis,
+                # Web-derived canons carry their fetch provenance
+                # into the canon record (staleness decay reads it).
+                **({"tier": frag.tier, "provenance": dict(frag.provenance)}
+                   if frag.provenance is not None else {}),
+            },
+        )
+
+    # Claim grace aging (v0.8.1 Fix 2a): each rebirth consumes one
+    # grace cycle for surviving claims. Window expiry is ledgered;
+    # normal retention applies from the next rebirth. Contested
+    # revocation happens before planning (above). Promoted claims
+    # leave the claim tier, so their grace simply stops applying —
+    # promotion is ledgered by research (claim_promoted).
+    for frag in memory.fragments():
+        if frag.tier != "claim" or frag.contested:
+            continue
+        if frag.grace_rebirths_left is None or frag.grace_rebirths_left <= 0:
+            continue
+        frag.grace_rebirths_left -= 1
+        if frag.grace_rebirths_left == 0:
+            grace_expired.append(frag.hash)
+            ledger.append(
+                "claim_grace_expired",
+                {"hash": frag.hash, "text": frag.text,
+                 "reason": "window_elapsed"},
+            )
+
+    # Per-cycle use flags are consumed by this rebirth (Fix 1b):
+    # use evidence attaches to the cycle in which it happened.
+    memory.clear_used_cycle()
 
     # Retrieval protection decays one cycle per rebirth: a fragment
     # retrieved this pulse was protected through this rebirth at
@@ -345,6 +605,10 @@ def execute_rebirth(
         "dropped": sorted(f.hash for f in dropped),
         "relief_dropped": sorted(f.hash for f in relief_dropped),
         "new_canons": [f.hash for f in new_canons],
+        "merged_canons": merged_canons,
+        "grace_started": sorted(grace_started),
+        "grace_expired": sorted(grace_expired),
+        "grace_kept": grace_kept,
         "selection_pressure": selection_pressure,
         "echoes_cleared": echoes_cleared,
         # Historical key: fragments whose counts relief adjusted.

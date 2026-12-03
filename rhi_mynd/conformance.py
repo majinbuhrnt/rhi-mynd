@@ -527,7 +527,11 @@ def check_research_gate_discipline() -> dict:
                     and e["data"]["hash"] == contested.hash], \
             "contested claim was promoted"
         # Contested claim cannot canonize through rebirth, even at
-        # the survival threshold; the promoted claim can.
+        # the survival threshold; the promoted claim completes the
+        # trust ladder. Since v0.8.1 Fix 1a the promoted claim —
+        # a near-duplicate of the seeded canon it corroborates —
+        # completes the ladder by merging into that canon
+        # (re-corroborating it) instead of becoming a second canon.
         good.rebirths_survived = 2
         contested.rebirths_survived = 2
         good.strength = 10.0
@@ -536,7 +540,12 @@ def check_research_gate_discipline() -> dict:
             mind.memory.add(f"filler fragment number {i} for selection", kind="test")
         execute_rebirth(mind.memory, mind.ledger, mind.oct.state,
                         mind.threshold, mind.require_drag)
-        assert good.canon, "canon-eligible claim did not ratify at 3 survivals"
+        assert good.merged_into == canon.hash, \
+            "canon-eligible claim did not complete the ladder at 3 survivals"
+        assert [e for e in mind.ledger.entries()
+                if e["event"] == "canon_merged"
+                and e["data"]["candidate_hash"] == good.hash], \
+            "canon merge not ledgered"
         assert not contested.canon, "contested claim canonized through rebirth"
         assert canon.canon, "existing canon was disturbed"
         ok, bad = mind.ledger.verify()
@@ -544,7 +553,7 @@ def check_research_gate_discipline() -> dict:
         store.release_lock()
         return {"off_allowlist_denied": True, "corroboration_promotes": True,
                 "contested_held": True, "contested_cannot_canonize": True,
-                "canon_eligible_ratifies": True}
+                "canon_eligible_completes_ladder": True}
 
 
 CHECKS = [

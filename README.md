@@ -2,9 +2,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 0.8.0](https://img.shields.io/badge/version-0.8.0-informational.svg)](CHANGELOG.md)
+[![Version 0.8.1](https://img.shields.io/badge/version-0.8.1-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24768741-blue.svg)](https://doi.org/10.5281/zenodo.24768741)
-[![Tests](https://img.shields.io/badge/tests-275%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-309%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -159,6 +159,11 @@ Logs, ledgers, save points, and calibration reports land in `runs/`.
   chain; 15D v3 is the published scoring scale. Stage C computes the
   full 9D set from real runs as candidate operational inputs; the
   dimension-by-dimension mapping and validation remain future work.
+  Note: "15D-∞" A/B in the archive are historical chain variants,
+  not the scale — published 15D v3 (DOI 10.5281/zenodo.24496719)
+  is the only scoring scale this framework uses. 9D metrics read
+  Mynd's internals and are diagnostic for this brain; they are not
+  yet a general ruler for other architectures.
 
 ## Failures found and fixed (all with regression tests)
 
@@ -234,22 +239,36 @@ leading configs.
   fixed 50-fact task after the v0.8.0 retention fix (retrieval
   protection + proportional relief + ACT-R fan/partial-matching;
   was 2/20 — remaining loss is still storage-side, see
-  docs/BENCHMARKS.md). Research-loop and reasoning benchmarks run
+  docs/BENCHMARKS.md). Canon count rose with retention (7→18);
+  v0.8.1 verified the 18 are distinct facts (max pairwise overlap
+  0.159), each with a used survival — canon dedup and the
+  used-survival rule now structurally prevent near-duplicate and
+  purely passive canons. Research-loop and reasoning benchmarks run
   on fake corpora/providers; live-model numbers are reported as
   not run. No external benchmark (SWE-bench etc.) has been run;
   that needs a real model.
+- **Gap detection is proxy-based:** unanswered asks, contradictions,
+  stuck states, owner topics, and (v0.8.1) weak hits — a best
+  retrieval below the match-quality floor ledgers `weak_hit` and
+  becomes a research goal. True SOAR impasse emission from C2 is
+  a designed follow-up, not yet built.
 - **Autonomous learning is gated, not open:** the research organ
   fetches only allowlisted hosts (robots.txt respected), within
   budgets, and only after the owner configures a search provider.
   Web claims cannot canonize without corroboration or owner
-  ratification. Unpromoted claims can still be pruned before a
-  corroborating source arrives.
+  ratification. v0.8.1 gives unpromoted claims a bounded grace
+  window (5 rebirths) awaiting corroboration, with corroboration
+  fetches prioritized; claims that never corroborate expire out
+  of grace and face normal retention.
 - **Loop semantics are Stage C's interpretation** of the chain's 5-loop
   core: derived emissions, starter set of 8 sub-loops. The 125-loop
   population grows by registration. Loop learning is outcome-driven
-  **weight adaptation** (±0.05 per rebirth outcome, clamped), not
-  gradient learning; whether the adapted weights improve any measured
-  outcome is unvalidated.
+  **weight adaptation** (±0.05, clamped), not gradient learning.
+  v0.8.1 made it causal: penalties only for emissions whose
+  patterns carried load into the collapse; rewards only for
+  survivals that were actually retrieved afterward. Every change
+  ledgers its basis. Whether adapted weights improve any measured
+  outcome is still unvalidated.
 - **Shell scope:** single-writer (one process per home, lock-enforced);
   daemon is a foreground loop, not a system service. S4 world access
   is narrow by design: top-level inbox files only, text only, size
