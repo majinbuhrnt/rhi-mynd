@@ -53,7 +53,7 @@ Python 3.11+, no packages, no internet. Try
 `python -m rhi_mynd ingest examples/sample_notes.txt`, then
 `python -m rhi_mynd status`.
 
-**License:** MPL-2.0. See [LICENSE](LICENSE). In plain terms: people
+Copyright (c) 2026 Bryan L Buhrman. **License:** MPL-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). In plain terms: people
 can use RHI Mynd in their own projects, including paid products, and
 combine it with other code; changes to RHI Mynd's own files that are
 shared must stay under MPL-2.0.
