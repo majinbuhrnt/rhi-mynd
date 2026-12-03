@@ -40,7 +40,14 @@ class TestMyndSession(unittest.TestCase):
             self.assertEqual(before, after)
             self.assertTrue(hits)
             self.assertEqual(set(hits[0]), {"text", "strength", "hash",
-                                            "activation", "canon"})
+                                            "activation", "canon",
+                                            # v0.8 research trust marking
+                                            "tier", "contested", "stale",
+                                            "source"})
+            self.assertEqual(hits[0]["tier"], "memory")
+            self.assertFalse(hits[0]["contested"])
+            self.assertFalse(hits[0]["stale"])
+            self.assertIsNone(hits[0]["source"])
             events = [e for e in s.mind.ledger.entries()
                       if e["event"] == "host_query"]
             self.assertEqual(len(events), 1)

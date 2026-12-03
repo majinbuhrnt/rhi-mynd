@@ -20,6 +20,16 @@ Five tasks, all stdlib-only, fixed inputs, throwaway temp homes:
                         timestamps/hashes (conformance method).
 (e) throughput          pulses/sec over 500 ingest pulses (idle
                         heartbeat throughput reported secondarily).
+(g) research_loop       fake web corpus through the real
+                        ResearchOrgan + S4 gate: gaps, fetches,
+                        claims, promotions, contested holds,
+                        ask-before vs ask-after, claim survival.
+(h) reasoning           multi-step tool episodes with verified
+                        outcomes; denials handled, replans.
+(i) mynd_vs_model       long-horizon persistence across
+                        close/reopen + provenance, vs stateless
+                        provider calls; live model probed, never
+                        assumed.
 
 Everything runs through MyndSession (rhi_mynd.api), the public
 embedding API, plus the gate/world surfaces the API itself points
@@ -51,7 +61,20 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from benchmarks.tasks import COLLAPSE_TEXT, FACTS, PULSE_TEXTS, QUERIES, RECOVERY_TEXTS
+from benchmarks.tasks import (
+    COLLAPSE_TEXT,
+    FACTS,
+    LONG_HORIZON_FACTS,
+    LONG_HORIZON_QUERIES,
+    PULSE_TEXTS,
+    QUERIES,
+    REASONING_TASKS,
+    RECOVERY_TEXTS,
+    RESEARCH_ALLOWLIST,
+    RESEARCH_CORPUS,
+    RESEARCH_QUESTIONS,
+    RESEARCH_SEED_CANON,
+)
 from rhi_mynd.api import MyndSession
 from rhi_mynd.lattice import Gate, WorldPolicy
 from rhi_mynd.oct1 import compute as oct_compute
@@ -67,6 +90,9 @@ HONEST_LIMITS = [
     "Recall is measured after the brain's own rebirth pruning during ingest; storage retention and retrieval are reported separately so the loss is attributable.",
     "Throughput is single-machine, single-process, includes ledger file writes; absolute numbers do not transfer across hardware.",
     "Determinism excludes ledger entry timestamps and chain hashes by design (wall-clock ledger); content hashes inside event data are deterministic and compared.",
+    "Research-loop numbers use a fake in-memory corpus through the real gate; claim survival across later research pulses is measured separately from ledger promotions.",
+    "Reasoning tasks measure gate/replan/verify mechanics on four harness-shaped episodes, not general problem-solving.",
+    "Mynd+model vs model-alone uses the fake provider unless a live model answers; live-model status is probed and recorded, never assumed.",
 ]
 
 
@@ -155,6 +181,17 @@ def task_memory_recall() -> dict:
                 "retrieval_given_retained": (
                     round(retrieved_given_retained / retained_targets, 4)
                     if retained_targets else None),
+                # v0.7.0 baseline on this same harness (evidence
+                # benchmarks_20261202.json, run 2026-12-03): the
+                # retention fix is measured against these numbers.
+                "baseline_v070": {
+                    "hits": 2, "hit_rate": 0.1, "hit_at_1_rate": 0.05,
+                    "fragments_retained": 13, "canons": 7,
+                    "rebirths_during_ingest": 13,
+                    "targets_exact_retained": 2,
+                    "retrieval_given_retained": 1.0,
+                    "source": "evidence/benchmarks_20261202.json",
+                },
                 "per_query": per_query,
             }
 
@@ -451,6 +488,433 @@ def task_throughput(pulses: int = 500) -> dict:
     }
 
 
+# ---------------------------------------------------- (g) research loop
+
+def _configured_home(td: str, overrides: dict) -> str:
+    """Create a home dir with config overrides merged over defaults."""
+    from rhi_mynd.store import Store
+
+    home = os.path.join(td, "home")
+    os.makedirs(home, exist_ok=True)
+    cfg = Store(home).config()
+    for key, value in overrides.items():
+        if isinstance(value, dict) and isinstance(cfg.get(key), dict):
+            merged = dict(cfg[key])
+            merged.update(value)
+            cfg[key] = merged
+        else:
+            cfg[key] = value
+    with open(os.path.join(home, "config.json"), "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=2)
+    return home
+
+
+def task_research_loop(max_pulses: int = 6) -> dict:
+    """Impasse-driven learning over a fake web corpus (offline).
+
+    Seeds a canon, asks seeded questions (unanswered asks become
+    research gaps), runs research pulses through the real
+    ResearchOrgan + FakeSearchProvider + S4 gate, then re-asks.
+    Measures goals by trigger, fetches ok/denied, claims,
+    promotions, contested holds, and ask-before vs ask-after.
+    """
+    overrides = {
+        "world": {"http_enabled": True,
+                  "http_allowlist": RESEARCH_ALLOWLIST,
+                  "allow_http": False},
+        "research": {"enabled": True, "search_provider": "fake",
+                     "fake_corpus": RESEARCH_CORPUS,
+                     "max_fetches_per_pulse": 6,
+                     "max_fetches_per_day": 50},
+    }
+    with tempfile.TemporaryDirectory() as td:
+        home = _configured_home(td, overrides)
+        with MyndSession.open(home) as session:
+            # Seed the canon the contested claim will negate.
+            # Fixture seeding through the real rebirth machinery:
+            # ingest the seed once (retrieval protection via a
+            # real ask), then drive selection cycles with diverse
+            # filler + a collapse driver until the seed ratifies.
+            # (Repeated seed ingest instead would rehearse the
+            # seed until it weakly answers every query, which
+            # suppresses gap detection — measured, see docs.)
+            from rhi_mynd.oct1 import compute as oct_compute_local
+            from rhi_mynd.rebirth import execute_rebirth
+
+            session.ingest(RESEARCH_SEED_CANON, source="benchmark")
+            session.ask("winter wheat north field")
+            fillers = [
+                "quartz lantern flickers beside the frozen harbor",
+                "velvet compass points toward unmapped orchards",
+                "silent abacus counts falling maple seeds",
+                "copper kettle hums beneath winter windows",
+                "paper crane drifts over midnight reservoirs",
+                "amber telescope gathers distant comet light",
+                "willow basket carries river polished stones",
+                "iron key unlocks the garden archive door",
+                "marble staircase winds toward quiet observatories",
+                "cedar violin echoes through empty cathedrals",
+            ]
+            canon_seeded = False
+            for _round in range(6):
+                for text in fillers:
+                    session.mind.memory.add(text)
+                for _ in range(8):
+                    session.mind.memory.add(COLLAPSE_TEXT)
+                session.ask("winter wheat north field")
+                state = oct_compute_local(
+                    session.mind.memory.pattern_counts(),
+                    session.mind.threshold, session.mind.require_drag)
+                if state.collapsed:
+                    execute_rebirth(
+                        session.mind.memory, session.mind.ledger, state,
+                        session.mind.threshold, session.mind.require_drag,
+                        protection_threshold=session.mind.retention_protection_threshold,
+                        protection_decay=session.mind.retention_protection_decay,
+                        relief_max_passes=session.mind.relief_max_passes,
+                        relief_protected_exponent=session.mind.relief_protected_exponent)
+                if any(c["text"] == RESEARCH_SEED_CANON
+                       for c in session.status()["canons"]):
+                    canon_seeded = True
+                    break
+
+            def ask_all() -> list[dict]:
+                out = []
+                for question, keyword, _expected in RESEARCH_QUESTIONS:
+                    hits = session.ask(question, k=TOP_K)
+                    hit = next((h for h in hits if keyword in h["text"]), None)
+                    out.append({
+                        "question": question,
+                        "keyword": keyword,
+                        "hit": hit is not None,
+                        "tier": (hit or {}).get("tier"),
+                        "contested": bool((hit or {}).get("contested", False)),
+                        "any_contested": any(
+                            h.get("contested") for h in hits),
+                        "canon": bool((hit or {}).get("canon", False)),
+                    })
+                return out
+
+            before = ask_all()
+            # Owner-queued topics: the off-allowlist domain (fetch
+            # must be denied by the S4 gate) and the contested
+            # topic (the seeded canon answers that ask, so no
+            # unanswered-ask gap forms for it — owner queue is
+            # the honest route, and it exercises that trigger).
+            session.learn("basalt volcanic cliff")
+            session.learn("north field wheat country")
+            pulses = 0
+            for _ in range(max_pulses):
+                session.research_pulse()
+                pulses += 1
+                goals = session.research_status()["goals"]
+                if goals and all(g["status"] != "open" for g in goals):
+                    break
+            after = ask_all()
+
+            # Claim survival at ask-after time: research pulses
+            # themselves drive rebirths, and a claim whose
+            # retrieval protection lapses can be pruned by later
+            # goals' pulses. Ledger promotions and live survival
+            # are reported separately — learning happened either
+            # way; retention of claims is its own measurement.
+            surviving_claims = sorted(
+                (f.provenance or {}).get("url", "")
+                for f in session.mind.memory.fragments()
+                if (f.provenance or {}).get("url"))
+            promoted_surviving = [
+                (f.provenance or {}).get("url", "")
+                for f in session.mind.memory.fragments()
+                if (f.tier == "canon_eligible" or f.canon)
+                and (f.provenance or {}).get("url")]
+
+            # Canonization stage: drive selection cycles and see
+            # whether the promoted claim ratifies (claim-tier and
+            # contested fragments must not).
+            canons_before = len(session.status()["canons"])
+            for _round in range(4):
+                for _ in range(8):
+                    session.mind.memory.add(COLLAPSE_TEXT)
+                session.ask("harbor lighthouse flashes night")
+                state = oct_compute_local(
+                    session.mind.memory.pattern_counts(),
+                    session.mind.threshold, session.mind.require_drag)
+                if state.collapsed:
+                    execute_rebirth(
+                        session.mind.memory, session.mind.ledger, state,
+                        session.mind.threshold, session.mind.require_drag,
+                        protection_threshold=session.mind.retention_protection_threshold,
+                        protection_decay=session.mind.retention_protection_decay,
+                        relief_max_passes=session.mind.relief_max_passes,
+                        relief_protected_exponent=session.mind.relief_protected_exponent)
+            canons_after = session.status()["canons"]
+            # Canonization is judged on the claim fragments
+            # themselves (by provenance), not on any fragment
+            # whose text mentions the keyword — loop emissions
+            # recombine claim tokens and can canonize separately.
+            def claim_canonized(urls) -> bool:
+                return any(
+                    f.canon and (f.provenance or {}).get("url") in urls
+                    for f in session.mind.memory.fragments(
+                        include_archived=True))
+            lighthouse_canon = claim_canonized(
+                {"https://alpha.example/lighthouse",
+                 "https://beta.example/lighthouse"})
+            quarry_canon = claim_canonized({"https://gamma.example/quarry"})
+            contested_canon = claim_canonized({"https://delta.example/wheat"})
+
+            entries = session.mind.ledger.entries()
+            fetches = [e["data"] for e in entries
+                       if e["event"] == "research_fetch"]
+            status = session.research_status()
+            goals_by_trigger: dict[str, int] = {}
+            for goal in status["goals"]:
+                goals_by_trigger[goal["trigger"]] = (
+                    goals_by_trigger.get(goal["trigger"], 0) + 1)
+            per_question = []
+            for (question, keyword, expected), b, a in zip(
+                    RESEARCH_QUESTIONS, before, after):
+                if expected == "absent":
+                    met = not a["hit"]
+                elif expected == "promoted":
+                    met = a["hit"] and (a["tier"] in ("canon_eligible", "canon")
+                                        or a["canon"])
+                elif expected == "contested":
+                    met = (a["any_contested"]
+                           or _ledger_events(session, "claim_contested") > 0) \
+                        and not contested_canon
+                else:  # claim
+                    met = a["hit"] and not a["canon"]
+                per_question.append({
+                    "question": question, "keyword": keyword,
+                    "expected": expected, "expectation_met": bool(met),
+                    "before_hit": b["hit"], "after_hit": a["hit"],
+                    "after_tier": a["tier"], "after_contested": a["contested"],
+                    "after_canon": a["canon"],
+                })
+            return {
+                "canon_seeded": canon_seeded,
+                "pulses_run": pulses,
+                "goals_by_trigger": goals_by_trigger,
+                "goals_total": len(status["goals"]),
+                "fetches_ok": sum(1 for f in fetches if f.get("ok")),
+                "fetches_denied": sum(1 for f in fetches if not f.get("ok")),
+                "claims_ingested": _ledger_events(session, "research_claim"),
+                "promotions": _ledger_events(session, "claim_promoted"),
+                "contested_holds": _ledger_events(session, "claim_contested"),
+                "claims_by_tier": status["claims"],
+                "claims_surviving_at_ask_after": surviving_claims,
+                "promoted_surviving_at_ask_after": promoted_surviving,
+                "canons_before_canonization_stage": canons_before,
+                "canons_after_canonization_stage": len(canons_after),
+                "promoted_claim_canonized": lighthouse_canon,
+                "uncorroborated_claim_canonized": quarry_canon,
+                "contested_claim_canonized": contested_canon,
+                "ask_before_hits": sum(1 for b in before if b["hit"]),
+                "ask_after_hits": sum(1 for a in after if a["hit"]),
+                "expectations_met": sum(
+                    1 for q in per_question if q["expectation_met"]),
+                "per_question": per_question,
+                "config": {"max_fetches_per_pulse": 6,
+                           "allowlist": RESEARCH_ALLOWLIST,
+                           "provider": "fake"},
+            }
+
+
+# ------------------------------------------------------- (h) reasoning
+
+def task_reasoning() -> dict:
+    """Multi-step tool tasks through the grounded reasoning loop.
+
+    Each task runs a real episode (propose -> gate -> act ->
+    verify -> learn) and is scored against its stated success
+    criterion: completion, verified compute/write outcomes, and
+    for denied-step tasks, that the denial was handled (replan
+    or clean stop) with nothing executed past the gate.
+    """
+    per_task = []
+    with tempfile.TemporaryDirectory() as td:
+        with MyndSession.open(os.path.join(td, "home")) as session:
+            session.ingest("the deploy window opens on friday morning",
+                           source="benchmark")
+            for task in REASONING_TASKS:
+                proposer = None
+                if task["proposer"] is not None:
+                    plan_text = task["proposer"]
+                    proposer = lambda goal, ctx, _p=plan_text: _p
+                outcome = session.reason(
+                    task["goal"], source=task["source"], proposer=proposer)
+                expect = task["expect"]
+                checks = {
+                    "status": outcome["status"] == expect["status"],
+                }
+                if "compute_result" in expect:
+                    try:
+                        got = float(outcome.get("compute_result"))
+                    except (TypeError, ValueError):
+                        got = None
+                    checks["compute_result"] = got == expect["compute_result"]
+                if "written_min" in expect:
+                    checks["written"] = len(outcome["written"]) >= expect["written_min"]
+                if "written_max" in expect:
+                    checks["written"] = len(outcome["written"]) <= expect["written_max"]
+                if "denials_min" in expect:
+                    checks["denials"] = len(outcome["denials"]) >= expect["denials_min"]
+                if "replans_min" in expect:
+                    checks["replans"] = outcome["replans"] >= expect["replans_min"]
+                per_task.append({
+                    "task": task["name"],
+                    "goal": task["goal"],
+                    "source": task["source"],
+                    "status": outcome["status"],
+                    "steps_attempted": outcome["steps_attempted"],
+                    "steps_executed": outcome["steps_executed"],
+                    "steps_verified": outcome["steps_verified"],
+                    "denials": len(outcome["denials"]),
+                    "replans": outcome["replans"],
+                    "compute_result": outcome.get("compute_result"),
+                    "written": outcome["written"],
+                    "checks": checks,
+                    "passed": all(checks.values()),
+                })
+    return {
+        "tasks": len(per_task),
+        "passed": sum(1 for t in per_task if t["passed"]),
+        "completion_rate": round(
+            sum(1 for t in per_task if t["passed"]) / len(per_task), 4),
+        "total_denials": sum(t["denials"] for t in per_task),
+        "total_replans": sum(t["replans"] for t in per_task),
+        "per_task": per_task,
+    }
+
+
+# ------------------------------------------- (i) Mynd+model vs model-alone
+
+def task_mynd_vs_model(provider: str) -> dict:
+    """Long-horizon memory + verification: Mynd+model vs stateless.
+
+    Session 1 ingests the long-horizon facts and answers seeded
+    questions through the language organ with memory context;
+    the home closes and reopens (session 2) and answers again —
+    persistence across sessions is the Mynd side of the harness.
+    The model-alone baseline makes stateless provider calls with
+    no context. Grounded = keyword in the answer after stripping
+    the echoed prompt (same rule as the language-pipeline task).
+    Provenance: Mynd answers carry context fragment hashes that
+    verify against the ledger; stateless answers carry none.
+    Live-model (ollama) numbers only when a model answers.
+    """
+    if provider == "none":
+        return {"status": "not_requested"}
+    try:
+        from rhi_mynd.language import LanguageConfig, LanguageError, LanguageOrgan
+    except ImportError:
+        return {"status": "not_run", "reason": "language organ not present"}
+    config = LanguageConfig(enabled=True, provider=provider, timeout_s=5.0)
+
+    def grounded(session, organ, use_memory: bool) -> list[dict]:
+        out = []
+        for query, target_idx in LONG_HORIZON_QUERIES:
+            _fact, keyword = LONG_HORIZON_FACTS[target_idx]
+            prompt = f"What does memory say about {query}?"
+            if use_memory:
+                hits = session.ask(query, k=TOP_K)
+                context_texts = [h["text"] for h in hits]
+                context_hashes = [h["hash"] for h in hits]
+            else:
+                context_texts, context_hashes = [], []
+            spoken = organ.speak(prompt, context_texts=context_texts,
+                                 canon_texts=[], context_hashes=context_hashes)
+            body = spoken["text"].replace(prompt, "").replace(query, "")
+            out.append({
+                "query": query, "keyword": keyword,
+                "grounded": keyword in body.lower(),
+                "context_hashes": spoken["context_used"],
+            })
+        return out
+
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        try:
+            with MyndSession.open(home) as session:
+                for text, _kw in LONG_HORIZON_FACTS:
+                    session.ingest(text, source="benchmark")
+                organ = LanguageOrgan(
+                    config, ledger_getter=lambda: session.mind.ledger)
+                session1 = grounded(session, organ, use_memory=True)
+                input_hashes = set()
+                from rhi_mynd.memory import content_hash
+                for e in session.mind.ledger.entries():
+                    if e["event"] == "input":
+                        input_hashes.add(content_hash(e["data"].get("text", "")))
+            with MyndSession.open(home) as session:
+                organ = LanguageOrgan(
+                    config, ledger_getter=lambda: session.mind.ledger)
+                session2 = grounded(session, organ, use_memory=True)
+                alone = grounded(session, organ, use_memory=False)
+                verify_ok = session.verify()["ok"]
+        except LanguageError as exc:
+            return {"status": "not_run", "provider": provider,
+                    "model": config.effective_model,
+                    "reason_class": exc.reason_class, "reason": str(exc)}
+    n = len(LONG_HORIZON_QUERIES)
+    provenance = sum(
+        1 for r in session2
+        if r["context_hashes"] and all(h in input_hashes
+                                       for h in r["context_hashes"]))
+    # Live-model status is probed and recorded, never assumed:
+    # with the fake provider this records whether a real local
+    # model answered (it does not in the build sandbox).
+    live_model = {"status": "ran" if provider != "fake" else "not_run",
+                  "provider": "ollama"}
+    if provider == "fake":
+        try:
+            from rhi_mynd.ledger import Ledger as _Ledger
+            with tempfile.TemporaryDirectory() as _td:
+                _probe_ledger = _Ledger(os.path.join(_td, "probe.jsonl"))
+                probe = LanguageOrgan(
+                    LanguageConfig(enabled=True, provider="ollama",
+                                   timeout_s=2.0),
+                    ledger_getter=lambda: _probe_ledger)
+                probe.speak("ping", context_texts=[], canon_texts=[],
+                            context_hashes=[])
+            live_model = {"status": "available_not_measured",
+                          "provider": "ollama",
+                          "note": "model answered probe; run with "
+                                  "--provider ollama for live numbers"}
+        except LanguageError as exc:
+            live_model = {"status": "not_run", "provider": "ollama",
+                          "reason_class": exc.reason_class,
+                          "reason": str(exc)}
+    return {
+        "status": "ran",
+        "provider": provider,
+        "model": config.effective_model,
+        "live_model": live_model,
+        "queries": n,
+        "mynd_session1_grounded": sum(1 for r in session1 if r["grounded"]),
+        "mynd_session2_grounded": sum(1 for r in session2 if r["grounded"]),
+        "model_alone_grounded": sum(1 for r in alone if r["grounded"]),
+        "provenance_verifiable_answers": provenance,
+        "ledger_verify_ok": verify_ok,
+        "note": ("fake provider echoes its top context item: this measures "
+                 "memory persistence + provenance plumbing, not model "
+                 "quality; live-model numbers require --provider ollama "
+                 "with a serving model" if provider == "fake" else
+                 "real local model; session 2 answers come from persisted "
+                 "memory after close/reopen"),
+        "per_query": [
+            {"query": q, "keyword": kw,
+             "session1": s1["grounded"], "session2": s2["grounded"],
+             "model_alone": al["grounded"]}
+            for (q, _i), kw, s1, s2, al in zip(
+                LONG_HORIZON_QUERIES,
+                [LONG_HORIZON_FACTS[i][1] for _q, i in LONG_HORIZON_QUERIES],
+                session1, session2, alone)
+        ],
+    }
+
+
 # ---------------------------------------------------- (f) language pipeline
 
 def task_language_pipeline(provider: str) -> dict:
@@ -547,6 +1011,9 @@ def run_all(provider: str = "none") -> dict:
         "determinism": task_determinism(),
         "throughput": task_throughput(),
         "language_pipeline": task_language_pipeline(provider),
+        "research_loop": task_research_loop(),
+        "reasoning": task_reasoning(),
+        "mynd_vs_model": task_mynd_vs_model(provider),
     }
     return {
         "schema": SCHEMA,
@@ -596,6 +1063,27 @@ def _print_summary(report: dict) -> None:
         print(f"(f) language pipeline: not run — {lang.get('reason', '')}")
     else:
         print("(f) language pipeline: not requested (--provider none)")
+    res = r["research_loop"]
+    print(f"(g) research loop: {res['claims_ingested']} claims, "
+          f"{res['promotions']} promotions, {res['contested_holds']} contested, "
+          f"fetches {res['fetches_ok']} ok / {res['fetches_denied']} denied; "
+          f"ask hits {res['ask_before_hits']} -> {res['ask_after_hits']}; "
+          f"expectations {res['expectations_met']}/{len(res['per_question'])}")
+    rea = r["reasoning"]
+    print(f"(h) reasoning: {rea['passed']}/{rea['tasks']} tasks passed "
+          f"({rea['completion_rate']:.0%}); {rea['total_denials']} denials, "
+          f"{rea['total_replans']} replans")
+    mvm = r["mynd_vs_model"]
+    if mvm["status"] == "ran":
+        print(f"(i) mynd+model vs model-alone ({mvm['provider']}): "
+              f"session1 {mvm['mynd_session1_grounded']}/{mvm['queries']}, "
+              f"session2 {mvm['mynd_session2_grounded']}/{mvm['queries']}, "
+              f"alone {mvm['model_alone_grounded']}/{mvm['queries']}; "
+              f"provenance-verifiable {mvm['provenance_verifiable_answers']}")
+    elif mvm["status"] == "not_run":
+        print(f"(i) mynd+model vs model-alone: not run — {mvm.get('reason', '')}")
+    else:
+        print("(i) mynd+model vs model-alone: not requested (--provider none)")
 
 
 def main(argv: list[str] | None = None) -> int:

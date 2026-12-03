@@ -34,6 +34,16 @@ daemon (--consolidate-every N pulses). It does three things, in order:
     same content revives the fragment, and savepoint history keeps the
     pre-archive state. Canons are never archived by consolidation.
 
+(d) Staleness decay (v0.8 research) — web-derived canons carry
+    fetched_at/source provenance. A canon older than staleness_days
+    (config research.staleness_days, default 180) without
+    re-corroboration is flagged stale ('canon_stale' {hash,
+    fetched_at, age_days}) and down-weighted in retrieval
+    (actr.py log-penalty). Re-corroboration (research.py
+    canon_recorroborated) refreshes fetched_at and clears the flag;
+    this pass also clears it when the recorded fetch is back inside
+    the window ('staleness_cleared'). Stale is marked, never removed.
+
 Strength floor (config consolidate_strength_floor, default 1.5):
 fragment strength starts at 1.0 and is multiplied by 1.5 for each
 rebirth survived under selection pressure (rebirth.py). Strength is
@@ -46,19 +56,23 @@ unproven and unused fragments sleep in the archive.
 Determinism: every decision reads only the pre-pass ledger snapshot,
 current memory, and the configured floor. Iteration is sorted by
 hash/name; no wall clock, no RNG. Same ledger state -> same outcome.
-The whole pass is ledgered ('consolidation_start' /
-'consolidation_finish'). Retired/confidence state persists in
-savepoints (mynd.py "consolidation" key); archived fragments persist
-in memory JSON.
+The staleness pass is the one time-aware step: its "now" is the
+latest ledger entry's timestamp (or an explicit `now` argument),
+so it stays a pure function of the record. The whole pass is
+ledgered ('consolidation_start' / 'consolidation_finish').
+Retired/confidence state persists in savepoints (mynd.py
+"consolidation" key); archived fragments persist in memory JSON.
 """
 
 from __future__ import annotations
 
 from collections import Counter
+from datetime import datetime, timezone
 
 from .soar import CONDITIONS
 
 DEFAULT_STRENGTH_FLOOR = 1.5
+DEFAULT_STALENESS_DAYS = 180
 CONFIDENCE_MIN_FIRINGS = 3
 
 
@@ -112,7 +126,81 @@ def _canon_present(mind, canon_hash: str, archive_patterns: dict) -> bool:
     return bool(patterns) and all(p in archive_patterns for p in patterns)
 
 
-def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR) -> dict:
+def _parse_ts(value) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def ledger_now(entries: list[dict]) -> datetime:
+    """The record's "now": latest ledger timestamp (deterministic
+    given the ledger), falling back to wall time on an empty one."""
+    for entry in reversed(entries):
+        parsed = _parse_ts(entry.get("ts"))
+        if parsed is not None:
+            return parsed
+    return datetime.now(timezone.utc)
+
+
+def staleness_pass(mind, entries: list[dict],
+                   staleness_days: float = DEFAULT_STALENESS_DAYS,
+                   now: datetime | None = None) -> dict:
+    """Flag/clear stale web-derived canons. Returns the report part.
+
+    Age is measured from the canon's provenance fetched_at (last
+    fetch or re-corroboration) to `now` (default: latest ledger
+    timestamp). Transitions only are ledgered, so repeat passes
+    over unchanged state stay quiet."""
+    ledger = mind.ledger
+    moment = now or ledger_now(entries)
+    newly_stale: list[str] = []
+    cleared: list[str] = []
+    stale_now: list[str] = []
+    web_canons = sorted(
+        (f for f in mind.memory.fragments(include_archived=True)
+         if f.canon and f.provenance and f.provenance.get("fetched_at")),
+        key=lambda f: f.hash)
+    for frag in web_canons:
+        fetched = _parse_ts(frag.provenance.get("fetched_at"))
+        if fetched is None:
+            continue
+        age_days = (moment - fetched).total_seconds() / 86400.0
+        is_stale = age_days > float(staleness_days)
+        if is_stale and not frag.stale:
+            frag.stale = True
+            newly_stale.append(frag.hash)
+            ledger.append("canon_stale", {
+                "hash": frag.hash,
+                "fetched_at": frag.provenance.get("fetched_at"),
+                "source": frag.provenance.get("url", ""),
+                "age_days": round(age_days, 2),
+                "staleness_days": float(staleness_days),
+            })
+        elif not is_stale and frag.stale:
+            frag.stale = False
+            cleared.append(frag.hash)
+            ledger.append("staleness_cleared", {
+                "hash": frag.hash,
+                "fetched_at": frag.provenance.get("fetched_at"),
+                "age_days": round(age_days, 2),
+            })
+        if frag.stale:
+            stale_now.append(frag.hash)
+    return {
+        "stale_canons": stale_now,
+        "newly_stale": newly_stale,
+        "staleness_cleared": cleared,
+        "staleness_days": float(staleness_days),
+    }
+
+
+def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR,
+                      staleness_days: float = DEFAULT_STALENESS_DAYS,
+                      now: datetime | None = None) -> dict:
     """Run one consolidation pass over `mind`. Returns the result dict;
     every step is ledgered. Decisions use the pre-pass ledger snapshot."""
     ledger = mind.ledger
@@ -147,6 +235,10 @@ def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR) -> d
         ledger.append("canon_review", {"canon_hash": canon_hash, "present": present})
         if not present:
             missing.append(canon_hash)
+
+    # (a2) Staleness decay: web-derived canons past their window
+    # without re-corroboration are flagged and down-weighted.
+    staleness = staleness_pass(mind, entries, staleness_days, now=now)
 
     # (b) Rule refinement: retire never-fired, boost proven.
     newly_retired: list[str] = []
@@ -209,6 +301,9 @@ def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR) -> d
         "rules_retired": len(newly_retired),
         "rules_boosted": len(boosted),
         "fragments_archived": len(archived),
+        "stale_canons": len(staleness["stale_canons"]),
+        "newly_stale": staleness["newly_stale"],
+        "staleness_cleared": staleness["staleness_cleared"],
     })
     return {
         "canons_reviewed": len(canon_hashes),
@@ -217,6 +312,10 @@ def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR) -> d
         "rules_retired": newly_retired,
         "rules_boosted": boosted,
         "fragments_archived": archived,
+        "stale_canons": staleness["stale_canons"],
+        "newly_stale": staleness["newly_stale"],
+        "staleness_cleared": staleness["staleness_cleared"],
+        "staleness_days": staleness["staleness_days"],
         "strength_floor": strength_floor,
         "pass": state["passes"],
     }

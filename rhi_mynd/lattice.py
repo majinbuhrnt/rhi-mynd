@@ -40,6 +40,7 @@ class WorldPolicy:
     http_allowlist: list[str] = field(default_factory=list)
     allow_http: bool = False
     max_bytes: int = 262144
+    respect_robots: bool = True
 
 
 def _under_roots(path: str, roots: list[str]) -> bool:

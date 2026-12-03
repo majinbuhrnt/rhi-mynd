@@ -125,7 +125,12 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd mcp-serve` | Serve Mynd as an MCP (Model Context Protocol) server over stdio, for AI hosts. |
 | `mynd tools` | List gate-checked tools and skills. |
 | `mynd tool <name> '<json>'` | Run one tool with JSON arguments (your invocation is the trigger). |
-| `mynd consolidate` | Sleep-time consolidation: canon review, rule refinement, fragment archiving. |
+| `mynd consolidate` | Sleep-time consolidation: canon review, rule refinement, fragment archiving, staleness flags for web-derived canons. |
+| `mynd learn "<topic>"` | Queue a research topic; the research organ fetches (allowlisted hosts, robots.txt respected, budgeted) and ingests claims with provenance. Needs a search provider configured (see config `research`). |
+| `mynd research [--run] [--json]` | Show research goals, claims, promotions; `--run` executes one research pulse. |
+| `mynd ratify <id>` / `mynd reject <id>` | Owner judgment on a claim: ratify promotes it toward canon; reject archives it (never deletes). |
+| `mynd reason "<goal>"` | Run a grounded reasoning episode: plan, gate-check each step, act, verify, ledger. |
+| `mynd start --detect` | Detect a local Ollama and offer the local-mind preset (language + embeddings local, research enabled). |
 | `mynd lineage` | Show this instance's identity, parent, and children. |
 | `mynd lineage export <file>` | Export a hash-sealed lineage bundle (canons + provenance). |
 | `mynd lineage import <file>` | Import inherited canons from a bundle (tamper-checked). |

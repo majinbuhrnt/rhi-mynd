@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.8.0 — 2026-12-02
+
+- **Research organ** (`rhi_mynd/research.py`): impasse-driven
+  autonomous learning. Gaps (unanswered asks, unresolved
+  contradictions, recorded stuck states, owner-queued topics)
+  become ledgered research goals; budgeted gated fetch through
+  S4 (allowlist, https, robots.txt respected per RFC 9309);
+  fetched content ingested as claim-tier fragments with
+  provenance (URL, hash, fetch time, source tier). Promotion to
+  canon-eligible requires corroboration by 2+ independent
+  domains, a trusted source, canon agreement, or owner
+  ratification (`mynd ratify`/`reject`); contested claims are
+  held and cannot canonize. Search provider defaults to "none"
+  — nothing fetches until the owner configures one. CLI:
+  `mynd learn`, `mynd research`; daemon `--research-every`.
+- **Staleness decay:** web-derived canons carry fetch provenance;
+  consolidation flags canons older than `staleness_days` (180)
+  without re-corroboration and down-weights them in retrieval
+  until re-corroborated. Nothing is deleted.
+- **Reasoning loop** (`rhi_mynd/reason.py`): grounded episodes —
+  plan (SOAR-style productions; language organ may propose steps
+  as data) → per-step Lattice gate → act via tools → verify
+  outcome → ledger; denials replan or stop; outcomes feed
+  CLARION and loop-weight learning. `mynd reason`,
+  `MyndSession.reason()`, MCP `mynd_reason`.
+- **Local-mind preset** (`rhi_mynd/preset.py`): `mynd start
+  --detect` finds a local Ollama and, on owner acceptance, wires
+  language + embeddings to it and enables research budgets.
+- **Retention fix:** retrieval protection (successful retrievals
+  exempt fragments from prune/relief for two cycles),
+  proportional coherence relief by load share (replaces the
+  flat x0.7 cut), ACT-R fan effect + partial-matching penalty +
+  retrieval-as-occurrence. Memory recall 2/20 → 8/20 on the same
+  harness/seeds; promoted claims are prune-protected so the
+  trust ladder is climbable (research benchmark expectations
+  3/4 → 4/4).
+- **Benchmarks:** research-loop, reasoning (4/4), and
+  Mynd+model vs model-alone harnesses added
+  (`evidence/benchmarks_v080.json`); live-model numbers reported
+  as not run (no model in the build sandbox).
+- **PyPI:** published as `rhi-mynd` via Trusted Publishing
+  (GitHub Actions workflow on release); `pip install rhi-mynd`.
+- Conformance suite extended 10 → 12 checks (research +
+  reasoning gate discipline). 275 tests. PRE-TRIAL stands;
+  scoring gate closed.
+
 ## 0.7.0 — 2026-12-02
 
 - **Language organ** (`rhi_mynd/language.py`): LLM adapter behind

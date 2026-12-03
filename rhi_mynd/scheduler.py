@@ -117,9 +117,32 @@ class Scheduler:
         result = self.world.write_outbox(name, text, triggered_by)
         return {"ok": result.ok, "reason": result.reason, "source": result.source}
 
+    # -- research pulses (v0.8) ------------------------------------------------
+
+    def research_pulse(self, origin: str = "scheduler") -> dict:
+        """One research pulse: gaps -> goals -> gated fetch -> claims.
+
+        Runs like other pulses (ledgered trigger, autosave). With
+        no search provider configured the pulse only records goals;
+        fetching additionally requires the S4 world gate
+        (world.http_enabled + allowlist) and the research budgets."""
+        from .research import organ_from_config
+
+        if self.world is None:
+            return {"enabled": False, "provider": "none",
+                    "note": "world interface not open"}
+        request = self.mind.ledger.append("research_request", {
+            "topic": None, "origin": origin,
+        })
+        organ = organ_from_config(self.mind, self.world, self.store.config())
+        result = organ.run_pulse(int(request["seq"]))
+        self.store.save(self.mind)
+        return result
+
     def run_daemon(self, interval_s: float = 60.0, max_pulses: int | None = None,
                    on_pulse=None, watch: bool = False, on_world=None,
-                   consolidate_every: int | None = None, on_consolidate=None) -> int:
+                   consolidate_every: int | None = None, on_consolidate=None,
+                   research_every: int | None = None, on_research=None) -> int:
         """Foreground heartbeat loop. SIGINT/SIGTERM stop gracefully.
 
         Returns the number of idle pulses run. on_pulse(result) is an
@@ -128,7 +151,9 @@ class Scheduler:
         ingests new/changed files; on_world(records) reports them.
         With consolidate_every=N (default off), a sleep-time
         consolidation pass runs after every Nth heartbeat pulse;
-        on_consolidate(result_dict) reports each pass.
+        on_consolidate(result_dict) reports each pass. With
+        research_every=N (default off), a research pulse runs after
+        every Nth heartbeat; on_research(summary) reports it.
         """
         def _handle(signum, frame):  # noqa: ARG001
             self._stop = True
@@ -155,6 +180,10 @@ class Scheduler:
                     self.store.save(self.mind)
                     if on_consolidate is not None:
                         on_consolidate(consolidation)
+                if research_every and ran % int(research_every) == 0:
+                    research = self.research_pulse(origin="daemon")
+                    if on_research is not None:
+                        on_research(research)
                 if max_pulses is not None and ran >= max_pulses:
                     break
                 # Sleep in small slices so shutdown stays responsive.

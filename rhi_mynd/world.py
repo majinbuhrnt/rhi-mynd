@@ -13,7 +13,8 @@ for everyone, average-user safe. So S4 is:
 - **Fetch (read):** a file the user names directly, or an HTTP(S) URL
   — HTTP is **off by default**, requires explicit config enable plus
   a host allowlist, https unless plain http is explicitly allowed,
-  size-capped, timeout-bounded, redirects re-gated per hop.
+  size-capped, timeout-bounded, redirects re-gated per hop, and
+  robots.txt is respected (RFC 9309; owner can disable in config).
 - **Outbox (write):** the brain's only write hand. Sanitized
   filenames, fixed directory, never overwrites, atomic writes,
   ledgered with content hash.
@@ -30,13 +31,19 @@ import hashlib
 import json
 import os
 import tempfile
+import time
+import urllib.parse
 import urllib.request
+import urllib.robotparser
 from dataclasses import dataclass
 
 from .lattice import Gate, WorldPolicy, sanitize_outbox_name
 from .ledger import Ledger
 
 TEXT_CONTENT_TYPES = ("text/", "application/json", "application/xml")
+
+USER_AGENT = "RHI-Mynd/0.8 (local; user-enabled fetch)"
+ROBOTS_AGENT = "RHI-Mynd"
 
 
 @dataclass
@@ -84,6 +91,10 @@ class WorldInterface:
         self.ledger = ledger
         self.state_path = os.path.join(home, "world_state.json")
         self._seen: dict = self._load_state()
+        # robots.txt cache: host -> RobotFileParser | None (no rules)
+        # | "unreachable" (5xx/network: deny, per RFC 9309 caution)
+        self._robots: dict = {}
+        self._last_fetch_at: dict = {}
 
     # -- setup / state ------------------------------------------------------
 
@@ -198,14 +209,74 @@ class WorldInterface:
         return WorldResult(True, "read", text=text, sha256=sha,
                            nbytes=len(data), source=path)
 
+    def check_fetch(self, url: str, triggered_by: int | None) -> tuple[bool, str]:
+        """Gate-check a fetch_url crossing without performing it.
+
+        For callers whose content source is local but whose target
+        is still a URL (the research organ's fake corpus): the
+        allowlist/scheme/initiative rules and the gate_decision
+        ledger entry are identical to a real fetch."""
+        return self._gate("fetch_url", url, triggered_by)
+
+    def _robots_allows(self, url: str, triggered_by: int | None) -> tuple[bool, str]:
+        """robots.txt restraint (RFC 9309), checked after the gate and
+        before any fetch. 4xx on robots.txt means no restrictions;
+        5xx or a network failure means the host's wishes are unknown,
+        so the fetch is refused rather than assumed welcome. A
+        Crawl-delay is honored by refusing fetches that come too soon
+        (the scheduler retries on a later pulse; nothing sleeps)."""
+        if not self.policy.respect_robots:
+            return True, "robots check disabled by owner config"
+        parts = urllib.parse.urlsplit(url)
+        host = parts.netloc
+        if host not in self._robots:
+            robots_url = f"{parts.scheme}://{host}/robots.txt"
+            opener = urllib.request.build_opener(
+                _GatedRedirectHandler(self.gate, self.policy, triggered_by))
+            request = urllib.request.Request(
+                robots_url, headers={"User-Agent": USER_AGENT})
+            try:
+                with opener.open(request, timeout=10) as resp:
+                    body = resp.read(512 * 1024).decode("utf-8", "replace")
+                parser = urllib.robotparser.RobotFileParser()
+                parser.parse(body.splitlines())
+                self._robots[host] = parser
+            except urllib.error.HTTPError as exc:
+                self._robots[host] = None if 400 <= exc.code < 500 else "unreachable"
+            except Exception:
+                self._robots[host] = "unreachable"
+        entry = self._robots[host]
+        if entry == "unreachable":
+            allowed, reason = False, "robots.txt unreachable (5xx/network); refusing fetch"
+        elif entry is None:
+            allowed, reason = True, "no robots.txt restrictions"
+        elif not entry.can_fetch(ROBOTS_AGENT, url):
+            allowed, reason = False, "robots.txt disallows this path for RHI-Mynd"
+        else:
+            delay = entry.crawl_delay(ROBOTS_AGENT)
+            last = self._last_fetch_at.get(host)
+            if delay and last is not None and (time.monotonic() - last) < float(delay):
+                allowed, reason = False, f"robots.txt crawl-delay {delay}s not yet elapsed"
+            else:
+                allowed, reason = True, "robots.txt allows this path"
+        self.ledger.append("robots_check", {
+            "url": url, "host": host, "allowed": allowed, "reason": reason,
+            "triggered_by": triggered_by,
+        })
+        return allowed, reason
+
     def fetch_url(self, url: str, triggered_by: int | None) -> WorldResult:
         allowed, reason = self._gate("fetch_url", url, triggered_by)
         if not allowed:
             return WorldResult(False, reason, source=url)
+        robots_ok, robots_reason = self._robots_allows(url, triggered_by)
+        if not robots_ok:
+            return WorldResult(False, robots_reason, source=url)
+        self._last_fetch_at[urllib.parse.urlsplit(url).netloc] = time.monotonic()
         opener = urllib.request.build_opener(
             _GatedRedirectHandler(self.gate, self.policy, triggered_by))
         request = urllib.request.Request(
-            url, headers={"User-Agent": "RHI-Mynd/0.6 (local; user-enabled fetch)"})
+            url, headers={"User-Agent": USER_AGENT})
         try:
             with opener.open(request, timeout=10) as resp:
                 ctype = resp.headers.get_content_type()

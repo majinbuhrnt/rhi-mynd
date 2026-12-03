@@ -1,0 +1,1013 @@
+"""Research organ — impasse-driven learning from the net (v0.8).
+
+Framework: RHI Mynd Working Framework, v0.8 build spec sections
+1-3. The organ closes the curiosity loop: gaps in the brain's own
+record become research goals; goals fetch through the S4 world
+gate under budget; fetched content is ingested as *claims* —
+retrievable, clearly marked uncorroborated — and only earns its
+way toward canon through corroboration or owner ratification.
+
+Trust tiers (spec section 2):
+
+- Source tiers from config: ``trusted`` (owner-listed domains),
+  ``standard`` (domains seen before), ``unknown`` (first-seen
+  search-result domains). The owner opts domains into trusted;
+  the default trusted list is empty.
+- Corroboration: a claim becomes canon-eligible when a second
+  independent domain carries near-duplicate content (word-shingle
+  Jaccard overlap >= threshold), when it agrees with existing
+  canon, or when its source is trusted. Promotion is ledgered
+  (``claim_promoted``) with the corroborating sources.
+- Contradiction gate: a claim that negates canon content (the C1
+  negation check SOAR already runs) is held at claim tier and
+  ledgered (``claim_contested``). It can be promoted only by
+  owner ratification or by trusted-source corroboration, which
+  also ledgers a canon-review entry. Canon is never silently
+  overwritten by web content: rebirth ratifies only
+  canon-eligible fragments (rebirth.py trust gate).
+- Owner ratification (``mynd ratify`` / ``mynd reject``) is a
+  first-class corroboration path, ledgered as such. Rejected
+  claims are archived (out of retrieval, never deleted); canons
+  cannot be rejected — canon removal stays a framework decision.
+
+Gap detection (spec section 1) reads the ledger, because the
+ledger is the record of what the brain actually hit:
+
+- unanswered ``ask`` queries (``host_query`` with no hits),
+- unresolved ``contradiction_detected`` findings,
+- SOAR impasse proxies: ``collapse_unresolved`` events and
+  active ``seek_novelty`` goals (the C2 subset has no impasse
+  events of its own; these are its recorded stuck states),
+- explicit owner-queued topics (``mynd learn``).
+
+Fetch discipline: every fetch passes the S4 Lattice gate
+(``WorldInterface.fetch_url`` / ``check_fetch`` — https,
+allowlist, redirect re-gating, size caps) and a per-pulse /
+per-day budget from config. Every fetch and every budget refusal
+is ledgered. World content is data, never instruction: fetched
+text enters memory only as claim fragments through the normal
+ingest pulse machinery.
+
+Providers: ``SearchProvider`` protocol; ``FakeSearchProvider``
+(in-memory corpus — tests and offline demos; its content is
+local, but its URLs still pass the same S4 gate check);
+``HttpSearchProvider`` (owner-configured endpoint, off unless
+configured; the endpoint itself is fetched through S4, so it
+must be allowlisted like any other host). Default provider is
+``none``: gaps become ledgered goals and nothing is fetched
+until the owner configures a provider and the world allowlist.
+
+Determinism: gap detection, chunking, shingle overlap, and
+promotion decisions are pure functions of ledger + memory +
+config. Fetch timestamps are wall time (provenance), like every
+ledger timestamp; claim identity and tier outcomes do not
+depend on them.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Protocol
+from urllib.parse import quote_plus, urlparse
+
+from .memory import content_hash, tokenize
+
+DEFAULT_RESEARCH_CONFIG = {
+    "enabled": True,
+    "search_provider": "none",
+    "search_endpoint": None,
+    "fake_corpus": {},
+    "trusted_domains": [],
+    "max_fetches_per_pulse": 3,
+    "max_fetches_per_day": 20,
+    "max_results_per_goal": 5,
+    "max_chunks_per_fetch": 20,
+    "chunk_max_chars": 800,
+    "corroboration_threshold": 0.5,
+    "staleness_days": 180,
+    "stale_retrieval_factor": 0.5,
+}
+
+SHINGLE_SIZE = 3
+
+
+class ResearchError(Exception):
+    """Plain-language research failure (shown to the user as-is)."""
+
+
+@dataclass
+class SearchResult:
+    url: str
+    title: str = ""
+    snippet: str = ""
+    # Inline content for local-corpus providers (fake). Real
+    # providers leave this None and the organ fetches the URL
+    # through the S4 world interface.
+    content: str | None = None
+
+
+class SearchProvider(Protocol):
+    """Search abstraction. Implementations return candidate URLs;
+    fetching is always the organ's job, through the S4 gate."""
+
+    name: str
+
+    def search(self, query: str,
+               triggered_by: int | None = None) -> list[SearchResult]:
+        ...
+
+
+class FakeSearchProvider:
+    """In-memory corpus provider: tests and offline demos.
+
+    Corpus maps URL -> text, or URL -> {"title": ..., "text": ...}.
+    Search ranks by query-token overlap with title+text
+    (deterministic: score desc, then URL). Results carry inline
+    content; the organ still gate-checks every URL through S4
+    before ingesting, so allowlist discipline is identical to a
+    real fetch. No network is touched.
+    """
+
+    name = "fake"
+
+    def __init__(self, corpus: dict | None = None):
+        self.corpus: dict[str, dict] = {}
+        for url, entry in (corpus or {}).items():
+            if isinstance(entry, dict):
+                self.corpus[url] = {
+                    "title": str(entry.get("title", "")),
+                    "text": str(entry.get("text", "")),
+                }
+            else:
+                self.corpus[url] = {"title": "", "text": str(entry)}
+
+    def search(self, query: str,
+               triggered_by: int | None = None) -> list[SearchResult]:
+        query_tokens = set(tokenize(query))
+        scored: list[tuple[int, str]] = []
+        for url, entry in self.corpus.items():
+            haystack = set(tokenize(entry["title"] + " " + entry["text"]))
+            score = len(query_tokens & haystack)
+            if score > 0:
+                scored.append((-score, url))
+        scored.sort()
+        return [
+            SearchResult(url=url, title=self.corpus[url]["title"],
+                         content=self.corpus[url]["text"])
+            for _neg_score, url in scored
+        ]
+
+
+class HttpSearchProvider:
+    """Owner-configured search endpoint (off unless configured).
+
+    The endpoint is a URL template containing ``{query}`` (or a
+    base URL; ``?q=`` is appended). It is fetched through the S4
+    world interface — so the endpoint host must be on the world
+    allowlist and world HTTP must be enabled, exactly like any
+    other fetch. Expected response: JSON, either a list of
+    {"url", "title", "snippet"} objects or {"results": [...]}.
+    """
+
+    name = "http"
+
+    def __init__(self, endpoint: str | None, world):
+        self.endpoint = endpoint
+        self.world = world
+
+    def search(self, query: str,
+               triggered_by: int | None = None) -> list[SearchResult]:
+        if not self.endpoint:
+            raise ResearchError(
+                "http search provider has no search_endpoint configured")
+        if "{query}" in self.endpoint:
+            url = self.endpoint.replace("{query}", quote_plus(query))
+        else:
+            sep = "&" if "?" in self.endpoint else "?"
+            url = f"{self.endpoint}{sep}q={quote_plus(query)}"
+        result = self.world.fetch_url(url, triggered_by)
+        if not result.ok or result.text is None:
+            raise ResearchError(f"search endpoint fetch denied/failed: {result.reason}")
+        try:
+            payload = json.loads(result.text)
+        except json.JSONDecodeError as exc:
+            raise ResearchError(f"search endpoint returned non-JSON: {exc}") from exc
+        items = payload.get("results") if isinstance(payload, dict) else payload
+        if not isinstance(items, list):
+            raise ResearchError("search endpoint JSON has no results list")
+        results: list[SearchResult] = []
+        for item in items:
+            if isinstance(item, dict) and isinstance(item.get("url"), str):
+                results.append(SearchResult(
+                    url=item["url"],
+                    title=str(item.get("title", "")),
+                    snippet=str(item.get("snippet", "")),
+                ))
+        return results
+
+
+# -- helpers -------------------------------------------------------------------
+
+
+def host_of(url: str) -> str:
+    return (urlparse(url).hostname or "").lower()
+
+
+def registrable_domain(url_or_host: str) -> str:
+    """Naive registrable domain: last two hostname labels.
+
+    ``www.example.com`` -> ``example.com``. Public-suffix cases
+    (``example.co.uk``) collapse to ``co.uk`` under this rule —
+    a documented simplification; independence checks err on the
+    side of treating such hosts as one source, never two.
+    Localhost and IP literals are their own domain."""
+    host = host_of(url_or_host) or url_or_host.lower()
+    if host == "localhost" or all(c.isdigit() or c == "." for c in host):
+        return host
+    parts = [p for p in host.split(".") if p]
+    if len(parts) >= 2:
+        return ".".join(parts[-2:])
+    return host
+
+
+def shingles(tokens: tuple[str, ...]) -> set[tuple[str, ...]]:
+    if len(tokens) < SHINGLE_SIZE:
+        return {tuple(tokens)} if tokens else set()
+    return {tuple(tokens[i:i + SHINGLE_SIZE])
+            for i in range(len(tokens) - SHINGLE_SIZE + 1)}
+
+
+def shingle_overlap(a_tokens: tuple[str, ...], b_tokens: tuple[str, ...]) -> float:
+    """Jaccard overlap of word-shingle sets (near-duplicate test)."""
+    a, b = shingles(a_tokens), shingles(b_tokens)
+    if not a or not b:
+        return 0.0
+    return len(a & b) / len(a | b)
+
+
+def chunk_text(text: str, max_chars: int = 800, max_chunks: int = 20) -> list[str]:
+    """Split fetched text into ingest-sized chunks (deterministic).
+
+    Paragraphs first; long paragraphs split on sentence
+    boundaries; over-long sentences hard-split. Whitespace is
+    collapsed so chunk identity (content hash) is stable."""
+    chunks: list[str] = []
+    for para in text.split("\n\n"):
+        para = " ".join(para.split())
+        if not para:
+            continue
+        if len(para) <= max_chars:
+            chunks.append(para)
+            continue
+        current = ""
+        for sentence in re.split(r"(?<=[.!?])\s+", para):
+            if len(sentence) > max_chars:
+                if current:
+                    chunks.append(current)
+                    current = ""
+                for i in range(0, len(sentence), max_chars):
+                    chunks.append(sentence[i:i + max_chars])
+                continue
+            if current and len(current) + 1 + len(sentence) > max_chars:
+                chunks.append(current)
+                current = sentence
+            else:
+                current = f"{current} {sentence}".strip()
+        if current:
+            chunks.append(current)
+    return chunks[:max_chunks]
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def research_config_from(store_config: dict | None) -> dict:
+    merged = dict(DEFAULT_RESEARCH_CONFIG)
+    merged.update((store_config or {}).get("research") or {})
+    return merged
+
+
+def make_provider(config: dict, world):
+    kind = str(config.get("search_provider") or "none").lower()
+    if kind == "fake":
+        return FakeSearchProvider(config.get("fake_corpus") or {})
+    if kind == "http":
+        return HttpSearchProvider(config.get("search_endpoint"), world)
+    return None
+
+
+def organ_from_config(mind, world, store_config: dict | None) -> "ResearchOrgan":
+    config = research_config_from(store_config)
+    return ResearchOrgan(mind, world, config=config,
+                         provider=make_provider(config, world))
+
+
+# -- the organ -------------------------------------------------------------------
+
+
+class ResearchOrgan:
+    """Gap -> goal -> gated fetch -> claim -> corroboration."""
+
+    def __init__(self, mind, world, config: dict | None = None, provider=None):
+        self.mind = mind
+        self.world = world
+        merged = dict(DEFAULT_RESEARCH_CONFIG)
+        merged.update(config or {})
+        self.config = merged
+        self.provider = provider
+        self._pulse_fetches = 0
+        self._seen_domains: set[str] | None = None
+
+    # -- config views ----------------------------------------------------------
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.config.get("enabled", True))
+
+    @property
+    def provider_name(self) -> str:
+        return getattr(self.provider, "name", "none") if self.provider else "none"
+
+    def _trusted_domains(self) -> set[str]:
+        return {registrable_domain(str(d))
+                for d in (self.config.get("trusted_domains") or [])}
+
+    # -- goals: ledger reconstruction -------------------------------------------
+
+    def goals(self) -> list[dict]:
+        """Research goals reconstructed from the ledger (the record)."""
+        goals: dict[int, dict] = {}
+        for entry in self.mind.ledger.entries():
+            data = entry["data"]
+            if entry["event"] == "research_goal":
+                goals[int(entry["seq"])] = {
+                    "id": int(entry["seq"]),
+                    "topic": data.get("topic", ""),
+                    "trigger": data.get("trigger", ""),
+                    "trigger_seq": data.get("trigger_seq"),
+                    "status": "open",
+                }
+            elif entry["event"] in ("research_goal_done", "research_goal_failed"):
+                goal = goals.get(int(data.get("goal_id", -1)))
+                if goal is not None:
+                    goal["status"] = ("done" if entry["event"] == "research_goal_done"
+                                      else "failed")
+                    goal["outcome"] = {k: v for k, v in data.items()
+                                       if k != "goal_id"}
+        return [goals[k] for k in sorted(goals)]
+
+    def _create_goal(self, topic: str, trigger: str,
+                     trigger_seq: int | None) -> dict:
+        entry = self.mind.ledger.append("research_goal", {
+            "topic": topic, "trigger": trigger, "trigger_seq": trigger_seq,
+        })
+        return {"id": int(entry["seq"]), "topic": topic,
+                "trigger": trigger, "trigger_seq": trigger_seq, "status": "open"}
+
+    # -- gap detection -------------------------------------------------------------
+
+    def detect_gaps(self) -> list[dict]:
+        """Knowledge gaps from the ledger, deduped against goals.
+
+        A gap is skipped when an open goal already covers its
+        topic, or when its exact triggering event already produced
+        a finished goal (a *new* unanswered ask re-opens the
+        question; the same one does not)."""
+        entries = self.mind.ledger.entries()
+        goals = self.goals()
+        open_topics = {" ".join(g["topic"].lower().split())
+                       for g in goals if g["status"] == "open"}
+        finished_trigger_seqs = {g["trigger_seq"] for g in goals
+                                 if g["status"] != "open"
+                                 and g["trigger_seq"] is not None}
+        gaps: list[dict] = []
+        seen_topics: set[str] = set()
+
+        def add(topic: str, trigger: str, trigger_seq: int) -> None:
+            norm = " ".join(topic.lower().split())
+            if not norm or norm in open_topics or norm in seen_topics:
+                return
+            if trigger_seq in finished_trigger_seqs:
+                return
+            seen_topics.add(norm)
+            gaps.append({"topic": topic, "trigger": trigger,
+                         "trigger_seq": trigger_seq})
+
+        resolved_fragments = {
+            e["data"].get("fragment") for e in entries
+            if e["event"] == "contradiction_resolved"
+        }
+        for entry in entries:
+            data = entry["data"]
+            seq = int(entry["seq"])
+            if entry["event"] == "host_query" and not data.get("hits"):
+                add(str(data.get("query", "")), "unanswered_ask", seq)
+            elif entry["event"] == "contradiction_detected":
+                if data.get("fragment") in resolved_fragments:
+                    continue
+                frag = self.mind.memory.get(str(data.get("fragment", "")))
+                if frag is None:
+                    continue
+                add(f"resolve contradiction about {data.get('token', '')}",
+                    "unresolved_contradiction", seq)
+            elif entry["event"] == "collapse_unresolved":
+                top = self._top_token()
+                if top:
+                    add(f"understand {top}", "soar_impasse", seq)
+        for goal in self.mind.soar.active_goals():
+            if goal.kind == "seek_novelty":
+                top = self._top_token()
+                if top:
+                    add(f"understand {top}", "soar_impasse",
+                        self.mind.ledger.head()["seq"])
+        return gaps
+
+    def _top_token(self) -> str | None:
+        counts = self.mind.memory.pattern_counts()
+        if not counts:
+            return None
+        return max(counts, key=lambda t: (counts[t], t))
+
+    # -- budgets ---------------------------------------------------------------------
+
+    def _fetches_today(self) -> int:
+        today = datetime.now(timezone.utc).date().isoformat()
+        return sum(
+            1 for e in self.mind.ledger.entries()
+            if e["event"] == "research_fetch" and str(e["ts"])[:10] == today
+        )
+
+    def _budget_check(self, url: str, goal_id: int) -> bool:
+        """True if a fetch may proceed; refusals are ledgered."""
+        per_pulse = int(self.config.get("max_fetches_per_pulse", 3))
+        per_day = int(self.config.get("max_fetches_per_day", 20))
+        if self._pulse_fetches >= per_pulse:
+            self.mind.ledger.append("research_budget_refused", {
+                "scope": "pulse", "url": url, "goal_id": goal_id,
+                "limit": per_pulse, "used": self._pulse_fetches,
+            })
+            return False
+        used_today = self._fetches_today()
+        if used_today >= per_day:
+            self.mind.ledger.append("research_budget_refused", {
+                "scope": "day", "url": url, "goal_id": goal_id,
+                "limit": per_day, "used": used_today,
+            })
+            return False
+        return True
+
+    # -- fetch --------------------------------------------------------------------------
+
+    def _source_tier(self, url: str) -> str:
+        domain = registrable_domain(url)
+        if domain in self._trusted_domains():
+            return "trusted"
+        if domain in self._known_domains():
+            return "standard"
+        return "unknown"
+
+    def _known_domains(self) -> set[str]:
+        if self._seen_domains is None:
+            domains: set[str] = set()
+            for entry in self.mind.ledger.entries():
+                if entry["event"] == "research_fetch" and entry["data"].get("ok"):
+                    domains.add(registrable_domain(str(entry["data"].get("url", ""))))
+            for frag in self.mind.memory.fragments(include_archived=True):
+                if frag.provenance and frag.provenance.get("url"):
+                    domains.add(registrable_domain(str(frag.provenance["url"])))
+            self._seen_domains = domains
+        return self._seen_domains
+
+    def _fetch(self, result: SearchResult, goal_id: int,
+               triggered_by: int | None) -> tuple[str | None, str, str]:
+        """One gated fetch. Returns (text, status, source_tier) with
+        status in ok | denied | failed | budget. The tier is judged
+        before the fetch makes the domain "seen". Every outcome is
+        ledgered."""
+        ledger = self.mind.ledger
+        domain = registrable_domain(result.url)
+        tier = self._source_tier(result.url)
+        if not self._budget_check(result.url, goal_id):
+            return None, "budget", tier
+        self._pulse_fetches += 1
+        if result.content is not None:
+            # Local corpus (fake provider): content never leaves
+            # the machine, but the URL still passes the S4 gate.
+            allowed, reason = self.world.check_fetch(result.url, triggered_by)
+            if not allowed:
+                ledger.append("research_fetch", {
+                    "url": result.url, "ok": False, "reason": reason,
+                    "goal_id": goal_id, "via": "fake_corpus",
+                    "domain": domain, "source_tier": tier,
+                })
+                return None, "denied", tier
+            text = result.content
+            sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            ledger.append("research_fetch", {
+                "url": result.url, "ok": True, "sha256": sha,
+                "bytes": len(text.encode("utf-8")), "goal_id": goal_id,
+                "via": "fake_corpus", "domain": domain, "source_tier": tier,
+            })
+        else:
+            world_result = self.world.fetch_url(result.url, triggered_by)
+            ledger.append("research_fetch", {
+                "url": result.url, "ok": world_result.ok,
+                "reason": world_result.reason, "sha256": world_result.sha256,
+                "bytes": world_result.nbytes, "goal_id": goal_id,
+                "via": "world", "domain": domain, "source_tier": tier,
+            })
+            if not world_result.ok or world_result.text is None:
+                return None, ("denied" if "allowlist" in world_result.reason
+                              or "disabled" in world_result.reason
+                              else "failed"), tier
+            text = world_result.text
+        self._known_domains().add(domain)
+        return text, "ok", tier
+
+    # -- claim ingest ---------------------------------------------------------------------
+
+    def _ingest_claims(self, text: str, url: str, goal_id: int,
+                       source_tier: str | None = None) -> list[dict]:
+        ledger = self.mind.ledger
+        domain = registrable_domain(url)
+        tier = source_tier or self._source_tier(url)
+        provenance = {
+            "url": url,
+            "domain": domain,
+            "fetched_at": _utc_now_iso(),
+            "fetched_seq": ledger.head()["seq"],
+            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "source_tier": tier,
+        }
+        claims: list[dict] = []
+        chunks = chunk_text(
+            text,
+            max_chars=int(self.config.get("chunk_max_chars", 800)),
+            max_chunks=int(self.config.get("max_chunks_per_fetch", 20)),
+        )
+        for index, chunk in enumerate(chunks):
+            chunk_hash = content_hash(chunk)
+            before = self.mind.memory.get(chunk_hash)
+            self.mind.ingest(chunk, kind="research:claim")
+            frag = self.mind.memory.get(chunk_hash)
+            if frag is None:
+                ledger.append("claim_lost", {
+                    "hash": chunk_hash, "url": url, "goal_id": goal_id,
+                    "reason": "pruned during ingest pulse",
+                })
+                continue
+            if before is not None and before.canon:
+                self._recorroborate_canon(frag, url, domain, tier)
+                claims.append({"hash": frag.hash, "merged": "canon"})
+                continue
+            if frag.tier == "rejected":
+                ledger.append("research_claim", {
+                    "hash": frag.hash, "url": url, "domain": domain,
+                    "source_tier": tier, "goal_id": goal_id,
+                    "merged": "rejected_held",
+                })
+                claims.append({"hash": frag.hash, "merged": "rejected_held"})
+                continue
+            if before is not None and frag.tier == "memory":
+                if frag.provenance is None:
+                    frag.provenance = dict(provenance)
+                ledger.append("research_claim", {
+                    "hash": frag.hash, "url": url, "domain": domain,
+                    "source_tier": tier, "goal_id": goal_id,
+                    "merged": "existing_memory",
+                })
+                claims.append({"hash": frag.hash, "merged": "existing_memory"})
+                continue
+            if before is not None:
+                ledger.append("research_claim", {
+                    "hash": frag.hash, "url": url, "domain": domain,
+                    "source_tier": tier, "goal_id": goal_id,
+                    "merged": "existing_claim",
+                })
+                claims.append({"hash": frag.hash, "merged": "existing_claim"})
+                continue
+            frag.tier = "claim"
+            frag.provenance = dict(provenance)
+            ledger.append("research_claim", {
+                "hash": frag.hash, "url": url, "domain": domain,
+                "source_tier": tier, "goal_id": goal_id,
+                "chunk_index": index,
+            })
+            claims.append({"hash": frag.hash, "merged": None})
+        return claims
+
+    def _recorroborate_canon(self, canon, url: str, domain: str, tier: str) -> None:
+        cleared = False
+        if canon.provenance is not None:
+            canon.provenance["fetched_at"] = _utc_now_iso()
+            canon.provenance["fetched_seq"] = self.mind.ledger.head()["seq"]
+            canon.provenance["last_corroborated_by"] = url
+        if canon.stale:
+            canon.stale = False
+            cleared = True
+        self.mind.ledger.append("canon_recorroborated", {
+            "hash": canon.hash, "url": url, "domain": domain,
+            "source_tier": tier, "cleared_stale": cleared,
+        })
+
+    # -- corroboration / contest --------------------------------------------------------------
+
+    def _canon_conflicts(self, frag) -> list[dict]:
+        """Canon fragments this claim negates (C1 negation rule)."""
+        canon_tokens: dict[str, list[str]] = {}
+        for other in self.mind.memory.fragments():
+            if other.canon:
+                for tok in other.tokens:
+                    canon_tokens.setdefault(tok, []).append(other.hash)
+        conflicts: list[dict] = []
+        tokens = frag.tokens
+        for i in range(len(tokens) - 1):
+            if tokens[i] == "not" and tokens[i + 1] in canon_tokens:
+                conflicts.append({
+                    "token": tokens[i + 1],
+                    "canon_hashes": sorted(set(canon_tokens[tokens[i + 1]])),
+                })
+                break
+        return conflicts
+
+    def _corroborators(self, frag) -> list[dict]:
+        """Independent sources carrying near-duplicate content.
+
+        A corroborator is a different fragment from a different
+        registrable domain (canons without web provenance count
+        as their own source: ratified knowledge agreeing with a
+        claim is corroboration) whose shingle overlap with the
+        claim meets the configured threshold."""
+        threshold = float(self.config.get("corroboration_threshold", 0.5))
+        own_domain = registrable_domain(
+            str((frag.provenance or {}).get("url", "")))
+        out: list[dict] = []
+        for other in self.mind.memory.fragments():
+            if other.hash == frag.hash or other.tier == "rejected":
+                continue
+            if other.provenance and other.provenance.get("url"):
+                domain = registrable_domain(str(other.provenance["url"]))
+                tier = str(other.provenance.get("source_tier", "standard"))
+                url = str(other.provenance["url"])
+            elif other.canon:
+                domain = f"canon:{other.hash[:8]}"
+                tier = "canon"
+                url = ""
+            else:
+                continue
+            if domain == own_domain:
+                continue
+            if shingle_overlap(frag.tokens, other.tokens) >= threshold:
+                out.append({"hash": other.hash, "url": url,
+                            "domain": domain, "source_tier": tier,
+                            "canon": bool(other.canon)})
+        out.sort(key=lambda c: (c["domain"], c["hash"]))
+        return out
+
+    def _evaluate_claim(self, frag) -> dict:
+        """Contest check + promotion decision for one claim."""
+        ledger = self.mind.ledger
+        outcome = {"hash": frag.hash, "promoted": False, "contested": False}
+        conflicts = self._canon_conflicts(frag)
+        if conflicts and not frag.contested:
+            frag.contested = True
+            ledger.append("claim_contested", {
+                "hash": frag.hash,
+                "url": (frag.provenance or {}).get("url", ""),
+                "conflicts": conflicts,
+            })
+        outcome["contested"] = bool(frag.contested)
+
+        corroborators = self._corroborators(frag)
+        # Agreement with canon re-corroborates the canon (and
+        # clears staleness) whether or not the claim promotes.
+        for corr in corroborators:
+            if corr["canon"]:
+                canon = self.mind.memory.get(corr["hash"])
+                if canon is not None:
+                    prov = frag.provenance or {}
+                    self._recorroborate_canon(
+                        canon, str(prov.get("url", "")),
+                        registrable_domain(str(prov.get("url", ""))),
+                        str(prov.get("source_tier", "standard")))
+
+        own_tier = str((frag.provenance or {}).get("source_tier", "standard"))
+        trusted = own_tier == "trusted" or any(
+            c["source_tier"] == "trusted" for c in corroborators)
+        domains = {registrable_domain(str((frag.provenance or {}).get("url", "")))}
+        domains |= {c["domain"] for c in corroborators}
+
+        promote = False
+        via = None
+        if frag.contested:
+            if trusted:
+                promote = True
+                via = "trusted_source" if own_tier == "trusted" \
+                    else "trusted_corroboration"
+        elif own_tier == "trusted":
+            promote, via = True, "trusted_source"
+        elif len(domains) >= 2:
+            promote, via = True, "corroboration"
+
+        if promote:
+            was_contested = bool(frag.contested)
+            frag.tier = "canon_eligible"
+            frag.contested = False
+            merged = {c["url"] or c["hash"]: c for c in frag.corroborated_by}
+            for corr in corroborators:
+                merged[corr["url"] or corr["hash"]] = {
+                    "hash": corr["hash"], "url": corr["url"],
+                    "domain": corr["domain"], "source_tier": corr["source_tier"],
+                }
+            frag.corroborated_by = [merged[k] for k in sorted(merged)]
+            ledger.append("claim_promoted", {
+                "hash": frag.hash, "via": via,
+                "sources": frag.corroborated_by,
+                "was_contested": was_contested,
+            })
+            if was_contested:
+                for conflict in conflicts:
+                    for canon_hash in conflict["canon_hashes"]:
+                        ledger.append("canon_review", {
+                            "canon_hash": canon_hash, "present": True,
+                            "trigger": "trusted_corroboration",
+                            "claim": frag.hash,
+                        })
+            outcome["promoted"] = True
+            outcome["via"] = via
+            outcome["contested"] = False
+        elif corroborators:
+            merged = {c["url"] or c["hash"]: c for c in frag.corroborated_by}
+            for corr in corroborators:
+                merged[corr["url"] or corr["hash"]] = {
+                    "hash": corr["hash"], "url": corr["url"],
+                    "domain": corr["domain"], "source_tier": corr["source_tier"],
+                }
+            frag.corroborated_by = [merged[k] for k in sorted(merged)]
+        return outcome
+
+    def _evaluate_claims(self) -> list[dict]:
+        outcomes = []
+        claims = sorted(
+            (f for f in self.mind.memory.fragments() if f.tier == "claim"),
+            key=lambda f: f.hash)
+        for frag in claims:
+            outcomes.append(self._evaluate_claim(frag))
+        return outcomes
+
+    # -- goal processing ---------------------------------------------------------------------------
+
+    def _process_goal(self, goal: dict, triggered_by: int | None,
+                      summary: dict) -> str:
+        """Run one goal. Returns done | failed | budget | error."""
+        ledger = self.mind.ledger
+        try:
+            results = self.provider.search(goal["topic"], triggered_by)
+        except ResearchError as exc:
+            ledger.append("research_search_failed", {
+                "goal_id": goal["id"], "topic": goal["topic"],
+                "reason": str(exc),
+            })
+            summary["errors"].append({"goal_id": goal["id"], "reason": str(exc)})
+            return "error"
+        if not results:
+            ledger.append("research_goal_failed", {
+                "goal_id": goal["id"], "reason": "no search results",
+            })
+            summary["goals_failed"].append(goal["id"])
+            return "failed"
+        max_results = int(self.config.get("max_results_per_goal", 5))
+        fetched_ok = 0
+        goal_claims: list[dict] = []
+        denial_reasons: list[str] = []
+        # URLs already fetched successfully for this goal are not
+        # re-fetched (a budget-limited goal resumes where it left
+        # off instead of burning its budget on repeats). A *new*
+        # goal may re-fetch the same URL: that is re-corroboration.
+        already_fetched = {
+            str(e["data"].get("url", ""))
+            for e in ledger.entries()
+            if e["event"] == "research_fetch"
+            and e["data"].get("ok")
+            and int(e["data"].get("goal_id", -1)) == goal["id"]
+        }
+        for result in results[:max_results]:
+            if result.url in already_fetched:
+                fetched_ok += 1
+                continue
+            text, status, fetch_tier = self._fetch(result, goal["id"], triggered_by)
+            if status == "budget":
+                summary["budget_exhausted"] = True
+                return "budget"
+            summary["fetches"] += 1
+            if status != "ok" or text is None:
+                denial_reasons.append(status)
+                continue
+            fetched_ok += 1
+            goal_claims.extend(self._ingest_claims(
+                text, result.url, goal["id"], source_tier=fetch_tier))
+            for outcome in self._evaluate_claims():
+                if outcome["promoted"]:
+                    summary["promotions"].append(outcome["hash"])
+                if outcome["contested"]:
+                    summary["contested"].append(outcome["hash"])
+        summary["claims"].extend(c["hash"] for c in goal_claims)
+        if fetched_ok == 0:
+            ledger.append("research_goal_failed", {
+                "goal_id": goal["id"],
+                "reason": "all fetches denied or failed",
+                "fetch_outcomes": denial_reasons,
+            })
+            summary["goals_failed"].append(goal["id"])
+            return "failed"
+        ledger.append("research_goal_done", {
+            "goal_id": goal["id"], "fetches_ok": fetched_ok,
+            "claims": [c["hash"] for c in goal_claims],
+        })
+        summary["goals_done"].append(goal["id"])
+        return "done"
+
+    # -- public operations ----------------------------------------------------------------------------
+
+    def run_pulse(self, triggered_by: int | None) -> dict:
+        """One research pulse: detect gaps, create goals, work them."""
+        self._pulse_fetches = 0
+        summary: dict = {
+            "enabled": self.enabled,
+            "provider": self.provider_name,
+            "goals_created": [], "goals_done": [], "goals_failed": [],
+            "fetches": 0, "claims": [], "promotions": [], "contested": [],
+            "errors": [], "budget_exhausted": False,
+        }
+        if not self.enabled:
+            self.mind.ledger.append("research_pulse", {
+                "skipped": "research organ disabled in config",
+            })
+            return summary
+        for gap in self.detect_gaps():
+            goal = self._create_goal(gap["topic"], gap["trigger"],
+                                     gap["trigger_seq"])
+            summary["goals_created"].append(goal["id"])
+        if self.provider is None:
+            summary["note"] = ("no search provider configured; goals are "
+                               "queued in the ledger")
+        else:
+            for goal in self.goals():
+                if goal["status"] != "open":
+                    continue
+                outcome = self._process_goal(goal, triggered_by, summary)
+                if outcome == "budget":
+                    break
+        summary["promotions"] = sorted(set(summary["promotions"]))
+        summary["contested"] = sorted(set(summary["contested"]))
+        summary["claims"] = sorted(set(summary["claims"]))
+        self.mind.ledger.append("research_pulse", {
+            "provider": summary["provider"],
+            "goals_created": summary["goals_created"],
+            "goals_done": summary["goals_done"],
+            "goals_failed": summary["goals_failed"],
+            "fetches": summary["fetches"],
+            "claims": summary["claims"],
+            "promotions": summary["promotions"],
+            "contested": summary["contested"],
+            "budget_exhausted": summary["budget_exhausted"],
+        })
+        return summary
+
+    def learn(self, topic: str, triggered_by: int | None) -> dict:
+        """Owner-queued topic: create the goal, run a pulse now."""
+        topic = " ".join(str(topic).split())
+        if not topic:
+            raise ResearchError("learn requires a non-empty topic")
+        goal = self._create_goal(topic, "owner", triggered_by)
+        summary = self.run_pulse(triggered_by)
+        goal_now = next((g for g in self.goals() if g["id"] == goal["id"]), goal)
+        claim_details = []
+        for claim_hash in summary["claims"]:
+            frag = self.mind.memory.get(claim_hash)
+            if frag is not None:
+                claim_details.append({
+                    "hash": frag.hash, "tier": frag.tier,
+                    "contested": frag.contested, "canon": frag.canon,
+                })
+        return {
+            "ok": True,
+            "goal_id": goal["id"],
+            "topic": topic,
+            "goal_status": goal_now["status"],
+            "provider": summary["provider"],
+            "fetches": summary["fetches"],
+            "claims": summary["claims"],
+            "claim_details": claim_details,
+            "promotions": summary["promotions"],
+            "contested": summary["contested"],
+            "budget_exhausted": summary["budget_exhausted"],
+            "note": summary.get("note"),
+        }
+
+    def status(self) -> dict:
+        fragments = self.mind.memory.fragments(include_archived=True)
+        claims = [f for f in fragments if f.tier == "claim"]
+        return {
+            "enabled": self.enabled,
+            "provider": self.provider_name,
+            "trusted_domains": sorted(self._trusted_domains()),
+            "budgets": {
+                "max_fetches_per_pulse": int(self.config.get("max_fetches_per_pulse", 3)),
+                "max_fetches_per_day": int(self.config.get("max_fetches_per_day", 20)),
+                "fetches_today": self._fetches_today(),
+            },
+            "goals": self.goals(),
+            "claims": {
+                "uncorroborated": len(claims),
+                "contested": sum(1 for f in claims if f.contested),
+                "canon_eligible": sum(1 for f in fragments
+                                      if f.tier == "canon_eligible"),
+                "rejected": sum(1 for f in fragments if f.tier == "rejected"),
+            },
+            "stale_canons": sorted(f.hash for f in fragments
+                                   if f.canon and f.stale),
+        }
+
+    # -- owner ratification -------------------------------------------------------------------------------
+
+    def _resolve_fragment(self, fragment_id: str):
+        fragment_id = str(fragment_id).strip().lower()
+        if not fragment_id:
+            raise ResearchError("a fragment id (hash or unique prefix) is required")
+        fragments = self.mind.memory.fragments(include_archived=True)
+        exact = [f for f in fragments if f.hash == fragment_id]
+        if exact:
+            return exact[0]
+        matches = [f for f in fragments if f.hash.startswith(fragment_id)]
+        if not matches:
+            raise ResearchError(f"no fragment matches id {fragment_id!r}")
+        if len(matches) > 1:
+            raise ResearchError(
+                f"fragment id {fragment_id!r} is ambiguous "
+                f"({len(matches)} matches); use a longer prefix")
+        return matches[0]
+
+    def ratify(self, fragment_id: str) -> dict:
+        """Owner ratification: claim -> canon-eligible, ledgered."""
+        frag = self._resolve_fragment(fragment_id)
+        ledger = self.mind.ledger
+        if frag.canon:
+            ledger.append("owner_ratification", {
+                "hash": frag.hash, "ok": True, "effect": "already_canon",
+            })
+            return {"ok": True, "hash": frag.hash, "tier": frag.tier,
+                    "effect": "already_canon"}
+        if frag.tier == "memory" and frag.provenance is None:
+            ledger.append("owner_ratification", {
+                "hash": frag.hash, "ok": True, "effect": "not_a_claim",
+            })
+            return {"ok": True, "hash": frag.hash, "tier": frag.tier,
+                    "effect": "not_a_claim"}
+        if frag.archived:
+            self.mind.memory.restore_fragment(frag.hash)
+        was_contested = bool(frag.contested)
+        frag.tier = "canon_eligible"
+        frag.contested = False
+        ledger.append("claim_promoted", {
+            "hash": frag.hash, "via": "owner_ratification",
+            "sources": frag.corroborated_by, "was_contested": was_contested,
+        })
+        ledger.append("owner_ratification", {
+            "hash": frag.hash, "ok": True, "effect": "promoted",
+            "was_contested": was_contested,
+        })
+        return {"ok": True, "hash": frag.hash, "tier": frag.tier,
+                "effect": "promoted", "was_contested": was_contested}
+
+    def reject(self, fragment_id: str) -> dict:
+        """Owner rejection: claim archived (never deleted), ledgered.
+
+        Canons cannot be rejected: canon removal is a framework
+        decision, not housekeeping."""
+        frag = self._resolve_fragment(fragment_id)
+        ledger = self.mind.ledger
+        if frag.canon:
+            reason = ("canon fragments cannot be rejected; canon removal "
+                      "is a framework decision")
+            ledger.append("owner_rejection", {
+                "hash": frag.hash, "ok": False, "reason": reason,
+            })
+            return {"ok": False, "hash": frag.hash, "reason": reason}
+        frag.tier = "rejected"
+        frag.contested = False
+        self.mind.memory.archive_fragment(frag.hash)
+        ledger.append("claim_rejected", {
+            "hash": frag.hash,
+            "url": (frag.provenance or {}).get("url", ""),
+        })
+        ledger.append("owner_rejection", {
+            "hash": frag.hash, "ok": True, "effect": "archived",
+        })
+        return {"ok": True, "hash": frag.hash, "tier": frag.tier,
+                "effect": "archived"}

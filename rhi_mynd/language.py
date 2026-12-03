@@ -362,6 +362,40 @@ class LanguageOrgan:
         }
 
 
+def detect_ollama(base_url: str = DEFAULT_OLLAMA_BASE_URL,
+                  timeout_s: float = 0.5) -> list[str] | None:
+    """Probe an Ollama server. Returns model names, or None.
+
+    One GET to ``{base_url}/api/tags`` with a short timeout. None
+    means "no usable server answered" (unreachable, timeout,
+    non-JSON, unexpected shape) — callers treat it as "keep
+    defaults", never as an error worth failing over. An empty list
+    means a server answered but has no models pulled. This is the
+    only network call the local-mind preset (preset.py) makes, and
+    it runs only when the owner asks (``mynd start --detect`` or
+    interactive start); nothing probes on its own.
+    """
+    url = base_url.rstrip("/") + "/api/tags"
+    request = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout_s) as resp:
+            body = resp.read()
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return None
+    try:
+        data = json.loads(body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("models"), list):
+        return None
+    names: list[str] = []
+    for entry in data["models"]:
+        if isinstance(entry, dict) and isinstance(entry.get("name"), str) \
+                and entry["name"]:
+            names.append(entry["name"])
+    return names
+
+
 def language_status(config: LanguageConfig) -> dict:
     """Config/status summary for display. Never includes key material."""
     status = {

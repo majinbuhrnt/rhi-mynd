@@ -33,13 +33,26 @@ from datetime import datetime, timezone
 
 from . import actr
 from .clarion import Clarion
-from .consolidation import DEFAULT_STRENGTH_FLOOR, apply_retirements, default_state, run_consolidation
+from .consolidation import (
+    DEFAULT_STALENESS_DAYS,
+    DEFAULT_STRENGTH_FLOOR,
+    apply_retirements,
+    default_state,
+    run_consolidation,
+)
 from .lattice import Gate, LatticeFailure
 from .ledger import Ledger
 from .loops import LoopEngine
 from .memory import SymbolicMemory, tokenize
 from .oct1 import DEFAULT_THRESHOLD, OctMonitor, OctState
-from .rebirth import execute_rebirth
+from .rebirth import (
+    DEFAULT_PROTECTION_DECAY,
+    DEFAULT_PROTECTION_GRANT,
+    DEFAULT_PROTECTION_THRESHOLD,
+    DEFAULT_RELIEF_MAX_PASSES,
+    DEFAULT_RELIEF_PROTECTED_EXPONENT,
+    execute_rebirth,
+)
 from .soar import CONDITIONS, Production, Soar
 
 MAX_REBIRTHS_PER_PULSE = 10
@@ -77,13 +90,26 @@ class RhiMynd:
     # Chain-historical config (token, T=15) remains available.
     def __init__(self, ledger_path: str, threshold: float = 120.0,
                  pattern_mode: str = "bigram", require_drag: bool = False,
-                 loop_seed: int = 20261202, emissions_per_pulse: int = 2):
+                 loop_seed: int = 20261202, emissions_per_pulse: int = 2,
+                 retention_protection_grant: float = DEFAULT_PROTECTION_GRANT,
+                 retention_protection_decay: float = DEFAULT_PROTECTION_DECAY,
+                 retention_protection_threshold: float = DEFAULT_PROTECTION_THRESHOLD,
+                 relief_max_passes: int = DEFAULT_RELIEF_MAX_PASSES,
+                 relief_protected_exponent: float = DEFAULT_RELIEF_PROTECTED_EXPONENT):
         self.ledger = Ledger(ledger_path)
         self.memory = SymbolicMemory(pattern_mode=pattern_mode)
         self.oct = OctMonitor(threshold, require_drag)
         self.threshold = threshold
         self.require_drag = require_drag
         self.emissions_per_pulse = emissions_per_pulse
+        # Retention fix (v0.8.0, spec section 6): retrieval grants
+        # pruning protection; protection decays per rebirth cycle;
+        # relief is proportional. Grant 0.0 disables protection.
+        self.retention_protection_grant = float(retention_protection_grant)
+        self.retention_protection_decay = float(retention_protection_decay)
+        self.retention_protection_threshold = float(retention_protection_threshold)
+        self.relief_max_passes = int(relief_max_passes)
+        self.relief_protected_exponent = float(relief_protected_exponent)
         self.loops = LoopEngine(seed=loop_seed)
         self.soar = Soar()
         self.clarion = Clarion()
@@ -96,8 +122,37 @@ class RhiMynd:
             "stage": STAGE, "components": COMPONENTS,
             "threshold": threshold, "pattern_mode": pattern_mode,
             "require_drag": require_drag, "loop_seed": loop_seed,
+            "retention": self._retention_config(),
             "adapters": sorted(self.adapters.keys()),
         })
+
+    def _retention_config(self) -> dict:
+        """Retention-fix parameters (v0.8.0), for ledger/savepoints."""
+        return {
+            "protection_grant": self.retention_protection_grant,
+            "protection_decay": self.retention_protection_decay,
+            "protection_threshold": self.retention_protection_threshold,
+            "relief_max_passes": self.relief_max_passes,
+            "relief_protected_exponent": self.relief_protected_exponent,
+        }
+
+    def grant_retrieval_protection(self, hashes, source: str) -> list[str]:
+        """Grant pruning protection to retrieved fragments (ledgered).
+
+        Retrieval practice: a fragment ACT-R returned above
+        threshold is recently used, and rebirth selection may not
+        prune it while protection holds. Shared by the pulse cycle
+        and the host ask path. Returns hashes actually raised.
+        """
+        granted = self.memory.grant_protection(
+            hashes, self.retention_protection_grant)
+        if granted:
+            self.ledger.append("protection_granted", {
+                "hashes": granted,
+                "value": self.retention_protection_grant,
+                "source": source,
+            })
+        return granted
 
     # -- C9 adapter registry ---------------------------------------------------
 
@@ -151,6 +206,9 @@ class RhiMynd:
                 "cues": cues,
                 "hits": [{"hash": f.hash, "activation": round(a, 4)} for f, a in hits],
             })
+            # Retrieval practice: hits above threshold earn pruning
+            # protection for the rebirth this pulse may trigger.
+            self.grant_retrieval_protection(result.retrieved, "pulse_retrieval")
 
             # SOAR production cycles (gate-checked writes).
             result.fired_productions = self.soar.run_cycles(
@@ -201,7 +259,11 @@ class RhiMynd:
         # Rebirth cycle (Stage B core, unchanged semantics).
         while state.collapsed and result.rebirths < MAX_REBIRTHS_PER_PULSE:
             summary = execute_rebirth(
-                self.memory, self.ledger, state, self.threshold, self.require_drag)
+                self.memory, self.ledger, state, self.threshold, self.require_drag,
+                protection_threshold=self.retention_protection_threshold,
+                protection_decay=self.retention_protection_decay,
+                relief_max_passes=self.relief_max_passes,
+                relief_protected_exponent=self.relief_protected_exponent)
             result.rebirths += 1
             result.new_canons.extend(summary["new_canons"])
             self.loops.jitter_on_rebirth(self.ledger)
@@ -224,23 +286,35 @@ class RhiMynd:
 
     def canons(self) -> list[dict]:
         return [
-            {"hash": f.hash, "text": f.text, "survivals": f.rebirths_survived}
+            {"hash": f.hash, "text": f.text, "survivals": f.rebirths_survived,
+             # Web-derived canons expose staleness + source so
+             # hosts can show provenance (research.py).
+             **({"stale": True} if f.stale else {}),
+             **({"source": f.provenance.get("url", "")}
+                if f.provenance else {})}
             for f in self.memory.fragments()
             if f.canon
         ]
 
     # -- sleep-time consolidation -------------------------------------------------
 
-    def consolidate(self, strength_floor: float | None = None) -> dict:
-        """One consolidation pass: canon review, CLARION rule
-        refinement, memory compression (see consolidation.py).
+    def consolidate(self, strength_floor: float | None = None,
+                    staleness_days: float | None = None,
+                    now=None) -> dict:
+        """One consolidation pass: canon review, staleness decay,
+        CLARION rule refinement, memory compression (see
+        consolidation.py).
 
         Deterministic given ledger state; fully ledgered. Archived
         fragments leave the spiral/retrieval but are never deleted.
         Missing canons are reported in the result, never removed.
+        `now` (datetime) pins the staleness clock; default is the
+        latest ledger timestamp.
         """
         floor = DEFAULT_STRENGTH_FLOOR if strength_floor is None else float(strength_floor)
-        return run_consolidation(self, floor)
+        stale_days = (DEFAULT_STALENESS_DAYS if staleness_days is None
+                      else float(staleness_days))
+        return run_consolidation(self, floor, stale_days, now=now)
 
     def status(self) -> dict:
         state = self.oct.state
@@ -251,6 +325,7 @@ class RhiMynd:
             self._consolidation_state.get("retired_rules", []))
         clarion_metrics["rule_confidence"] = dict(
             self._consolidation_state.get("rule_confidence", {}))
+        all_fragments = self.memory.fragments(include_archived=True)
         status = {
             "stage": STAGE,
             "components": COMPONENTS,
@@ -260,6 +335,18 @@ class RhiMynd:
             "patterns": len(self.memory.pattern_counts()),
             "archive_patterns": len(self.memory.archive_counts()),
             "canons": self.canons(),
+            # Research trust tiers (v0.8): claim counts + stale
+            # web canons, so hosts see uncorroborated knowledge
+            # for what it is.
+            "research": {
+                "claims": sum(1 for f in all_fragments if f.tier == "claim"),
+                "contested": sum(1 for f in all_fragments
+                                 if f.tier == "claim" and f.contested),
+                "canon_eligible": sum(1 for f in all_fragments
+                                      if f.tier == "canon_eligible"),
+                "stale_canons": sorted(f.hash for f in all_fragments
+                                       if f.canon and f.stale),
+            },
             "goals": [
                 {"id": g.id, "kind": g.kind, "target": g.target, "priority": g.priority}
                 for g in self.soar.active_goals()
@@ -316,6 +403,9 @@ class RhiMynd:
                 "rule_confidence": dict(self._consolidation_state.get("rule_confidence", {})),
                 "passes": int(self._consolidation_state.get("passes", 0)),
             },
+            # Retention-fix parameters (v0.8.0); fragment protection
+            # values persist inside the memory body.
+            "retention": self._retention_config(),
         }
         snapshot["checksum"] = _snapshot_checksum(snapshot)
         with open(path, "w", encoding="utf-8") as fh:
@@ -336,6 +426,20 @@ class RhiMynd:
         mind.threshold = float(snapshot["threshold"])
         mind.require_drag = bool(snapshot.get("require_drag", False))
         mind.emissions_per_pulse = 2
+        # Retention-fix parameters (absent in pre-v0.8 savepoints:
+        # defaults apply; fragment protection defaults to 0.0).
+        retention = snapshot.get("retention", {})
+        mind.retention_protection_grant = float(
+            retention.get("protection_grant", DEFAULT_PROTECTION_GRANT))
+        mind.retention_protection_decay = float(
+            retention.get("protection_decay", DEFAULT_PROTECTION_DECAY))
+        mind.retention_protection_threshold = float(
+            retention.get("protection_threshold", DEFAULT_PROTECTION_THRESHOLD))
+        mind.relief_max_passes = int(
+            retention.get("relief_max_passes", DEFAULT_RELIEF_MAX_PASSES))
+        mind.relief_protected_exponent = float(
+            retention.get("relief_protected_exponent",
+                          DEFAULT_RELIEF_PROTECTED_EXPONENT))
         mind.memory = SymbolicMemory.from_json(snapshot["memory"])
         mind.oct = OctMonitor(mind.threshold, mind.require_drag)
         mind.oct.update(mind.memory)

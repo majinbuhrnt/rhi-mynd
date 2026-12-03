@@ -3,8 +3,8 @@
 The trio is:
 
 - **RHI Mynd** — produces the record (this repo). Current release
-  v0.6.1; Zenodo DOI 10.5281/zenodo.24767268 (all versions:
-  10.5281/zenodo.24762731). v0.7.0 in preparation on `main`.
+  v0.8.0; PyPI `rhi-mynd`; Zenodo concept DOI
+  10.5281/zenodo.24762731 (v0.7.0: 10.5281/zenodo.24767268).
 - **RCAP** — elicits the record. RCAP300 record: DOI
   10.5281/zenodo.24315494.
 - **15D** — scores the record. 15D v3 record: DOI
@@ -28,11 +28,17 @@ The trio is:
 - Time-averaged 9D + 9D→15D operational mapping.
 - Guided first run (`mynd start` / `mynd explain`), embedding API
   (`MyndSession`), adaptive loop learning (v0.6.1).
-- Electric Being build (toward v0.7.0): language organ (LLM as
+- Electric Being build (v0.7.0): language organ (LLM as
   voice, never judge), MCP server + client, gate-checked tools,
   sleep-time consolidation, optional local embeddings, lineage
-  (instance identity + canon heredity), benchmark harness,
-  PyPI/Docker packaging prep. Conformance 10/10, 212 tests.
+  (instance identity + canon heredity), benchmark harness.
+  Conformance 10/10, 212 tests.
+- Learning Mind build (v0.8.0): research organ (impasse-driven
+  learning, trust-tiered canonization, staleness decay),
+  grounded reasoning loop, local-mind preset, retention fix
+  (recall 2/20 → 8/20), research/reasoning/model-vs-alone
+  benchmarks, PyPI published via Trusted Publishing.
+  Conformance 12/12, 275 tests.
 
 ## Next
 

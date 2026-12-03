@@ -61,6 +61,7 @@ from .embed import embedder_status, make_embedding_service
 from .language import LanguageOrgan, language_config_from, language_status
 from .mcp import McpClient, configured_servers
 from .memory import content_hash, tokenize
+from .research import ResearchError, organ_from_config, research_config_from
 from .savepoints import SavepointStore
 from .store import Store
 from .tools import ToolRegistry
@@ -200,10 +201,14 @@ class MyndSession:
         """Retrieve memories relevant to `query` (ACT-R, read-only).
 
         Returns up to `k` fragments ranked by activation:
-        {text, strength, hash, activation, canon}. Memory is not
-        mutated. The query is ledgered as a `host_query` event with
-        the same {cues, hits} shape the pulse cycle uses for
-        `retrieval` events, so host reads are part of the record.
+        {text, strength, hash, activation, canon}. Memory content
+        is not mutated. The query is ledgered as a `host_query`
+        event with the same {cues, hits} shape the pulse cycle
+        uses for `retrieval` events, so host reads are part of the
+        record. Retrieval practice (v0.8.0): hits above threshold
+        gain rebirth-pruning protection (ledgered as
+        `protection_granted`), so what a host actually uses is
+        what the brain keeps.
 
         Activation decays with ledger time (ACT-R base level), so
         content-rich queries retrieve better than terse ones; lower
@@ -211,13 +216,19 @@ class MyndSession:
         """
         self._require_open()
         cues = list(tokenize(query))[:8]
+        stale_factor = float(
+            research_config_from(self.store.config()).get(
+                "stale_retrieval_factor", actr.DEFAULT_STALE_FACTOR))
         hits = actr.retrieve(self.mind.memory, self.mind.ledger, cues,
-                             threshold=threshold, k=k)
+                             threshold=threshold, k=k,
+                             stale_factor=stale_factor)
         self.mind.ledger.append("host_query", {
             "query": query,
             "cues": cues,
             "hits": [{"hash": f.hash, "activation": round(a, 4)} for f, a in hits],
         })
+        self.mind.grant_retrieval_protection(
+            [f.hash for f, _ in hits], "host_query")
         return [
             {
                 "text": f.text,
@@ -225,6 +236,13 @@ class MyndSession:
                 "hash": f.hash,
                 "activation": round(a, 4),
                 "canon": f.canon,
+                # Research trust marking: claims are uncorroborated
+                # web knowledge and say so; stale canons are
+                # down-weighted and flagged (research.py).
+                "tier": f.tier,
+                "contested": f.contested,
+                "stale": f.stale,
+                "source": (f.provenance or {}).get("url") if f.provenance else None,
             }
             for f, a in hits
         ]
@@ -392,17 +410,94 @@ class MyndSession:
 
     # -- consolidation + lineage -------------------------------------------------
 
-    def consolidate(self, strength_floor: float | None = None) -> dict:
-        """Run one sleep-time consolidation pass (canon review, rule
-        refinement, memory compression) and save. `strength_floor`
-        defaults to config consolidate_strength_floor (1.5: the
-        never-survived-selection tier). Deterministic given ledger
-        state; missing canons are reported, never removed."""
+    def consolidate(self, strength_floor: float | None = None,
+                    staleness_days: float | None = None, now=None) -> dict:
+        """Run one sleep-time consolidation pass (canon review,
+        staleness decay, rule refinement, memory compression) and
+        save. `strength_floor` defaults to config
+        consolidate_strength_floor (1.5: the never-survived-
+        selection tier); `staleness_days` defaults to config
+        research.staleness_days (180). `now` pins the staleness
+        clock (default: latest ledger timestamp). Deterministic
+        given ledger state; missing canons are reported, never
+        removed; stale canons are flagged and down-weighted,
+        never removed either."""
         self._require_open()
         if strength_floor is None:
             cfg_floor = self.store.config().get("consolidate_strength_floor")
             strength_floor = float(cfg_floor) if cfg_floor is not None else None
-        result = self.mind.consolidate(strength_floor)
+        if staleness_days is None:
+            cfg_stale = research_config_from(self.store.config()).get(
+                "staleness_days")
+            staleness_days = float(cfg_stale) if cfg_stale is not None else None
+        result = self.mind.consolidate(strength_floor, staleness_days, now=now)
+        self.store.save(self.mind)
+        return result
+
+    # -- research organ (v0.8) ---------------------------------------------------
+
+    def _research_organ(self):
+        """The session's research organ (built lazily; rebuilt if
+        the mind object was swapped by a savepoint restore)."""
+        organ = getattr(self, "_research_cache", None)
+        if organ is None or getattr(self, "_research_mind_id", None) != id(self.mind):
+            world = self.store.open_world(self.mind)
+            organ = organ_from_config(self.mind, world, self.store.config())
+            self._research_cache = organ
+            self._research_mind_id = id(self.mind)
+        return organ
+
+    def learn(self, topic: str) -> dict:
+        """Queue a topic for autonomous research and run a pulse.
+
+        Creates an owner research goal (ledgered), then works
+        open goals: gap detection, gated budgeted fetch through
+        S4, claim ingest, corroboration. With no search provider
+        configured (the default) the goal is queued in the ledger
+        and nothing is fetched. Returns the pulse summary:
+        {goal_id, goal_status, fetches, claims, promotions,
+        contested, ...}. Claims are uncorroborated until a second
+        independent domain (or a trusted source, or ratify())
+        corroborates them."""
+        self._require_open()
+        request = self.mind.ledger.append("research_request", {
+            "topic": topic, "origin": "api",
+        })
+        result = self._research_organ().learn(topic, int(request["seq"]))
+        self.store.save(self.mind)
+        return result
+
+    def research_pulse(self) -> dict:
+        """Run one research pulse over detected gaps + open goals."""
+        self._require_open()
+        request = self.mind.ledger.append("research_request", {
+            "topic": None, "origin": "api_pulse",
+        })
+        result = self._research_organ().run_pulse(int(request["seq"]))
+        self.store.save(self.mind)
+        return result
+
+    def research_status(self) -> dict:
+        """Research organ status: provider, budgets, goals, claim
+        counts by trust tier, stale canons."""
+        self._require_open()
+        return self._research_organ().status()
+
+    def ratify(self, fragment_id: str) -> dict:
+        """Owner-ratify a claim: canon-eligible by owner judgment
+        (a first-class corroboration path, ledgered). Accepts a
+        fragment hash or unique prefix. Raises ResearchError for
+        unknown/ambiguous ids."""
+        self._require_open()
+        result = self._research_organ().ratify(fragment_id)
+        self.store.save(self.mind)
+        return result
+
+    def reject(self, fragment_id: str) -> dict:
+        """Owner-reject a claim: archived out of retrieval (never
+        deleted), ledgered. Canons cannot be rejected."""
+        self._require_open()
+        result = self._research_organ().reject(fragment_id)
         self.store.save(self.mind)
         return result
 
@@ -501,6 +596,42 @@ class MyndSession:
         self._require_open()
         return self._tool_registry().call(
             self, name, args, triggered_by=triggered_by, source=source)
+
+    # -- grounded reasoning (v0.8.0 section 4) -----------------------------------
+
+    def reason(self, goal: str, source: str = "user", proposer=None) -> dict:
+        """Run one grounded reasoning episode toward `goal`.
+
+        Propose -> gate -> act -> verify -> learn: the planner
+        (SOAR-style productions over live memory, or gated
+        language-organ proposals when enabled) produces steps;
+        every step passes the Lattice gate before execution;
+        denials are ledgered and re-planned within bounds or stop
+        the episode cleanly; outcomes are verified where a check
+        exists (outbox hash, ingested count, recorded result) and
+        ledgered as `reason_step` / `reason_outcome`. The episode
+        outcome is ingested as experience, so failures feed
+        CLARION extraction and loop learning like other input.
+
+        `source` attests where the goal came from ("user" for
+        CLI/API owners; "mcp" for MCP hosts): non-user goals
+        cannot run `run_python` steps or claim user-named file
+        paths — those steps deny and re-plan or stop. `proposer`
+        is an optional host/test hook returning proposal text;
+        proposals are parsed defensively as data.
+
+        Returns {ok, episode, goal, status, steps, answer,
+        compute_result, written, denials, replans, ...}. Bounds
+        come from config `reason` (max_steps_per_episode default
+        12, max_replans default 2).
+        """
+        self._require_open()
+        from .reason import Reasoner
+
+        outcome = Reasoner(self, proposer=proposer).run_episode(
+            goal, source=source)
+        self.store.save(self.mind)
+        return outcome
 
     # -- MCP client (item 2) -------------------------------------------------------
 

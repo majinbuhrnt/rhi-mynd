@@ -95,6 +95,26 @@ answers. The brain never scores itself.
 Integrity report (ledger hash chain + head anchor, savepoint
 ancestry). Saves first so the report covers the whole session.
 
+### Learning + reasoning (v0.8.0)
+
+- `learn(topic) -> dict` — queue a research goal and run a
+  research pulse. Fetches are gated (allowlist + robots.txt +
+  budgets) and ingested as claim-tier fragments with provenance;
+  nothing fetches until a search provider is configured.
+- `research_pulse() -> dict` / `research_status() -> dict` —
+  run one pulse / report goals, claims, promotions, contests.
+- `ratify(fragment_id) -> dict` / `reject(fragment_id) -> dict`
+  — owner judgment: ratify promotes a claim to canon-eligible
+  (ledgered as owner ratification); reject archives it (never
+  deletes; canons cannot be rejected).
+- `reason(goal, source="user", proposer=None) -> dict` — run a
+  grounded reasoning episode: plan → per-step gate → act →
+  verify → ledger. Denied steps replan or stop the episode;
+  outcomes feed rule extraction and loop learning.
+- `ask()` hits now carry trust marking: `tier`, `contested`,
+  `stale`, `source`. Hosts should surface uncorroborated claims
+  as claims, not facts.
+
 ## Rules hosts must respect
 
 1. **Capability is not initiative.** This API gives a host memory,

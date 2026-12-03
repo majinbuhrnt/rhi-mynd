@@ -12,6 +12,8 @@ from .memory import Fragment, SymbolicMemory
 from .metrics9d import compute_9d
 from .mynd import RhiMynd
 from .oct1 import OctMonitor, OctState, compute
+from .preset import detect_ollama, local_mind_preset
+from .reason import Reasoner
 from .rebirth import execute_rebirth, plan_rebirth
 from .soar import Soar
 
@@ -34,6 +36,9 @@ __all__ = [
     "LatticeFailure",
     "LanguageError",
     "LanguageOrgan",
+    "Reasoner",
+    "detect_ollama",
+    "local_mind_preset",
     "EmbeddingService",
     "HashEmbedder",
     "actr",

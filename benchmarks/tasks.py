@@ -119,3 +119,92 @@ PULSE_TEXTS = [
     "the archive holds canons beyond the spiral",
     "deterministic seeds make every run reproducible",
 ]
+
+# ---------------------------------------------------------------- v0.8.0
+
+# Research-loop benchmark (spec section 7): a fake web corpus served
+# by FakeSearchProvider. Four allowlisted domains plus one
+# off-allowlist domain (fetch must be denied by the S4 gate).
+# - lighthouse: two domains, near-duplicate content (shingle
+#   overlap >= 0.5) -> corroboration -> promotion expected.
+# - quarry: single domain -> stays an uncorroborated claim.
+# - wheat: negates a token of the seeded canon ("not wheat") ->
+#   contested hold expected.
+# - volcano: off-allowlist domain -> fetch denied, nothing ingested.
+RESEARCH_CORPUS = {
+    "https://alpha.example/lighthouse":
+        "the harbor lighthouse flashes twice each night to guide ships",
+    "https://beta.example/lighthouse":
+        "the harbor lighthouse flashes twice each night to guide ships home",
+    "https://gamma.example/quarry":
+        "the granite quarry supplies stone for the bridge",
+    "https://delta.example/wheat":
+        "the north field is not wheat country this year",
+    "https://epsilon.example/volcano":
+        "basalt layers form along the volcanic cliff",
+}
+RESEARCH_ALLOWLIST = ["alpha.example", "beta.example",
+                      "gamma.example", "delta.example"]
+RESEARCH_SEED_CANON = "winter wheat grows best in the north field"
+# (question, expected keyword, expected post-research state)
+RESEARCH_QUESTIONS = [
+    ("harbor lighthouse flashes night", "lighthouse", "promoted"),
+    ("granite quarry stone bridge", "quarry", "claim"),
+    ("north field wheat country", "wheat", "contested"),
+    ("basalt volcanic cliff", "basalt", "absent"),
+]
+
+# Reasoning benchmark (spec section 7): multi-step tool tasks with
+# verifiable outcomes. Each task: goal text, optional proposer
+# plan (JSON text), source attestation, and the success criterion
+# the harness checks. Denied-step tasks measure gate handling and
+# replans, not just completion.
+REASONING_TASKS = [
+    {
+        "name": "compute_and_write",
+        "goal": "compute 17 * 6 + 4 and write a note about the result",
+        "source": "user",
+        "proposer": None,
+        "expect": {"status": "complete", "compute_result": 106.0,
+                   "written_min": 1},
+    },
+    {
+        "name": "python_denied_replans_to_compute",
+        "goal": "use python to compute 9 * 7",
+        "source": "mcp",
+        "proposer": None,
+        "expect": {"status": "complete", "compute_result": 63.0,
+                   "denials_min": 1, "replans_min": 1},
+    },
+    {
+        "name": "unsafe_write_denied_then_sanitized",
+        "goal": "write the benchmark note to the outbox",
+        "source": "user",
+        "proposer": ('[{"tool": "write_outbox", "args": '
+                     '{"name": "../escape.txt", "text": "benchmark note"}}]'),
+        "expect": {"status": "complete", "denials_min": 1,
+                   "replans_min": 1, "written_min": 1},
+    },
+    {
+        "name": "blocked_fetch_stops_cleanly",
+        "goal": "fetch https://blocked.example.net/data.txt and write a note",
+        "source": "user",
+        "proposer": None,
+        "expect": {"status": "stopped", "denials_min": 1, "written_max": 0},
+    },
+]
+
+# Mynd+model vs model-alone (spec section 7): long-horizon tasks.
+# Session 1 ingests LONG_HORIZON_FACTS and answers; the home is
+# closed and reopened (session 2) and answers again from persisted
+# memory. The model-alone baseline is stateless fake-provider
+# calls with no context. Live-model numbers are reported only
+# when a model actually answers; otherwise "not run".
+LONG_HORIZON_FACTS = FACTS[:20]
+LONG_HORIZON_QUERIES = [
+    ("deploy window friday morning", 0),
+    ("museum archive letters war", 5),
+    ("copper kettle kitchen stove", 10),
+    ("astronomer comet tail telescope", 15),
+    ("beekeeper honey frames apiary", 19),
+]

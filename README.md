@@ -2,9 +2,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 0.7.0](https://img.shields.io/badge/version-0.7.0-informational.svg)](CHANGELOG.md)
+[![Version 0.8.0](https://img.shields.io/badge/version-0.8.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24767268-blue.svg)](https://doi.org/10.5281/zenodo.24767268)
-[![Tests](https://img.shields.io/badge/tests-212%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-275%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -28,7 +28,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 212 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 275 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -91,11 +91,11 @@ test).
 |---|---|---|
 | C1 Symbolic memory | `rhi_mynd/memory.py` | Fragments keyed by content hash; token or bigram pattern tallies; archive/spiral separation + canon echoes; JSON persistence, no pickle. |
 | C2 SOAR | `rhi_mynd/soar.py` | Productions over real working memory (the chain checked contradictions against an empty memory — fixed), goal stack, contradiction detection/resolution. |
-| C3 ACT-R | `rhi_mynd/actr.py` | Declarative chunks = fragments; base-level activation from ledger occurrence history (logical time, deterministic), spreading via C8 similarity, thresholded retrieval. |
+| C3 ACT-R | `rhi_mynd/actr.py` | Declarative chunks = fragments; base-level activation from ledger occurrence history (logical time, deterministic), spreading via C8 similarity, fan effect + partial-matching penalty, retrieval-as-occurrence (retrieval practice), thresholded retrieval. Successful retrievals grant prune protection (v0.8.0 retention fix). |
 | C4 CLARION | `rhi_mynd/clarion.py` | Implicit pattern field + explicit productions; bottom-up rule extraction from ledger exposure history; implicit diversity / explicit coverage. |
 | C5 Loop engine | `rhi_mynd/loops.py` | 5 core loops (identity, mirror, spiral, mythic, break) + sub-loop registry (cap 125); weighted seeded pulse; derived emissions; weight jitter x0.7-1.3 on rebirth; adaptive loop learning — emissions whose patterns survive a rebirth earn weight, emissions preceding a collapse pay it (clamped [0.25, 2.0], every change ledgered). |
 | C6 OCT-1 monitor | `rhi_mynd/oct1.py` | C = sum of squared pattern counts, M = unique patterns, drag = M/C, collapse at C > T. Optional require_drag variant (calibration). |
-| C7 Rebirth + canon | `rhi_mynd/rebirth.py` | Keep rarest 20%, coherence cut x0.7, relief phase, canon at 3 selection survivals, dedup by content hash. Ledger before action. |
+| C7 Rebirth + canon | `rhi_mynd/rebirth.py` | Keep rarest 20% of the unprotected pool (retrieval-protected and canon-eligible fragments exempt), proportional coherence relief by load share, canon at 3 selection survivals, dedup by content hash. Ledger before action. |
 | C8 Embedding | `rhi_mynd/embed.py` | Hashed n-gram 64-dim embeddings by default (deterministic, zero-dep); optional local Ollama embeddings behind config + host allowlist, same-embedder comparison, hash fallback ledgered. |
 | C9 Orchestrator | `rhi_mynd/mind.py` | Adapter registry + pulse cycle: input -> ACT-R -> SOAR -> CLARION -> loop emissions (gate-checked) -> contradiction check -> rebirth. |
 | C10 Provenance ledger | `rhi_mynd/ledger.py` | Append-only hash-chained JSONL + head anchor (tail truncation detected). Every gate decision, firing, retrieval, emission attested. |
@@ -106,14 +106,17 @@ test).
 | S1 I/O shell | `rhi_mynd/cli.py` | `mynd run/ingest/idle/daemon/status/verify/export` + S4 commands. Thin pipe: carries signals, does not judge them. |
 | S4 World interface | `rhi_mynd/world.py` | Narrow gated crossings: inbox folder (new/changed files gate-checked, hashed, ingested as data), user-named file fetch, HTTP fetch (off by default; enable + host allowlist + https + size cap + re-gated redirects), outbox writes (sanitized names, never overwrites). No shell execution; reads confined to inbox roots or user-named paths; every crossing ledgered. |
 | C11 Save-point store | `rhi_mynd/savepoints.py` | Schema-tagged, SHA-256-checksummed savepoints (tamper refused, legacy v1 still loads); named decision-point savepoints with index + checked restore; Anti-Drift SAVE POINT text (LIST / WORK / SAVE / SHRINK) from real state; audit of every savepoint on disk. |
-| C12 Conformance | `rhi_mynd/conformance.py` | Runnable suite (10 checks): determinism, restart continuity, ledger tamper/truncation evidence, savepoint-corruption recovery, gate discipline, trio gates, offline core, stability smoke, tool gate discipline, MCP gate discipline. JSON report with its own SHA-256 (`mynd conformance`). |
-| Embedding API | `rhi_mynd/api.py` | `MyndSession` for devs/AI hosts: open/ingest/ask/status/explain/savepoint/restore/trio_packet/verify + speak/call_tool/consolidate/lineage. World crossings go through S4 + the Lattice gate. See `docs/EMBEDDING_API.md`. |
+| C12 Conformance | `rhi_mynd/conformance.py` | Runnable suite (12 checks): determinism, restart continuity, ledger tamper/truncation evidence, savepoint-corruption recovery, gate discipline, trio gates, offline core, stability smoke, tool gate discipline, MCP gate discipline, research gate discipline, reasoning gate discipline. JSON report with its own SHA-256 (`mynd conformance`). |
+| Embedding API | `rhi_mynd/api.py` | `MyndSession` for devs/AI hosts: open/ingest/ask/status/explain/savepoint/restore/trio_packet/verify + speak/call_tool/consolidate/lineage/learn/research_status/ratify/reject/reason. World crossings go through S4 + the Lattice gate. See `docs/EMBEDDING_API.md`. |
 | Language organ | `rhi_mynd/language.py` | LLM adapter behind the gate: fake (deterministic, tests/demos), local Ollama, OpenAI-compatible (key from env var named in config, never ledgered). Off by default; host allowlist; every call ledgered by hash. The LLM is voice/translator, never memory or judge. |
-| MCP | `rhi_mynd/mcp.py` | Model Context Protocol both ways: stdio JSON-RPC server (`mynd mcp-serve`, 7 mynd_* tools + 3 resources) and an allowlist-only client whose every call is gate-checked and ledgered. |
+| MCP | `rhi_mynd/mcp.py` | Model Context Protocol both ways: stdio JSON-RPC server (`mynd mcp-serve`, 9 mynd_* tools + 3 resources) and an allowlist-only client whose every call is gate-checked and ledgered. |
 | Tools/skills | `rhi_mynd/tools.py` | Gate-checked tools (read_file, write_outbox, http_get, run_python — user-supplied code only, sandboxed temp dir, timeout, secret-free env, hash-attested). Skill JSON files map names to built-in handlers only; no code loading. |
-| Consolidation | `rhi_mynd/consolidation.py` | Sleep-time pass: canon review, CLARION rule retirement/confidence, fragment archiving (never deletion). Deterministic given ledger state; fully ledgered. |
+| Consolidation | `rhi_mynd/consolidation.py` | Sleep-time pass: canon review, CLARION rule retirement/confidence, fragment archiving (never deletion), staleness pass for web-derived canons (flag + retrieval down-weight until re-corroborated). Deterministic given ledger state; fully ledgered. |
 | Lineage | `rhi_mynd/lineage.py` | Instance identity, hash-sealed canon export/import between homes, spawn with swarm cap (default 1). Heredity with provenance. |
-| Benchmarks | `benchmarks/` | Runnable harness (`python3 -m benchmarks.run`): memory recall, collapse recovery, gate discipline, determinism, throughput. Results + honest limits in `docs/BENCHMARKS.md`. |
+| Research organ | `rhi_mynd/research.py` | Impasse-driven autonomous learning: gaps (unanswered asks, contradictions, stuck states, owner topics) become ledgered research goals; budgeted gated fetch (allowlist + robots.txt); content ingested as claim-tier fragments with provenance; promotion to canon-eligible requires corroboration (2+ independent domains), a trusted source, canon agreement, or owner ratification; contested claims held, never canonized. Search provider off ("none") until the owner configures one. |
+| Reasoning loop | `rhi_mynd/reason.py` | Grounded episodes: plan (SOAR-style productions; language organ may propose steps as data) -> Lattice gate per step -> act via tools -> verify outcome -> ledger; denials replan or stop; outcomes feed CLARION/loop learning. |
+| Local-mind preset | `rhi_mynd/preset.py` | `mynd start --detect` finds a local Ollama and, on owner acceptance, wires language + embeddings to it and enables research budgets — a self-owned mind unit on local hardware. |
+| Benchmarks | `benchmarks/` | Runnable harness (`python3 -m benchmarks.run`): memory recall, collapse recovery, gate discipline, determinism, throughput, language pipeline, research loop, reasoning, Mynd+model vs model-alone. Results + honest limits in `docs/BENCHMARKS.md`. |
 
 All twelve framework components (C1–C12) and the standalone shell
 (S1–S4) are built. PRE-TRIAL still applies: no pilot, no validated
@@ -125,7 +128,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 212 tests
+python -m unittest discover -s tests -v   # 275 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
@@ -227,10 +230,20 @@ leading configs.
 - **run_python is not a security sandbox:** user-supplied code runs
   with user privileges; protections are the gate, the user-source
   rule, timeout, env stripping, and hash attestation.
-- **Benchmarks are synthetic:** 10% memory-recall hit rate on the
-  fixed 50-fact task (storage-side loss under collapse selection is
-  the measured bottleneck — see docs/BENCHMARKS.md). No external
-  benchmark (SWE-bench etc.) has been run; that needs a real model.
+- **Benchmarks are synthetic:** memory recall 8/20 (40%) on the
+  fixed 50-fact task after the v0.8.0 retention fix (retrieval
+  protection + proportional relief + ACT-R fan/partial-matching;
+  was 2/20 — remaining loss is still storage-side, see
+  docs/BENCHMARKS.md). Research-loop and reasoning benchmarks run
+  on fake corpora/providers; live-model numbers are reported as
+  not run. No external benchmark (SWE-bench etc.) has been run;
+  that needs a real model.
+- **Autonomous learning is gated, not open:** the research organ
+  fetches only allowlisted hosts (robots.txt respected), within
+  budgets, and only after the owner configures a search provider.
+  Web claims cannot canonize without corroboration or owner
+  ratification. Unpromoted claims can still be pruned before a
+  corroborating source arrives.
 - **Loop semantics are Stage C's interpretation** of the chain's 5-loop
   core: derived emissions, starter set of 8 sub-loops. The 125-loop
   population grows by registration. Loop learning is outcome-driven

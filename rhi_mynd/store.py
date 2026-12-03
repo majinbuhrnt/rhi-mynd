@@ -47,6 +47,7 @@ DEFAULT_CONFIG = {
         "http_allowlist": [],
         "allow_http": False,
         "max_bytes": 262144,
+        "respect_robots": True,
     },
     # Language organ (item 1). Off by default; when enabled, the
     # provider is "fake" unless the user configures a local/API
@@ -67,6 +68,58 @@ DEFAULT_CONFIG = {
     # Consolidation + lineage (items 4+6).
     "consolidate_strength_floor": 1.5,
     "swarm_cap": 1,
+    # Retention fix (v0.8.0, spec section 6): fragments returned
+    # by ACT-R retrieval gain pruning protection (grant), which
+    # decays per rebirth cycle; protected = protection >=
+    # threshold. Grant 0.0 disables protection. Relief scales
+    # counts proportionally to coherence-load share for up to
+    # relief_max_passes passes; protected fragments take a
+    # half-depth cut (factor ** relief_protected_exponent).
+    "retention_protection_grant": 1.0,
+    "retention_protection_decay": 0.5,
+    "retention_protection_threshold": 0.5,
+    "relief_max_passes": 8,
+    "relief_protected_exponent": 0.5,
+    # Grounded reasoning loop (v0.8.0 section 4): bounded episodes.
+    "reason": {
+        "max_steps_per_episode": 12,
+        "max_replans": 2,
+        "language_proposals": True,
+    },
+    # Research organ (v0.8.0 sections 1-3): impasse-driven learning
+    # from the net. The organ is present by default, but fetching
+    # still requires the S4 world gate: world.http_enabled plus a
+    # host allowlist. No search provider is configured by default
+    # ("none"): gaps become ledgered research goals, and nothing
+    # is fetched until the owner picks a provider — "fake" (local
+    # in-memory corpus in fake_corpus, for offline demos/tests) or
+    # "http" (owner-configured search endpoint, itself fetched
+    # through the S4 gate). Budgets are conservative: at most 3
+    # fetches per research pulse and 20 per UTC day. Claims from
+    # trusted_domains (owner-listed registrable domains) are
+    # canon-eligible on arrival; everything else needs
+    # corroboration from a second independent domain (shingle
+    # overlap >= corroboration_threshold). Web-derived canons
+    # older than staleness_days without re-corroboration are
+    # flagged stale and down-weighted by stale_retrieval_factor.
+    "research": {
+        "enabled": True,
+        "search_provider": "none",
+        "search_endpoint": None,
+        "fake_corpus": {},
+        "trusted_domains": [],
+        "max_fetches_per_pulse": 3,
+        "max_fetches_per_day": 20,
+        "max_results_per_goal": 5,
+        "max_chunks_per_fetch": 20,
+        "chunk_max_chars": 800,
+        "corroboration_threshold": 0.5,
+        "staleness_days": 180,
+        "stale_retrieval_factor": 0.5,
+    },
+    # Local-mind pairing preset (v0.8.0 section 5): name of the
+    # applied config preset, or None for plain defaults.
+    "preset": None,
 }
 KEEP_ROTATED = 5
 
@@ -107,6 +160,9 @@ class Store:
                 world = dict(DEFAULT_CONFIG["world"])
                 world.update(cfg.get("world") or {})
                 merged["world"] = world
+                research = dict(DEFAULT_CONFIG["research"])
+                research.update(cfg.get("research") or {})
+                merged["research"] = research
                 return merged
             except (json.JSONDecodeError, OSError):
                 pass
@@ -126,6 +182,7 @@ class Store:
             http_allowlist=list(w.get("http_allowlist") or []),
             allow_http=bool(w.get("allow_http")),
             max_bytes=int(w.get("max_bytes") or 262144),
+            respect_robots=bool(w.get("respect_robots", True)),
         )
 
     def open_world(self, mind):
@@ -230,6 +287,11 @@ class Store:
             pattern_mode=str(cfg["pattern_mode"]),
             require_drag=bool(cfg["require_drag"]),
             emissions_per_pulse=int(cfg["emissions_per_pulse"]),
+            retention_protection_grant=float(cfg.get("retention_protection_grant", 1.0)),
+            retention_protection_decay=float(cfg.get("retention_protection_decay", 0.5)),
+            retention_protection_threshold=float(cfg.get("retention_protection_threshold", 0.5)),
+            relief_max_passes=int(cfg.get("relief_max_passes", 8)),
+            relief_protected_exponent=float(cfg.get("relief_protected_exponent", 0.5)),
         )
         self.save(mind)
         return mind

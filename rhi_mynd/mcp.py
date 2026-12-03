@@ -4,9 +4,10 @@ Model Context Protocol (MCP) over stdio, JSON-RPC 2.0, stdlib
 only. Two surfaces:
 
 **Server** (``mynd mcp-serve``): exposes the brain to an MCP host
-(an LLM app, an agent framework) as seven tools — ``mynd_ingest``,
+(an LLM app, an agent framework) as eight tools — ``mynd_ingest``,
 ``mynd_ask``, ``mynd_status``, ``mynd_explain``,
-``mynd_savepoint``, ``mynd_verify``, ``mynd_trio_packet`` — plus
+``mynd_savepoint``, ``mynd_verify``, ``mynd_trio_packet``,
+``mynd_reason``, ``mynd_learn`` — plus
 three read-only resources (``mynd://status``, ``mynd://canons``,
 ``mynd://ledger/head``). Protocol subset: ``initialize``
 (version negotiation), ``notifications/initialized``, ``ping``,
@@ -222,6 +223,48 @@ SERVER_TOOLS: list[dict] = [
         ),
         "inputSchema": dict(_EMPTY_SCHEMA),
         "_effect": "read",
+    },
+    {
+        "name": "mynd_reason",
+        "description": (
+            "Run one grounded reasoning episode toward a goal: "
+            "propose -> gate -> act -> verify -> learn. Steps run "
+            "through the same Lattice/S4 gates as every tool; "
+            "denials are ledgered and re-planned or stop the "
+            "episode. MCP-sourced goals cannot run code or claim "
+            "user-named file paths. Returns the episode outcome "
+            "with per-step verdicts."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "goal": {"type": "string", "description": "The goal to reason toward"},
+            },
+            "required": ["goal"],
+            "additionalProperties": False,
+        },
+        "_effect": "write",
+    },
+    {
+        "name": "mynd_learn",
+        "description": (
+            "Queue a topic for autonomous research and run a "
+            "research pulse: gated, budgeted fetch through the S4 "
+            "world interface; fetched content enters memory only "
+            "as uncorroborated claims with provenance, promoted "
+            "only by cross-domain corroboration, trusted sources, "
+            "or owner ratification. Returns the pulse summary "
+            "(goal status, claims, promotions, contested holds)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "topic": {"type": "string", "description": "Topic to research"},
+            },
+            "required": ["topic"],
+            "additionalProperties": False,
+        },
+        "_effect": "write",
     },
 ]
 
@@ -462,6 +505,16 @@ class McpServer:
             return _tool_result(session.verify())
         if name == "mynd_trio_packet":
             return _tool_result(session.trio_packet())
+        if name == "mynd_reason":
+            goal = args.get("goal")
+            if not isinstance(goal, str) or not goal.strip():
+                return _tool_error("mynd_reason requires a non-empty string 'goal'")
+            return _tool_result(session.reason(goal, source="mcp"))
+        if name == "mynd_learn":
+            topic = args.get("topic")
+            if not isinstance(topic, str) or not topic.strip():
+                return _tool_error("mynd_learn requires a non-empty string 'topic'")
+            return _tool_result(session.learn(topic))
         return _tool_error(f"unknown tool: {name}")  # unreachable; guarded above
 
     def _resources_read(self, msg_id, params: dict):

@@ -31,6 +31,9 @@ definitions into a runnable suite over the real code:
   ledgers tool calls in-process; the client denies untriggered /
   non-allowlisted calls without spawning, and a self-hosted
   round trip (client -> `mynd mcp-serve`) attests on both ledgers.
+- reasoning gate discipline: a denied reasoning step (S4 fetch
+  while HTTP is off, MCP-sourced code) never executes; the episode
+  re-plans or terminates cleanly and the outcome is ledgered.
 
 Every check runs in a throwaway temp home. The report is JSON:
 per-check pass/fail with evidence, plus a SHA-256 over the canonical
@@ -392,7 +395,7 @@ def check_mcp_gate_discipline() -> dict:
                 json.dump(config, fh)
             with session.mcp_client("self", timeout=20) as client:
                 listed = client.list_tools()
-                assert listed["ok"] and len(listed["tools"]) == 7, listed
+                assert listed["ok"] and len(listed["tools"]) == 9, listed
                 status = client.call_tool(
                     "mynd_status", {}, triggered_by=True)
                 assert status["ok"], status
@@ -414,6 +417,136 @@ def check_mcp_gate_discipline() -> dict:
                 "self_host_round_trip": True}
 
 
+def check_reasoning_gate_discipline() -> dict:
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        with MyndSession.open(home) as session:
+            session.ingest("tides repeat and ledgers remember patterns")
+            # A fetch goal while S4 HTTP is off (the default): the
+            # http_get step must be denied, must never execute, and
+            # the episode must terminate cleanly.
+            outcome = session.reason(
+                "fetch https://example.com/notes.txt and summarize it")
+            assert outcome["status"] == "stopped", outcome
+            assert outcome["denials"], "denial not recorded"
+            events = session.mind.ledger.entries()
+            assert [e for e in events if e["event"] == "reason_outcome"], \
+                "episode outcome not ledgered"
+            fetched = [e for e in events if e["event"] == "world_fetch"
+                       and e["data"].get("ok")]
+            assert not fetched, "denied fetch executed"
+            denied_steps = [e for e in events if e["event"] == "reason_step"
+                            and e["data"]["status"] == "denied"]
+            assert denied_steps, "denied step not ledgered"
+            # MCP-sourced code execution: refused, re-planned to the
+            # internal compute op, never executed as code.
+            outcome2 = session.reason(
+                "use python to compute 9 * 9", source="mcp")
+            assert outcome2["compute_result"] == "81", outcome2
+            assert not [e for e in session.mind.ledger.entries()
+                        if e["event"] == "tool_run"], \
+                "mcp-sourced code executed"
+            assert [e for e in session.mind.ledger.entries()
+                    if e["event"] == "reason_replan"], "replan not ledgered"
+            ok, bad = session.mind.ledger.verify()
+            assert ok, f"ledger verify failed at {bad}"
+        return {"denied_step_never_executes": True,
+                "episode_terminates": True,
+                "replan_to_compute": True}
+
+
+def check_research_gate_discipline() -> dict:
+    """Research organ (v0.8): off-allowlist fetch denied, claim
+    tier enforced, corroboration promotes, contested claim held
+    and cannot canonize through rebirth."""
+    from .lattice import WorldPolicy
+    from .memory import content_hash
+    from .rebirth import execute_rebirth
+    from .research import FakeSearchProvider, ResearchOrgan
+    from .world import WorldInterface
+
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        store = Store(home)
+        mind = store.open()
+        policy = WorldPolicy(
+            inbox_roots=[os.path.join(home, "inbox")],
+            outbox_dir=os.path.join(home, "outbox"),
+            http_enabled=True,
+            http_allowlist=["good.example", "mirror.example"],
+        )
+        world = WorldInterface(home, policy, mind.gate, mind.ledger)
+        world.ensure_dirs()
+        # Seed a canon the contested claim will negate.
+        mind.ingest("the sky is blue over the harbor")
+        canon = mind.memory.get(content_hash("the sky is blue over the harbor"))
+        canon.canon = True
+        mind.ledger.append("canon_ratified", {
+            "hash": canon.hash, "text": canon.text, "survivals": 3})
+        corpus = {
+            "https://good.example/sky":
+                "the sky is blue over the harbor because air scatters light",
+            "https://mirror.example/sky":
+                "the sky is blue over the harbor because air scatters light today",
+            "https://evil.example/sky":
+                "the sky is blue over the harbor because air scatters light always",
+            "https://good.example/contest":
+                "the sky is not blue over the harbor",
+        }
+        organ = ResearchOrgan(
+            mind, world,
+            config={"max_fetches_per_pulse": 10, "max_fetches_per_day": 50},
+            provider=FakeSearchProvider(corpus))
+        request = mind.ledger.append("research_request", {
+            "topic": "sky color harbor", "origin": "conformance"})
+        result = organ.learn("sky color harbor", int(request["seq"]))
+        assert result["goal_status"] == "done", result
+        events = mind.ledger.entries()
+        # Off-allowlist fetch denied by the S4 gate, ledgered.
+        evil = [e for e in events if e["event"] == "research_fetch"
+                and "evil.example" in str(e["data"].get("url", ""))]
+        assert evil and not evil[0]["data"]["ok"], "off-allowlist fetch not denied"
+        assert not [f for f in mind.memory.fragments(include_archived=True)
+                    if f.provenance
+                    and "evil.example" in str(f.provenance.get("url", ""))], \
+            "off-allowlist content was ingested"
+        # Corroboration promotes: good.example claim is canon-eligible.
+        good = mind.memory.get(content_hash(corpus["https://good.example/sky"]))
+        assert good is not None and good.tier == "canon_eligible", \
+            f"corroborated claim not promoted (tier={getattr(good, 'tier', None)})"
+        assert [e for e in events if e["event"] == "claim_promoted"
+                and e["data"]["hash"] == good.hash], "promotion not ledgered"
+        # Contested claim held at claim tier.
+        contested = mind.memory.get(
+            content_hash(corpus["https://good.example/contest"]))
+        assert contested is not None and contested.tier == "claim" \
+            and contested.contested, "contradicting claim not held contested"
+        assert [e for e in events if e["event"] == "claim_contested"
+                and e["data"]["hash"] == contested.hash], "contest not ledgered"
+        assert not [e for e in events if e["event"] == "claim_promoted"
+                    and e["data"]["hash"] == contested.hash], \
+            "contested claim was promoted"
+        # Contested claim cannot canonize through rebirth, even at
+        # the survival threshold; the promoted claim can.
+        good.rebirths_survived = 2
+        contested.rebirths_survived = 2
+        good.strength = 10.0
+        contested.strength = 10.0
+        for i in range(12):
+            mind.memory.add(f"filler fragment number {i} for selection", kind="test")
+        execute_rebirth(mind.memory, mind.ledger, mind.oct.state,
+                        mind.threshold, mind.require_drag)
+        assert good.canon, "canon-eligible claim did not ratify at 3 survivals"
+        assert not contested.canon, "contested claim canonized through rebirth"
+        assert canon.canon, "existing canon was disturbed"
+        ok, bad = mind.ledger.verify()
+        assert ok, f"ledger verify failed at {bad}"
+        store.release_lock()
+        return {"off_allowlist_denied": True, "corroboration_promotes": True,
+                "contested_held": True, "contested_cannot_canonize": True,
+                "canon_eligible_ratifies": True}
+
+
 CHECKS = [
     ("determinism", check_determinism),
     ("restart_continuity", check_restart_continuity),
@@ -425,6 +558,8 @@ CHECKS = [
     ("stability_smoke", check_stability_smoke),
     ("tool_gate_discipline", check_tool_gate_discipline),
     ("mcp_gate_discipline", check_mcp_gate_discipline),
+    ("reasoning_gate_discipline", check_reasoning_gate_discipline),
+    ("research_gate_discipline", check_research_gate_discipline),
 ]
 
 

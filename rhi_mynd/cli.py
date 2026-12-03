@@ -28,6 +28,12 @@ S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
     rhi mcp-serve           serve MCP over stdio (JSON-RPC 2.0; logs to stderr)
     rhi tools               list gate-checked tools (built-ins + skills)
     rhi tool <name> [json]  run one tool with JSON args (prints JSON result)
+    rhi learn "<topic>"     queue a topic for autonomous research (claims, corroboration)
+    rhi research [--run]    research goals/budgets/claim tiers (--run: pulse first)
+    rhi ratify <id>         owner-ratify a claim fragment (canon-eligible)
+    rhi reject <id>         owner-reject a claim fragment (archived, never deleted)
+    rhi reason "<goal>"     grounded reasoning episode (propose -> gate -> act -> verify)
+    rhi start --detect      guided first run + local Ollama (local-mind) pairing offer
 
 All commands accept --home (default ~/.rhi-mynd or $RHI_HOME).
 """
@@ -47,6 +53,7 @@ from .conformance import run_conformance
 from .lineage import LineageError
 from .mcp import serve_stdio
 from .metrics9d import compute_9d
+from .research import ResearchError
 from .savepoints import SavepointError, SavepointStore, render_save_point_text
 from .scheduler import Scheduler
 from .store import Store, StoreError
@@ -172,6 +179,33 @@ def main(argv: list[str] | None = None) -> int:
     p_start = sub.add_parser("start", help="guided first run (plain language)")
     p_start.add_argument("--text", default=None, help="text to read first")
     p_start.add_argument("--file", default=None, help="text file to read first")
+    p_start.add_argument("--detect", action="store_true",
+                         help="probe for a local Ollama server and offer the local-mind preset")
+    p_start.add_argument("--ollama-url", default="http://localhost:11434",
+                         help="Ollama base URL for --detect (default http://localhost:11434)")
+    p_reason = sub.add_parser(
+        "reason",
+        help="run a grounded reasoning episode toward a goal (propose -> gate -> act -> verify)")
+    p_reason.add_argument("goal", help="the goal, in quotes")
+    p_learn = sub.add_parser(
+        "learn",
+        help="queue a topic for autonomous research (gated fetch -> claims)")
+    p_learn.add_argument("topic", help="what to learn about, in quotes")
+    p_research = sub.add_parser(
+        "research",
+        help="research organ status: goals, budgets, claim tiers")
+    p_research.add_argument("--run", action="store_true",
+                            help="run a research pulse first")
+    p_research.add_argument("--json", action="store_true",
+                            help="print the research status as JSON")
+    p_ratify = sub.add_parser(
+        "ratify",
+        help="owner-ratify a claim fragment (hash or unique prefix)")
+    p_ratify.add_argument("fragment_id", help="fragment hash or unique prefix")
+    p_reject = sub.add_parser(
+        "reject",
+        help="owner-reject a claim fragment (archived, never deleted)")
+    p_reject.add_argument("fragment_id", help="fragment hash or unique prefix")
     sub.add_parser("explain", help="plain-language status, no jargon")
     p_ingest = sub.add_parser("ingest", help="batch-ingest a text file")
     p_ingest.add_argument("file")
@@ -186,6 +220,9 @@ def main(argv: list[str] | None = None) -> int:
     p_daemon.add_argument("--consolidate-every", type=int, default=None,
                           metavar="N",
                           help="run sleep-time consolidation every N pulses (default off)")
+    p_daemon.add_argument("--research-every", type=int, default=None,
+                          metavar="N",
+                          help="run a research pulse every N pulses (default off)")
     p_status = sub.add_parser("status", help="current state + 9D metrics")
     p_status.add_argument("--json", action="store_true")
     sub.add_parser("verify", help="ledger + savepoint integrity")
@@ -267,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
-def _cmd_start(args) -> int:
+def _cmd_start(args, input_fn=input, detect_fn=None) -> int:
     """Guided first run for average users."""
     store = Store(args.home)
     mind = store.open()
@@ -276,6 +313,7 @@ def _cmd_start(args) -> int:
     print("It reads text you give it, finds patterns, keeps what proves")
     print("durable, and records every step in a ledger you can verify.")
     print("It runs entirely on this machine. No account, no tokens.\n")
+    _offer_local_mind(store, mind, args, input_fn, detect_fn)
     if args.text:
         mind.ingest(args.text, kind="user")
         print("Read your text.")
@@ -314,9 +352,171 @@ def _cmd_start(args) -> int:
     return 0
 
 
+def _offer_local_mind(store, mind, args, input_fn, detect_fn) -> None:
+    """Ollama detection + local-mind preset offer (v0.8.0 section 5).
+
+    Runs only with --detect or on an interactive terminal. The
+    preset is config values only; declining (or a non-interactive
+    run, where no consent is possible) keeps the defaults.
+    """
+    from .preset import apply_preset, detect_ollama, local_mind_preset, preset_summary
+
+    interactive = sys.stdin.isatty()
+    if not args.detect and not interactive:
+        return
+    detect = detect_fn or detect_ollama
+    models = detect(args.ollama_url)
+    if models is None:
+        if args.detect:
+            print(f"No Ollama server answered at {args.ollama_url} — "
+                  "keeping the offline defaults. (Install Ollama and "
+                  "run `mynd start --detect` later to pair a local model.)\n")
+        return
+    if not models:
+        print(f"An Ollama server answered at {args.ollama_url} but has no "
+              "models yet. Pull one (e.g. `ollama pull llama3.2`) and run "
+              "`mynd start --detect` again.\n")
+        return
+    print(f"Found a local Ollama server at {args.ollama_url} with models:")
+    for i, name in enumerate(models, 1):
+        print(f"  {i}. {name}")
+    if not interactive:
+        print("Run `mynd start --detect` in a terminal to pair one of "
+              "these as your Mynd's local mind. Defaults kept for now.\n")
+        return
+    try:
+        answer = input_fn("Pair a local mind (language + embeddings + "
+                          "research learning via Ollama)? [y/N] ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        answer = ""
+    if answer not in ("y", "yes"):
+        print("Keeping the offline defaults. You can pair later with "
+              "`mynd start --detect`.\n")
+        return
+    model = models[0]
+    if len(models) > 1:
+        try:
+            pick = input_fn(f"Model number [1-{len(models)}, default 1]: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            pick = ""
+        if pick.isdigit() and 1 <= int(pick) <= len(models):
+            model = models[int(pick) - 1]
+    preset = local_mind_preset(model, args.ollama_url, models)
+    apply_preset(store, preset)
+    mind.ledger.append("preset_applied", {
+        "preset": preset["preset"], "model": model,
+        "base_url": args.ollama_url,
+    })
+    print("Local mind paired:")
+    for line in preset_summary(preset):
+        print(f"  {line}")
+    print("")
+
+
 def _dispatch(args) -> int:
     if args.command == "start":
         return _cmd_start(args)
+
+    if args.command == "reason":
+        with MyndSession.open(args.home) as session:
+            outcome = session.reason(args.goal, source="user")
+        print(f"Goal: {args.goal}")
+        for record in outcome["steps"]:
+            mark = {"executed": "ok", "denied": "DENIED",
+                    "failed": "failed"}.get(record["status"], record["status"])
+            verified = " verified" if record.get("verified") else ""
+            print(f"  [{mark}] {record['kind']} {record['step']}{verified} "
+                  f"({record['reason']})")
+        if outcome["answer"]:
+            print(f"\n{outcome['answer']}")
+        print(f"\nEpisode {outcome['episode']}: {outcome['status']}"
+              f" — {outcome['steps_executed']} step(s) executed, "
+              f"{outcome['steps_verified']} verified, "
+              f"{len(outcome['denials'])} denial(s), "
+              f"{outcome['replans']} replan(s).")
+        if outcome["stop_reason"]:
+            print(f"Stopped: {outcome['stop_reason']}")
+        return 0 if outcome["ok"] else 1
+
+    if args.command == "learn":
+        try:
+            with MyndSession.open(args.home) as session:
+                result = session.learn(args.topic)
+        except ResearchError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(f"Research goal {result['goal_id']}: {result['topic']!r} "
+              f"-> {result['goal_status']}")
+        print(f"Provider: {result['provider']}  Fetches: {result['fetches']}  "
+              f"Claims ingested: {len(result['claims'])}  "
+              f"Promoted: {len(result['promotions'])}  "
+              f"Contested: {len(result['contested'])}")
+        for detail in result["claim_details"]:
+            mark = ("canon" if detail["canon"]
+                    else "contested (held)" if detail["contested"]
+                    else "canon-eligible" if detail["tier"] == "canon_eligible"
+                    else "claim (uncorroborated)")
+            print(f"  [{detail['hash'][:12]}] {mark}")
+        if result["budget_exhausted"]:
+            print("Fetch budget exhausted; the goal stays open for the next pulse.")
+        if result["note"]:
+            print(result["note"])
+            print("Configure research.search_provider + world.http_allowlist "
+                  "in config.json to enable fetching.")
+        return 0
+
+    if args.command == "research":
+        with MyndSession.open(args.home) as session:
+            if args.run:
+                pulse = session.research_pulse()
+                print(f"Research pulse: goals created={len(pulse['goals_created'])} "
+                      f"done={len(pulse['goals_done'])} "
+                      f"failed={len(pulse['goals_failed'])} "
+                      f"fetches={pulse['fetches']} "
+                      f"claims={len(pulse['claims'])}")
+            status = session.research_status()
+        if args.json:
+            print(json.dumps(status, indent=2, default=str))
+            return 0
+        budgets = status["budgets"]
+        print(f"Research organ: {'enabled' if status['enabled'] else 'disabled'}; "
+              f"provider: {status['provider']}")
+        print(f"Fetch budget: {budgets['fetches_today']}/{budgets['max_fetches_per_day']} "
+              f"today, max {budgets['max_fetches_per_pulse']} per pulse")
+        print(f"Trusted domains: {', '.join(status['trusted_domains']) or '(none)'}")
+        claims = status["claims"]
+        print(f"Claims: {claims['uncorroborated']} uncorroborated "
+              f"({claims['contested']} contested), "
+              f"{claims['canon_eligible']} canon-eligible, "
+              f"{claims['rejected']} rejected")
+        if status["stale_canons"]:
+            print(f"Stale canons: {len(status['stale_canons'])} "
+                  "(down-weighted until re-corroborated)")
+        print(f"Goals: {len(status['goals'])}")
+        for goal in status["goals"]:
+            print(f"  [{goal['id']}] {goal['status']} ({goal['trigger']}): "
+                  f"{goal['topic']}")
+        return 0
+
+    if args.command in ("ratify", "reject"):
+        try:
+            with MyndSession.open(args.home) as session:
+                result = (session.ratify(args.fragment_id)
+                          if args.command == "ratify"
+                          else session.reject(args.fragment_id))
+        except ResearchError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        if not result["ok"]:
+            print(f"Refused: {result['reason']}")
+            return 1
+        if args.command == "ratify":
+            print(f"Ratified [{result['hash'][:12]}]: {result['effect']}"
+                  + (" (was contested)" if result.get("was_contested") else ""))
+        else:
+            print(f"Rejected [{result['hash'][:12]}]: archived "
+                  "(out of retrieval, never deleted)")
+        return 0
 
     if args.command == "explain":
         store = Store(args.home)
@@ -525,14 +725,22 @@ def _dispatch(args) -> int:
             def _on_consolidate(res):
                 print(f"[consolidate] canons {res['canons_present']}/{res['canons_reviewed']} present, "
                       f"rules retired={len(res['rules_retired'])} boosted={len(res['rules_boosted'])}, "
-                      f"fragments archived={len(res['fragments_archived'])}")
+                      f"fragments archived={len(res['fragments_archived'])}, "
+                      f"stale canons={len(res.get('stale_canons', []))}")
+
+            def _on_research(res):
+                print(f"[research] goals done={len(res['goals_done'])} "
+                      f"failed={len(res['goals_failed'])}, fetches={res['fetches']}, "
+                      f"claims={len(res['claims'])}, promoted={len(res['promotions'])}")
 
             ran = scheduler.run_daemon(
                 interval_s=args.interval, max_pulses=args.max_pulses,
                 on_pulse=lambda r: print("[idle] " + _status_line(r, mind)),
                 watch=args.watch, on_world=_on_world,
                 consolidate_every=args.consolidate_every,
-                on_consolidate=_on_consolidate)
+                on_consolidate=_on_consolidate,
+                research_every=args.research_every,
+                on_research=_on_research)
             print(f"Stopped after {ran} pulse(s). Saved.")
             return 0
         if args.command == "inbox":
@@ -596,8 +804,10 @@ def _dispatch(args) -> int:
             return 2
         if args.command == "consolidate":
             cfg_floor = store.config().get("consolidate_strength_floor")
+            cfg_stale = (store.config().get("research") or {}).get("staleness_days")
             result = mind.consolidate(
-                float(cfg_floor) if cfg_floor is not None else None)
+                float(cfg_floor) if cfg_floor is not None else None,
+                float(cfg_stale) if cfg_stale is not None else None)
             print(f"Consolidation pass {result['pass']} complete "
                   f"(strength floor {result['strength_floor']}).")
             print(f"Canons reviewed: {result['canons_reviewed']} "
@@ -613,6 +823,12 @@ def _dispatch(args) -> int:
                 print(f"  {b['rule']}: {b['firings']} firings, confidence {b['confidence']}")
             print(f"Fragments archived: {len(result['fragments_archived'])} "
                   "(archived, never deleted; re-ingesting revives)")
+            if result["stale_canons"]:
+                print(f"Stale canons: {len(result['stale_canons'])} "
+                      f"(web-derived, >{result['staleness_days']:.0f} days without "
+                      "re-corroboration; down-weighted, not removed)")
+                for h in result["stale_canons"]:
+                    print(f"  STALE CANON [{h[:12]}]")
             return 0
         if args.command == "lineage":
             cfg = store.config()

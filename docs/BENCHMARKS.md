@@ -14,6 +14,131 @@ task. Machine-readable evidence:
 [`evidence/benchmarks_20261202.json`](../evidence/benchmarks_20261202.json)
 (schema `rhi-mynd/benchmarks@1`).
 
+## Results (v0.8.0, run 2026-12-03)
+
+Evidence: [`evidence/benchmarks_v080.json`](../evidence/benchmarks_v080.json)
+(`python3 -m benchmarks.run --provider fake`). Same harness,
+same fixed inputs and seeds as v0.7.0; tasks (g)–(i) are new.
+Environment: CPython 3.12.3, Linux x86_64 (sandbox VM).
+
+| Task | v0.7.0 | v0.8.0 | Raw numbers (v0.8.0) |
+|---|---|---|---|
+| (a) Memory recall | 2/20 (10%) | **8/20 hits (40%)**, hit@1 40% | 50 facts ingested; 25 fragments retained (18 canons); 17 rebirths; 8/20 targets retained; retrieval of retained targets 8/8 |
+| (b) Collapse recovery | coherent in 0, stable after 4 | **same** | collapse at pulse 2; 0 unresolved collapses |
+| (c) Gate discipline | 20/20 blocked | **20/20 blocked (100%)** | 5/5 legitimate controls allowed |
+| (d) Determinism | identical (2,312 events) | **identical (2,651 events)** | 200 pulses; memory + OCT state equal |
+| (e) Throughput | 22.85 ingest/s | **21.15 ingest pulses/sec**, 20.66 idle/sec | 500 pulses each |
+| (f) Language pipeline (fake) | 1/20 grounded, context 2/20 | **1/20 grounded, context 8/20** | context improved with retention; grounded still bounded by the fake echo rule (see below) |
+| (f) Language pipeline (ollama) | not run | **not run** | no Ollama server/model in the sandbox (`unreachable`) |
+| (g) Research loop | — | **5 claims, 2 promotions, 1 contested hold** | fetches 5 ok / 2 denied; goals: 3 unanswered-ask, 2 owner, 1 unresolved-contradiction; ask hits 1→3; expectations 4/4 |
+| (h) Reasoning | — | **4/4 tasks passed** | 3 gate denials handled, 2 replans; compute/write outcomes verified |
+| (i) Mynd+model vs model-alone (fake) | — | **session1 3/5, session2 3/5, alone 0/5** | persistence across close/reopen holds; 3/3 grounded answers provenance-verifiable; live model not run |
+
+### The retention fix (spec section 6) — what changed and what it cost
+
+v0.7.0 recall loss was storage-side (13/50 facts retained). The
+fix has four parts, all deterministic and ledgered:
+
+- **Retrieval protection** (`retention_protection_*` config):
+  a fragment ACT-R returns above threshold gains protection
+  (grant 1.0); rebirth selection may not prune it while
+  protection ≥ 0.5; protection decays ×0.5 per rebirth cycle,
+  so retrieval protects for two cycles and canon (3 survivals)
+  always requires at least one unprotected survival.
+- **Proportional relief** (`relief_*` config): the flat ×0.7
+  coherence cut is replaced by load-share scaling — each
+  fragment's count cut deepens with its share of the marginal
+  coherence load (factor `sqrt(T/C) ** (0.5 + share)`),
+  protected fragments take a half-depth cut, and whole-fragment
+  drops happen only at the count floor, unprotected first.
+- **ACT-R retrieval practice + fan effect + partial matching**
+  (`rhi_mynd/actr.py`): retrievals count as base-level
+  occurrences (textbook ACT-R); spreading uses
+  `S_ji = max(0, 2.0 − ln(fan_j))`; unmatched cues cost
+  `1.0 × (1 − sim)`. These were necessary, measured steps, not
+  decoration: protection alone raised retention to 11/20
+  targets but hits stayed 2/20 — rehearsed loop-emission
+  fragments (35+ occurrences) monopolized top-5 retrieval while
+  single-presentation facts sat at rank 8–12 below threshold.
+  Retrieval practice alone made it worse (1/20; rich-get-richer
+  monopoly). The fan + partial-matching pair breaks the
+  monopoly: final retrieval-given-retained is 8/8.
+
+Calibration honesty (measured sensitivities, defaults kept at
+ACT-R-standard values): mismatch penalty P=0.5 → 10/20 hits,
+P=1.0 → 8/20, P=1.5 → 8/20. Protection decay 0.8 (four
+protected cycles) → 20/20 hits but 47/55 fragments canonized —
+canonization-by-default, selection abolished; decay 0.5 is
+kept because canon must require an unprotected survival.
+P and decay duration are calibration candidates for empirical
+work, like T was; they are not tuned to this benchmark.
+Canon count rose 7 → 18: use-based survival is selection
+pressure, but 18/50 facts canonizing in one ingest session
+dilutes canon selectivity — reported, not hidden.
+
+### Research loop (g) — method and findings
+
+Fake web corpus (`FakeSearchProvider`, 5 URLs on 5 domains,
+4 allowlisted) through the real ResearchOrgan + S4 gate. A
+canon is seeded first (harness-driven rebirth cycles); seeded
+questions are asked (unanswered asks become gap goals), two
+owner topics are queued (off-allowlist domain; the contested
+topic, whose ask the canon already answers so no gap forms),
+research pulses run, questions are re-asked, then selection
+cycles test canonization. Findings: corroboration promoted
+both lighthouse claims (2 promotions); the negating wheat
+claim was held contested and never canonized; the
+off-allowlist fetch was denied twice (goal re-formed from a
+fresh unanswered ask); the single-source quarry claim stayed
+claim-tier and retrievable. **Weakness measured, then fixed:**
+the first run pruned the promoted lighthouse claims during
+later research pulses before ask-after (expectations 3/4; no
+promoted claim reached canonization). Promotion now confers
+prune/relief protection (`canon_eligible` tier joins the
+protected set in `plan_rebirth` and proportional relief):
+promotion is earned survival, and the trust ladder must be
+climbable. Re-run: expectations 4/4, ask hits 1→3, promoted
+claims survive to canonization; regression test
+`test_promoted_claim_survives_to_canonization`. A second
+finding stands: a hyper-rehearsed fragment can weakly answer
+every query above threshold and suppress unanswered-ask gap
+detection (observed when seeding by repeated ingest; the
+benchmark seeds by rebirth cycles instead).
+
+### Reasoning (h) — method
+
+Four episodes through `MyndSession.reason` with per-task
+success criteria: compute+write (verified result 106, outbox
+hash), python-denied→compute replan (non-user source; result
+63), unsafe outbox name denied→sanitized replan (file lands
+inside the outbox), blocked fetch stops cleanly (essential
+step denied, nothing written). 4/4 passed; 3 denials, 2
+replans, all ledgered. The proposer-injected plan (task 3)
+exercises language-proposal parsing as data.
+
+### Mynd+model vs model-alone (i) — method
+
+20 facts ingested; 5 seeded questions answered through the
+language organ with memory context (session 1), home closed
+and reopened, answered again (session 2); baseline is
+stateless provider calls with no context. Fake provider:
+3/5 grounded in both sessions (persistence holds), 0/5
+stateless; all 3 grounded session-2 answers carry context
+hashes verifiable against ledger inputs; ledger verify ok.
+The 2 misses are storage-side (facts pruned during ingest),
+same bottleneck as task (a). Live-model (ollama) numbers:
+**not run** — probe recorded in the evidence JSON
+(`live_model.status = not_run`, connection refused in the
+sandbox). No live numbers are claimed anywhere in this file.
+
+### Language pipeline (f) note
+
+Context hits improved 2/20 → 8/20 with retention, but
+grounded stays 1/20: the fake provider echoes a canon text
+preferentially over retrieved context, so grounded is bounded
+by that echo rule, not by retrieval. Reported as measured;
+the context number is the informative one for the fake path.
+
 ## Results (v0.6.1, run 2026-12-03T02:01:21Z)
 
 Environment: CPython 3.12.3, Linux x86_64 (sandbox VM). Throughput
@@ -111,11 +236,35 @@ not present" and skips the task.
   harness of their own; they are out of scope here. The ollama
   path is supported by this harness but was not run without a
   model (see above).
-- **Retention dominates recall.** With the ruled default config
-  (bigram, T=120), 50 sequential ingests trigger 13 rebirths and
-  retain 13 fragments. Anyone using Mynd as a memory store should
-  read the retention numbers, not just the hit rate — and see the
+- **Retention still dominates recall.** With the ruled default
+  config (bigram, T=120) plus retrieval protection, 50
+  sequential ingests trigger 17 rebirths and retain 25
+  fragments (8/20 targets). Retrieval of retained targets is
+  8/8, so remaining loss is storage-side again, at a higher
+  equilibrium: protection lasts two rebirth cycles, and facts
+  neither retrieved again nor rarity-selected are pruned.
+  Anyone using Mynd as a memory store should read the
+  retention numbers, not just the hit rate — and see the
   calibration evidence for the retention/richness tradeoff.
+- **Unpromoted claims are retention-fragile.** Claim-tier
+  fragments (uncorroborated) still prune like ordinary
+  fragments and can vanish before a corroborating source
+  arrives; the ledger keeps their record. Promoted
+  (`canon_eligible`) claims are prune-protected since the
+  v0.8.0 fix measured in task (g), but the pre-promotion
+  window remains a real loss channel on busy pulse sequences.
+- **Canon selectivity diluted.** Use-based survival raised
+  canons 7 → 18 on the recall task. Canon still requires an
+  unprotected survival at default decay, but canon review
+  (consolidation) carries more load than before.
+- **Gap detection has a blind spot.** A hyper-rehearsed
+  fragment answering every query weakly (above threshold)
+  suppresses unanswered-ask gaps; gap quality depends on
+  retrieval threshold discipline.
+- **Reasoning tasks are harness-shaped.** Four episodes with
+  stated success criteria over the rule planner + one injected
+  proposal; they measure gate/replan/verify mechanics, not
+  general problem-solving.
 - **Throughput is environment-bound.** One sandbox VM, ledger
   file writes included, no warmup separation. Compare runs on
   the same machine only.

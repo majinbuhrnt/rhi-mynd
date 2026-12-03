@@ -86,6 +86,29 @@ class Fragment:
     # stored, so default-config savepoints stay byte-identical.
     embedder_id: str = "hash-v1"
     embedding: list[float] | None = None
+    # Research organ (v0.8, research.py): web-derived fragments carry
+    # a trust tier and provenance. tier "memory" = ordinary ingest
+    # (owner/host/loop); "claim" = fetched, uncorroborated;
+    # "canon_eligible" = corroborated or owner-ratified, may be
+    # ratified by rebirth; "rejected" = owner-rejected (archived).
+    # Only canon_eligible web fragments can become canons; contested
+    # claims (contradict existing canon) are held at claim tier.
+    # stale marks web-derived canons past their staleness window
+    # (consolidation.py); stale canons are down-weighted in
+    # retrieval, never deleted. All fields are omitted from JSON
+    # at their defaults so pre-v0.8 savepoints stay byte-identical.
+    tier: str = "memory"
+    contested: bool = False
+    stale: bool = False
+    provenance: dict | None = None
+    corroborated_by: list = field(default_factory=list)
+    # Retrieval protection (v0.8.0 retention fix, spec section 6):
+    # a fragment successfully retrieved (ACT-R above threshold)
+    # gains protection against rebirth pruning; protection decays
+    # over rebirth cycles without retrieval. 0.0 = unprotected.
+    # Omitted from JSON while 0.0, so pre-v0.8 savepoints and
+    # never-retrieved fragments serialize exactly as before.
+    protection: float = 0.0
 
     def set_embedding(self, vector: list[float] | None, embedder_id: str) -> None:
         """Store (or clear) this fragment's embedding vector + provenance."""
@@ -109,6 +132,18 @@ class Fragment:
         if self.embedding is not None:
             data["embedder_id"] = self.embedder_id
             data["embedding"] = list(self.embedding)
+        if self.protection > 0.0:
+            data["protection"] = self.protection
+        if self.tier != "memory":
+            data["tier"] = self.tier
+        if self.contested:
+            data["contested"] = True
+        if self.stale:
+            data["stale"] = True
+        if self.provenance is not None:
+            data["provenance"] = dict(self.provenance)
+        if self.corroborated_by:
+            data["corroborated_by"] = [dict(c) for c in self.corroborated_by]
         return data
 
     @classmethod
@@ -130,6 +165,16 @@ class Fragment:
             # Absent in pre-embedding savepoints: hash, no stored vector.
             embedder_id=str(data.get("embedder_id", "hash-v1")),
             embedding=[float(v) for v in embedding] if embedding is not None else None,
+            # Absent in pre-v0.8 savepoints: unprotected.
+            protection=float(data.get("protection", 0.0)),
+            # Absent in pre-research savepoints: ordinary memory tier.
+            tier=str(data.get("tier", "memory")),
+            contested=bool(data.get("contested", False)),
+            stale=bool(data.get("stale", False)),
+            provenance=(dict(data["provenance"])
+                        if isinstance(data.get("provenance"), dict) else None),
+            corroborated_by=[dict(c) for c in data.get("corroborated_by", [])
+                             if isinstance(c, dict)],
         )
 
 
@@ -297,6 +342,52 @@ class SymbolicMemory:
         """All fragments ever held, archived included."""
         with self._lock:
             return len(self._fragments)
+
+    # -- retrieval protection (v0.8.0 retention fix) ------------------------
+
+    def grant_protection(self, hashes, value: float) -> list[str]:
+        """Raise protection to at least `value` for the named fragments.
+
+        Called when ACT-R retrieval returns a fragment above
+        threshold (pulse cycle and host ask): retrieval practice
+        marks the fragment as recently used, and rebirth selection
+        may not prune it while protection holds. Returns the hashes
+        whose protection actually rose (for ledgering). A value
+        <= 0 disables grants.
+        """
+        if value <= 0.0:
+            return []
+        granted = []
+        with self._lock:
+            for h in hashes:
+                frag = self._fragments.get(h)
+                if frag is not None and not frag.archived and frag.protection < value:
+                    frag.protection = float(value)
+                    granted.append(h)
+        return granted
+
+    def decay_protection(self, factor: float) -> int:
+        """Multiply every fragment's protection by `factor`.
+
+        Runs once per rebirth cycle: protection earned by retrieval
+        fades over cycles without fresh retrieval. Returns how many
+        fragments carried protection into the decay.
+        """
+        decayed = 0
+        with self._lock:
+            for frag in self._fragments.values():
+                if frag.protection > 0.0:
+                    frag.protection *= factor
+                    decayed += 1
+        return decayed
+
+    def protected_hashes(self, threshold: float) -> list[str]:
+        """Hashes of active fragments at/above the protection threshold."""
+        with self._lock:
+            return [
+                f.hash for f in self._fragments.values()
+                if not f.archived and f.protection >= threshold
+            ]
 
     # -- prune ------------------------------------------------------------
 

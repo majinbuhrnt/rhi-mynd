@@ -31,15 +31,15 @@ brain until the gates below are lifted by B.
 - RHI Mynd v0.5.0: GitHub tag `v0.5.0` in this repo. The v0.5.0 tag
   and zip are the brain package; RCAP and 15D source folders were added
   to `main` after that tag.
-- RHI Mynd v0.6.1: DOI 10.5281/zenodo.24767268 (all versions:
-  10.5281/zenodo.24762731; v0.6.0 was 10.5281/zenodo.24764423,
-  v0.5.0 was 10.5281/zenodo.24762732). v0.7.0 in preparation on
-  `main` (Electric Being build: language organ, MCP, tools,
-  consolidation, lineage, benchmarks — see CHANGELOG Unreleased).
+- RHI Mynd v0.8.0: PyPI `rhi-mynd` (Trusted Publishing on
+  release); Zenodo concept DOI 10.5281/zenodo.24762731 (v0.7.0:
+  10.5281/zenodo.24767268; v0.6.1: 10.5281/zenodo.24766394;
+  v0.6.0: 10.5281/zenodo.24764423; v0.5.0:
+  10.5281/zenodo.24762732).
 - RCAP300: DOI 10.5281/zenodo.24315494.
 - 15D v3: DOI 10.5281/zenodo.24496719.
 
-## The brain's organs (v0.7.0 build)
+## The brain's organs (v0.7.0–v0.8.0 builds)
 
 The trio split is unchanged — Mynd produces, RCAP elicits, 15D
 scores — but the brain now has organs for reaching hosts and the
@@ -57,7 +57,21 @@ world without breaking the split:
   (read/write/HTTP/code) with initiative rules and hash
   attestation.
 - **Consolidation** (`rhi_mynd/consolidation.py`): sleep-time
-  canon review, rule refinement, fragment archiving.
+  canon review, rule refinement, fragment archiving, staleness
+  decay for web-derived canons.
+- **Research organ** (`rhi_mynd/research.py`, v0.8.0):
+  impasse-driven learning from the net under the gate —
+  budgeted, allowlisted, robots-respecting fetch; claims enter
+  with provenance and earn canonization only through
+  corroboration or owner ratification. The record grows; the
+  trio split does not move: learned claims are evidence in the
+  ledger, elicitable by RCAP like everything else.
+- **Reasoning loop** (`rhi_mynd/reason.py`, v0.8.0): grounded
+  propose → gate → act → verify → learn episodes. Verification
+  outcomes are ledgered evidence, not self-scores.
+- **Retention** (v0.8.0): retrieval protection + proportional
+  relief + completed ACT-R (fan, partial matching). Memory
+  recall 2/20 → 8/20 on the fixed benchmark.
 - **Lineage** (`rhi_mynd/lineage.py`): instance identity and
   canon heredity between homes, provenance preserved.
 - **Benchmarks** (`benchmarks/`): synthetic-task measurements
