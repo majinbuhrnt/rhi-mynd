@@ -3,8 +3,8 @@
 The trio is:
 
 - **RHI Mynd** — produces the record (this repo). Current release
-  v0.8.0; PyPI `rhi-mynd`; Zenodo concept DOI
-  10.5281/zenodo.24762731 (v0.7.0: 10.5281/zenodo.24767268).
+  v0.8.0; DOI 10.5281/zenodo.24768741 (all versions:
+  10.5281/zenodo.24762731); PyPI `rhi-mynd`.
 - **RCAP** — elicits the record. RCAP300 record: DOI
   10.5281/zenodo.24315494.
 - **15D** — scores the record. 15D v3 record: DOI

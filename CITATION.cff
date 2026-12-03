@@ -6,7 +6,7 @@ authors:
   - family-names: "Buhrman"
     given-names: "Bryan L"
 version: "0.8.0"
-doi: "10.5281/zenodo.24767268"
+doi: "10.5281/zenodo.24768741"
 date-released: "2026-12-02"
 license: "MPL-2.0"
 abstract: "A standalone, offline-capable cognitive core (pure-stdlib Python, zero LLM tokens): symbolic memory, SOAR/ACT-R/CLARION components, OCT-1 coherence monitoring, rebirth/canon selection, a deterministic Lattice gate, and a hash-chained provenance ledger. Brain of the RHI Mynd/RCAP/15D trio. Pre-trial; metrics unvalidated."

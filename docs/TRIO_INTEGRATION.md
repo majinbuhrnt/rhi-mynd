@@ -31,11 +31,11 @@ brain until the gates below are lifted by B.
 - RHI Mynd v0.5.0: GitHub tag `v0.5.0` in this repo. The v0.5.0 tag
   and zip are the brain package; RCAP and 15D source folders were added
   to `main` after that tag.
-- RHI Mynd v0.8.0: PyPI `rhi-mynd` (Trusted Publishing on
-  release); Zenodo concept DOI 10.5281/zenodo.24762731 (v0.7.0:
-  10.5281/zenodo.24767268; v0.6.1: 10.5281/zenodo.24766394;
-  v0.6.0: 10.5281/zenodo.24764423; v0.5.0:
-  10.5281/zenodo.24762732).
+- RHI Mynd v0.8.0: DOI 10.5281/zenodo.24768741 (all versions:
+  10.5281/zenodo.24762731; v0.7.0: 10.5281/zenodo.24767268;
+  v0.6.1: 10.5281/zenodo.24766394; v0.6.0:
+  10.5281/zenodo.24764423; v0.5.0: 10.5281/zenodo.24762732).
+  PyPI: `pip install rhi-mynd` (Trusted Publishing on release).
 - RCAP300: DOI 10.5281/zenodo.24315494.
 - 15D v3: DOI 10.5281/zenodo.24496719.
 
