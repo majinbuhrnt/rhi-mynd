@@ -5,7 +5,7 @@
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 1.5.0](https://img.shields.io/badge/version-1.5.0-informational.svg)](CHANGELOG.md)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24788738-blue.svg)](https://doi.org/10.5281/zenodo.24788738)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24797828-blue.svg)](https://doi.org/10.5281/zenodo.24797828)
 [![Tests](https://img.shields.io/badge/tests-669%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
@@ -102,9 +102,9 @@ takes real questions from the first minute.
 **Author:** Bryan L Buhrman.
 
 **Zenodo:** RHI Mynd v1.1.0, DOI
-[10.5281/zenodo.24788738](https://doi.org/10.5281/zenodo.24788738)
+[10.5281/zenodo.24797828](https://doi.org/10.5281/zenodo.24797828)
 (all versions: 10.5281/zenodo.24762731).
-*DOI note: 24788738 is the v1.1.0 record. v1.2.0–v1.5.0
+*DOI note: 24797828 is the v1.1.0 record. v1.2.0–v1.5.0
 ship GitHub-first; the Zenodo record catches up in the
 next batch — the DOI above lags the code until then.*
 
