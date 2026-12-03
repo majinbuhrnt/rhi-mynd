@@ -34,6 +34,12 @@ S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
     rhi reject <id>         owner-reject a claim fragment (archived, never deleted)
     rhi reason "<goal>"     grounded reasoning episode (propose -> gate -> act -> verify)
     rhi start --detect      guided first run + local Ollama (local-mind) pairing offer
+    rhi face [--lan]        local web face: identity, grounded chat, live panels
+    rhi soul                show the self-model (name, origin, commitments, relationships)
+    rhi soul name "<name>"  owner-set the Mynd's name (ledgered)
+    rhi soul name --choose  deterministic self-naming ritual (ledgered, recomputable)
+    rhi soul commitments    list commitments (mechanical ones name their enforcement)
+    rhi whoami              grounded self-report from the record (every field traceable)
 
 All commands accept --home (default ~/.rhi-mynd or $RHI_HOME).
 """
@@ -56,6 +62,7 @@ from .metrics9d import compute_9d
 from .research import ResearchError
 from .savepoints import SavepointError, SavepointStore, render_save_point_text
 from .scheduler import Scheduler
+from .soul import SoulError
 from .store import Store, StoreError
 from .trio import TrioError, build_15d_evidence_map, build_rcap_packet, load_packet, write_json
 
@@ -206,6 +213,36 @@ def main(argv: list[str] | None = None) -> int:
         "reject",
         help="owner-reject a claim fragment (archived, never deleted)")
     p_reject.add_argument("fragment_id", help="fragment hash or unique prefix")
+    p_ask = sub.add_parser(
+        "ask",
+        help="ask a question: memory retrieval + card catalog lookup")
+    p_ask.add_argument("question", help="the question, in quotes")
+    p_ask.add_argument("--json", action="store_true",
+                       help="print the full result as JSON")
+    p_catalog = sub.add_parser(
+        "catalog",
+        help="card catalog: sources Mynd can consult (list/add/remove/enable)")
+    cat_sub = p_catalog.add_subparsers(dest="catalog_command")
+    cat_sub.add_parser("list", help="list catalog entries (id/name/tier/enabled/origin)")
+    p_cat_status = cat_sub.add_parser("status", help="catalog status + source track records")
+    p_cat_status.add_argument("--json", action="store_true",
+                              help="print the full status as JSON")
+    p_cat_add = cat_sub.add_parser(
+        "add", help="add a catalog source (JSON file, or interactive prompts)")
+    p_cat_add.add_argument("file", nargs="?", default=None,
+                           help="JSON file with one entry (or a list); omit for prompts")
+    p_cat_add.add_argument("--test", action="store_true",
+                           help="run one gated fetch to verify the endpoint answers")
+    p_cat_remove = cat_sub.add_parser(
+        "remove", help="remove a source (seed entries get a restorable disable)")
+    p_cat_remove.add_argument("entry_id", help="catalog entry id")
+    p_cat_enable = cat_sub.add_parser("enable", help="enable a catalog source")
+    p_cat_enable.add_argument("entry_id", help="catalog entry id")
+    p_cat_disable = cat_sub.add_parser("disable", help="disable a catalog source")
+    p_cat_disable.add_argument("entry_id", help="catalog entry id")
+    cat_sub.add_parser("proposals", help="list pending catalog proposals")
+    p_cat_approve = cat_sub.add_parser("approve", help="approve a pending proposal")
+    p_cat_approve.add_argument("entry_id", help="proposed entry id")
     sub.add_parser("explain", help="plain-language status, no jargon")
     p_ingest = sub.add_parser("ingest", help="batch-ingest a text file")
     p_ingest.add_argument("file")
@@ -286,6 +323,34 @@ def main(argv: list[str] | None = None) -> int:
     p_tool.add_argument("name", help="tool name (see `mynd tools`)")
     p_tool.add_argument("args", nargs="?", default="{}",
                         help="JSON object of tool arguments, e.g. '{\"code\": \"print(2+2)\"}'")
+    p_face = sub.add_parser(
+        "face",
+        help="serve the local web face (identity, chat, live panels)")
+    p_face.add_argument("--port", type=int, default=8765,
+                        help="port to bind (default 8765)")
+    p_face.add_argument("--lan", action="store_true",
+                        help="bind all interfaces and require a token "
+                             "for non-loopback API calls")
+    p_face.add_argument("--home", dest="face_home", default=None,
+                        help="brain home directory (same as the global --home)")
+    p_soul = sub.add_parser(
+        "soul", help="the self-model: name, origin, commitments, relationships")
+    p_soul.add_argument("--json", action="store_true",
+                        help="print the self-model as JSON")
+    soul_sub = p_soul.add_subparsers(dest="soul_command")
+    p_soul_name = soul_sub.add_parser(
+        "name", help="owner-set the name, or run the self-naming ritual")
+    p_soul_name.add_argument("name", nargs="?", default=None,
+                             help="the name to set (omit with --choose)")
+    p_soul_name.add_argument("--choose", action="store_true",
+                             help="deterministic self-naming: hash(instance + "
+                                  "ledger head) picks from the published pool")
+    soul_sub.add_parser("commitments",
+                        help="list commitments (mechanical ones name their enforcement)")
+    p_whoami = sub.add_parser(
+        "whoami", help="grounded self-report composed only from the record")
+    p_whoami.add_argument("--json", action="store_true",
+                          help="print the self-report fields as JSON")
 
     args = parser.parse_args(argv)
     try:
@@ -302,6 +367,204 @@ def main(argv: list[str] | None = None) -> int:
     except LineageError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    except SoulError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _catalog_entry_from_prompts(input_fn=None) -> dict:
+    """Interactive catalog-add prompts (terminal use). Returns an
+    entry dict for validation; errors are reported by the caller."""
+    input_fn = input_fn or input
+    print("Add a catalog source. Press Ctrl-C to cancel.\n")
+    name = input_fn("Source name (e.g. My Local Library API): ").strip()
+    slug = "".join(c if c.isalnum() else "_" for c in name.lower()).strip("_")
+    entry_id = input_fn(f"Entry id [{slug}]: ").strip() or slug
+    homepage = input_fn("Homepage URL: ").strip()
+    url_template = input_fn(
+        "Query URL template (use {query} for the search text): ").strip()
+    domains = [d.strip() for d in input_fn(
+        "Domains, comma-separated (e.g. books, history): ").split(",") if d.strip()]
+    keywords = [k.strip() for k in input_fn(
+        "Keywords that should route questions here, comma-separated: "
+    ).split(",") if k.strip()]
+    print("Trust tiers: reference, scholarly, primary_data, news, community")
+    trust_tier = input_fn("Trust tier [reference]: ").strip() or "reference"
+    print("Publisher types: state, corporate, independent, academic, "
+          "community, primary")
+    publisher = input_fn("Publisher type [independent]: ").strip() or "independent"
+    print("Categories: reference, scholarly, books_history, news, "
+          "primary_government, earth_space_life, code_tech, culture_practical")
+    category = input_fn("Category [reference]: ").strip() or "reference"
+    response_format = input_fn(
+        "Response format (json/rss/text) [json]: ").strip() or "json"
+    entry = {
+        "id": entry_id, "name": name, "homepage": homepage,
+        "category": category, "domains": domains, "keywords": keywords,
+        "url_template": url_template, "response_format": response_format,
+        "trust_tier": trust_tier, "publisher_type": publisher,
+        "terms_note": "Owner-added source; owner verified terms.",
+        "rate_limit_s": 1.0, "enabled_default": True,
+    }
+    if response_format == "json":
+        items_path = input_fn(
+            "JSON path to the results list (blank if the response is "
+            "one object): ").strip()
+        fields_raw = input_fn(
+            "Fields as name=path pairs, comma-separated "
+            "(e.g. title=title, year=year): ").strip()
+        fields = {}
+        for pair in fields_raw.split(","):
+            if "=" in pair:
+                fname, fpath = pair.split("=", 1)
+                fields[fname.strip()] = fpath.strip()
+        claim_template = input_fn(
+            "Claim template using {field} placeholders "
+            "(e.g. {title} ({year})): ").strip()
+        predicate = input_fn("Predicate (what the claim asserts, "
+                             "e.g. publication): ").strip() or "statement"
+        entry["extraction"] = {
+            "kind": "json",
+            "items_path": items_path or None,
+            "fields": fields,
+            "claim_template": claim_template,
+            "predicate": predicate,
+            "required": list(fields)[:1],
+        }
+    elif response_format == "rss":
+        entry["extraction"] = {"kind": "rss", "max_sentences": 3}
+    else:
+        entry["extraction"] = {"kind": "text", "max_sentences": 3}
+    return entry
+
+
+def _cmd_catalog(args, input_fn=None) -> int:
+    """`mynd catalog ...` — card catalog management."""
+    input_fn = input_fn or input
+    command = args.catalog_command or "list"
+    with MyndSession.open(args.home) as session:
+        if command == "list":
+            entries = session.catalog_list()
+            print(f"{'id':<24} {'tier':<14} {'enabled':<8} {'origin':<7} name")
+            for row in entries:
+                marker = "" if row.get("key_configured", True) \
+                    else "  [needs key]"
+                print(f"{row['id']:<24} {row['tier']:<14} "
+                      f"{'yes' if row['enabled'] else 'no':<8} "
+                      f"{row['origin']:<7} {row['name']}{marker}")
+            status = session.catalog_status()
+            print(f"\nCatalog {'enabled' if status['enabled'] else 'disabled'}"
+                  f" — {status['enabled_entries']}/{status['entries']} "
+                  f"sources enabled.")
+            if not status["enabled"]:
+                print("Set catalog.enabled to true in config.json to let "
+                      "Mynd consult these sources.")
+            return 0
+        if command == "status":
+            status = session.catalog_status()
+            if args.json:
+                print(json.dumps(status, indent=2, default=str))
+                return 0
+            print(f"Catalog: {'enabled' if status['enabled'] else 'disabled'}"
+                  f" (top {status['top_k']} sources per question)")
+            print(f"Entries: {status['enabled_entries']}/{status['entries']} enabled")
+            print(f"By category: {status['by_category']}")
+            print(f"By publisher type: {status['by_publisher_type']}")
+            budgets = status["budgets"]
+            print(f"Fetches today: {budgets['fetches_today']}/"
+                  f"{budgets['max_fetches_per_day']} (shared daily budget)")
+            if status["proposals_pending"]:
+                print(f"Pending proposals: {status['proposals_pending']} "
+                      "(see `mynd catalog proposals`)")
+            stats = status["source_stats"]
+            if stats:
+                print("Source track records (queries/claims/corroborated/"
+                      "contested, routing weight):")
+                for cid in sorted(stats):
+                    row = stats[cid]
+                    print(f"  {cid}: {row['queries']}/{row['claims']}/"
+                          f"{row['corroborations']}/{row['contested']}, "
+                          f"weight {row['weight']}")
+            for error in status["load_errors"]:
+                print(f"load error: {error}", file=sys.stderr)
+            return 0
+        if command == "add":
+            entries = []
+            if args.file:
+                try:
+                    with open(args.file, "r", encoding="utf-8") as fh:
+                        payload = json.load(fh)
+                except (OSError, json.JSONDecodeError) as exc:
+                    print(f"error: cannot read {args.file}: {exc}",
+                          file=sys.stderr)
+                    return 1
+                entries = payload if isinstance(payload, list) else [payload]
+            elif sys.stdin.isatty():
+                entries = [_catalog_entry_from_prompts(input_fn)]
+            else:
+                print("error: give a JSON file, or run in a terminal "
+                      "for interactive prompts", file=sys.stderr)
+                return 1
+            exit_code = 0
+            for entry in entries:
+                result = session.catalog_add(entry, test=args.test)
+                if result["ok"]:
+                    print(f"Added catalog source {result['id']!r} "
+                          f"(written to catalog/{result['id']}.json).")
+                    if args.test:
+                        test = result["test"]
+                        if test["ok"]:
+                            print(f"  test fetch: endpoint answered, "
+                                  f"{test['claims_extracted']} claim(s) "
+                                  f"extractable")
+                        else:
+                            print(f"  test fetch: {test['reason']} "
+                                  "(source added anyway; check the URL "
+                                  "template and allowlist)")
+                else:
+                    exit_code = 1
+                    print(f"Could not add {result['id']!r}:", file=sys.stderr)
+                    for error in result["errors"]:
+                        print(f"  - {error}", file=sys.stderr)
+            return exit_code
+        if command == "remove":
+            result = session.catalog_remove(args.entry_id)
+            if result["ok"]:
+                print(f"Removed {result['id']!r}: {result['effect']}.")
+                return 0
+            for error in result["errors"]:
+                print(f"error: {error}", file=sys.stderr)
+            return 1
+        if command in ("enable", "disable"):
+            result = session.catalog_set_enabled(
+                args.entry_id, command == "enable")
+            if result["ok"]:
+                print(f"{result['id']!r} is now "
+                      f"{'enabled' if result['enabled'] else 'disabled'}.")
+                return 0
+            for error in result["errors"]:
+                print(f"error: {error}", file=sys.stderr)
+            return 1
+        if command == "proposals":
+            proposals = session.catalog_proposals()
+            if not proposals:
+                print("No pending catalog proposals.")
+                return 0
+            for proposal in proposals:
+                print(f"  {proposal['id']}: {proposal['reason']}")
+            print("Approve with: mynd catalog approve <id>")
+            return 0
+        if command == "approve":
+            result = session.catalog_approve_proposal(args.entry_id)
+            if result["ok"]:
+                print(f"Approved and added {result['id']!r}.")
+                return 0
+            for error in result["errors"]:
+                print(f"error: {error}", file=sys.stderr)
+            return 1
+    print("usage: mynd catalog list|status|add|remove|enable|disable|"
+          "proposals|approve", file=sys.stderr)
+    return 2
 
 
 def _cmd_start(args, input_fn=input, detect_fn=None) -> int:
@@ -414,6 +677,32 @@ def _offer_local_mind(store, mind, args, input_fn, detect_fn) -> None:
 
 
 def _dispatch(args) -> int:
+    if args.command == "face":
+        from .face import FaceServer
+
+        home = getattr(args, "face_home", None) or args.home
+        session = MyndSession.open(home)
+        server = FaceServer(session, port=args.port, lan=args.lan)
+        try:
+            server.start()
+            print(f"RHI Mynd face: {server.url}", flush=True)
+            if server.lan:
+                print("LAN mode: non-loopback API calls need this token "
+                      "(shown once):", flush=True)
+                print(f"  {server.token}", flush=True)
+                print(f"Open with token: {server.url}?token={server.token}",
+                      flush=True)
+            else:
+                print("Loopback only. Use --lan to reach it from other "
+                      "devices on your network (token required).",
+                      flush=True)
+            print("Ctrl-C to stop.", flush=True)
+            server.serve_forever()
+        finally:
+            server.shutdown()
+            session.close()
+        return 0
+
     if args.command == "start":
         return _cmd_start(args)
 
@@ -498,6 +787,41 @@ def _dispatch(args) -> int:
                   f"{goal['topic']}")
         return 0
 
+    if args.command == "ask":
+        from .catalog import CatalogError
+
+        try:
+            with MyndSession.open(args.home) as session:
+                memory_hits = session.ask(args.question)
+                catalog_result = session.ask_catalog(args.question)
+        except CatalogError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps({"memory": memory_hits,
+                              "catalog": catalog_result},
+                             indent=2, default=str))
+            return 0
+        if memory_hits:
+            print("From memory:")
+            for hit in memory_hits:
+                mark = "canon" if hit["canon"] else hit["tier"]
+                print(f"  [{mark}] {hit['text']}")
+            print()
+        print(catalog_result["answer"])
+        if catalog_result["claims"]:
+            print("\nSources:")
+            for claim in catalog_result["claims"]:
+                print(f"  - {claim['source_name']} ({claim['tier']}, "
+                      f"{claim['corroboration']}): {claim['url']}")
+        if not catalog_result["catalog_enabled"]:
+            print("\nTip: set catalog.enabled to true in config.json to "
+                  "let Mynd consult its card catalog.")
+        return 0
+
+    if args.command == "catalog":
+        return _cmd_catalog(args)
+
     if args.command in ("ratify", "reject"):
         try:
             with MyndSession.open(args.home) as session:
@@ -516,6 +840,87 @@ def _dispatch(args) -> int:
         else:
             print(f"Rejected [{result['hash'][:12]}]: archived "
                   "(out of retrieval, never deleted)")
+        return 0
+
+    if args.command == "whoami":
+        with MyndSession.open(args.home) as session:
+            result = session.whoami()
+        if args.json:
+            print(json.dumps(result["report"], indent=2, default=str))
+        else:
+            print(result["text"])
+        return 0
+
+    if args.command == "soul":
+        with MyndSession.open(args.home) as session:
+            if args.soul_command == "name":
+                if args.choose:
+                    if args.name:
+                        print("error: give a name or --choose, not both",
+                              file=sys.stderr)
+                        return 2
+                    result = session.choose_name()
+                    print(f"Self-naming ritual chose: {result['name']} "
+                          f"(pool index {result['pool_index']}, seed "
+                          f"{result['seed_hash'][:12]}… — recomputable "
+                          "from instance id + ledger head)")
+                    return 0
+                if not args.name:
+                    print("error: mynd soul name needs a name, "
+                          "or --choose for the self-naming ritual",
+                          file=sys.stderr)
+                    return 2
+                result = session.set_name(args.name)
+                print(f"Name set: {result['name']} "
+                      f"(was {result['previous_name']}; ledgered)")
+                return 0
+            model = session.soul()
+        if args.soul_command == "commitments":
+            for c in model["commitments"]:
+                kind = "mechanical" if c["mechanical"] else "stated"
+                print(f"[{c['id']}] ({kind}) {c['text']}")
+                if c["mechanical"]:
+                    print(f"    enforced by: {c['enforcement']}")
+            print(f"Register SHA-256: {model['commitments_sha256']}")
+            print("Edit via the API (session.set_commitments) or "
+                  "soul.json in the home; API edits are ledgered.")
+            return 0
+        if args.json:
+            print(json.dumps(model, indent=2, default=str))
+            return 0
+        origin = model["origin"]
+        print(f"Name: {model['name']} (basis: {model['name_basis']})")
+        print(f"Avatar: {model['avatar']['glyph']} hue={model['avatar']['hue']} "
+              f"seed={model['avatar']['seed'][:12]}…")
+        print(f"Instance: {origin['instance_id']}")
+        print(f"Created: {origin['created_at']}")
+        if origin["parent_instance_id"]:
+            print(f"Parent: {origin['parent_instance_id']} "
+                  f"(recorded lineage depth {origin['lineage_depth']})")
+        else:
+            print("Parent: none (founding instance)")
+        print(f"Children: {origin['children_count']}")
+        mech = sum(1 for c in model["commitments"] if c["mechanical"])
+        print(f"Commitments: {len(model['commitments'])} "
+              f"({mech} mechanically enforced; see `mynd soul commitments`)")
+        prefs = model["preferences"]
+        if prefs["top_topics"]:
+            print("Top topics: " + ", ".join(
+                f"{t['topic']} ({t['count']})" for t in prefs["top_topics"][:5]))
+        if prefs["trusted_sources"]:
+            print("Trusted sources: " + ", ".join(
+                f"{s['domain']} ({s['corroborated']} corroborated)"
+                for s in prefs["trusted_sources"][:5]))
+        if model["relationships"]:
+            print("Relationships:")
+            for r in model["relationships"]:
+                topics = ", ".join(t["topic"] for t in r["topics"]) or "—"
+                print(f"  {r['handle']}: {r['interaction_count']} "
+                      f"interaction(s), topics: {topics}, "
+                      f"notes: {len(r['notes'])}")
+        else:
+            print("Relationships: none recorded yet.")
+        print("Run `mynd whoami` for the grounded self-report.")
         return 0
 
     if args.command == "explain":

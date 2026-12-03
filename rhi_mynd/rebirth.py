@@ -161,7 +161,7 @@ DEFAULT_CANON_MIN_USED_SURVIVALS = 1
 # 18 canons ever confirm, so demotion during ingest removes
 # load-bearing retention). The mechanism therefore ships
 # disabled-by-default; see docs/V082_BUILD_SPEC.md.
-DEFAULT_CANON_PROVISIONAL_WINDOW = 0
+DEFAULT_CANON_PROVISIONAL_WINDOW = 20
 
 
 def _rarity_key(frag: Fragment):

@@ -259,6 +259,101 @@ Ollama server was present, so it was **not run** (reported as
 organ is absent entirely, the harness reports "language organ
 not present" and skips the task.
 
+## v1.0.0 evidence measurements
+
+### Retention calibration sweep (grant × decay)
+
+Evidence: [`evidence/retention_calibration_v100.json`](../evidence/retention_calibration_v100.json)
+(`python3 -m benchmarks.retention_calibration`). Same task (a)
+harness, inputs, and seeds; only `retention_protection_grant` ×
+`retention_protection_decay` vary. Guard (spec): reject any cell
+canonizing >60% of retained fragments. A cell is adoptable only
+if it beats the default's 8/20 recall with the guard passed.
+
+| grant | decay | protected cycles | recall | hit@1 | frags | canons | canon % of frags | guard |
+|---|---|---|---|---|---|---|---|---|
+| 0.5 | 0.5 | 1 | 6/20 | 6 | 16 | 11 | 68.8% | reject |
+| 0.5 | 0.65 | 1 | 6/20 | 6 | 16 | 11 | 68.8% | reject |
+| 0.5 | 0.8 | 1 | 6/20 | 6 | 16 | 11 | 68.8% | reject |
+| 1.0 | 0.5 (default) | 2 | 8/20 | 8 | 25 | 18 | 72.0% | reject |
+| 1.0 | 0.65 | 2 | 8/20 | 8 | 25 | 18 | 72.0% | reject |
+| 1.0 | 0.8 | 4 | 20/20 | 20 | 52 | 43 | 82.7% | reject |
+| 1.5 | 0.5 | 2 | 8/20 | 8 | 25 | 18 | 72.0% | reject |
+| 1.5 | 0.65 | 3 | 20/20 | 20 | 52 | 43 | 82.7% | reject |
+| 1.5 | 0.8 | 5 | 20/20 | 20 | 52 | 43 | 82.7% | reject |
+
+**Verdict: no cell adopted; defaults unchanged.** Every cell
+that beats 8/20 does so by abolishing selection (43 canons,
+82.7% of retained fragments — canonization-by-default, the
+exact failure the guard exists to reject). The two parameters
+act through one discrete quantity — *protected cycles*, the
+rebirths a grant stays ≥ the 0.5 threshold: 1 cycle loses
+recall (6/20), 2 cycles is the current equilibrium (8/20),
+≥3 cycles saturates at 20/20 with dilution unbounded. There
+is no intermediate setting on this grid between "selection
+intact" and "everything canonizes". Guard honesty: on the
+literal denominator (retained fragments) even the current
+default sits at 72%, above the 60% line; on the alternate
+denominator (canons / facts ingested) the default is 36% and
+every recall-beating cell is 86%. The adoption verdict is the
+same either way, but the 60% threshold as written is stricter
+than current default behavior — recorded for the integration
+decision, not silently reinterpreted here. Small-n caution:
+cells differing by <2 hits are within noise on 20 queries.
+
+### Long-horizon provisional-canon test
+
+Evidence: [`evidence/provisional_long_horizon_v100.json`](../evidence/provisional_long_horizon_v100.json)
+(`python3 -m benchmarks.provisional_long_horizon`). The v0.8.2
+gate failed in the 50-ingest regime because canons were almost
+never reused there. This rerun uses a 1,150-pulse regime built
+for reuse: after the 50 facts, 275 blocks each ingest 2 durable
+facts (the 20 recall targets, rotating), a unique filler, and
+an ephemeral fact (the 30 non-targets) for the first 80 blocks;
+2 durable queries are asked per block. Durable facts are
+touched (re-ingested or retrieved) every ~20 pulses; ephemeral
+facts are untouched after block 80. Same ship criterion as
+v0.8.2: recall ≥ baseline AND demotions > 0 AND full canons <
+baseline.
+
+| window | recall | hit@1 | rebirths | frags | canons (full/prov) | ratified | confirmed | demoted | durable full | ephemeral full |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 (baseline) | 17/20 | 17 | 654 | 58 | 54 (54/0) | 54 | 0 | 0 | 17 | 20 |
+| 5 | 13/20 | 13 | 430 | 21 | 16 (16/0) | 54 | 16 | 38 | 11 | 3 |
+| 10 | 14/20 | 14 | 429 | 27 | 19 (19/0) | 49 | 19 | 30 | 13 | 4 |
+| **20** | **20/20** | **20** | 407 | 34 | 29 (29/0) | 66 | 29 | 37 | 20 | 5 |
+
+**Window 20 meets the ship criterion**: recall 20/20 ≥ 17/20,
+demotions 37 > 0, full canons 29 < 54. Windows 5 and 10 fail
+on recall alone. The mechanism behaves as designed where its
+premise holds: durable canons confirm on reuse (20/20 durable
+targets end as full canons at w20), ephemeral canons demote
+and mostly vanish (ephemeral full canons 20 → 5), and total
+canon load nearly halves.
+
+Two dynamics worth naming. First, the window must cover the
+reuse interval: durable touch intervals average 11.6 rebirth
+cycles in the baseline run (max 21), so windows 5 and 10
+demote durable canons before their next touch — those demoted
+facts then face pruning and 6–7 targets are lost. Second, a
+feedback effect: provisional shedding cuts the rebirth rate
+(654 → 407), which stretches the window in pulse terms
+(intervals shrink to ~7 cycles mean, max 10 at w20) and
+reduces relief pressure — the likely reason w20 recall (20/20)
+exceeds the canonize-everything baseline (17/20), whose 54
+canons keep the spiral hot. That causal reading is consistent
+with the counts but not isolated by this design; reported as
+observed.
+
+Combined with v0.8.2 — where w20 was inert (0 demotions,
+recall unchanged at 8/20) because the ingest horizon was
+shorter than the window — the evidence supports w20 as
+harmless short-horizon and qualifying long-horizon. The
+default is **not** flipped by this measurement; adoption is
+an integration decision. Limits: one synthetic regime with
+scheduled (not organic) reuse; unique fillers carry a marker
+token; recall is measured on the durable set only.
+
 ## Honest limits
 
 - **Synthetic tasks only.** Fixed word lists and pulse sequences,

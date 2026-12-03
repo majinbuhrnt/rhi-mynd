@@ -265,18 +265,35 @@ class WorldInterface:
         })
         return allowed, reason
 
-    def fetch_url(self, url: str, triggered_by: int | None) -> WorldResult:
+    def fetch_url(self, url: str, triggered_by: int | None,
+                  headers: dict | None = None,
+                  respect_robots: bool | None = None) -> WorldResult:
         allowed, reason = self._gate("fetch_url", url, triggered_by)
         if not allowed:
             return WorldResult(False, reason, source=url)
-        robots_ok, robots_reason = self._robots_allows(url, triggered_by)
-        if not robots_ok:
-            return WorldResult(False, robots_reason, source=url)
+        if respect_robots is False:
+            # Caller-declared API endpoint (a catalog card whose
+            # terms govern access): robots.txt is written for web
+            # crawlers and is not consulted for this crossing.
+            # The skip is ledgered, never silent; rate limits,
+            # budgets, and the gate still apply in full.
+            self.ledger.append("robots_check", {
+                "url": url, "host": urllib.parse.urlsplit(url).netloc,
+                "allowed": True,
+                "reason": "robots not consulted: API endpoint, "
+                          "card terms govern",
+                "triggered_by": triggered_by,
+            })
+        else:
+            robots_ok, robots_reason = self._robots_allows(url, triggered_by)
+            if not robots_ok:
+                return WorldResult(False, robots_reason, source=url)
         self._last_fetch_at[urllib.parse.urlsplit(url).netloc] = time.monotonic()
         opener = urllib.request.build_opener(
             _GatedRedirectHandler(self.gate, self.policy, triggered_by))
-        request = urllib.request.Request(
-            url, headers={"User-Agent": USER_AGENT})
+        request_headers = {"User-Agent": USER_AGENT}
+        request_headers.update(headers or {})
+        request = urllib.request.Request(url, headers=request_headers)
         try:
             with opener.open(request, timeout=10) as resp:
                 ctype = resp.headers.get_content_type()
@@ -297,8 +314,59 @@ class WorldInterface:
         self.ledger.append("world_fetch", {
             "url": url, "sha256": sha, "bytes": len(data),
             "triggered_by": triggered_by,
+            "header_names": sorted(headers or {}),
         })
         return WorldResult(True, "fetched", text=text, sha256=sha,
+                           nbytes=len(data), source=url)
+
+    def post_json(self, url: str, payload: dict, triggered_by: int | None,
+                  headers: dict | None = None, timeout: float = 30.0
+                  ) -> WorldResult:
+        """Gated JSON POST for owner-configured API endpoints (ai_service).
+
+        Same gate as fetch_url (allowlist, scheme, initiative) and the
+        same redirect re-gating and size/content-type caps. robots.txt
+        is NOT consulted: an owner-authorized API call made with the
+        owner's own key is not crawling, and robots governs crawlers.
+        The ledger records payload/response hashes and header NAMES
+        only — never header values or payload contents."""
+        allowed, reason = self._gate("fetch_url", url, triggered_by)
+        if not allowed:
+            return WorldResult(False, reason, source=url)
+        body = json.dumps(payload, sort_keys=True).encode("utf-8")
+        self._last_fetch_at[urllib.parse.urlsplit(url).netloc] = time.monotonic()
+        opener = urllib.request.build_opener(
+            _GatedRedirectHandler(self.gate, self.policy, triggered_by))
+        request_headers = {"User-Agent": USER_AGENT,
+                           "Content-Type": "application/json"}
+        request_headers.update(headers or {})
+        request = urllib.request.Request(
+            url, data=body, headers=request_headers, method="POST")
+        try:
+            with opener.open(request, timeout=timeout) as resp:
+                ctype = resp.headers.get_content_type()
+                if not any(ctype.startswith(t) for t in TEXT_CONTENT_TYPES):
+                    return WorldResult(False, f"non-text content-type: {ctype}",
+                                       source=url)
+                data = resp.read(self.policy.max_bytes + 1)
+        except Exception as exc:  # network/HTTP failures are data, not crashes
+            return WorldResult(False, f"post failed: {exc}", source=url)
+        if len(data) > self.policy.max_bytes:
+            return WorldResult(False, f"oversize: exceeds {self.policy.max_bytes} bytes",
+                               source=url)
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            return WorldResult(False, "not utf-8 text (binary refused)", source=url)
+        sha = hashlib.sha256(data).hexdigest()
+        self.ledger.append("world_post", {
+            "url": url,
+            "payload_sha256": hashlib.sha256(body).hexdigest(),
+            "sha256": sha, "bytes": len(data),
+            "triggered_by": triggered_by,
+            "header_names": sorted(headers or {}),
+        })
+        return WorldResult(True, "posted", text=text, sha256=sha,
                            nbytes=len(data), source=url)
 
     def write_outbox(self, name: str, text: str,

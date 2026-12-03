@@ -99,7 +99,7 @@ DEFAULT_CONFIG = {
     # rebirths. 0 disables (immediate full canon). Default 0:
     # the retention-benchmark measurement gate found no window
     # meeting the ship criterion (see rebirth.py).
-    "canon_provisional_window": 0,
+    "canon_provisional_window": 20,
     # Loop-learning Fix 4 (v0.8.1): collapse penalties require
     # load-bearing patterns in the collapsing spiral (causal
     # penalty), and survival rewards require retrieval of an
@@ -152,6 +152,18 @@ DEFAULT_CONFIG = {
     # Local-mind pairing preset (v0.8.0 section 5): name of the
     # applied config preset, or None for plain defaults.
     "preset": None,
+    # Card catalog (v1.0): Mynd's map of where knowledge lives.
+    # Off by default. Enabling it makes catalog domains the S4
+    # fetch allowlist (https, robots, rate limits, and the
+    # research daily budget still apply). Owner entries live in
+    # <home>/catalog/*.json. See docs/CATALOG.md.
+    "catalog": {
+        "enabled": False,
+        "top_k": 3,
+        "max_fetches_per_ask": 6,
+        "max_claims_per_source": 5,
+        "approved_proposals": [],
+    },
 }
 KEEP_ROTATED = 5
 
@@ -195,6 +207,9 @@ class Store:
                 research = dict(DEFAULT_CONFIG["research"])
                 research.update(cfg.get("research") or {})
                 merged["research"] = research
+                catalog = dict(DEFAULT_CONFIG["catalog"])
+                catalog.update(cfg.get("catalog") or {})
+                merged["catalog"] = catalog
                 return merged
             except (json.JSONDecodeError, OSError):
                 pass

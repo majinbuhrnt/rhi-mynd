@@ -39,6 +39,9 @@ class WorldPolicy:
     http_enabled: bool = False
     http_allowlist: list[str] = field(default_factory=list)
     allow_http: bool = False
+    # Plain http to loopback hosts only (a local model server for
+    # ai_service catalog entries); never weakens https elsewhere.
+    allow_http_loopback: bool = False
     max_bytes: int = 262144
     respect_robots: bool = True
 
@@ -114,15 +117,32 @@ class Gate:
                 if not policy.http_enabled:
                     return False, "http world access is disabled (offline default)"
                 parsed = urlparse(target)
+                host = (parsed.hostname or "").lower()
                 if parsed.scheme == "https":
                     pass
                 elif parsed.scheme == "http" and policy.allow_http:
                     pass
+                elif parsed.scheme == "http" \
+                        and policy.allow_http_loopback \
+                        and host in ("localhost", "127.0.0.1", "::1"):
+                    pass
                 else:
                     return False, f"scheme not allowed: {parsed.scheme or '(none)'}"
-                host = (parsed.hostname or "").lower()
                 allowed = {h.lower() for h in policy.http_allowlist}
-                if host not in allowed:
+                # Wildcard entries ("*.example.com") admit the
+                # registrable domain and its subdomains — for
+                # vetted sources that serve from CDN shard hosts
+                # (redirects stay inside the same operator's
+                # domain; other domains remain denied).
+                def _host_allowed(candidate: str) -> bool:
+                    if candidate in allowed:
+                        return True
+                    return any(
+                        entry.startswith("*.") and (
+                            candidate == entry[2:]
+                            or candidate.endswith(entry[1:]))
+                        for entry in allowed)
+                if not _host_allowed(host):
                     return False, f"host not allowlisted: {host or '(none)'}"
                 return True, "allowlisted host"
             if action == "write_outbox":

@@ -158,12 +158,15 @@ class TestShell(unittest.TestCase):
 
     def test_offline_audit(self):
         """Offline by default (B's rule): network code exists only in
-        gated modules (world.py S4, language.py, embed.py), each
-        behind config that defaults to off/localhost-only."""
+        gated modules (world.py S4, language.py, embed.py, face.py),
+        each behind config that defaults to off/localhost-only.
+        face.py is a *server*: it opens no outbound connections,
+        binds loopback by default, and runs only on the explicit
+        `mynd face` command — assertions below pin those defaults."""
         pkg_dir = os.path.join(os.path.dirname(__file__), "..", "rhi_mynd")
         banned = ("import socket", "import urllib", "import requests",
                   "http.client", "import http", "urlopen")
-        gated = {"world.py", "language.py", "embed.py"}
+        gated = {"world.py", "language.py", "embed.py", "face.py"}
         offenders = []
         for name in os.listdir(pkg_dir):
             if not name.endswith(".py") or name in gated:
@@ -188,6 +191,16 @@ class TestShell(unittest.TestCase):
         from rhi_mynd.embed import embedder_config_from
         self.assertFalse(language_config_from({}).is_enabled)
         self.assertEqual(embedder_config_from({})["embedder"], "hash")
+        # Face defaults (v1.0.0): loopback bind, no token unless LAN
+        # is explicitly requested; nothing auto-starts it.
+        from rhi_mynd.face import DEFAULT_PORT, LOOPBACK_HOST, FaceServer
+        import inspect
+        sig = inspect.signature(FaceServer.__init__)
+        self.assertEqual(sig.parameters["host"].default, LOOPBACK_HOST)
+        self.assertEqual(sig.parameters["port"].default, DEFAULT_PORT)
+        self.assertFalse(sig.parameters["lan"].default)
+        self.assertIsNone(sig.parameters["token"].default)
+        self.assertNotIn("face", DEFAULT_CONFIG)
 
 
 if __name__ == "__main__":

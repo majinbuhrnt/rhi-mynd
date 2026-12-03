@@ -79,7 +79,7 @@ claims:
     artifact: "docs/BENCHMARKS.md"
     verified: 2026-12-03
     verified_by: benchmark
-    boundary: "Negative result for this benchmark regime: w=5 recall 2/20, w=10 recall 6/20, w=20 recall 8/20 with 0 demotions. The mechanism ships disabled by default (canon_provisional_window=0) and may behave differently in longer-horizon reuse regimes."
+    boundary: "Negative result for the short-horizon benchmark regime: w=5 recall 2/20, w=10 recall 6/20, w=20 recall 8/20 with 0 demotions. Superseded in part by provisional_canons_long_horizon (v1.0.0): window 20 qualifies in the long-horizon regime and is now the default; this short-horizon measurement stands as recorded."
     next_step: "Retest only in a longer-horizon regime where canon reuse actually occurs, with the same ship gate stated before the run."
   - id: trio_scoring_gate_closed
     claim: "The trio bridge emits evidence maps with composite_score null and reviewer slots left blank; it does not mint 15D scores or labels."
@@ -217,3 +217,59 @@ claims:
     verified_by: live_retest
     boundary: "Every reproduction command was executed against the shipped code at publication. No external attack results exist yet; the challenge is an invitation, not a result."
     next_step: null
+  - id: catalog_live_qa
+    claim: "The card catalog answers fixed questions autonomously from live web sources with full provenance: 27/30 accuracy on the live run, provenance completeness 1.0, zero fabricated answers on controls that abstained."
+    status: demonstrated
+    artifact: "evidence/catalog_qa_v100.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Live misses were sandbox fetch failures (npm, TheSportsDB, NASA demo key). Corroboration rate low live (2/30 questions) because top-K routing often yields one strong source; single-source answers are labeled as such. Fixture run: 30/30."
+    next_step: null
+  - id: catalog_abstention_honesty
+    claim: "The catalog abstains rather than fabricates on unanswerable questions."
+    status: open_defect
+    artifact: "evidence/catalog_qa_v100.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "4/5 controls abstained in both fixture and live runs. The Atlantis-population control drew Atlantis-myth claims that passed token relevance without answering 'population' — a relevance-gate limit, published as measured. No control produced a fabricated fact; the defect is answering adjacent material instead of abstaining."
+    next_step: "Tighten relevance gating for numeric-attribute questions (require the asked attribute in extracted claims); re-run controls."
+  - id: ai_sources_never_corroborate
+    claim: "Claims from AI services (model tier) never corroborate anything and promote only on independent non-model corroboration."
+    status: demonstrated
+    artifact: "tests/test_catalog.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Enforced in the trust pipeline and covered by tests, including canon-contradicted model claims going contested. Live AI-service answering is untested (no owner key configured in evidence runs)."
+    next_step: null
+  - id: whoami_grounding
+    claim: "Mynd's self-report (whoami) contains only facts recomputable from its ledger and store."
+    status: demonstrated
+    artifact: "tests/test_soul.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Grounding test recomputes every field from the ledger file on disk and instance record, never via soul helpers; conformance check whoami_grounding re-verifies at runtime. Preferences are reported as statistics, not feelings."
+    next_step: null
+  - id: face_grounded_chat
+    claim: "The face's chat answers from the record with citations, abstains on unknowns, and queues research instead of guessing."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Fabricated-answer count 0 on the control set; answers are extractive without a language model (fluent synthesis requires the owner-enabled language organ, citations retained). Face binds loopback by default; LAN requires a token."
+    next_step: null
+  - id: provisional_canons_long_horizon
+    claim: "Provisional canons at window 20 qualify in the long-horizon regime: recall 20/20 vs 17/20 baseline, 37 demotions, full canons 29 vs 54; window 20 is inert (no demotions, recall unchanged) in the short-horizon benchmark."
+    status: demonstrated
+    artifact: "evidence/provisional_long_horizon_v100.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "One synthetic regime (1,150 pulses, durable facts touched every ~20 pulses). The recall-above-baseline effect is observed, its causal reading (fewer rebirths, less relief pressure) is not isolated by the design. Default window is now 20 on this evidence."
+    next_step: null
+  - id: retention_calibration
+    claim: "Retention protection parameters are calibrated to an optimum."
+    status: not_claimed
+    artifact: "evidence/retention_calibration_v100.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Grid sweep found no adoptable cell: parameters act through one discrete quantity (protected cycles); >=3 cycles reaches 20/20 only by canonizing 43/52 fragments. Defaults unchanged; the mechanism's next lever is structural (protection shape), not parameter tuning."
+    next_step: "Structural retention work (e.g., protection by retrieval recency) measured against the same guard."

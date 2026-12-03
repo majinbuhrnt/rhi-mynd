@@ -4,10 +4,10 @@ Model Context Protocol (MCP) over stdio, JSON-RPC 2.0, stdlib
 only. Two surfaces:
 
 **Server** (``mynd mcp-serve``): exposes the brain to an MCP host
-(an LLM app, an agent framework) as eight tools — ``mynd_ingest``,
+(an LLM app, an agent framework) as ten tools — ``mynd_ingest``,
 ``mynd_ask``, ``mynd_status``, ``mynd_explain``,
 ``mynd_savepoint``, ``mynd_verify``, ``mynd_trio_packet``,
-``mynd_reason``, ``mynd_learn`` — plus
+``mynd_reason``, ``mynd_learn``, ``mynd_whoami`` — plus
 three read-only resources (``mynd://status``, ``mynd://canons``,
 ``mynd://ledger/head``). Protocol subset: ``initialize``
 (version negotiation), ``notifications/initialized``, ``ping``,
@@ -266,6 +266,43 @@ SERVER_TOOLS: list[dict] = [
         },
         "_effect": "write",
     },
+    {
+        "name": "mynd_ask_catalog",
+        "description": (
+            "Ask the card catalog: route the question to the "
+            "best-matching knowledge sources (reference, scholarly, "
+            "news across publisher types, primary data), fetch "
+            "through the S4 gate under budget, extract claims with "
+            "provenance, and compose an answer whose every claim "
+            "is sourced and marked corroborated / single-source / "
+            "contested. Abstains plainly when no source yields a "
+            "relevant claim. Returns {answer, claims, abstained, "
+            "routes, disagreements}."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "question": {"type": "string",
+                             "description": "The question to answer"},
+            },
+            "required": ["question"],
+            "additionalProperties": False,
+        },
+        "_effect": "write",
+    },
+    {
+        "name": "mynd_whoami",
+        "description": (
+            "Grounded self-report (soul layer): name, origin, "
+            "age in pulses/days, canons, rebirths, claim "
+            "promotions/contests, trusted sources, goals, open "
+            "unknowns, commitments, relationships — every field "
+            "computed from the ledger/memory record, plus the "
+            "rendered text. Read-only."
+        ),
+        "inputSchema": dict(_EMPTY_SCHEMA),
+        "_effect": "read",
+    },
 ]
 
 SERVER_RESOURCES: list[dict] = [
@@ -515,6 +552,14 @@ class McpServer:
             if not isinstance(topic, str) or not topic.strip():
                 return _tool_error("mynd_learn requires a non-empty string 'topic'")
             return _tool_result(session.learn(topic))
+        if name == "mynd_ask_catalog":
+            question = args.get("question")
+            if not isinstance(question, str) or not question.strip():
+                return _tool_error(
+                    "mynd_ask_catalog requires a non-empty string 'question'")
+            return _tool_result(session.ask_catalog(question))
+        if name == "mynd_whoami":
+            return _tool_result(session.whoami())
         return _tool_error(f"unknown tool: {name}")  # unreachable; guarded above
 
     def _resources_read(self, msg_id, params: dict):

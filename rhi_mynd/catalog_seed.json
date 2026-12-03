@@ -1,0 +1,3206 @@
+{
+  "schema": "rhi-mynd/catalog-seed@1",
+  "note": "Seed card catalog. Inclusion principle: breadth over gatekeeping; bias is handled by trust tiers, cross-source corroboration, contested holds, and provenance — never by exclusion. publisher_type is factual metadata only.",
+  "entries": [
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "wikipedia_search",
+      "name": "Wikipedia (search)",
+      "homepage": "https://api.wikimedia.org/",
+      "category": "reference",
+      "domains": [
+        "general",
+        "encyclopedia",
+        "facts"
+      ],
+      "keywords": [
+        "history",
+        "explain",
+        "biography",
+        "overview",
+        "encyclopedia"
+      ],
+      "url_template": "https://api.wikimedia.org/core/v1/wikipedia/en/search/page?q={query}&limit=5",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "community",
+      "general": true,
+      "extraction": {
+        "kind": "json",
+        "items_path": "pages",
+        "fields": {
+          "title": "title",
+          "extract": "excerpt"
+        },
+        "claim_template": "{title}: {extract}",
+        "predicate": "summary",
+        "subject_field": "title",
+        "value_field": "extract",
+        "required": [
+          "title",
+          "extract"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Wikimedia Core API search. The en.wikipedia.org API paths are robots-disallowed for generic agents; api.wikimedia.org is Wikimedia's designated API host. CC BY-SA content. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "wikipedia_summary",
+      "name": "Wikipedia (article summary)",
+      "homepage": "https://en.wikipedia.org",
+      "category": "reference",
+      "domains": [
+        "general",
+        "encyclopedia"
+      ],
+      "keywords": [
+        "about",
+        "biography",
+        "overview"
+      ],
+      "url_template": "https://en.wikipedia.org/api/rest_v1/page/summary/{query_title}",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "community",
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "title": "title",
+          "extract": "extract"
+        },
+        "claim_template": "{title}: {extract}",
+        "predicate": "summary",
+        "subject_field": "title",
+        "value_field": "extract",
+        "required": [
+          "title",
+          "extract"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "CC BY-SA content; REST API. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "wikidata",
+      "name": "Wikidata",
+      "homepage": "https://www.wikidata.org",
+      "category": "reference",
+      "domains": [
+        "general",
+        "entities",
+        "facts"
+      ],
+      "keywords": [
+        "entity",
+        "born",
+        "founded",
+        "invented",
+        "discovered"
+      ],
+      "url_template": "https://www.wikidata.org/w/api.php?action=wbsearchentities&search={query}&language=en&format=json&limit=5",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "community",
+      "general": true,
+      "extraction": {
+        "kind": "json",
+        "items_path": "search",
+        "fields": {
+          "label": "label",
+          "description": "description"
+        },
+        "claim_template": "{label}: {description}",
+        "predicate": "description",
+        "subject_field": "label",
+        "value_field": "description",
+        "required": [
+          "label",
+          "description"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "CC0 data. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "wiktionary",
+      "name": "Wiktionary",
+      "homepage": "https://en.wiktionary.org",
+      "category": "reference",
+      "domains": [
+        "words",
+        "definitions",
+        "language"
+      ],
+      "keywords": [
+        "define",
+        "definition",
+        "meaning",
+        "word",
+        "means"
+      ],
+      "url_template": "https://en.wiktionary.org/api/rest_v1/page/definition/{query_path}",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "community",
+      "extraction": {
+        "kind": "json",
+        "items_path": "en",
+        "fields": {
+          "partOfSpeech": "partOfSpeech",
+          "definition": "definitions.0.definition"
+        },
+        "claim_template": "{query} ({partOfSpeech}): {definition}",
+        "predicate": "definition",
+        "subject_field": null,
+        "value_field": "definition",
+        "required": [
+          "definition"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "CC BY-SA content. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "duckduckgo",
+      "name": "DuckDuckGo Instant Answers",
+      "homepage": "https://duckduckgo.com",
+      "category": "reference",
+      "domains": [
+        "general",
+        "facts"
+      ],
+      "keywords": [
+        "fact",
+        "facts",
+        "answer",
+        "meaning"
+      ],
+      "url_template": "https://api.duckduckgo.com/?q={query}&format=json&no_html=1&skip_disambig=1",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "corporate",
+      "general": true,
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "heading": "Heading",
+          "abstract": "AbstractText",
+          "source": "AbstractSource"
+        },
+        "claim_template": "{heading}: {abstract}",
+        "predicate": "summary",
+        "subject_field": "heading",
+        "value_field": "abstract",
+        "required": [
+          "abstract"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Instant Answer API; abstracts sourced from Wikipedia etc. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "optional_key_env",
+      "auth_env": "RESTCOUNTRIES_API_KEY",
+      "enabled_default": false,
+      "rate_limit_s": 0.5,
+      "id": "rest_countries",
+      "name": "REST Countries",
+      "homepage": "https://restcountries.com/docs",
+      "category": "reference",
+      "domains": [
+        "countries",
+        "geography"
+      ],
+      "keywords": [
+        "capital",
+        "country",
+        "population",
+        "currency",
+        "language",
+        "continent",
+        "flag"
+      ],
+      "url_template": "https://api.restcountries.com/countries/v5/name?q={query_path}&limit=5&api-key={api_key}",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": "data.objects",
+        "fields": {
+          "name": "names.common",
+          "capital": "capitals.0.name",
+          "population": "population",
+          "region": "region"
+        },
+        "claim_template": "{name}: capital {capital}, population {population}, region {region}",
+        "predicate": "capital",
+        "subject_field": "name",
+        "value_field": "capital",
+        "required": [
+          "name",
+          "capital"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "REST Countries v5 (v1-v4 deprecated 2026). Requires the owner's free API key (RESTCOUNTRIES_API_KEY); disabled until configured. Shape verified against the provider's OpenAPI spec.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "world_bank",
+      "name": "World Bank API",
+      "homepage": "https://data.worldbank.org",
+      "category": "reference",
+      "domains": [
+        "countries",
+        "economics",
+        "development"
+      ],
+      "keywords": [
+        "capital",
+        "country",
+        "gdp",
+        "income",
+        "economy",
+        "development",
+        "world bank"
+      ],
+      "url_template": "https://api.worldbank.org/v2/country/{query_map}?format=json",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "1",
+        "fields": {
+          "name": "name",
+          "capital": "capitalCity",
+          "region": "region.value",
+          "income": "incomeLevel.value"
+        },
+        "claim_template": "{name}: capital {capital}, region {region}, income level {income}",
+        "predicate": "capital",
+        "subject_field": "name",
+        "value_field": "capital",
+        "required": [
+          "name",
+          "capital"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "CC BY 4.0 data. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered. Country lookup by ISO3 code via the card's query_map.",
+      "robots": "api_terms",
+      "query_map": {
+        "france": "FRA",
+        "germany": "DEU",
+        "japan": "JPN",
+        "china": "CHN",
+        "india": "IND",
+        "brazil": "BRA",
+        "canada": "CAN",
+        "mexico": "MEX",
+        "argentina": "ARG",
+        "chile": "CHL",
+        "australia": "AUS",
+        "egypt": "EGY",
+        "finland": "FIN",
+        "greece": "GRC",
+        "indonesia": "IDN",
+        "iran": "IRN",
+        "iraq": "IRQ",
+        "italy": "ITA",
+        "nigeria": "NGA",
+        "norway": "NOR",
+        "pakistan": "PAK",
+        "poland": "POL",
+        "portugal": "PRT",
+        "russia": "RUS",
+        "south korea": "KOR",
+        "spain": "ESP",
+        "sweden": "SWE",
+        "turkey": "TUR",
+        "ukraine": "UKR",
+        "united kingdom": "GBR",
+        "united states": "USA",
+        "netherlands": "NLD",
+        "switzerland": "CHE",
+        "austria": "AUT",
+        "belgium": "BEL",
+        "denmark": "DNK",
+        "ireland": "IRL",
+        "new zealand": "NZL",
+        "south africa": "ZAF",
+        "kenya": "KEN",
+        "ethiopia": "ETH",
+        "thailand": "THA",
+        "vietnam": "VNM",
+        "philippines": "PHL",
+        "malaysia": "MYS",
+        "singapore": "SGP",
+        "israel": "ISR",
+        "saudi arabia": "SAU",
+        "peru": "PER",
+        "colombia": "COL",
+        "venezuela": "VEN",
+        "cuba": "CUB",
+        "iceland": "ISL",
+        "hungary": "HUN",
+        "czechia": "CZE",
+        "romania": "ROU",
+        "bulgaria": "BGR",
+        "croatia": "HRV",
+        "serbia": "SRB",
+        "slovakia": "SVK",
+        "slovenia": "SVN",
+        "lithuania": "LTU",
+        "latvia": "LVA",
+        "estonia": "EST",
+        "belarus": "BLR",
+        "kazakhstan": "KAZ",
+        "uzbekistan": "UZB",
+        "afghanistan": "AFG",
+        "bangladesh": "BGD",
+        "sri lanka": "LKA",
+        "nepal": "NPL",
+        "myanmar": "MMR",
+        "cambodia": "KHM",
+        "laos": "LAO",
+        "mongolia": "MNG",
+        "north korea": "PRK",
+        "taiwan": "TWN",
+        "hong kong": "HKG",
+        "algeria": "DZA",
+        "morocco": "MAR",
+        "tunisia": "TUN",
+        "libya": "LBY",
+        "sudan": "SDN",
+        "ghana": "GHA",
+        "angola": "AGO",
+        "tanzania": "TZA",
+        "uganda": "UGA",
+        "zambia": "ZMB",
+        "zimbabwe": "ZWE",
+        "mozambique": "MOZ",
+        "madagascar": "MDG",
+        "cameroon": "CMR",
+        "senegal": "SEN",
+        "mali": "MLI",
+        "burkina faso": "BFA",
+        "niger": "NER",
+        "chad": "TCD",
+        "somalia": "SOM",
+        "yemen": "YEM",
+        "oman": "OMN",
+        "qatar": "QAT",
+        "kuwait": "KWT",
+        "jordan": "JOR",
+        "lebanon": "LBN",
+        "syria": "SYR",
+        "georgia": "GEO",
+        "armenia": "ARM",
+        "azerbaijan": "AZE",
+        "bolivia": "BOL",
+        "paraguay": "PRY",
+        "uruguay": "URY",
+        "ecuador": "ECU",
+        "guatemala": "GTM",
+        "honduras": "HND",
+        "nicaragua": "NIC",
+        "costa rica": "CRI",
+        "panama": "PAN",
+        "dominican republic": "DOM",
+        "jamaica": "JAM",
+        "haiti": "HTI",
+        "bahamas": "BHS",
+        "fiji": "FJI",
+        "papua new guinea": "PNG"
+      }
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "our_world_in_data",
+      "name": "Our World in Data (grapher)",
+      "homepage": "https://ourworldindata.org",
+      "category": "reference",
+      "domains": [
+        "data",
+        "statistics",
+        "trends"
+      ],
+      "keywords": [
+        "data",
+        "statistics",
+        "trend",
+        "chart",
+        "grapher",
+        "dataset"
+      ],
+      "url_template": "https://ourworldindata.org/grapher/{query_path}.csv",
+      "response_format": "text",
+      "trust_tier": "primary_data",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "csv",
+        "max_items": 3,
+        "entity_column": "Entity",
+        "claim_template": "{Entity} ({Year}): {value}",
+        "predicate": "data point"
+      },
+      "terms_note": "CC BY data. Grapher slug is the dataset name. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "cia_factbook",
+      "name": "CIA World Factbook (mirror)",
+      "homepage": "https://www.cia.gov/the-world-factbook/",
+      "category": "reference",
+      "domains": [
+        "countries",
+        "geography",
+        "factbook"
+      ],
+      "keywords": [
+        "factbook",
+        "country",
+        "capital",
+        "government",
+        "cia"
+      ],
+      "url_template": "https://raw.githubusercontent.com/factbook/factbook.json/master/{query_map}.json",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "state",
+      "query_map": {
+        "france": "europe/fr",
+        "germany": "europe/gm",
+        "japan": "east-n-southeast-asia/ja",
+        "china": "east-n-southeast-asia/ch",
+        "india": "south-asia/in",
+        "brazil": "south-america/br",
+        "canada": "north-america/ca",
+        "mexico": "central-america/mx",
+        "australia": "australia-oceania/as",
+        "egypt": "africa/eg",
+        "nigeria": "africa/ni",
+        "russia": "central-asia/rs",
+        "ukraine": "europe/up",
+        "italy": "europe/it",
+        "spain": "europe/sp",
+        "united kingdom": "europe/uk",
+        "south korea": "east-n-southeast-asia/ks",
+        "turkey": "middle-east/tu",
+        "iran": "middle-east/ir",
+        "iraq": "middle-east/iz",
+        "pakistan": "south-asia/pk",
+        "indonesia": "east-n-southeast-asia/id",
+        "argentina": "south-america/ar",
+        "chile": "south-america/ci",
+        "poland": "europe/pl",
+        "sweden": "europe/sw",
+        "norway": "europe/no",
+        "finland": "europe/fi",
+        "greece": "europe/gr",
+        "portugal": "europe/po"
+      },
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "name": "Government.Country name.conventional short form.text",
+          "capital": "Government.Capital.name.text",
+          "location": "Geography.Location.text",
+          "population": "People and Society.Population.text"
+        },
+        "claim_template": "{name}: capital {capital}; location: {location}; population: {population}",
+        "predicate": "capital",
+        "subject_field": "name",
+        "value_field": "capital",
+        "required": [
+          "name",
+          "capital"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "US government public-domain data via community JSON mirror. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "openalex",
+      "name": "OpenAlex",
+      "homepage": "https://openalex.org",
+      "category": "scholarly",
+      "domains": [
+        "research",
+        "papers",
+        "science"
+      ],
+      "keywords": [
+        "paper",
+        "study",
+        "research",
+        "journal",
+        "citation",
+        "scholar"
+      ],
+      "url_template": "https://api.openalex.org/works?search={query}&per-page=5",
+      "response_format": "json",
+      "trust_tier": "scholarly",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "title": "title",
+          "year": "publication_year",
+          "cited": "cited_by_count",
+          "doi": "doi"
+        },
+        "claim_template": "{title} ({year}), cited {cited} times",
+        "predicate": "publication",
+        "subject_field": "title",
+        "value_field": "year",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "CC0 metadata. Polite pool: descriptive UA. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "crossref",
+      "name": "Crossref",
+      "homepage": "https://www.crossref.org",
+      "category": "scholarly",
+      "domains": [
+        "research",
+        "papers",
+        "doi"
+      ],
+      "keywords": [
+        "doi",
+        "paper",
+        "journal",
+        "publication",
+        "article"
+      ],
+      "url_template": "https://api.crossref.org/works?query={query}&rows=5",
+      "response_format": "json",
+      "trust_tier": "scholarly",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": "message.items",
+        "fields": {
+          "title": "title.0",
+          "year": "published.date-parts.0.0",
+          "publisher": "publisher"
+        },
+        "claim_template": "{title} ({year}), published by {publisher}",
+        "predicate": "publication",
+        "subject_field": "title",
+        "value_field": "year",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Public metadata API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 1.0,
+      "id": "semantic_scholar",
+      "name": "Semantic Scholar",
+      "homepage": "https://www.semanticscholar.org",
+      "category": "scholarly",
+      "domains": [
+        "research",
+        "papers",
+        "science"
+      ],
+      "keywords": [
+        "paper",
+        "study",
+        "abstract",
+        "research",
+        "citations"
+      ],
+      "url_template": "https://api.semanticscholar.org/graph/v1/paper/search?query={query}&limit=5&fields=title,year,citationCount,abstract",
+      "response_format": "json",
+      "trust_tier": "scholarly",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": "data",
+        "fields": {
+          "title": "title",
+          "year": "year",
+          "cited": "citationCount",
+          "abstract": "abstract"
+        },
+        "claim_template": "{title} ({year}): {abstract}",
+        "predicate": "abstract",
+        "subject_field": "title",
+        "value_field": "abstract",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Free API with rate limits; key optional for higher limits. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 3.0,
+      "id": "arxiv",
+      "name": "arXiv",
+      "homepage": "https://arxiv.org",
+      "category": "scholarly",
+      "domains": [
+        "preprints",
+        "physics",
+        "math",
+        "computer science"
+      ],
+      "keywords": [
+        "arxiv",
+        "preprint",
+        "paper",
+        "physics",
+        "math"
+      ],
+      "url_template": "https://export.arxiv.org/api/query?search_query=all:{query}&max_results=5",
+      "response_format": "rss",
+      "trust_tier": "scholarly",
+      "publisher_type": "academic",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Atom API; arXiv asks for <=1 request per 3s. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.34,
+      "id": "pubmed",
+      "name": "PubMed (NCBI E-utilities)",
+      "homepage": "https://pubmed.ncbi.nlm.nih.gov",
+      "category": "scholarly",
+      "domains": [
+        "medicine",
+        "biology",
+        "health research"
+      ],
+      "keywords": [
+        "pubmed",
+        "medical",
+        "clinical",
+        "disease",
+        "treatment",
+        "study"
+      ],
+      "url_template": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term={query}&retmode=json&retmax=5",
+      "response_format": "json",
+      "trust_tier": "scholarly",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "result.*",
+        "fields": {
+          "title": "title",
+          "journal": "fulljournalname",
+          "pubdate": "pubdate"
+        },
+        "claim_template": "{title} ({journal}, {pubdate})",
+        "predicate": "publication",
+        "subject_field": "title",
+        "value_field": "pubdate",
+        "required": [
+          "title"
+        ],
+        "max_items": 5,
+        "follow_template": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id={ids}&retmode=json",
+        "ids_path": "esearchresult.idlist"
+      },
+      "terms_note": "NCBI E-utilities; <=3 req/s without key. robots respected via S4. Note: eutils.ncbi.nlm.nih.gov robots.txt disallows automated paths, so Mynd's S4 robots restraint refuses live fetches unless the owner disables respect_robots in world config. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "europe_pmc",
+      "name": "Europe PMC",
+      "homepage": "https://europepmc.org",
+      "category": "scholarly",
+      "domains": [
+        "medicine",
+        "biology",
+        "life sciences"
+      ],
+      "keywords": [
+        "medical",
+        "biology",
+        "clinical",
+        "gene",
+        "protein",
+        "study"
+      ],
+      "url_template": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query={query}&format=json&pageSize=5",
+      "response_format": "json",
+      "trust_tier": "scholarly",
+      "publisher_type": "academic",
+      "extraction": {
+        "kind": "json",
+        "items_path": "resultList.result",
+        "fields": {
+          "title": "title",
+          "year": "pubYear",
+          "authors": "authorString"
+        },
+        "claim_template": "{title} ({year}) by {authors}",
+        "predicate": "publication",
+        "subject_field": "title",
+        "value_field": "year",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "EMBL-EBI public API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "doaj",
+      "name": "DOAJ (open access journals)",
+      "homepage": "https://doaj.org",
+      "category": "scholarly",
+      "domains": [
+        "open access",
+        "journals",
+        "research"
+      ],
+      "keywords": [
+        "open access",
+        "journal",
+        "article",
+        "paper"
+      ],
+      "url_template": "https://doaj.org/api/search/articles/{query_path}?pageSize=5",
+      "response_format": "json",
+      "trust_tier": "scholarly",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "title": "bibjson.title",
+          "year": "bibjson.year",
+          "journal": "bibjson.journal.title"
+        },
+        "claim_template": "{title} ({year}), {journal}",
+        "predicate": "publication",
+        "subject_field": "title",
+        "value_field": "year",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Public API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "optional_key_env",
+      "auth_env": "UNPAYWALL_EMAIL",
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "unpaywall",
+      "name": "Unpaywall",
+      "homepage": "https://unpaywall.org",
+      "category": "scholarly",
+      "domains": [
+        "open access",
+        "doi"
+      ],
+      "keywords": [
+        "doi",
+        "open access",
+        "pdf",
+        "free version"
+      ],
+      "url_template": "https://api.unpaywall.org/v2/{query_path}?email={api_key}",
+      "response_format": "json",
+      "trust_tier": "scholarly",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "title": "title",
+          "is_oa": "is_oa",
+          "year": "year"
+        },
+        "claim_template": "{title} ({year}): open access = {is_oa}",
+        "predicate": "open access",
+        "subject_field": "title",
+        "value_field": "is_oa",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Requires a contact email (UNPAYWALL_EMAIL env). robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.2,
+      "id": "pubchem",
+      "name": "PubChem",
+      "homepage": "https://pubchem.ncbi.nlm.nih.gov",
+      "category": "scholarly",
+      "domains": [
+        "chemistry",
+        "compounds"
+      ],
+      "keywords": [
+        "chemical",
+        "compound",
+        "formula",
+        "molecule",
+        "molecular"
+      ],
+      "url_template": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/{query_path}/property/MolecularFormula,MolecularWeight,IUPACName/JSON",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "PropertyTable.Properties",
+        "fields": {
+          "formula": "MolecularFormula",
+          "weight": "MolecularWeight",
+          "iupac": "IUPACName"
+        },
+        "claim_template": "{query}: molecular formula {formula}, molecular weight {weight}",
+        "predicate": "molecular formula",
+        "subject_field": null,
+        "value_field": "formula",
+        "required": [
+          "formula"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "NIH public API. robots respected via S4. Note: pubchem.ncbi.nlm.nih.gov robots.txt disallows automated paths, so Mynd's S4 robots restraint refuses live fetches unless the owner disables respect_robots in world config. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "patentsview",
+      "name": "PatentsView (USPTO patents)",
+      "homepage": "https://patentsview.org",
+      "category": "scholarly",
+      "domains": [
+        "patents",
+        "inventions"
+      ],
+      "keywords": [
+        "patent",
+        "invention",
+        "inventor",
+        "uspto"
+      ],
+      "url_template": "https://search.patentsview.org/api/v1/patent/?q=%7B%22patent_title%22%3A%7B%22_text_any%22%3A%22{query_path}%22%7D%7D&f=%5B%22patent_id%22%2C%22patent_title%22%2C%22patent_date%22%5D",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "patents",
+        "fields": {
+          "pid": "patent_id",
+          "title": "patent_title",
+          "date": "patent_date"
+        },
+        "claim_template": "US patent {pid}: {title} ({date})",
+        "predicate": "patent",
+        "subject_field": "title",
+        "value_field": "date",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "USPTO public data. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "gutendex",
+      "name": "Project Gutenberg (Gutendex)",
+      "homepage": "https://www.gutenberg.org",
+      "category": "books_history",
+      "domains": [
+        "books",
+        "literature",
+        "classics"
+      ],
+      "keywords": [
+        "book",
+        "novel",
+        "author",
+        "wrote",
+        "gutenberg",
+        "classic"
+      ],
+      "url_template": "https://gutendex.com/books/?search={query}",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "community",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "title": "title",
+          "author": "authors.0.name",
+          "downloads": "download_count"
+        },
+        "claim_template": "{title} by {author} (Project Gutenberg, {downloads} downloads)",
+        "predicate": "author",
+        "subject_field": "title",
+        "value_field": "author",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Public-domain texts; Gutendex API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "open_library",
+      "name": "Open Library",
+      "homepage": "https://openlibrary.org",
+      "category": "books_history",
+      "domains": [
+        "books",
+        "literature"
+      ],
+      "keywords": [
+        "book",
+        "novel",
+        "author",
+        "wrote",
+        "published",
+        "isbn"
+      ],
+      "url_template": "https://openlibrary.org/search.json?q={query}&limit=5",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "community",
+      "extraction": {
+        "kind": "json",
+        "items_path": "docs",
+        "fields": {
+          "title": "title",
+          "author": "author_name",
+          "year": "first_publish_year"
+        },
+        "claim_template": "{title} by {author} (first published {year})",
+        "predicate": "author",
+        "subject_field": "title",
+        "value_field": "author",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Internet Archive project; public API. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "internet_archive",
+      "name": "Internet Archive",
+      "homepage": "https://archive.org",
+      "category": "books_history",
+      "domains": [
+        "archive",
+        "books",
+        "history",
+        "media"
+      ],
+      "keywords": [
+        "archive",
+        "old",
+        "historical",
+        "scan",
+        "text",
+        "film"
+      ],
+      "url_template": "https://archive.org/advancedsearch.php?q={query}&fl[]=identifier,title,creator,year&rows=5&output=json",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "community",
+      "extraction": {
+        "kind": "json",
+        "items_path": "response.docs",
+        "fields": {
+          "title": "title",
+          "creator": "creator",
+          "year": "year",
+          "identifier": "identifier"
+        },
+        "claim_template": "{title} by {creator} ({year}) [archive.org/details/{identifier}]",
+        "predicate": "archived work",
+        "subject_field": "title",
+        "value_field": "year",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Public metadata API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "chronicling_america",
+      "name": "Chronicling America (LOC newspapers)",
+      "homepage": "https://chroniclingamerica.loc.gov",
+      "category": "books_history",
+      "domains": [
+        "newspapers",
+        "history",
+        "primary sources"
+      ],
+      "keywords": [
+        "newspaper",
+        "historical",
+        "archive",
+        "1800s",
+        "1900s",
+        "old news"
+      ],
+      "url_template": "https://www.loc.gov/newspapers/?fo=json&q={query}&c=5",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "title": "title",
+          "date": "date",
+          "url": "url"
+        },
+        "claim_template": "{title} ({date}) — {url}",
+        "predicate": "newspaper issue",
+        "subject_field": "title",
+        "value_field": "date",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Library of Congress public API. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "library_of_congress",
+      "name": "Library of Congress",
+      "homepage": "https://www.loc.gov",
+      "category": "books_history",
+      "domains": [
+        "history",
+        "primary sources",
+        "photos",
+        "manuscripts"
+      ],
+      "keywords": [
+        "library of congress",
+        "historical",
+        "photo",
+        "manuscript",
+        "map"
+      ],
+      "url_template": "https://www.loc.gov/search/?fo=json&q={query}&c=5",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "title": "title",
+          "date": "date",
+          "url": "url"
+        },
+        "claim_template": "{title} ({date}) — {url}",
+        "predicate": "archival item",
+        "subject_field": "title",
+        "value_field": "date",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Library of Congress public API. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "bbc_news",
+      "name": "BBC News",
+      "homepage": "https://feeds.bbci.co.uk/news/rss.xml",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://feeds.bbci.co.uk/news/rss.xml",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "state",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "npr_news",
+      "name": "NPR News",
+      "homepage": "https://feeds.npr.org/1001/rss.xml",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://feeds.npr.org/1001/rss.xml",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "fox_news",
+      "name": "Fox News",
+      "homepage": "https://moxie.foxnews.com/google-publisher/latest.xml",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://moxie.foxnews.com/google-publisher/latest.xml",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "corporate",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "daily_wire",
+      "name": "Daily Wire",
+      "homepage": "https://www.dailywire.com/feeds/rss.xml",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://www.dailywire.com/feeds/rss.xml",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "corporate",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "breitbart",
+      "name": "Breitbart",
+      "homepage": "https://feeds.feedburner.com/breitbart",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://feeds.feedburner.com/breitbart",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "corporate",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "the_intercept",
+      "name": "The Intercept",
+      "homepage": "https://theintercept.com/feed/?lang=en",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://theintercept.com/feed/?lang=en",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "the_guardian",
+      "name": "The Guardian",
+      "homepage": "https://www.theguardian.com/world/rss",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://www.theguardian.com/world/rss",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "al_jazeera",
+      "name": "Al Jazeera",
+      "homepage": "https://www.aljazeera.com/xml/rss/all.xml",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://www.aljazeera.com/xml/rss/all.xml",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "state",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "rt_news",
+      "name": "RT",
+      "homepage": "https://www.rt.com/rss/news/",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://www.rt.com/rss/news/",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "state",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "nhk_world",
+      "name": "NHK World",
+      "homepage": "https://www3.nhk.or.jp/rss/news/cat0.xml",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://www3.nhk.or.jp/rss/news/cat0.xml",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "state",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 30.0,
+      "id": "dw_news",
+      "name": "DW (Deutsche Welle)",
+      "homepage": "https://rss.dw.com/rdf/rss-en-all",
+      "category": "news",
+      "domains": [
+        "news",
+        "current events",
+        "headlines"
+      ],
+      "keywords": [
+        "news",
+        "today",
+        "latest",
+        "headline",
+        "happened",
+        "breaking"
+      ],
+      "url_template": "https://rss.dw.com/rdf/rss-en-all",
+      "response_format": "rss",
+      "trust_tier": "news",
+      "publisher_type": "state",
+      "extraction": {
+        "kind": "rss",
+        "max_sentences": 3
+      },
+      "terms_note": "Publisher RSS feed; headlines/summaries only, link back for full text. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "gdelt",
+      "name": "GDELT (global news index)",
+      "homepage": "https://www.gdeltproject.org",
+      "category": "news",
+      "domains": [
+        "news",
+        "global events",
+        "media index"
+      ],
+      "keywords": [
+        "news",
+        "global",
+        "coverage",
+        "media",
+        "events",
+        "world"
+      ],
+      "url_template": "https://api.gdeltproject.org/api/v2/doc/doc?query={query}&mode=artlist&maxrecords=5&format=json",
+      "response_format": "json",
+      "trust_tier": "news",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "articles",
+        "fields": {
+          "title": "title",
+          "domain": "domain",
+          "date": "seendate",
+          "url": "url"
+        },
+        "claim_template": "{title} ({domain}, {date})",
+        "predicate": "headline",
+        "subject_field": "title",
+        "value_field": "domain",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Open news index across outlets. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "federal_register",
+      "name": "Federal Register",
+      "homepage": "https://www.federalregister.gov",
+      "category": "primary_government",
+      "domains": [
+        "regulations",
+        "government",
+        "law"
+      ],
+      "keywords": [
+        "regulation",
+        "federal",
+        "rule",
+        "agency",
+        "executive order"
+      ],
+      "url_template": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D={query}&per_page=5",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "title": "title",
+          "type": "type",
+          "date": "publication_date"
+        },
+        "claim_template": "{title} ({type}, {date})",
+        "predicate": "federal document",
+        "subject_field": "title",
+        "value_field": "date",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "US government public API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "courtlistener",
+      "name": "CourtListener",
+      "homepage": "https://www.courtlistener.com",
+      "category": "primary_government",
+      "domains": [
+        "law",
+        "courts",
+        "opinions"
+      ],
+      "keywords": [
+        "court",
+        "lawsuit",
+        "ruling",
+        "opinion",
+        "judge",
+        "case"
+      ],
+      "url_template": "https://www.courtlistener.com/api/rest/v4/search/?q={query}&type=o",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "case": "caseName",
+          "court": "court",
+          "date": "dateFiled"
+        },
+        "claim_template": "{case} ({court}, filed {date})",
+        "predicate": "court opinion",
+        "subject_field": "case",
+        "value_field": "date",
+        "required": [
+          "case"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Free Law Project; public court records. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "sec_edgar",
+      "name": "SEC EDGAR full-text",
+      "homepage": "https://www.sec.gov/edgar",
+      "category": "primary_government",
+      "domains": [
+        "finance",
+        "filings",
+        "companies"
+      ],
+      "keywords": [
+        "sec",
+        "filing",
+        "10-k",
+        "company",
+        "earnings",
+        "stock"
+      ],
+      "url_template": "https://efts.sec.gov/LATEST/search-index?q=%22{query_path}%22",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "hits.hits",
+        "fields": {
+          "names": "_source.display_names",
+          "form": "_source.form",
+          "date": "_source.file_date"
+        },
+        "claim_template": "{names} filed form {form} on {date}",
+        "predicate": "sec filing",
+        "subject_field": null,
+        "value_field": "form",
+        "required": [
+          "names",
+          "form"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "SEC public API; SEC asks for an identifying UA. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "data_gov",
+      "name": "data.gov catalog",
+      "homepage": "https://data.gov",
+      "category": "primary_government",
+      "domains": [
+        "government data",
+        "datasets"
+      ],
+      "keywords": [
+        "dataset",
+        "government data",
+        "open data",
+        "statistics"
+      ],
+      "url_template": "https://catalog.data.gov/api/3/action/package_search?q={query}&rows=5",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "result.results",
+        "fields": {
+          "title": "title",
+          "org": "organization.title"
+        },
+        "claim_template": "{title} ({org})",
+        "predicate": "dataset",
+        "subject_field": "title",
+        "value_field": "org",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "US government open data catalog (CKAN API). robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "cdc_socrata",
+      "name": "CDC open data",
+      "homepage": "https://data.cdc.gov",
+      "category": "primary_government",
+      "domains": [
+        "health data",
+        "disease",
+        "statistics"
+      ],
+      "keywords": [
+        "cdc",
+        "disease",
+        "health data",
+        "mortality",
+        "vaccination"
+      ],
+      "url_template": "https://data.cdc.gov/api/catalog/v1?domains=data.cdc.gov&q={query}&only=datasets&limit=5",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "name": "resource.name",
+          "description": "resource.description"
+        },
+        "claim_template": "{name}: {description}",
+        "predicate": "dataset",
+        "subject_field": "name",
+        "value_field": "description",
+        "required": [
+          "name"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "CDC Socrata public API. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "optional_key_env",
+      "auth_env": "CONGRESS_API_KEY",
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "congress_gov",
+      "name": "Congress.gov",
+      "homepage": "https://www.congress.gov",
+      "category": "primary_government",
+      "domains": [
+        "legislation",
+        "congress",
+        "bills"
+      ],
+      "keywords": [
+        "congress",
+        "bill",
+        "legislation",
+        "senate",
+        "house",
+        "law"
+      ],
+      "url_template": "https://api.congress.gov/v3/bill?format=json&limit=5&api_key={api_key}",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "bills",
+        "fields": {
+          "title": "title",
+          "congress": "congress",
+          "type": "type",
+          "number": "number",
+          "action": "latestAction.text"
+        },
+        "claim_template": "{type} {number} ({congress}th Congress): {title} — latest action: {action}",
+        "predicate": "bill",
+        "subject_field": "title",
+        "value_field": "action",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Requires free api.data.gov key (CONGRESS_API_KEY env). robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "open_meteo_geocode",
+      "name": "Open-Meteo geocoding",
+      "homepage": "https://open-meteo.com",
+      "category": "earth_space_life",
+      "domains": [
+        "places",
+        "coordinates",
+        "geography"
+      ],
+      "keywords": [
+        "where",
+        "coordinates",
+        "latitude",
+        "longitude",
+        "located",
+        "weather"
+      ],
+      "url_template": "https://geocoding-api.open-meteo.com/v1/search?name={query_path}&count=3&format=json",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "name": "name",
+          "country": "country",
+          "lat": "latitude",
+          "lon": "longitude",
+          "population": "population"
+        },
+        "claim_template": "{name}, {country}: latitude {lat}, longitude {lon}, population {population}",
+        "predicate": "coordinates",
+        "subject_field": "name",
+        "value_field": "lat",
+        "required": [
+          "name",
+          "lat"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Free API, CC BY data. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "open_meteo_forecast",
+      "name": "Open-Meteo forecast",
+      "homepage": "https://open-meteo.com",
+      "category": "earth_space_life",
+      "domains": [
+        "weather",
+        "forecast"
+      ],
+      "keywords": [
+        "weather",
+        "temperature",
+        "forecast",
+        "rain",
+        "wind",
+        "hot",
+        "cold"
+      ],
+      "url_template": "https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,wind_speed_10m,weather_code&forecast_days=1",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "independent",
+      "depends_on": {
+        "entry": "open_meteo_geocode",
+        "fills": {
+          "lat": "results.0.latitude",
+          "lon": "results.0.longitude",
+          "place": "results.0.name"
+        }
+      },
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "temp": "current.temperature_2m",
+          "wind": "current.wind_speed_10m",
+          "time": "current.time"
+        },
+        "claim_template": "Current weather in {place} (latitude {lat}, longitude {lon}): {temp}°C, wind {wind} km/h (as of {time})",
+        "predicate": "current temperature",
+        "subject_field": null,
+        "value_field": "temp",
+        "required": [
+          "temp"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Free API, CC BY data. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "nws_weather",
+      "name": "National Weather Service",
+      "homepage": "https://www.weather.gov",
+      "category": "earth_space_life",
+      "domains": [
+        "weather",
+        "forecast",
+        "alerts"
+      ],
+      "keywords": [
+        "weather",
+        "forecast",
+        "temperature",
+        "storm",
+        "alert",
+        "nws"
+      ],
+      "url_template": "https://api.weather.gov/points/{lat},{lon}",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "depends_on": {
+        "entry": "open_meteo_geocode",
+        "fills": {
+          "lat": "results.0.latitude",
+          "lon": "results.0.longitude",
+          "place": "results.0.name"
+        }
+      },
+      "extraction": {
+        "kind": "json",
+        "items_path": "properties.periods",
+        "fields": {
+          "name": "name",
+          "temp": "temperature",
+          "unit": "temperatureUnit",
+          "forecast": "shortForecast"
+        },
+        "claim_template": "Forecast for {place} — {name}: {temp}°{unit}, {forecast}",
+        "predicate": "forecast temperature",
+        "subject_field": "name",
+        "value_field": "temp",
+        "required": [
+          "name",
+          "temp"
+        ],
+        "max_items": 5,
+        "follow_path": "properties.forecast"
+      },
+      "terms_note": "US government API; identifying UA required by NWS policy. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "usgs_earthquakes",
+      "name": "USGS earthquakes",
+      "homepage": "https://earthquake.usgs.gov",
+      "category": "earth_space_life",
+      "domains": [
+        "earthquakes",
+        "seismic",
+        "geology"
+      ],
+      "keywords": [
+        "earthquake",
+        "seismic",
+        "magnitude",
+        "quake",
+        "tremor"
+      ],
+      "url_template": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&limit=5&orderby=time",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "features",
+        "fields": {
+          "title": "properties.title",
+          "mag": "properties.mag",
+          "place": "properties.place"
+        },
+        "claim_template": "{title} (magnitude {mag})",
+        "predicate": "earthquake",
+        "subject_field": "place",
+        "value_field": "mag",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "USGS public API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "optional_key_env",
+      "auth_env": "NASA_API_KEY",
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "nasa_apod",
+      "name": "NASA Astronomy Picture of the Day",
+      "homepage": "https://apod.nasa.gov",
+      "category": "earth_space_life",
+      "domains": [
+        "space",
+        "astronomy",
+        "nasa"
+      ],
+      "keywords": [
+        "nasa",
+        "space",
+        "astronomy",
+        "picture of the day",
+        "apod",
+        "stars"
+      ],
+      "url_template": "https://api.nasa.gov/planetary/apod?api_key={api_key}",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "auth_default": "DEMO_KEY",
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "title": "title",
+          "date": "date",
+          "explanation": "explanation"
+        },
+        "claim_template": "{title} ({date}): {explanation}",
+        "predicate": "astronomy picture",
+        "subject_field": "title",
+        "value_field": "date",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "NASA public API; DEMO_KEY works at low rate. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "iss_position",
+      "name": "ISS position (wheretheiss.at)",
+      "homepage": "https://wheretheiss.at",
+      "category": "earth_space_life",
+      "domains": [
+        "space",
+        "iss",
+        "satellites"
+      ],
+      "keywords": [
+        "iss",
+        "space station",
+        "satellite",
+        "orbit"
+      ],
+      "url_template": "https://api.wheretheiss.at/v1/satellites/25544",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "lat": "latitude",
+          "lon": "longitude",
+          "alt": "altitude",
+          "vel": "velocity"
+        },
+        "claim_template": "ISS position: latitude {lat}, longitude {lon}, altitude {alt} km, velocity {vel} km/h",
+        "predicate": "iss latitude",
+        "subject_field": null,
+        "value_field": "lat",
+        "required": [
+          "lat"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Free API. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "gbif",
+      "name": "GBIF species",
+      "homepage": "https://www.gbif.org",
+      "category": "earth_space_life",
+      "domains": [
+        "species",
+        "biodiversity",
+        "animals",
+        "plants"
+      ],
+      "keywords": [
+        "species",
+        "animal",
+        "plant",
+        "taxonomy",
+        "biodiversity",
+        "scientific name"
+      ],
+      "url_template": "https://api.gbif.org/v1/species/search?q={query}&limit=5",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "primary",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "name": "scientificName",
+          "rank": "rank",
+          "family": "family",
+          "kingdom": "kingdom"
+        },
+        "claim_template": "{name} ({rank}, family {family}, kingdom {kingdom})",
+        "predicate": "taxonomy",
+        "subject_field": "name",
+        "value_field": "family",
+        "required": [
+          "name"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "GBIF public API; CC BY data. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "inaturalist",
+      "name": "iNaturalist taxa",
+      "homepage": "https://www.inaturalist.org",
+      "category": "earth_space_life",
+      "domains": [
+        "species",
+        "nature",
+        "wildlife"
+      ],
+      "keywords": [
+        "species",
+        "animal",
+        "bird",
+        "plant",
+        "wildlife",
+        "identify"
+      ],
+      "url_template": "https://api.inaturalist.org/v1/taxa?q={query}&per_page=5",
+      "response_format": "json",
+      "trust_tier": "community",
+      "publisher_type": "community",
+      "extraction": {
+        "kind": "json",
+        "items_path": "results",
+        "fields": {
+          "name": "name",
+          "common": "preferred_common_name",
+          "rank": "rank",
+          "obs": "observations_count"
+        },
+        "claim_template": "{name} ({common}), {rank}, {obs} observations",
+        "predicate": "taxonomy",
+        "subject_field": "name",
+        "value_field": "common",
+        "required": [
+          "name"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Community observations; public API. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 1.0,
+      "id": "nominatim",
+      "name": "OpenStreetMap Nominatim",
+      "homepage": "https://nominatim.openstreetmap.org",
+      "category": "earth_space_life",
+      "domains": [
+        "places",
+        "maps",
+        "geography"
+      ],
+      "keywords": [
+        "where",
+        "located",
+        "address",
+        "map",
+        "coordinates",
+        "city"
+      ],
+      "url_template": "https://nominatim.openstreetmap.org/search?q={query}&format=json&limit=3",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "community",
+      "extraction": {
+        "kind": "json",
+        "items_path": "",
+        "fields": {
+          "name": "display_name",
+          "lat": "lat",
+          "lon": "lon",
+          "type": "type"
+        },
+        "claim_template": "{name} (latitude {lat}, longitude {lon})",
+        "predicate": "coordinates",
+        "subject_field": "name",
+        "value_field": "lat",
+        "required": [
+          "name",
+          "lat"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "ODbL data; usage policy: max 1 req/s, identifying UA. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "pypi",
+      "name": "PyPI",
+      "homepage": "https://pypi.org",
+      "category": "code_tech",
+      "domains": [
+        "python",
+        "packages",
+        "software"
+      ],
+      "keywords": [
+        "python",
+        "pypi",
+        "package",
+        "pip",
+        "library",
+        "version"
+      ],
+      "url_template": "https://pypi.org/pypi/{query_path}/json",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "name": "info.name",
+          "version": "info.version",
+          "summary": "info.summary"
+        },
+        "claim_template": "{name} {version}: {summary}",
+        "predicate": "latest version",
+        "subject_field": "name",
+        "value_field": "version",
+        "required": [
+          "name",
+          "version"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "PyPI JSON API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "npm",
+      "name": "npm registry",
+      "homepage": "https://www.npmjs.com",
+      "category": "code_tech",
+      "domains": [
+        "javascript",
+        "packages",
+        "software"
+      ],
+      "keywords": [
+        "npm",
+        "javascript",
+        "node",
+        "package",
+        "version"
+      ],
+      "url_template": "https://registry.npmjs.org/{query_path}",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "corporate",
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "name": "name",
+          "version": "dist-tags.latest",
+          "description": "description"
+        },
+        "claim_template": "{name} {version}: {description}",
+        "predicate": "latest version",
+        "subject_field": "name",
+        "value_field": "version",
+        "required": [
+          "name",
+          "version"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "npm registry public API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 2.0,
+      "id": "github",
+      "name": "GitHub repositories",
+      "homepage": "https://github.com",
+      "category": "code_tech",
+      "domains": [
+        "code",
+        "repositories",
+        "open source"
+      ],
+      "keywords": [
+        "github",
+        "repository",
+        "repo",
+        "open source",
+        "code",
+        "stars"
+      ],
+      "url_template": "https://api.github.com/search/repositories?q={query}&per_page=5",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "corporate",
+      "extraction": {
+        "kind": "json",
+        "items_path": "items",
+        "fields": {
+          "name": "full_name",
+          "description": "description",
+          "stars": "stargazers_count",
+          "language": "language"
+        },
+        "claim_template": "{name}: {description} ({stars} stars, {language})",
+        "predicate": "repository",
+        "subject_field": "name",
+        "value_field": "stars",
+        "required": [
+          "name"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "GitHub API; unauthenticated search is rate-limited. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "hacker_news",
+      "name": "Hacker News (Algolia)",
+      "homepage": "https://news.ycombinator.com",
+      "category": "code_tech",
+      "domains": [
+        "tech news",
+        "community",
+        "startups"
+      ],
+      "keywords": [
+        "hacker news",
+        "tech",
+        "startup",
+        "discussion",
+        "hn"
+      ],
+      "url_template": "https://hn.algolia.com/api/v1/search?query={query}&hitsPerPage=5",
+      "response_format": "json",
+      "trust_tier": "community",
+      "publisher_type": "community",
+      "extraction": {
+        "kind": "json",
+        "items_path": "hits",
+        "fields": {
+          "title": "title",
+          "author": "author",
+          "points": "points",
+          "comments": "num_comments"
+        },
+        "claim_template": "{title} by {author} ({points} points, {comments} comments)",
+        "predicate": "discussion",
+        "subject_field": "title",
+        "value_field": "points",
+        "required": [
+          "title"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Algolia HN Search API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 1.0,
+      "id": "musicbrainz",
+      "name": "MusicBrainz",
+      "homepage": "https://musicbrainz.org",
+      "category": "culture_practical",
+      "domains": [
+        "music",
+        "artists",
+        "albums"
+      ],
+      "keywords": [
+        "music",
+        "artist",
+        "band",
+        "album",
+        "song",
+        "singer"
+      ],
+      "url_template": "https://musicbrainz.org/ws/2/artist/?query={query}&fmt=json&limit=5",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": "artists",
+        "fields": {
+          "name": "name",
+          "type": "type",
+          "country": "country",
+          "disambiguation": "disambiguation"
+        },
+        "claim_template": "{name} ({type}, {country}) {disambiguation}",
+        "predicate": "artist",
+        "subject_field": "name",
+        "value_field": "country",
+        "required": [
+          "name"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "CC0 core data; 1 req/s policy. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "thesportsdb",
+      "name": "TheSportsDB",
+      "homepage": "https://www.thesportsdb.com",
+      "category": "culture_practical",
+      "domains": [
+        "sports",
+        "teams"
+      ],
+      "keywords": [
+        "sports",
+        "team",
+        "football",
+        "soccer",
+        "league",
+        "nfl",
+        "nba"
+      ],
+      "url_template": "https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t={query}",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "community",
+      "extraction": {
+        "kind": "json",
+        "items_path": "teams",
+        "fields": {
+          "team": "strTeam",
+          "league": "strLeague",
+          "country": "strCountry",
+          "year": "intFormedYear"
+        },
+        "claim_template": "{team}: {league}, {country}, formed {year}",
+        "predicate": "team",
+        "subject_field": "team",
+        "value_field": "league",
+        "required": [
+          "team"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "Free tier API key '3'. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "frankfurter",
+      "name": "Frankfurter exchange rates",
+      "homepage": "https://frankfurter.dev/",
+      "category": "culture_practical",
+      "domains": [
+        "currency",
+        "exchange rates",
+        "money"
+      ],
+      "keywords": [
+        "exchange rate",
+        "currency",
+        "dollar",
+        "euro",
+        "convert",
+        "money"
+      ],
+      "url_template": "https://api.frankfurter.dev/v1/latest?from={query_path}",
+      "response_format": "json",
+      "trust_tier": "primary_data",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": null,
+        "fields": {
+          "base": "base",
+          "date": "date",
+          "rates": "rates"
+        },
+        "claim_template": "{base} exchange rates ({date}): {rates}",
+        "predicate": "exchange rates",
+        "subject_field": "base",
+        "value_field": "rates",
+        "required": [
+          "base",
+          "rates"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "ECB reference rates via free API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "datamuse",
+      "name": "Datamuse (words)",
+      "homepage": "https://www.datamuse.com",
+      "category": "culture_practical",
+      "domains": [
+        "words",
+        "language",
+        "rhymes"
+      ],
+      "keywords": [
+        "synonym",
+        "rhyme",
+        "word",
+        "related words",
+        "sounds like"
+      ],
+      "url_template": "https://api.datamuse.com/words?ml={query}&max=8",
+      "response_format": "json",
+      "trust_tier": "reference",
+      "publisher_type": "independent",
+      "extraction": {
+        "kind": "json",
+        "items_path": "",
+        "fields": {
+          "word": "word"
+        },
+        "claim_template": "Words related to {query}: {joined}",
+        "predicate": "related words",
+        "subject_field": null,
+        "value_field": null,
+        "required": [
+          "word"
+        ],
+        "max_items": 5,
+        "join_field": "word"
+      },
+      "terms_note": "Free word API. robots respected via S4."
+    },
+    {
+      "method": "GET",
+      "auth": "none",
+      "auth_env": null,
+      "enabled_default": true,
+      "rate_limit_s": 0.5,
+      "id": "open_food_facts",
+      "name": "Open Food Facts",
+      "homepage": "https://world.openfoodfacts.org",
+      "category": "culture_practical",
+      "domains": [
+        "food",
+        "nutrition",
+        "products"
+      ],
+      "keywords": [
+        "food",
+        "nutrition",
+        "calories",
+        "ingredients",
+        "product",
+        "snack"
+      ],
+      "url_template": "https://world.openfoodfacts.org/api/v2/search?search_terms={query}&fields=product_name,brands,nutriscore_grade&page_size=5",
+      "response_format": "json",
+      "trust_tier": "community",
+      "publisher_type": "community",
+      "extraction": {
+        "kind": "json",
+        "items_path": "products",
+        "fields": {
+          "name": "product_name",
+          "brands": "brands",
+          "grade": "nutriscore_grade"
+        },
+        "claim_template": "{name} by {brands} (Nutri-Score {grade})",
+        "predicate": "food product",
+        "subject_field": "name",
+        "value_field": "grade",
+        "required": [
+          "name"
+        ],
+        "max_items": 5
+      },
+      "terms_note": "ODbL community data. robots respected via S4. Documented public API: access follows the API's terms and etiquette (User-Agent identification + the rate limit on this card). robots.txt at this host is written for web crawlers and disallows generic agents, so it is not consulted for this card (robots: api_terms); every skip is ledgered.",
+      "robots": "api_terms"
+    },
+    {
+      "id": "brave_search",
+      "name": "Brave Search API",
+      "homepage": "https://brave.com/search/api/",
+      "category": "search",
+      "domains": [
+        "search",
+        "web",
+        "internet"
+      ],
+      "keywords": [
+        "search",
+        "web search",
+        "find",
+        "look up",
+        "web"
+      ],
+      "url_template": "https://api.search.brave.com/res/v1/web/search?q={query}&count=5",
+      "method": "GET",
+      "response_format": "json",
+      "extraction": {
+        "kind": "search_results",
+        "items_path": "web.results",
+        "title_field": "title",
+        "snippet_field": "description",
+        "url_field": "url",
+        "max_items": 5
+      },
+      "trust_tier": "community",
+      "rate_limit_s": 1.0,
+      "auth": "optional_key_env",
+      "auth_env": "BRAVE_SEARCH_API_KEY",
+      "auth_header": "X-Subscription-Token",
+      "publisher_type": "corporate",
+      "terms_note": "Brave Search API; needs the owner's own API key (free tier available). Result claims are tiered by each result's publisher, not by Brave.",
+      "enabled_default": false,
+      "general": true
+    },
+    {
+      "id": "mojeek_search",
+      "name": "Mojeek Search API",
+      "homepage": "https://www.mojeek.com/services/api/",
+      "category": "search",
+      "domains": [
+        "search",
+        "web",
+        "internet"
+      ],
+      "keywords": [
+        "search",
+        "web search",
+        "find",
+        "look up",
+        "web"
+      ],
+      "url_template": "https://www.mojeek.com/search?q={query}&fmt=json&api_key={api_key}",
+      "method": "GET",
+      "response_format": "json",
+      "extraction": {
+        "kind": "search_results",
+        "items_path": "response.results",
+        "title_field": "title",
+        "snippet_field": "desc",
+        "url_field": "url",
+        "max_items": 5
+      },
+      "trust_tier": "community",
+      "rate_limit_s": 1.0,
+      "auth": "optional_key_env",
+      "auth_env": "MOJEEK_API_KEY",
+      "publisher_type": "independent",
+      "terms_note": "Mojeek API; needs the owner's own API key. Independent index (not a Bing/Google reskin). Result claims are tiered by each result's publisher.",
+      "enabled_default": false,
+      "general": true
+    },
+    {
+      "id": "bing_search",
+      "name": "Bing Web Search API",
+      "homepage": "https://www.microsoft.com/en-us/bing/apis/bing-web-search-api",
+      "category": "search",
+      "domains": [
+        "search",
+        "web",
+        "internet"
+      ],
+      "keywords": [
+        "search",
+        "web search",
+        "find",
+        "look up",
+        "web"
+      ],
+      "url_template": "https://api.bing.microsoft.com/v7.0/search?q={query}&count=5",
+      "method": "GET",
+      "response_format": "json",
+      "extraction": {
+        "kind": "search_results",
+        "items_path": "webPages.value",
+        "title_field": "name",
+        "snippet_field": "snippet",
+        "url_field": "url",
+        "max_items": 5
+      },
+      "trust_tier": "community",
+      "rate_limit_s": 1.0,
+      "auth": "optional_key_env",
+      "auth_env": "BING_SEARCH_API_KEY",
+      "auth_header": "Ocp-Apim-Subscription-Key",
+      "publisher_type": "corporate",
+      "terms_note": "Microsoft retired the standalone Bing Search APIs on 2025-08-11 (replaced by Grounding with Bing Search). Entry retained for owners with a legacy key or their own compatible endpoint: point url_template at your endpoint. Result claims are tiered by each result's publisher.",
+      "enabled_default": false,
+      "general": true
+    },
+    {
+      "id": "google_pse",
+      "name": "Google Programmable Search",
+      "homepage": "https://programmablesearchengine.google.com/",
+      "category": "search",
+      "domains": [
+        "search",
+        "web",
+        "internet"
+      ],
+      "keywords": [
+        "search",
+        "web search",
+        "find",
+        "look up",
+        "web"
+      ],
+      "url_template": "https://www.googleapis.com/customsearch/v1?q={query}&key={api_key}&cx={cx}&num=5",
+      "method": "GET",
+      "response_format": "json",
+      "extraction": {
+        "kind": "search_results",
+        "items_path": "items",
+        "title_field": "title",
+        "snippet_field": "snippet",
+        "url_field": "link",
+        "max_items": 5
+      },
+      "trust_tier": "community",
+      "rate_limit_s": 1.0,
+      "auth": "optional_key_env",
+      "auth_env": "GOOGLE_PSE_API_KEY",
+      "env_params": {
+        "cx": "GOOGLE_PSE_CX"
+      },
+      "publisher_type": "corporate",
+      "terms_note": "Google Programmable Search Engine; needs the owner's API key AND search-engine id (cx). Free tier 100 queries/day. Result claims are tiered by each result's publisher.",
+      "enabled_default": false,
+      "general": true
+    },
+    {
+      "id": "internet_archive_text",
+      "name": "Internet Archive Full Text",
+      "homepage": "https://archive.org/",
+      "category": "books_history",
+      "domains": [
+        "books",
+        "history",
+        "archive",
+        "texts"
+      ],
+      "keywords": [
+        "full text",
+        "book text",
+        "read",
+        "text of",
+        "archive"
+      ],
+      "url_template": "https://archive.org/advancedsearch.php?q={query}&fl[]=identifier&fl[]=title&rows=3&output=json",
+      "method": "GET",
+      "response_format": "json",
+      "extraction": {
+        "kind": "json",
+        "items_path": "response.docs",
+        "fields": {
+          "identifier": "identifier",
+          "title": "title"
+        },
+        "required": [
+          "identifier",
+          "title"
+        ],
+        "subject_field": "title",
+        "value_field": "title",
+        "predicate": "full text",
+        "claim_template": "{title}",
+        "follow_field": "identifier",
+        "follow_template": "https://archive.org/download/{id}/{id}_djvu.txt",
+        "follow_kind": "text",
+        "max_sentences": 3
+      },
+      "trust_tier": "reference",
+      "rate_limit_s": 1.0,
+      "auth": "none",
+      "publisher_type": "community",
+      "terms_note": "Internet Archive: searches metadata, then fetches the item's plain-text file (largely public-domain books). S4 robots checks apply to both hops.",
+      "enabled_default": true
+    },
+    {
+      "id": "ai_service_example",
+      "name": "AI Service (owner-configured example)",
+      "homepage": "https://platform.openai.com/docs/api-reference/chat",
+      "category": "ai_services",
+      "domains": [
+        "ai",
+        "model",
+        "chatbot"
+      ],
+      "keywords": [
+        "ai",
+        "model",
+        "chatgpt",
+        "gpt",
+        "ask ai",
+        "llm"
+      ],
+      "url_template": "https://api.openai.com/v1/chat/completions",
+      "method": "GET",
+      "response_format": "json",
+      "extraction": {
+        "kind": "ai_chat",
+        "max_sentences": 3
+      },
+      "trust_tier": "model",
+      "rate_limit_s": 2.0,
+      "auth": "optional_key_env",
+      "auth_env": "OPENAI_API_KEY",
+      "entry_type": "ai_service",
+      "base_url": "https://api.openai.com/v1",
+      "model": "gpt-4o-mini",
+      "publisher_type": "corporate",
+      "terms_note": "EXAMPLE ONLY, disabled. An AI is a source, not an oracle: model-tier claims never corroborate each other and promote only on non-model corroboration. Owner: set base_url/model to any OpenAI-compatible endpoint (hosted or a local loopback server) and put the key in the named env var. Only the question is sent — never ledger contents or personal data.",
+      "enabled_default": false,
+      "general": true
+    },
+    {
+      "id": "world_bank_population",
+      "name": "World Bank Population",
+      "homepage": "https://data.worldbank.org/indicator/SP.POP.TOTL",
+      "category": "reference",
+      "domains": [
+        "countries",
+        "population",
+        "demographics"
+      ],
+      "keywords": [
+        "population",
+        "people",
+        "inhabitants",
+        "how many people"
+      ],
+      "url_template": "https://api.worldbank.org/v2/country/{query_map}/indicator/SP.POP.TOTL?format=json&per_page=5",
+      "method": "GET",
+      "response_format": "json",
+      "extraction": {
+        "kind": "json",
+        "items_path": "1",
+        "fields": {
+          "country": "country.value",
+          "value": "value",
+          "date": "date"
+        },
+        "claim_template": "{country}: population {value} ({date})",
+        "predicate": "population",
+        "subject_field": "country",
+        "value_field": "value",
+        "required": [
+          "country",
+          "value"
+        ],
+        "max_items": 1
+      },
+      "trust_tier": "primary_data",
+      "rate_limit_s": 0.5,
+      "auth": "none",
+      "publisher_type": "primary",
+      "terms_note": "World Bank population indicator SP.POP.TOTL; country lookup by ISO3 code via query_map. Documented public API (robots: api_terms).",
+      "enabled_default": true,
+      "robots": "api_terms",
+      "query_map": {
+        "france": "FRA",
+        "germany": "DEU",
+        "japan": "JPN",
+        "china": "CHN",
+        "india": "IND",
+        "brazil": "BRA",
+        "canada": "CAN",
+        "mexico": "MEX",
+        "argentina": "ARG",
+        "chile": "CHL",
+        "australia": "AUS",
+        "egypt": "EGY",
+        "finland": "FIN",
+        "greece": "GRC",
+        "indonesia": "IDN",
+        "iran": "IRN",
+        "iraq": "IRQ",
+        "italy": "ITA",
+        "nigeria": "NGA",
+        "norway": "NOR",
+        "pakistan": "PAK",
+        "poland": "POL",
+        "portugal": "PRT",
+        "russia": "RUS",
+        "south korea": "KOR",
+        "spain": "ESP",
+        "sweden": "SWE",
+        "turkey": "TUR",
+        "ukraine": "UKR",
+        "united kingdom": "GBR",
+        "united states": "USA",
+        "netherlands": "NLD",
+        "switzerland": "CHE",
+        "austria": "AUT",
+        "belgium": "BEL",
+        "denmark": "DNK",
+        "ireland": "IRL",
+        "new zealand": "NZL",
+        "south africa": "ZAF",
+        "kenya": "KEN",
+        "ethiopia": "ETH",
+        "thailand": "THA",
+        "vietnam": "VNM",
+        "philippines": "PHL",
+        "malaysia": "MYS",
+        "singapore": "SGP",
+        "israel": "ISR",
+        "saudi arabia": "SAU",
+        "peru": "PER",
+        "colombia": "COL",
+        "venezuela": "VEN",
+        "cuba": "CUB",
+        "iceland": "ISL",
+        "hungary": "HUN",
+        "czechia": "CZE",
+        "romania": "ROU",
+        "bulgaria": "BGR",
+        "croatia": "HRV",
+        "serbia": "SRB",
+        "slovakia": "SVK",
+        "slovenia": "SVN",
+        "lithuania": "LTU",
+        "latvia": "LVA",
+        "estonia": "EST",
+        "belarus": "BLR",
+        "kazakhstan": "KAZ",
+        "uzbekistan": "UZB",
+        "afghanistan": "AFG",
+        "bangladesh": "BGD",
+        "sri lanka": "LKA",
+        "nepal": "NPL",
+        "myanmar": "MMR",
+        "cambodia": "KHM",
+        "laos": "LAO",
+        "mongolia": "MNG",
+        "north korea": "PRK",
+        "taiwan": "TWN",
+        "hong kong": "HKG",
+        "algeria": "DZA",
+        "morocco": "MAR",
+        "tunisia": "TUN",
+        "libya": "LBY",
+        "sudan": "SDN",
+        "ghana": "GHA",
+        "angola": "AGO",
+        "tanzania": "TZA",
+        "uganda": "UGA",
+        "zambia": "ZMB",
+        "zimbabwe": "ZWE",
+        "mozambique": "MOZ",
+        "madagascar": "MDG",
+        "cameroon": "CMR",
+        "senegal": "SEN",
+        "mali": "MLI",
+        "burkina faso": "BFA",
+        "niger": "NER",
+        "chad": "TCD",
+        "somalia": "SOM",
+        "yemen": "YEM",
+        "oman": "OMN",
+        "qatar": "QAT",
+        "kuwait": "KWT",
+        "jordan": "JOR",
+        "lebanon": "LBN",
+        "syria": "SYR",
+        "georgia": "GEO",
+        "armenia": "ARM",
+        "azerbaijan": "AZE",
+        "bolivia": "BOL",
+        "paraguay": "PRY",
+        "uruguay": "URY",
+        "ecuador": "ECU",
+        "guatemala": "GTM",
+        "honduras": "HND",
+        "nicaragua": "NIC",
+        "costa rica": "CRI",
+        "panama": "PAN",
+        "dominican republic": "DOM",
+        "jamaica": "JAM",
+        "haiti": "HTI",
+        "bahamas": "BHS",
+        "fiji": "FJI",
+        "papua new guinea": "PNG"
+      }
+    }
+  ]
+}

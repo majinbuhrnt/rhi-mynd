@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: "Buhrman"
     given-names: "Bryan L"
-version: "0.9.0"
+version: "1.0.0"
 doi: "10.5281/zenodo.24770240"
 date-released: "2026-12-02"
 license: "MPL-2.0"

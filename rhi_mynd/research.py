@@ -87,6 +87,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Protocol
@@ -632,25 +633,54 @@ class ResearchOrgan:
 
     # -- claim ingest ---------------------------------------------------------------------
 
+    def ingest_claim_text(self, text: str, url: str, goal_id: int,
+                          source_tier: str | None = None,
+                          extra_provenance: dict | None = None) -> list[dict]:
+        """Ingest one pre-extracted claim text (catalog path).
+
+        Same trust pipeline as fetched chunks — claim tier,
+        provenance, corroboration, contest — without re-chunking:
+        the caller (the card catalog) already extracted a
+        claim-sized statement. `extra_provenance` merges into the
+        fragment provenance (catalog id/tier, structured
+        subject/predicate/value used by structured corroboration).
+        """
+        tier = source_tier or self._source_tier(url)
+        provenance = {
+            "url": url,
+            "domain": registrable_domain(url),
+            "fetched_at": _utc_now_iso(),
+            "fetched_seq": self.mind.ledger.head()["seq"],
+            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "source_tier": tier,
+        }
+        provenance.update(extra_provenance or {})
+        return self._ingest_chunks([text], url, goal_id, tier, provenance)
+
     def _ingest_claims(self, text: str, url: str, goal_id: int,
                        source_tier: str | None = None) -> list[dict]:
-        ledger = self.mind.ledger
         domain = registrable_domain(url)
         tier = source_tier or self._source_tier(url)
         provenance = {
             "url": url,
             "domain": domain,
             "fetched_at": _utc_now_iso(),
-            "fetched_seq": ledger.head()["seq"],
+            "fetched_seq": self.mind.ledger.head()["seq"],
             "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
             "source_tier": tier,
         }
-        claims: list[dict] = []
         chunks = chunk_text(
             text,
             max_chars=int(self.config.get("chunk_max_chars", 800)),
             max_chunks=int(self.config.get("max_chunks_per_fetch", 20)),
         )
+        return self._ingest_chunks(chunks, url, goal_id, tier, provenance)
+
+    def _ingest_chunks(self, chunks: list[str], url: str, goal_id: int,
+                       tier: str, provenance: dict) -> list[dict]:
+        ledger = self.mind.ledger
+        domain = registrable_domain(url)
+        claims: list[dict] = []
         for index, chunk in enumerate(chunks):
             chunk_hash = content_hash(chunk)
             before = self.mind.memory.get(chunk_hash)
@@ -740,6 +770,55 @@ class ResearchOrgan:
                 break
         return conflicts
 
+    def _structured_match(self, frag, other) -> bool:
+        """Catalog structured corroboration (v1.0): two claims from
+        independent sources whose extracted subject/predicate/value
+        agree corroborate each other even when their prose differs
+        too much for shingle overlap. Subject comparison is
+        token-set based; value comparison normalizes case,
+        whitespace, and numeric formatting. Only fragments whose
+        provenance carries catalog fields participate — ordinary
+        research claims are unaffected."""
+        a = frag.provenance or {}
+        b = other.provenance or {}
+        for key in ("catalog_subject", "catalog_predicate", "catalog_value"):
+            if not a.get(key) or not b.get(key):
+                return False
+        if " ".join(sorted(set(tokenize(str(a["catalog_subject"]))))) != \
+                " ".join(sorted(set(tokenize(str(b["catalog_subject"]))))):
+            return False
+        if str(a["catalog_predicate"]).strip().lower() != \
+                str(b["catalog_predicate"]).strip().lower():
+            return False
+
+        def norm(value) -> str:
+            text = " ".join(str(value).lower().split()).strip(" .,;:")
+            # Diacritic-insensitive (Brasília == Brasilia).
+            text = "".join(
+                ch for ch in unicodedata.normalize("NFKD", text)
+                if not unicodedata.combining(ch))
+            try:
+                number = float(text.replace(",", ""))
+                return str(int(number)) if number == int(number) else repr(number)
+            except ValueError:
+                pass
+            # Short values compare as token sets (name order:
+            # "Austen, Jane" == "Jane Austen").
+            tokens = tokenize(text)
+            if 1 < len(tokens) <= 4:
+                return " ".join(sorted(tokens))
+            return text
+
+        return norm(a["catalog_value"]) == norm(b["catalog_value"])
+
+    def _is_model_claim(self, frag) -> bool:
+        """Model-tier claims come from ai_service catalog entries
+        (another AI answering). Hard rule (B, v1.0): an AI is a
+        source, not an oracle — model claims never corroborate
+        anything, and a model claim promotes only on corroboration
+        from non-model independent sources."""
+        return str((frag.provenance or {}).get("catalog_tier", "")) == "model"
+
     def _corroborators(self, frag) -> list[dict]:
         """Independent sources carrying near-duplicate content.
 
@@ -747,13 +826,18 @@ class ResearchOrgan:
         registrable domain (canons without web provenance count
         as their own source: ratified knowledge agreeing with a
         claim is corroboration) whose shingle overlap with the
-        claim meets the configured threshold."""
+        claim meets the configured threshold — or, for catalog
+        claims, whose structured subject/predicate/value matches
+        (`_structured_match`). Model-tier fragments are never
+        corroborators: AI agreement corroborates nothing."""
         threshold = float(self.config.get("corroboration_threshold", 0.5))
         own_domain = registrable_domain(
             str((frag.provenance or {}).get("url", "")))
         out: list[dict] = []
         for other in self.mind.memory.fragments():
             if other.hash == frag.hash or other.tier == "rejected":
+                continue
+            if self._is_model_claim(other):
                 continue
             if other.provenance and other.provenance.get("url"):
                 domain = registrable_domain(str(other.provenance["url"]))
@@ -767,9 +851,13 @@ class ResearchOrgan:
                 continue
             if domain == own_domain:
                 continue
-            if shingle_overlap(frag.tokens, other.tokens) >= threshold:
+            if shingle_overlap(frag.tokens, other.tokens) >= threshold \
+                    or self._structured_match(frag, other):
                 out.append({"hash": other.hash, "url": url,
                             "domain": domain, "source_tier": tier,
+                            "catalog_tier": str(
+                                (other.provenance or {}).get(
+                                    "catalog_tier", "")),
                             "canon": bool(other.canon)})
         out.sort(key=lambda c: (c["domain"], c["hash"]))
         return out
@@ -789,10 +877,13 @@ class ResearchOrgan:
         outcome["contested"] = bool(frag.contested)
 
         corroborators = self._corroborators(frag)
+        frag_model = self._is_model_claim(frag)
         # Agreement with canon re-corroborates the canon (and
         # clears staleness) whether or not the claim promotes.
+        # Model-tier agreement does not: an AI echoing canon is
+        # not evidence the canon still holds.
         for corr in corroborators:
-            if corr["canon"]:
+            if corr["canon"] and not frag_model:
                 canon = self.mind.memory.get(corr["hash"])
                 if canon is not None:
                     prov = frag.provenance or {}
@@ -802,7 +893,10 @@ class ResearchOrgan:
                         str(prov.get("source_tier", "standard")))
 
         own_tier = str((frag.provenance or {}).get("source_tier", "standard"))
-        trusted = own_tier == "trusted" or any(
+        # For model claims, "trusted" can only come from a trusted
+        # non-model corroborator — the model endpoint being on the
+        # owner's trusted list never promotes its own output.
+        trusted = (own_tier == "trusted" and not frag_model) or any(
             c["source_tier"] == "trusted" for c in corroborators)
         domains = {registrable_domain(str((frag.provenance or {}).get("url", "")))}
         domains |= {c["domain"] for c in corroborators}
@@ -813,7 +907,17 @@ class ResearchOrgan:
             if trusted:
                 promote = True
                 via = "trusted_source" if own_tier == "trusted" \
-                    else "trusted_corroboration"
+                    and not frag_model else "trusted_corroboration"
+        elif frag_model:
+            # Promotion requires corroboration from non-model
+            # independent sources: a trusted non-model source, or
+            # two independent non-model domains agreeing. The
+            # model's own domain never counts toward independence.
+            non_model_domains = {c["domain"] for c in corroborators}
+            if trusted:
+                promote, via = True, "trusted_corroboration"
+            elif len(non_model_domains) >= 2:
+                promote, via = True, "corroboration"
         elif own_tier == "trusted":
             promote, via = True, "trusted_source"
         elif len(domains) >= 2:
@@ -855,6 +959,12 @@ class ResearchOrgan:
                 }
             frag.corroborated_by = [merged[k] for k in sorted(merged)]
         return outcome
+
+    def evaluate_claims(self) -> list[dict]:
+        """Public wrapper: contest + promotion pass over all
+        claim-tier fragments (used by the catalog organ after
+        ingesting catalog claims)."""
+        return self._evaluate_claims()
 
     def _evaluate_claims(self) -> list[dict]:
         outcomes = []

@@ -1,0 +1,484 @@
+"""Face tests (v1.0.0 section 3): endpoints, grounding, tokens,
+offline page, size caps, catalog management round-trip.
+
+The catalog module is built in parallel with the face, so the
+catalog round-trip runs two ways: against a stub session that
+implements the session catalog interface (always runs — this
+pins the face's contract), and against a real MyndSession when
+the catalog methods are present (skipped gracefully otherwise,
+while still asserting the endpoints exist and refuse cleanly).
+"""
+
+import json
+import os
+import tempfile
+import unittest
+import urllib.error
+import urllib.request
+
+from rhi_mynd.api import MyndSession
+from rhi_mynd.face import (MAX_BODY_BYTES, FaceServer, authorized,
+                           render_page)
+
+
+def _request(url, method="GET", payload=None, headers=None, raw=None):
+    data = raw
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method=method)
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    for key, value in (headers or {}).items():
+        req.add_header(key, value)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            body = resp.read()
+            return resp.status, body
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
+def _json(url, **kwargs):
+    status, body = _request(url, **kwargs)
+    return status, json.loads(body.decode("utf-8"))
+
+
+class FaceTestBase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.home = os.path.join(self._tmp.name, "brain")
+        self.session = MyndSession.open(self.home)
+        self.server = self.session.face_server(port=0)
+        self.base = self.server.url.rstrip("/")
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.session.close()
+        self._tmp.cleanup()
+
+
+class TestEndpoints(FaceTestBase):
+    def test_status_shape(self):
+        status, data = _json(self.base + "/api/status")
+        self.assertEqual(status, 200)
+        for key in ("fragments", "canons", "pulses", "rebirths",
+                    "ledger_head", "ledger_entries", "evidence",
+                    "catalog", "face"):
+            self.assertIn(key, data)
+        self.assertFalse(data["face"]["lan"])
+        self.assertFalse(data["face"]["token_required"])
+
+    def test_whoami_grounded_in_records(self):
+        self.session.ingest("Patterns repeat in tides and seasons.")
+        status, data = _json(self.base + "/api/whoami")
+        self.assertEqual(status, 200)
+        self.assertTrue(data["name"])
+        self.assertIn("line", data)
+        self.assertIn("avatar", data)
+        self.assertIn("glyph", data["avatar"])
+        # Grounded: reported counts match the ledger/memory record.
+        # Pulses use the soul definition: non-loop inputs + ticks.
+        entries = self.session.mind.ledger.entries()
+        expected_pulses = sum(
+            1 for e in entries
+            if e["event"] == "tick"
+            or (e["event"] == "input"
+                and not str(e["data"].get("kind", "")).startswith("loop:")))
+        self.assertEqual(data["pulses"], expected_pulses)
+        self.assertEqual(data["ledger_entries"], len(entries))
+        self.assertEqual(data["canons"], len(self.session.mind.canons()))
+        self.assertEqual(data["instance_id"],
+                         self.session.lineage()["instance_id"])
+        self.assertEqual(data["avatar_image"], "/avatar.png")
+        self.assertEqual(
+            data["avatar_alt"],
+            "RHI Mynd — a brain built link by link from a chain")
+
+    def test_canons_goals_ledger_head(self):
+        self.session.ingest("A system that cannot reset will jam.")
+        status, data = _json(self.base + "/api/canons")
+        self.assertEqual(status, 200)
+        self.assertIsInstance(data["canons"], list)
+        status, data = _json(self.base + "/api/goals")
+        self.assertEqual(status, 200)
+        self.assertIn("soar_goals", data)
+        self.assertIn("research_goals", data)
+        status, data = _json(self.base + "/api/ledger/head")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["head"]["seq"] + 1, data["entries"])
+        self.assertEqual(data["head"]["hash"],
+                         self.session.mind.ledger.head()["hash"])
+
+    def test_page_and_pwa_assets(self):
+        status, body = _request(self.base + "/")
+        self.assertEqual(status, 200)
+        text = body.decode("utf-8")
+        self.assertIn("Talk to Mynd", text)
+        self.assertIn("Card catalog", text)
+        status, data = _json(self.base + "/manifest.webmanifest")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["short_name"], "Mynd")
+        status, body = _request(self.base + "/sw.js")
+        self.assertEqual(status, 200)
+        self.assertIn("mynd-face-shell", body.decode("utf-8"))
+        status, body = _request(self.base + "/icon.svg")
+        self.assertEqual(status, 200)
+        self.assertIn("<svg", body.decode("utf-8"))
+
+    def test_avatar_png_served_and_wired(self):
+        from rhi_mynd.face import avatar_png_bytes
+
+        status, body = _request(self.base + "/avatar.png")
+        self.assertEqual(status, 200)
+        self.assertTrue(body.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(body, avatar_png_bytes())
+        # Matches B's chosen asset byte-for-byte when present.
+        asset = os.path.join(os.path.dirname(__file__), "..",
+                             "assets", "avatar-256.png")
+        if os.path.isfile(asset):
+            with open(asset, "rb") as fh:
+                self.assertEqual(body, fh.read())
+        # Header image + alt text + glyph badge on the page.
+        page = render_page()
+        self.assertIn('src="/avatar.png"', page)
+        self.assertIn(
+            'alt="RHI Mynd — a brain built link by link from a chain"',
+            page)
+        self.assertIn('id="avatar-glyph"', page)
+        # PWA manifest icon is the chain brain.
+        status, data = _json(self.base + "/manifest.webmanifest")
+        self.assertEqual(status, 200)
+        icons = {(i["src"], i["type"]) for i in data["icons"]}
+        self.assertIn(("/avatar.png", "image/png"), icons)
+
+    def test_page_has_no_external_references(self):
+        page = render_page()
+        self.assertNotIn("http://", page)
+        self.assertNotIn("https://", page)
+        status, body = _request(self.base + "/")
+        self.assertEqual(status, 200)
+        self.assertNotIn(b"http://", body)
+        self.assertNotIn(b"https://", body)
+
+    def test_unknown_endpoint_404(self):
+        status, data = _json(self.base + "/api/nope")
+        self.assertEqual(status, 404)
+        self.assertFalse(data["ok"])
+
+
+class TestChatGrounding(FaceTestBase):
+    def test_known_fact_answers_with_citation(self):
+        self.session.ingest(
+            "The deploy is scheduled for Friday morning at nine.")
+        status, data = _json(self.base + "/api/chat", method="POST",
+                             payload={"question": "when is the deploy?"})
+        self.assertEqual(status, 200)
+        self.assertFalse(data["abstained"])
+        self.assertIn("Friday", data["answer"])
+        self.assertTrue(data["claims"])
+        claim = data["claims"][0]
+        self.assertIn("Friday", claim["text"])
+        self.assertTrue(claim["source"])
+        self.assertEqual(claim["tier"], "memory")
+        self.assertIn("count", claim["corroboration"])
+        self.assertTrue(data["uncertainty"])
+        # The question is part of the record.
+        events = [e for e in self.session.mind.ledger.entries()
+                  if e["event"] == "host_query"]
+        self.assertTrue(any(
+            e["data"]["query"] == "when is the deploy?" for e in events))
+
+    def test_unknown_abstains_and_queues_research(self):
+        self.session.ingest("Patterns repeat in tides and seasons.")
+        status, data = _json(
+            self.base + "/api/chat", method="POST",
+            payload={"question": "what is the capital of Zorblaxia?"})
+        self.assertEqual(status, 200)
+        self.assertTrue(data["abstained"])
+        self.assertEqual(data["claims"], [])
+        self.assertIsNotNone(data["research_goal_id"])
+        goals = [e for e in self.session.mind.ledger.entries()
+                 if e["event"] == "research_goal"]
+        self.assertTrue(goals)
+
+    def test_no_fabrication_on_control_set(self):
+        self.session.ingest("Water is made of hydrogen and oxygen.")
+        controls = [
+            "who won the Zorblaxian chess championship in 1974?",
+            "what is the melting point of unobtainium?",
+            "how many moons does planet Xylophone have?",
+        ]
+        fabricated = 0
+        for question in controls:
+            status, data = _json(self.base + "/api/chat", method="POST",
+                                 payload={"question": question})
+            self.assertEqual(status, 200)
+            if not data["abstained"]:
+                # A non-abstention must be fully cited.
+                if not data["claims"] or not all(
+                        c["source"] for c in data["claims"]):
+                    fabricated += 1
+        self.assertEqual(fabricated, 0)
+
+    def test_chat_validation(self):
+        status, data = _json(self.base + "/api/chat", method="POST",
+                             payload={"question": "  "})
+        self.assertEqual(status, 400)
+        status, data = _json(self.base + "/api/chat", method="POST",
+                             payload={"question": "x" * 5000})
+        self.assertEqual(status, 400)
+        status, body = _request(self.base + "/api/chat", method="POST",
+                                raw=b"not json")
+        self.assertEqual(status, 400)
+
+
+class TestTokenAndCaps(FaceTestBase):
+    def test_loopback_needs_no_token(self):
+        status, _ = _json(self.base + "/api/status")
+        self.assertEqual(status, 200)
+
+    def test_authorized_predicate(self):
+        class Headers(dict):
+            def get(self, key, default=None):
+                return super().get(key, default)
+
+        # No token configured: open.
+        self.assertTrue(authorized(None, "192.168.1.50", Headers(), {}))
+        # Token configured: loopback exempt.
+        self.assertTrue(authorized("sekrit", "127.0.0.1", Headers(), {}))
+        self.assertTrue(authorized("sekrit", "::1", Headers(), {}))
+        # Non-loopback without token: refused.
+        self.assertFalse(authorized("sekrit", "192.168.1.50", Headers(), {}))
+        # Non-loopback with header token: allowed.
+        self.assertTrue(authorized(
+            "sekrit", "192.168.1.50",
+            Headers({"X-Mynd-Token": "sekrit"}), {}))
+        # Non-loopback with wrong token: refused.
+        self.assertFalse(authorized(
+            "sekrit", "192.168.1.50",
+            Headers({"X-Mynd-Token": "wrong"}), {}))
+        # Non-loopback with query token: allowed.
+        self.assertTrue(authorized(
+            "sekrit", "192.168.1.50", Headers(), {"token": ["sekrit"]}))
+
+    def test_lan_mode_generates_token_and_loopback_still_works(self):
+        server = FaceServer(self.session, port=0, lan=True)
+        server.start()
+        try:
+            self.assertTrue(server.token)
+            base = server.url.rstrip("/")
+            status, data = _json(base + "/api/status")
+            self.assertEqual(status, 200)  # loopback exempt
+            self.assertTrue(data["face"]["token_required"])
+            status, _ = _json(base + "/api/status",
+                              headers={"X-Mynd-Token": server.token})
+            self.assertEqual(status, 200)
+        finally:
+            server.shutdown()
+
+    def test_size_cap_rejected(self):
+        big = b'{"question": "' + b"x" * MAX_BODY_BYTES + b'"}'
+        status, body = _request(self.base + "/api/chat", method="POST",
+                                raw=big)
+        self.assertEqual(status, 413)
+
+
+class StubCatalogSession:
+    """A session stand-in implementing the catalog interface the
+    face feature-detects, over a real MyndSession for everything
+    else. Pins the face<->catalog contract while catalog.py is
+    built in parallel."""
+
+    def __init__(self, real):
+        self._real = real
+        self.sources = [
+            {"id": "wikipedia", "name": "Wikipedia", "seed": True,
+             "domains": ["reference"], "trust_tier": "reference",
+             "publisher_type": "community", "enabled": True},
+        ]
+        self._enabled = True
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def catalog_status(self):
+        return {"enabled": self._enabled,
+                "entries": len(self.sources),
+                "enabled_entries": sum(1 for s in self.sources if s["enabled"]),
+                "sources": [dict(s) for s in self.sources]}
+
+    def catalog_list(self):
+        return [{"id": s["id"], "name": s["name"], "tier": s["trust_tier"],
+                 "enabled": s["enabled"],
+                 "origin": "seed" if s.get("seed") else "owner",
+                 "publisher_type": s["publisher_type"],
+                 "category": s.get("category", "reference"),
+                 "host": "example.org"}
+                for s in self.sources]
+
+    def catalog_add(self, entry):
+        # Pin the face<->catalog contract: the face must send a
+        # schema-complete entry, not just the form's plain fields.
+        for key in ("id", "name", "homepage", "url_template", "terms_note",
+                    "category", "trust_tier", "publisher_type",
+                    "response_format", "domains", "keywords", "extraction"):
+            if key not in entry:
+                return {"ok": False, "errors": [f"{key}: required"]}
+        entry = dict(entry)
+        entry["enabled"] = True
+        entry["seed"] = False
+        self.sources.append(entry)
+        return {"ok": True, "id": entry["id"]}
+
+    def catalog_remove(self, source_id):
+        for source in self.sources:
+            if source["id"] == source_id:
+                if source.get("seed"):
+                    source["enabled"] = False  # seed: disable override
+                    return {"ok": True, "effect": "disabled_override"}
+                self.sources.remove(source)
+                return {"ok": True, "effect": "removed"}
+        return {"ok": False, "error": f"unknown source: {source_id}"}
+
+    def catalog_set_enabled(self, source_id, enabled):
+        for source in self.sources:
+            if source["id"] == source_id:
+                source["enabled"] = bool(enabled)
+                return {"ok": True}
+        return {"ok": False, "error": f"unknown source: {source_id}"}
+
+
+class TestCatalogManagement(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.home = os.path.join(self._tmp.name, "brain")
+        self.real = MyndSession.open(self.home)
+        self.stub = StubCatalogSession(self.real)
+        self.server = FaceServer(self.stub, port=0).start()
+        self.base = self.server.url.rstrip("/")
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.real.close()
+        self._tmp.cleanup()
+
+    def test_add_enable_remove_round_trip(self):
+        status, data = _json(self.base + "/api/catalog")
+        self.assertEqual(status, 200)
+        self.assertTrue(data["available"])
+        self.assertEqual([s["id"] for s in data["sources"]], ["wikipedia"])
+
+        status, data = _json(self.base + "/api/catalog/add", method="POST",
+                             payload={
+                                 "name": "Example Archive",
+                                 "url_template": "https://example.org/search?q={query}",
+                                 "domains": "history, science",
+                                 "trust_tier": "scholarly",
+                                 "publisher_type": "independent",
+                             })
+        self.assertEqual(status, 200)
+        self.assertTrue(data["ok"])
+        # The face built a schema-complete entry from plain fields.
+        self.assertEqual(data["added"]["id"], "example-archive")
+        self.assertEqual(data["added"]["domains"], ["history", "science"])
+        self.assertIn("extraction", data["added"])
+
+        status, data = _json(self.base + "/api/catalog")
+        ids = [s["id"] for s in data["sources"]]
+        self.assertIn("example-archive", ids)
+        added = next(s for s in data["sources"] if s["id"] == "example-archive")
+        self.assertEqual(added["trust_tier"], "scholarly")
+        self.assertTrue(added["enabled"])
+
+        status, data = _json(self.base + "/api/catalog/enabled",
+                             method="POST",
+                             payload={"id": "example-archive",
+                                      "enabled": False})
+        self.assertEqual(status, 200)
+        status, data = _json(self.base + "/api/catalog")
+        added = next(s for s in data["sources"] if s["id"] == "example-archive")
+        self.assertFalse(added["enabled"])
+
+        status, data = _json(self.base + "/api/catalog/remove",
+                             method="POST",
+                             payload={"id": "example-archive"})
+        self.assertEqual(status, 200)
+        status, data = _json(self.base + "/api/catalog")
+        self.assertNotIn("example-archive",
+                         [s["id"] for s in data["sources"]])
+
+    def test_seed_remove_is_disable_override_and_restorable(self):
+        status, data = _json(self.base + "/api/catalog/remove",
+                             method="POST", payload={"id": "wikipedia"})
+        self.assertEqual(status, 200)
+        status, data = _json(self.base + "/api/catalog")
+        wiki = next(s for s in data["sources"] if s["id"] == "wikipedia")
+        self.assertFalse(wiki["enabled"])  # still listed, disabled
+        status, data = _json(self.base + "/api/catalog/enabled",
+                             method="POST",
+                             payload={"id": "wikipedia", "enabled": True})
+        self.assertEqual(status, 200)
+        status, data = _json(self.base + "/api/catalog")
+        wiki = next(s for s in data["sources"] if s["id"] == "wikipedia")
+        self.assertTrue(wiki["enabled"])
+
+    def test_add_validation_errors_surface(self):
+        status, data = _json(self.base + "/api/catalog/add", method="POST",
+                             payload={"name": "", "trust_tier": "bogus"})
+        self.assertEqual(status, 400)
+        self.assertIn("name is required", data["error"])
+        self.assertIn("trust_tier", data["error"])
+        status, data = _json(self.base + "/api/catalog/remove",
+                             method="POST", payload={})
+        self.assertEqual(status, 400)
+        status, data = _json(self.base + "/api/catalog/remove",
+                             method="POST", payload={"id": "nope"})
+        self.assertEqual(status, 400)
+        self.assertIn("unknown source", data["error"])
+
+
+class TestCatalogAbsent(FaceTestBase):
+    """With a real session: endpoints exist and behave — either
+    the catalog is present (full round-trip) or they refuse
+    cleanly with catalog_unavailable."""
+
+    def test_catalog_endpoints_exist(self):
+        status, data = _json(self.base + "/api/catalog")
+        self.assertEqual(status, 200)
+        self.assertIn("available", data)
+        self.assertIn("sources", data)
+        self.assertIn("activity", data)
+        if not data["available"]:
+            status, data = _json(self.base + "/api/catalog/add",
+                                 method="POST",
+                                 payload={
+                                     "name": "X",
+                                     "url_template": "https://x.example/{query}",
+                                     "domains": ["science"],
+                                     "trust_tier": "reference",
+                                     "publisher_type": "independent",
+                                 })
+            self.assertEqual(status, 501)
+            self.assertIn("not present", data["error"])
+            self.skipTest("catalog module not in this tree yet; "
+                          "round-trip covered by stub-session tests")
+
+    def test_real_catalog_round_trip(self):
+        if not callable(getattr(self.session, "catalog_add", None)):
+            self.skipTest("catalog module not in this tree yet")
+        status, data = _json(self.base + "/api/catalog/add", method="POST",
+                             payload={
+                                 "name": "Face Test Source",
+                                 "url_template": "https://example.org/{query}",
+                                 "domains": ["science"],
+                                 "trust_tier": "reference",
+                                 "publisher_type": "independent",
+                             })
+        self.assertEqual(status, 200)
+        status, data = _json(self.base + "/api/catalog")
+        self.assertTrue(any(
+            s.get("name") == "Face Test Source" for s in data["sources"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -13,7 +13,7 @@ from rhi_mynd.mcp import McpServer, handle_message, package_version, serve_stdio
 EXPECTED_TOOLS = {
     "mynd_ingest", "mynd_ask", "mynd_status", "mynd_explain",
     "mynd_savepoint", "mynd_verify", "mynd_trio_packet", "mynd_reason",
-    "mynd_learn",
+    "mynd_learn", "mynd_ask_catalog", "mynd_whoami",
 }
 
 

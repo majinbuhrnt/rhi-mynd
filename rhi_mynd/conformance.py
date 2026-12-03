@@ -34,6 +34,11 @@ definitions into a runnable suite over the real code:
 - reasoning gate discipline: a denied reasoning step (S4 fetch
   while HTTP is off, MCP-sourced code) never executes; the episode
   re-plans or terminates cleanly and the outcome is ledgered.
+- whoami grounding: the soul layer's self-report fields equal
+  ground truth recomputed independently from the ledger and
+  memory (instance, pulses, canons, rebirths, claims, open
+  unknowns, relationships); name mutations are ledgered and
+  persist across restart.
 
 Every check runs in a throwaway temp home. The report is JSON:
 per-check pass/fail with evidence, plus a SHA-256 over the canonical
@@ -52,7 +57,7 @@ from datetime import datetime, timezone
 
 from .api import MyndSession
 from .ledger import Ledger
-from .mcp import handle_message
+from .mcp import SERVER_TOOLS, handle_message
 from .mynd import RhiMynd
 from .savepoints import SavepointStore
 from .store import Store
@@ -395,7 +400,10 @@ def check_mcp_gate_discipline() -> dict:
                 json.dump(config, fh)
             with session.mcp_client("self", timeout=20) as client:
                 listed = client.list_tools()
-                assert listed["ok"] and len(listed["tools"]) == 9, listed
+                assert listed["ok"] and \
+                    len(listed["tools"]) == len(SERVER_TOOLS), listed
+                assert "mynd_whoami" in {
+                    t["name"] for t in listed["tools"]}, listed
                 status = client.call_tool(
                     "mynd_status", {}, triggered_by=True)
                 assert status["ok"], status
@@ -556,6 +564,241 @@ def check_research_gate_discipline() -> dict:
                 "canon_eligible_completes_ladder": True}
 
 
+def check_whoami_grounding() -> dict:
+    """Soul layer (v1.0.0 section 2): every whoami field equals
+    ground truth recomputed from the ledger/memory files, name
+    mutations ledger and persist, relationships come only from
+    recorded interactions."""
+    from .lineage import read_instance
+
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        with MyndSession.open(home) as session:
+            session.ingest("the ledger remembers what the instance forgets",
+                           source="host")
+            session.ingest("patterns repeat patterns repeat", source="host")
+            session.ask("what does the ledger remember?")
+            result = session.whoami()
+            report = result["report"]
+            entries = session.mind.ledger.entries()
+            instance = read_instance(home)
+            assert report["instance_id"] == instance["instance_id"]
+            assert report["name"] == "Mynd"
+            pulses = sum(
+                1 for e in entries
+                if e["event"] == "tick"
+                or (e["event"] == "input"
+                    and not str(e["data"].get("kind", "")).startswith("loop:")))
+            assert report["age"]["pulses"] == pulses, report["age"]
+            assert report["age"]["ledger_entries"] == len(entries)
+            assert report["canons"]["count"] == len(session.mind.canons())
+            rebirths = sum(1 for e in entries
+                           if e["event"] == "rebirth_complete")
+            assert report["rebirths"] == rebirths
+            promoted = {str(e["data"].get("hash", ""))
+                        for e in entries
+                        if e["event"] == "claim_promoted"} - {""}
+            assert report["claims"]["promoted"] == len(promoted)
+            contested = sum(
+                1 for f in session.mind.memory.fragments(include_archived=True)
+                if f.tier == "claim" and f.contested)
+            assert report["claims"]["contested_now"] == contested
+            assert report["ledger_head"] == session.mind.ledger.head()
+            handles = {r["handle"] for r in report["relationships"]}
+            assert handles == {"host"}, handles
+            assert report["name"] in result["text"]
+            assert str(report["rebirths"]) in result["text"]
+            # Name mutation: ledgered, then persistent.
+            session.set_name("Conformance")
+            named = [e for e in session.mind.ledger.entries()
+                     if e["event"] == "soul_named"]
+            assert named and named[-1]["data"]["name"] == "Conformance"
+        with MyndSession.open(home) as session:
+            assert session.soul()["name"] == "Conformance"
+            assert session.whoami()["report"]["name"] == "Conformance"
+            ok, bad = session.mind.ledger.verify()
+            assert ok, f"ledger verify failed at {bad}"
+        return {"fields_grounded": True, "name_ledgered": True,
+                "name_persists": True, "relationships_from_record": True}
+
+
+def check_catalog_gate_discipline() -> dict:
+    """Card catalog (v1.0): disabled catalog fetches nothing;
+    enabled catalog corroborates across independent sources and
+    promotes through the research trust pipeline; rate limits
+    deny repeat fetches; unanswerable questions abstain."""
+    from .catalog import CatalogOrgan
+    from .lattice import WorldPolicy
+    from .research import ResearchOrgan
+    from .world import WorldInterface, WorldResult
+
+    fixtures = {
+        "raw.githubusercontent.com": json.dumps({
+            "Government": {
+                "Country name": {
+                    "conventional short form": {"text": "France"}},
+                "Capital": {"name": {"text": "Paris"}}},
+            "Geography": {"Location": {"text": "Western Europe"}},
+            "People and Society": {
+                "Population": {"text": "68,000,000 (2024 est.)"}}}),
+        "api.worldbank.org": json.dumps([{"page": 1}, [{
+            "name": "France", "capitalCity": "Paris",
+            "region": {"value": "Europe & Central Asia"},
+            "incomeLevel": {"value": "High income"}}]]),
+        "api.wikimedia.org": json.dumps({"pages": [{
+            "title": "France",
+            "excerpt": "France is a country in Europe. Its capital is Paris."}]}),
+    }
+
+    def fetcher(url, triggered_by):
+        for host, text in fixtures.items():
+            if host in url:
+                return True, text, "fixture"
+        return False, None, "no fixture for host"
+
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        store = Store(home)
+        mind = store.open()
+        policy = WorldPolicy(
+            inbox_roots=[os.path.join(home, "inbox")],
+            outbox_dir=os.path.join(home, "outbox"),
+            http_enabled=True,
+            http_allowlist=["raw.githubusercontent.com",
+                            "api.worldbank.org",
+                            "api.wikimedia.org"],
+        )
+        world = WorldInterface(home, policy, mind.gate, mind.ledger)
+        world.ensure_dirs()
+        research = ResearchOrgan(
+            mind, world, config={"trusted_domains": ["wikimedia.org"]})
+        # Disabled: abstains, fetches nothing, denial ledgered.
+        disabled = CatalogOrgan(mind, world, research, home,
+                                config={"enabled": False}, fetcher=fetcher)
+        result = disabled.ask_catalog("what is the capital of France?")
+        assert result["abstained"] and not result["claims"], result
+        assert not [e for e in mind.ledger.entries()
+                    if e["event"] == "catalog_fetch"], \
+            "disabled catalog fetched"
+        assert [e for e in mind.ledger.entries()
+                if e["event"] == "catalog_fetch_denied"
+                and e["data"]["reason"] == "catalog_disabled"], \
+            "disabled denial not ledgered"
+        # Enabled: two independent sources corroborate "Paris" and
+        # the claim promotes through the research pipeline.
+        clock = [1000.0]
+        organ = CatalogOrgan(mind, world, research, home,
+                             config={"enabled": True, "top_k": 3},
+                             fetcher=fetcher, now_fn=lambda: clock[0])
+        result = organ.ask_catalog("what is the capital of France?")
+        assert not result["abstained"], result
+        assert "Paris" in result["answer"], result["answer"]
+        assert all(c["url"] for c in result["claims"]), \
+            "answer claim without provenance"
+        corroborated = [c for c in result["claims"]
+                        if c["corroboration"] == "corroborated"]
+        assert corroborated, f"no corroborated claim: {result['claims']}"
+        frag = mind.memory.get(corroborated[0]["hash"])
+        assert frag is not None and frag.tier == "canon_eligible", \
+            "structured corroboration did not promote through research pipeline"
+        # Rate limit: an immediate second ask denies repeat fetches
+        # to sources inside their minimum interval.
+        result2 = organ.ask_catalog("what is the capital of France?")
+        denials = [r for r in result2["routes"]
+                   if r.get("denial") == "rate_limit"]
+        assert denials, f"rate limit not enforced: {result2['routes']}"
+        # Unanswerable control: abstains, never fabricates.
+        clock[0] += 3600.0
+        result3 = organ.ask_catalog("what is the capital of Zorblaxia?")
+        assert result3["abstained"], result3
+        # Model tier (ai_service): an AI is a source, not an
+        # oracle. Two AIs agreeing must NOT corroborate or
+        # promote; a model claim promotes only on non-model
+        # corroboration (here: trusted Wikipedia).
+        os.environ["CONF_AI_KEY"] = "test-key"
+        try:
+            def ai_entry(eid, host):
+                return {
+                    "id": eid, "name": f"AI {eid}",
+                    "homepage": f"https://{host}/",
+                    "category": "ai_services",
+                    "domains": ["ai"], "keywords": ["capital"],
+                    "url_template": f"https://{host}/v1/chat/completions",
+                    "method": "GET", "response_format": "json",
+                    "extraction": {"kind": "ai_chat", "max_sentences": 3},
+                    "trust_tier": "model", "rate_limit_s": 0.0,
+                    "auth": "optional_key_env", "auth_env": "CONF_AI_KEY",
+                    "entry_type": "ai_service",
+                    "base_url": f"https://{host}/v1", "model": "conf-1",
+                    "publisher_type": "corporate",
+                    "terms_note": "conformance fixture",
+                    "enabled_default": True, "general": True,
+                }
+            assert organ.add_entry(ai_entry("ai_one", "ai-one.example.com"))["ok"]
+            assert organ.add_entry(ai_entry("ai_two", "ai-two.example.com"))["ok"]
+            policy.http_allowlist += ["ai-one.example.com",
+                                      "ai-two.example.com"]
+            world2 = WorldInterface(home, policy, mind.gate, mind.ledger)
+            world2.ensure_dirs()
+            research2 = ResearchOrgan(
+                mind, world2, config={"trusted_domains": ["wikimedia.org"]})
+
+            def ai_fetcher(url, payload, headers, triggered_by):
+                # Prompt discipline: only the question is sent.
+                assert set(payload) == {"model", "messages", "temperature"}
+                assert len(payload["messages"]) == 1
+                assert payload["messages"][0]["role"] == "user"
+                question = payload["messages"][0]["content"]
+                if "Atlantis" in question:
+                    content = (
+                        "Poseidonia is the capital of Atlantis, a city "
+                        "beneath the waves." if "ai-one" in url else
+                        "Poseidonia is the capital of Atlantis, a city "
+                        "beneath the waves, indeed.")
+                else:
+                    content = ("France: France is a country in Europe, "
+                               "its capital is Paris, indeed.")
+                return True, json.dumps({"choices": [{"message": {
+                    "content": content}}]}), "fixture"
+
+            clock[0] += 3600.0
+            organ2 = CatalogOrgan(
+                mind, world2, research2, home,
+                config={"enabled": True, "top_k": 8,
+                        "max_fetches_per_ask": 12},
+                fetcher=fetcher, ai_fetcher=ai_fetcher,
+                now_fn=lambda: clock[0])
+            atlantis = organ2.ask_catalog("what is the capital of Atlantis?")
+            model_claims = [c for c in atlantis["claims"]
+                            if c["tier"] == "model"]
+            assert len(model_claims) == 2, atlantis["claims"]
+            assert all(c["corroboration"] == "single_source"
+                       for c in model_claims), \
+                "AI agreement marked corroborated"
+            for claim in model_claims:
+                frag = mind.memory.get(claim["hash"])
+                assert frag is not None and frag.tier == "claim", \
+                    "model claim promoted on AI agreement alone"
+            clock[0] += 3600.0
+            france = organ2.ask_catalog("what is the capital of France?")
+            promoted_model = [
+                c for c in france["claims"] if c["tier"] == "model"
+                and mind.memory.get(c["hash"]) is not None
+                and mind.memory.get(c["hash"]).tier == "canon_eligible"]
+            assert promoted_model, \
+                f"model claim did not promote on non-model corroboration: {france['claims']}"
+        finally:
+            os.environ.pop("CONF_AI_KEY", None)
+        ok, bad = mind.ledger.verify()
+        assert ok, f"ledger verify failed at {bad}"
+        store.release_lock()
+        return {"disabled_fetches_nothing": True,
+                "corroboration_promotes": True,
+                "rate_limit_enforced": True,
+                "abstains_on_unanswerable": True,
+                "model_tier_never_self_corroborates": True}
+
+
 CHECKS = [
     ("determinism", check_determinism),
     ("restart_continuity", check_restart_continuity),
@@ -569,6 +812,8 @@ CHECKS = [
     ("mcp_gate_discipline", check_mcp_gate_discipline),
     ("reasoning_gate_discipline", check_reasoning_gate_discipline),
     ("research_gate_discipline", check_research_gate_discipline),
+    ("whoami_grounding", check_whoami_grounding),
+    ("catalog_gate_discipline", check_catalog_gate_discipline),
 ]
 
 

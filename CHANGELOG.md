@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.0.0 — 2026-12-03
+
+Electric Being: Mynd gets a catalog, a soul, and a face.
+459 tests, conformance 14/14.
+
+- **Card catalog** (`rhi_mynd/catalog.py`, 67 seed sources):
+  Mynd's map of where knowledge lives — reference, scholarly,
+  books/history, news across publisher types, primary/
+  government, earth/space/life, code, culture, search
+  engines, and AI services. Inclusion principle: everything
+  is included; bias is handled by trust tiers, cross-source
+  corroboration, contested holds, and provenance — never by
+  exclusion, and with no lean labels. Routing is
+  deterministic and learns per-source track records from
+  corroboration outcomes. AI services sit at the lowest
+  (model) tier: their claims never corroborate anything and
+  promote only on independent non-model corroboration — an
+  AI is a source, not an oracle. Owners add/remove/enable
+  sources via CLI or the face; every change ledgered.
+  Live QA benchmark: 27/30 accuracy, provenance 1.0,
+  abstention honesty 4/5 (Atlantis relevance limit published
+  as an open defect).
+- **Soul** (`rhi_mynd/soul.py`): persistent self-model —
+  name, origin, avatar seed, commitments (mechanical ones
+  name their enforcement), preferences as statistics,
+  relationships from the interaction record, and a grounded
+  `whoami` self-report verified field-by-field against the
+  ledger. Founding teachings seed the method the mind was
+  raised on (truth over narrative, repetition is not
+  corroboration, labels are tools not cages, drift-check
+  yourself) — method, not opinions.
+- **Face** (`mynd face`): local web app (loopback default,
+  LAN token), chain-brain avatar, grounded chat with
+  citations and honest abstention, live panels for status,
+  goals, canons, catalog activity, and the evidence
+  register; PWA-installable; zero external assets.
+- **Provisional canons qualify**: long-horizon test
+  (1,150 pulses) — window 20 reaches 20/20 recall vs 17/20
+  baseline with 37 demotions and fewer full canons (29 vs
+  54); inert in the short-horizon benchmark. Default window
+  is now 20.
+- **Retention calibration**: grid sweep adopts nothing —
+  parameters act through one discrete quantity and every
+  recall-beating cell abolishes selection. Published.
+- **Live-model kit** (`docs/LIVE_MODEL_KIT.md` +
+  `scripts/live_model_check.py`): one-command validation
+  against a local Ollama for owners to run and report back.
+
 ## 0.9.0 — 2026-12-03
 
 Claims & Coherence: three integrations from a read-only audit

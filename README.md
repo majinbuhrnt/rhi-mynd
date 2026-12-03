@@ -1,10 +1,12 @@
 # RHI Mynd — standalone (brain + shell S1–S4)
 
+<p align="center"><img src="assets/avatar.png" alt="RHI Mynd — a brain built link by link from a chain" width="220"></p>
+
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 0.9.0](https://img.shields.io/badge/version-0.9.0-informational.svg)](CHANGELOG.md)
+[![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24769835-blue.svg)](https://doi.org/10.5281/zenodo.24768741)
-[![Tests](https://img.shields.io/badge/tests-367%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-459%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart

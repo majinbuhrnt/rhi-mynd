@@ -63,6 +63,7 @@ from .mcp import McpClient, configured_servers
 from .memory import content_hash, tokenize
 from .research import ResearchError, organ_from_config, research_config_from
 from .savepoints import SavepointStore
+from .soul import Soul, SoulError, ground_claims
 from .store import Store
 from .tools import ToolRegistry
 from .trio import build_rcap_packet
@@ -283,6 +284,82 @@ class MyndSession:
         """Plain-language status lines, for showing a human."""
         self._require_open()
         return plain_status(self.mind)
+
+    # -- soul (v1.0.0 section 2) ---------------------------------------------------
+
+    def _soul(self) -> Soul:
+        """The session's Soul (loaded lazily; rebuilt if the mind
+        object was swapped by a savepoint restore)."""
+        soul = getattr(self, "_soul_cache", None)
+        if soul is None or getattr(self, "_soul_mind_id", None) != id(self.mind):
+            soul = Soul.load(self.store.home, self.mind)
+            self._soul_cache = soul
+            self._soul_mind_id = id(self.mind)
+        return soul
+
+    def soul(self) -> dict:
+        """The full self-model: name, avatar seed, origin,
+        commitments, preferences (record statistics), and
+        relationships (ledger-derived). Creates soul.json with
+        defaults on first access (ledgered `soul_created`)."""
+        self._require_open()
+        return self._soul().model()
+
+    def whoami(self) -> dict:
+        """Grounded self-report: {"report": {...}, "text": str}.
+
+        Every report field is computed from the ledger, memory,
+        or instance file at call time — age in pulses/days,
+        canon count + top canons, rebirths, claim
+        promotions/contests, trusted sources, goals, open
+        unknowns. The text renders report fields only."""
+        self._require_open()
+        return self._soul().whoami()
+
+    def set_name(self, name: str) -> dict:
+        """Owner-set the Mynd's name (ledgered `soul_named`)."""
+        self._require_open()
+        result = self._soul().set_name(name)
+        self.store.save(self.mind)
+        return result
+
+    def choose_name(self) -> dict:
+        """Deterministic self-naming ritual (owner-invoked):
+        hash(instance_id + ledger head) picks from the
+        published pool; the pick is ledgered with its seed so
+        anyone can recompute it. Not a preference claim."""
+        self._require_open()
+        result = self._soul().choose_name()
+        self.store.save(self.mind)
+        return result
+
+    def set_commitments(self, commitments: list[dict]) -> dict:
+        """Replace the commitments register (owner edit).
+        Mechanical commitments must name their enforcement
+        point. Ledgered `soul_commitment` with the new list's
+        SHA-256. Raises SoulError on invalid input."""
+        self._require_open()
+        result = self._soul().set_commitments(commitments)
+        self.store.save(self.mind)
+        return result
+
+    def add_relationship_note(self, handle: str, note: str) -> dict:
+        """Owner note about a person/handle in the record
+        (ledgered `relationship_note`). Relationships derive
+        from ledger interactions; a note about a new handle
+        creates a record grounded in the owner's statement."""
+        self._require_open()
+        result = self._soul().add_relationship_note(handle, note)
+        self.store.save(self.mind)
+        return result
+
+    def ground_claims(self, claims: list[dict]) -> dict:
+        """Cite-or-abstain answering hook: compose an answer
+        from claim dicts, stating only claims that carry
+        provenance (each cited with trust marking) and
+        abstaining when none remain. See soul.ground_claims."""
+        self._require_open()
+        return ground_claims(claims)
 
     # -- savepoints --------------------------------------------------------------
 
@@ -519,6 +596,127 @@ class MyndSession:
         self.store.save(self.mind)
         return result
 
+    # -- card catalog (v1.0) -------------------------------------------------------
+
+    def _catalog_organ(self):
+        """The session's catalog organ (built lazily; rebuilt if
+        the mind object was swapped by a savepoint restore).
+
+        The catalog's S4 world carries an augmented policy: when
+        the owner enables the catalog, catalog domains join the
+        fetch allowlist and HTTP is on for those hosts. The
+        Lattice gate, https rule, and robots checks are the same
+        as every other world crossing."""
+        organ = getattr(self, "_catalog_cache", None)
+        if organ is None or getattr(self, "_catalog_mind_id", None) != id(self.mind):
+            from .catalog import Catalog, CatalogOrgan, catalog_config_from
+            from .world import WorldInterface
+
+            config = catalog_config_from(self.store.config())
+            policy = self.store.world_policy()
+            if config.get("enabled"):
+                catalog = Catalog(self.store.home)
+                policy.http_enabled = True
+                policy.http_allowlist = sorted(
+                    set(policy.http_allowlist) | set(catalog.domains()))
+                # Plain http only for loopback ai_service endpoints
+                # (a local model server); every other host stays https.
+                if any(e.entry_type == "ai_service" and e.enabled
+                       and e.host in ("localhost", "127.0.0.1", "::1")
+                       for e in catalog.entries.values()):
+                    policy.allow_http_loopback = True
+            world = WorldInterface(self.store.home, policy,
+                                   self.mind.gate, self.mind.ledger)
+            world.ensure_dirs()
+            organ = CatalogOrgan(self.mind, world, self._research_organ(),
+                                 self.store.home, config=config)
+            self._catalog_cache = organ
+            self._catalog_mind_id = id(self.mind)
+        return organ
+
+    def ask_catalog(self, question: str) -> dict:
+        """Ask the card catalog: route, fetch, extract, corroborate.
+
+        Returns {question, answer, claims: [{text, source, tier,
+        corroboration, url, hash, ...}], abstained, routes,
+        goal_id, disagreements}. Every claim in the answer carries
+        provenance; when no source yields a relevant claim the
+        answer abstains plainly and the question stays open as a
+        research goal. With the catalog disabled (default) this
+        fetches nothing and says so."""
+        self._require_open()
+        result = self._catalog_organ().ask_catalog(question)
+        self.store.save(self.mind)
+        return result
+
+    def catalog_status(self) -> dict:
+        """Catalog status: enabled, entry counts by category /
+        publisher type / tier, budgets, per-source track records,
+        pending proposals."""
+        self._require_open()
+        return self._catalog_organ().status()
+
+    def catalog_list(self) -> list[dict]:
+        """All catalog entries: id, name, tier, enabled, origin
+        (seed vs owner), publisher type, category, host."""
+        self._require_open()
+        return self._catalog_organ().list_entries()
+
+    def catalog_add(self, entry: dict, test: bool = False) -> dict:
+        """Add an owner catalog entry (validated; written to
+        <home>/catalog/<id>.json; ledgered). Returns {ok, id,
+        errors} — validation errors are reported, not raised.
+        With test=True, runs one gated fetch to verify the
+        endpoint answers (reported under "test"; a network
+        failure does not block the add)."""
+        self._require_open()
+        request = self.mind.ledger.append("catalog_add_request", {
+            "catalog_id": (entry or {}).get("id"), "origin": "api",
+        })
+        result = self._catalog_organ().add_entry(
+            entry, test=test, triggered_by=int(request["seq"]))
+        self.store.save(self.mind)
+        return result
+
+    def catalog_remove(self, entry_id: str) -> dict:
+        """Remove a catalog entry: owner entries are deleted; seed
+        entries get a disable override (restorable via
+        catalog_set_enabled). Ledgered."""
+        self._require_open()
+        result = self._catalog_organ().remove_entry(entry_id)
+        self.store.save(self.mind)
+        return result
+
+    def catalog_set_enabled(self, entry_id: str, enabled: bool) -> dict:
+        """Enable or disable a catalog entry (override file;
+        ledgered). Works for seed and owner entries."""
+        self._require_open()
+        result = self._catalog_organ().set_enabled(entry_id, enabled)
+        self.store.save(self.mind)
+        return result
+
+    def catalog_propose(self, entry: dict, reason: str = "") -> dict:
+        """Ledger a proposed catalog entry (inactive until the
+        owner approves it)."""
+        self._require_open()
+        result = self._catalog_organ().propose_entry(entry, reason=reason)
+        self.store.save(self.mind)
+        return result
+
+    def catalog_proposals(self) -> list[dict]:
+        """Pending catalog proposals from the ledger."""
+        self._require_open()
+        return self._catalog_organ().proposals()
+
+    def catalog_approve_proposal(self, entry_id: str,
+                                 entry: dict | None = None) -> dict:
+        """Approve a pending proposal: writes it as an owner
+        entry (validated) and ledgers the approval."""
+        self._require_open()
+        result = self._catalog_organ().approve_proposal(entry_id, entry)
+        self.store.save(self.mind)
+        return result
+
     def reject(self, fragment_id: str) -> dict:
         """Owner-reject a claim: archived out of retrieval (never
         deleted), ledgered. Canons cannot be rejected."""
@@ -658,6 +856,23 @@ class MyndSession:
             goal, source=source)
         self.store.save(self.mind)
         return outcome
+
+    # -- the face (v1.0.0 section 3) -------------------------------------------
+
+    def face_server(self, port: int = 0, lan: bool = False,
+                    token: str | None = None, start: bool = True):
+        """Build (and by default start) the local web face over
+        this session. Returns a rhi_mynd.face.FaceServer; call
+        `.shutdown()` when done. `port=0` picks an ephemeral port.
+        Loopback bind unless `lan=True` (then a token is generated
+        unless given; non-loopback API calls must present it)."""
+        self._require_open()
+        from .face import FaceServer
+
+        server = FaceServer(self, port=port, lan=lan, token=token)
+        if start:
+            server.start()
+        return server
 
     # -- MCP client (item 2) -------------------------------------------------------
 

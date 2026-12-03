@@ -1,0 +1,456 @@
+# The Card Catalog — Mynd's sources for the world
+
+The card catalog is how Mynd knows things it was never told. It is a
+directory of knowledge sources — reference works, scholarly indexes,
+news feeds, primary government data, weather and earthquake feeds,
+package registries, book archives, search engines, and optionally
+other AIs — each described by a small JSON "card": where to ask, how
+to read the answer, how much to trust it, and what its terms are.
+
+When you ask a question, Mynd routes it to the best-matching cards,
+fetches through the same S4 world gate as every other crossing,
+extracts claims with provenance, runs them through the research
+trust pipeline, and composes an answer whose every claim names its
+source — or abstains plainly when no source yields a relevant claim.
+Nothing enters memory as fact on one source's say-so.
+
+The catalog is **off by default**. Turning it on is the owner's
+explicit choice, because it means questions leave the machine.
+
+## The inclusion principle
+
+**Breadth over gatekeeping.** The catalog includes sources across
+the whole range of publishers — state broadcasters and independent
+outlets, corporate wires and community wikis, primary government
+records and aggregators. Bias is handled by *trust tiers,
+cross-source corroboration, contested holds, and provenance* —
+never by exclusion.
+
+Each card carries a `publisher_type` (`state`, `corporate`,
+`independent`, `academic`, `community`, `primary`). That is factual
+metadata about *who publishes the source* — the same kind of fact as
+its URL. There are no lean labels, no political scores, no
+"reliable/unreliable" stamps baked into the catalog. Whether a
+claim is believed is decided per claim, by evidence: do independent
+sources agree, does canon contradict it, has the owner ratified the
+source? A state broadcaster's weather report and an independent
+blog's weather report go through exactly the same machinery.
+
+The owner can add any source and remove any source (see
+[Add or remove a source](#add-or-remove-a-source)). The seed catalog
+is a starting point, not a canon.
+
+## How a question flows
+
+```
+question
+  -> route      deterministic score per card; top-K selected; ledgered
+  -> fetch      S4 gate: allowlist + https + initiative + robots.txt
+                + per-source rate limits + budgets; denials ledgered
+  -> extract    JSON paths / RSS sentences / text sentences / CSV rows
+                -> claims {subject, predicate, value} + provenance
+  -> trust      research pipeline: corroboration across independent
+                domains promotes; canon conflicts contest; the rest
+                stay uncorroborated claims
+  -> answer     relevant claims only, each marked corroborated /
+                single-source / contested, with its source named —
+                or a plain abstention
+```
+
+### Routing
+
+Routing is deterministic and inspectable. Each card scores:
+
+```
+base  = 2.0 * keyword_hits + 1.0 * domain_hits + (0.15 if general)
+score = (base + trust_weight) * learned_weight      (if base > 0)
+```
+
+Trust weights: `primary_data` 0.7, `reference`/`scholarly` 0.6,
+`news` 0.3, `community` 0.2, `model` 0.1. Ties break by card id, so
+the same question always routes the same way given the same track
+records. Every routing decision is ledgered (`catalog_route`) with
+its scores, hits, and weights — you can always see *why* a source
+was asked.
+
+The `learned_weight` is each source's track record, reconstructed
+from the ledger: how many claims it produced, how many were
+corroborated by independent sources, how many were contested. The
+weight is clamped to **[0.5, 1.5]** — a source that keeps being
+corroborated is asked a little more often; a source that keeps
+disagreeing is asked a little less. Learning can tilt routing, it
+can never silence or crown a source. Track records are visible in
+`mynd catalog status`.
+
+Cards that need an API key the owner hasn't supplied are skipped by
+routing entirely (disabled until configured) and marked
+`[needs key]` in `mynd catalog list`.
+
+### Fetching: the S4 gate
+
+Catalog fetches go through the existing S4 `WorldInterface` — there
+is no side door. When `catalog.enabled` is true, the hosts of
+enabled cards join the fetch allowlist; everything else about the
+crossing is unchanged:
+
+- **https only** (plain http only for loopback AI servers, below),
+  redirects re-gated per hop — a redirect to a host not on the
+  allowlist is denied;
+- **robots.txt respected** (RFC 9309): a host that disallows
+  Mynd's agent, or whose robots.txt can't be read, is not fetched.
+  One deliberate exception: cards for *documented public APIs*
+  carry `robots: "api_terms"`. robots.txt is written for web
+  crawlers, and many API hosts disallow generic crawlers while
+  their API terms invite programmatic use with identification and
+  rate limits — which Mynd honors (User-Agent + per-card rate
+  limits + budgets). For those cards the card's terms govern and
+  robots.txt is not consulted; every skip is ledgered
+  (`robots_check` with reason "robots not consulted: API
+  endpoint, card terms govern"), never silent. Owner-added cards
+  default to full robots respect; the posture is per card and
+  visible in the card JSON.
+- **per-source rate limits** (`rate_limit_s` on each card), seeded
+  from the ledger so they survive restarts;
+- **budgets**: at most `catalog.max_fetches_per_ask` fetches per
+  question (default 6), and a shared daily cap with the research
+  organ (`research.max_fetches_per_day`, default 20);
+- every denial is ledgered (`catalog_fetch_denied`) with its
+  reason: `catalog_disabled`, `budget_ask`, `budget_day`,
+  `rate_limit`, `gate`, `robots`, `key_missing`, `fetch_failed`, …
+
+API keys are read from environment variables named on the card
+(`auth_env`) and are never written to the ledger — only header
+*names* are recorded, never values.
+
+### Extraction: claims, not pages
+
+Mynd never ingests a page. Each card's extraction spec turns a
+response into small claims:
+
+- **JSON** APIs: dot-paths pick fields; a claim template renders
+  them (`{name}: capital {capital}, …`) and the card names a
+  subject/predicate/value triple for structured corroboration.
+  Follow hops are supported (PubMed search → summaries; NWS point
+  → forecast; Internet Archive metadata → the item's full-text
+  file).
+- **RSS/Atom**: headlines and description sentences scored by
+  overlap with the question; the claim keeps the article link.
+- **Text/CSV**: sentences (or rows) scored the same way.
+
+Every claim carries provenance: catalog id, source name, trust
+tier, publisher type, URL, fetch time, content hash. A claim whose
+text doesn't actually address the question is filtered out before
+answering — including a numeric guard: a 2026 answer to a 2099
+question is a fabrication by substitution, and the relevance gate
+refuses it.
+
+### Trust: two tier systems, kept separate
+
+Two different tier vocabularies meet here, and they are not merged:
+
+- **Catalog trust tiers** (`reference`, `scholarly`,
+  `primary_data`, `news`, `community`, `model`) describe what kind
+  of source a card is. They drive routing weight and answer
+  ordering/display.
+- **Research source tiers** (`trusted`, `standard`, `unknown`)
+  drive promotion. `trusted` is owner-granted per domain in config
+  (default: none). Promotion happens when independent domains
+  corroborate a claim, when a trusted source carries or
+  corroborates it, or when the owner ratifies it.
+
+Corroboration is cross-domain by construction: two claims from the
+same registrable domain never corroborate each other, however many
+cards point at that domain. Catalog claims corroborate two ways —
+near-duplicate text (the research pipeline's shingle test) or
+*structured agreement*: same subject, same predicate, same value
+from independent sources ("France / capital / Paris" from REST
+Countries and the World Bank agree even though their prose
+differs). Value comparison ignores case, diacritics
+(Brasília = Brasilia), numeric formatting, and name order
+("Austen, Jane" = "Jane Austen").
+
+When sources genuinely disagree, the answer says so first —
+"Sources disagree on Brazil (capital): …" — with each side's
+source named, and the disagreement is ledgered
+(`catalog_disagreement`). Claims that contradict ratified canon go
+**contested** and can only promote on trusted corroboration.
+
+## Search engines
+
+Four search-engine cards ship disabled until the owner supplies a
+key: **Brave Search** (`BRAVE_SEARCH_API_KEY`), **Mojeek**
+(`MOJEEK_API_KEY`), **Bing Web Search** (`BING_SEARCH_API_KEY`),
+and **Google Programmable Search** (`GOOGLE_PSE_API_KEY` plus
+`GOOGLE_PSE_CX`). DuckDuckGo Instant Answers needs no key and is
+the default general source.
+
+A search engine is an aggregator, not a publisher, so result
+claims are tiered by **each result's publisher**, not by the
+engine: a BBC result is `news`/`state`, a `.gov` result is
+`primary_data`/`primary`, an `.edu` result is
+`scholarly`/`academic`, a result on a domain the catalog itself
+carries inherits that card's tier, and anything undeterminable is
+`community`. The claim's URL is the result page, so two engines
+surfacing the *same page* count as one source — an aggregator echo
+is not independent evidence.
+
+Note on Bing: Microsoft retired the standalone Bing Search APIs on
+2025-08-11. The card is retained for owners with a legacy key or
+their own compatible endpoint; point its `url_template` at your
+endpoint.
+
+## AI sources: an AI is a source, not an oracle
+
+A card can point at another AI: entry type `ai_service`, an
+OpenAI-compatible endpoint (`base_url` + `model` + key env var).
+The seed ships one disabled example (`ai_service_example`); copy
+its shape for any hosted or local model server. Loopback servers
+(`http://localhost:…`, e.g. a local Ollama) are allowed over plain
+http; everything else must be https.
+
+AI answers enter at trust tier **`model`** — the lowest tier — and
+a hard rule governs them, enforced in the research pipeline and
+covered by tests and conformance:
+
+- **Model claims never corroborate anything.** Two AIs agreeing
+  is not evidence; AI agreement does not refresh canon either.
+- **A model claim promotes only on non-model corroboration**: a
+  trusted non-model source agreeing, or two independent non-model
+  domains agreeing. The model's own domain never counts toward
+  independence, and listing the AI endpoint as "trusted" does not
+  promote its own output.
+- **A model claim contradicted by canon goes contested**, like any
+  other claim.
+
+AI queries pass the same gates and budgets as any fetch (the POST
+goes through S4's gated `post_json`: allowlist, scheme, initiative,
+size caps; robots.txt is not consulted because an owner-authorized
+API call with the owner's key is not crawling). The prompt contains
+**only the question** — one user message whose content is the
+question string. No ledger contents, no memory, no personal data
+is ever sent; the ledger records payload/response hashes and
+header names, never the key.
+
+## Turn it on
+
+In `<home>/config.json`:
+
+```json
+{
+  "catalog": {"enabled": true, "top_k": 3}
+}
+```
+
+Then:
+
+```
+mynd ask "what is the capital of France?"
+mynd catalog status
+```
+
+`mynd ask` shows memory retrieval first, then the catalog answer
+with its sources. From Python: `session.ask_catalog(question)`
+returns `{answer, claims, abstained, routes, disagreements}`, and
+`session.catalog_status()` reports counts, budgets, and per-source
+track records. The MCP tool `mynd_ask_catalog` exposes the same
+ask to MCP hosts.
+
+**Privacy note:** with the catalog enabled, your questions are sent
+to the routed sources (that's what asking means). Fetches are
+ledgered locally. Nothing else about you is sent — no memory, no
+ledger, no identifiers beyond the question text and Mynd's
+User-Agent.
+
+## Add or remove a source
+
+You don't need to edit code. Cards you add live in
+`<home>/catalog/<id>.json`; disabling or removing a seed card
+writes `<home>/catalog/<id>.override.json`. Your cards win over
+seed cards with the same id.
+
+### See what's there
+
+```
+mynd catalog list
+```
+
+```
+id                       tier           enabled  origin  name
+wikipedia_search         reference      yes      seed    Wikipedia (search)
+brave_search             community      no       seed    Brave Search API  [needs key]
+my_local_library         reference      yes      owner   My Local Library
+```
+
+### Add from a JSON file
+
+Write the card to a file, then add it:
+
+```json
+{
+  "id": "my_local_library",
+  "name": "My Local Library API",
+  "homepage": "https://library.example.org/",
+  "category": "books_history",
+  "domains": ["books", "library"],
+  "keywords": ["book", "library", "catalog"],
+  "url_template": "https://library.example.org/search?q={query}",
+  "response_format": "json",
+  "extraction": {
+    "kind": "json",
+    "items_path": "results",
+    "fields": {"title": "title", "author": "author"},
+    "claim_template": "{title} by {author}",
+    "predicate": "author",
+    "subject_field": "title",
+    "value_field": "author",
+    "required": ["title", "author"]
+  },
+  "trust_tier": "reference",
+  "publisher_type": "independent",
+  "terms_note": "My library's public search API; be polite.",
+  "rate_limit_s": 1.0
+}
+```
+
+```
+mynd catalog add my_card.json
+mynd catalog add my_card.json --test
+```
+
+`--test` runs one gated fetch to check the endpoint answers and
+reports how many claims it extracted. A network failure doesn't
+block the add — only a schema problem does, and schema errors are
+reported in plain language ("extraction.fields[title]: bad JSON
+path", not a stack trace).
+
+Useful fields:
+
+- `url_template` placeholders: `{query}` (URL-encoded question),
+  `{query_path}` (entity-reduced question for path-style APIs),
+  `{query_title}`, `{query_map}` (lookup table), `{api_key}`,
+  `{lat}`/`{lon}` (from a dependency card), plus any
+  `env_params` you declare (placeholder → env var name).
+- `auth`: `"none"` or `"optional_key_env"` with `auth_env` naming
+  the environment variable holding the key. `auth_header` sends
+  the key as a header instead of in the URL. Keys are never
+  stored in the card or the ledger.
+- `trust_tier`: `reference | scholarly | primary_data | news |
+  community | model` (`model` only for `ai_service` cards).
+- `publisher_type`: `state | corporate | independent | academic |
+  community | primary` — who publishes it, nothing more.
+- `extraction.kind`: `json`, `rss`, `text`, `csv`,
+  `search_results`, or `ai_chat`.
+- `general: true` lets a card compete for any question (small
+  base score); leave it off for topical sources.
+- `enabled_default: false` ships the card off until enabled.
+
+An AI card looks like:
+
+```json
+{
+  "id": "my_local_model",
+  "name": "Local model (Ollama)",
+  "homepage": "http://localhost:11434/",
+  "category": "ai_services",
+  "domains": ["ai", "model"],
+  "keywords": ["ai", "model", "llm"],
+  "url_template": "http://localhost:11434/v1/chat/completions",
+  "response_format": "json",
+  "extraction": {"kind": "ai_chat", "max_sentences": 3},
+  "trust_tier": "model",
+  "publisher_type": "community",
+  "terms_note": "My own local model server.",
+  "rate_limit_s": 1.0,
+  "auth": "optional_key_env",
+  "auth_env": "LOCAL_MODEL_KEY",
+  "entry_type": "ai_service",
+  "base_url": "http://localhost:11434/v1",
+  "model": "llama3.1",
+  "enabled_default": false,
+  "general": true
+}
+```
+
+### Add interactively
+
+In a terminal, `mynd catalog add` with no file walks you through
+prompts (name, URL template, domains, keywords, tier, publisher,
+category, format, and the extraction basics). Same validation,
+same file written.
+
+### Enable, disable, remove
+
+```
+mynd catalog disable fox_news     # stop asking this source
+mynd catalog enable fox_news      # ask it again
+mynd catalog remove my_card       # delete your own card
+mynd catalog remove fox_news      # seed card: writes a disable
+                                  # override instead of deleting
+mynd catalog enable fox_news      # ...so a removed seed card
+                                  # comes back with enable
+```
+
+Every change is ledgered (`catalog_added`, `catalog_removed`,
+`catalog_enabled`). The Python API mirrors the CLI:
+`session.catalog_add(entry_dict)`, `session.catalog_remove(id)`,
+`session.catalog_set_enabled(id, bool)`.
+
+### Proposals
+
+Mynd can *propose* cards — for example when research keeps
+fetching a domain the catalog doesn't carry. Proposals are
+ledgered (`catalog_proposal`) and stay inactive until you approve
+them:
+
+```
+mynd catalog proposals
+mynd catalog approve <id>
+```
+
+Nothing Mynd proposes ever fetches until you say so.
+
+## Honest limits
+
+- **Routing is keyword matching, not understanding.** A question
+  phrased without a card's keywords won't route to it. The ledger
+  shows every routing decision so misses are diagnosable, and
+  cards are easy to edit.
+- **Extraction is structured/extractive, not comprehension.**
+  Claims are field renderings and cue-scored sentences. A source
+  that answers in a shape its card doesn't describe yields no
+  claims, and the catalog abstains rather than guessing.
+- **News cards yield headlines and snippets**, not full articles.
+  A headline claim is evidence a headline ran, with the article
+  link attached for the human to read.
+- **Relevance is token-based.** A claim sharing one specific token
+  with the question counts as relevant, so a sourced-but-off-topic
+  claim can occasionally answer (the benchmark's Atlantis control
+  shows this). Numeric tokens are guarded; topical drift is not
+  fully solved.
+- **Live availability varies.** robots.txt, rate limits, API keys,
+  slow networks, and provider outages all produce honest denials,
+  ledgered with reasons. Cards marked `robots: "api_terms"` (see
+  Fetching) follow their API's terms instead of robots.txt; the
+  owner can flip any card back to `"respect"`, or lift the
+  restraint globally with `"world": {"respect_robots": false}` in
+  config.json — the owner's call and the owner's responsibility
+  toward those hosts' terms. The benchmark's live run records
+  what actually happened from the build sandbox, including its
+  slow egress to some hosts.
+- **Corroboration needs independence and agreement.** Many
+  questions have exactly one good source; those answers are marked
+  single-source and stay unpromoted until corroborated or ratified.
+  That is the design working, not failing.
+- **Search results are snippets.** Tiering by publisher is factual
+  metadata, not a quality judgment about any individual result.
+
+## Evidence
+
+`benchmarks/catalog_qa.py` runs 30 fixed questions plus 5
+unanswerable controls against a deterministic fixture transport
+and, when the network allows, live. Results are published as
+measured in `evidence/catalog_qa_v100.json` — accuracy,
+provenance completeness, corroboration rate, abstention honesty,
+and per-question routes/denials. Gate discipline (disabled
+fetches nothing, rate limits, model-tier rules, abstention) is
+also a conformance check: `mynd conformance`.

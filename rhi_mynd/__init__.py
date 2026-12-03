@@ -16,6 +16,7 @@ from .preset import detect_ollama, local_mind_preset
 from .reason import Reasoner
 from .rebirth import execute_rebirth, plan_rebirth
 from .soar import Soar
+from .soul import Soul, SoulError, ground_claims
 
 __all__ = [
     "MyndSession",
@@ -37,6 +38,9 @@ __all__ = [
     "LanguageError",
     "LanguageOrgan",
     "Reasoner",
+    "Soul",
+    "SoulError",
+    "ground_claims",
     "detect_ollama",
     "local_mind_preset",
     "EmbeddingService",
