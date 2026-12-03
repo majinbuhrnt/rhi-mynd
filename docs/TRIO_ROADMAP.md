@@ -3,7 +3,7 @@
 The trio is:
 
 - **RHI Mynd** — produces the record (this repo). Current release
-  v0.6.1; Zenodo DOI 10.5281/zenodo.24766394 (all versions:
+  v0.6.1; Zenodo DOI 10.5281/zenodo.24767268 (all versions:
   10.5281/zenodo.24762731). v0.7.0 in preparation on `main`.
 - **RCAP** — elicits the record. RCAP300 record: DOI
   10.5281/zenodo.24315494.

@@ -3,7 +3,7 @@
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 0.6.1](https://img.shields.io/badge/version-0.6.1-informational.svg)](CHANGELOG.md)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24766394-blue.svg)](https://doi.org/10.5281/zenodo.24766394)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24766394-blue.svg)](https://doi.org/10.5281/zenodo.24767268)
 [![Tests](https://img.shields.io/badge/tests-119%20passing-brightgreen.svg)](#run-it)
 
 ## 60-second quickstart
@@ -34,7 +34,7 @@ calibration — and honest limits below. Nothing is validated, and no
 **Author:** Bryan L Buhrman.
 
 **Zenodo:** RHI Mynd v0.6.0, DOI
-[10.5281/zenodo.24766394](https://doi.org/10.5281/zenodo.24766394)
+[10.5281/zenodo.24767268](https://doi.org/10.5281/zenodo.24767268)
 (all versions: 10.5281/zenodo.24762731).
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
