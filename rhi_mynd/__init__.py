@@ -3,6 +3,8 @@
 from . import actr
 from .api import MyndSession
 from .clarion import Clarion
+from .embed import EmbeddingService, HashEmbedder
+from .language import LanguageError, LanguageOrgan
 from .lattice import Gate, LatticeFailure
 from .ledger import Ledger
 from .loops import LoopEngine
@@ -30,5 +32,9 @@ __all__ = [
     "Clarion",
     "Gate",
     "LatticeFailure",
+    "LanguageError",
+    "LanguageOrgan",
+    "EmbeddingService",
+    "HashEmbedder",
     "actr",
 ]

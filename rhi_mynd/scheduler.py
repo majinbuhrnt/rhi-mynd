@@ -118,13 +118,17 @@ class Scheduler:
         return {"ok": result.ok, "reason": result.reason, "source": result.source}
 
     def run_daemon(self, interval_s: float = 60.0, max_pulses: int | None = None,
-                   on_pulse=None, watch: bool = False, on_world=None) -> int:
+                   on_pulse=None, watch: bool = False, on_world=None,
+                   consolidate_every: int | None = None, on_consolidate=None) -> int:
         """Foreground heartbeat loop. SIGINT/SIGTERM stop gracefully.
 
         Returns the number of idle pulses run. on_pulse(result) is an
         optional callback (the CLI prints a status line). With
         watch=True, each heartbeat first scans the S4 inbox and
         ingests new/changed files; on_world(records) reports them.
+        With consolidate_every=N (default off), a sleep-time
+        consolidation pass runs after every Nth heartbeat pulse;
+        on_consolidate(result_dict) reports each pass.
         """
         def _handle(signum, frame):  # noqa: ARG001
             self._stop = True
@@ -144,6 +148,13 @@ class Scheduler:
                 ran += 1
                 if on_pulse is not None:
                     on_pulse(result)
+                if consolidate_every and ran % int(consolidate_every) == 0:
+                    floor = self.store.config().get("consolidate_strength_floor")
+                    consolidation = self.mind.consolidate(
+                        float(floor) if floor is not None else None)
+                    self.store.save(self.mind)
+                    if on_consolidate is not None:
+                        on_consolidate(consolidation)
                 if max_pulses is not None and ran >= max_pulses:
                     break
                 # Sleep in small slices so shutdown stays responsive.

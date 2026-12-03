@@ -48,6 +48,25 @@ DEFAULT_CONFIG = {
         "allow_http": False,
         "max_bytes": 262144,
     },
+    # Language organ (item 1). Off by default; when enabled, the
+    # provider is "fake" unless the user configures a local/API
+    # model. Hosts default to loopback only.
+    "language": {
+        "enabled": False,
+        "provider": "fake",
+        "model": None,
+        "base_url": None,
+        "api_key_env": None,
+        "allowed_hosts": ["localhost", "127.0.0.1"],
+    },
+    # Embeddings (item 5): hash by default (zero-dep, deterministic).
+    "embedder": "hash",
+    "embed_model": None,
+    # MCP client (item 2): no servers callable until allowlisted.
+    "mcp_servers": {},
+    # Consolidation + lineage (items 4+6).
+    "consolidate_strength_floor": 1.5,
+    "swarm_cap": 1,
 }
 KEEP_ROTATED = 5
 

@@ -23,6 +23,11 @@ S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
     rhi savepoint show      Anti-Drift SAVE POINT text (LIST/WORK/SAVE/SHRINK)
     rhi savepoint audit     audit every savepoint on disk
     rhi conformance         run the C12 conformance suite (JSON report)
+    rhi speak "..."         ask the language organ (off by default; --ingest keeps the reply)
+    rhi language            show language organ + embedder config (never prints keys)
+    rhi mcp-serve           serve MCP over stdio (JSON-RPC 2.0; logs to stderr)
+    rhi tools               list gate-checked tools (built-ins + skills)
+    rhi tool <name> [json]  run one tool with JSON args (prints JSON result)
 
 All commands accept --home (default ~/.rhi-mynd or $RHI_HOME).
 """
@@ -34,8 +39,13 @@ import json
 import os
 import sys
 
+from . import lineage as lineage_mod
+from .api import MyndSession
 from .api import plain_status as _plain_status
+from .language import LanguageError
 from .conformance import run_conformance
+from .lineage import LineageError
+from .mcp import serve_stdio
 from .metrics9d import compute_9d
 from .savepoints import SavepointError, SavepointStore, render_save_point_text
 from .scheduler import Scheduler
@@ -69,6 +79,8 @@ def _status_line(result, mind) -> str:
 def _open(home: str | None) -> tuple[Store, Scheduler]:
     store = Store(home)
     mind = store.open()
+    # Instance identity: created once on first open (ledgered).
+    lineage_mod.ensure_instance(store.home, mind.ledger)
     world = store.open_world(mind)
     return store, Scheduler(store, mind, world=world)
 
@@ -171,6 +183,9 @@ def main(argv: list[str] | None = None) -> int:
     p_daemon.add_argument("--max-pulses", type=int, default=None)
     p_daemon.add_argument("--watch", action="store_true",
                           help="scan the S4 inbox each heartbeat")
+    p_daemon.add_argument("--consolidate-every", type=int, default=None,
+                          metavar="N",
+                          help="run sleep-time consolidation every N pulses (default off)")
     p_status = sub.add_parser("status", help="current state + 9D metrics")
     p_status.add_argument("--json", action="store_true")
     sub.add_parser("verify", help="ledger + savepoint integrity")
@@ -205,6 +220,35 @@ def main(argv: list[str] | None = None) -> int:
     p_sp_audit.add_argument("--json", action="store_true", help="print the full JSON audit")
     p_conf = sub.add_parser("conformance", help="run the C12 conformance suite")
     p_conf.add_argument("--out", default=None, help="write the JSON report to this path")
+    p_speak = sub.add_parser("speak", help="ask the language organ (off by default; see `mynd language`)")
+    p_speak.add_argument("prompt", help="what to ask, in quotes")
+    p_speak.add_argument("--ingest", action="store_true",
+                         help="ingest the response as a language fragment")
+    p_speak.add_argument("--no-context", action="store_true",
+                         help="do not build memory context")
+    sub.add_parser("language", help="show language organ + embedder config (never prints keys)")
+    sub.add_parser("consolidate",
+                   help="sleep-time consolidation (canon review, rule refinement, compression)")
+    p_lin = sub.add_parser("lineage", help="instance identity, inheritance, spawning")
+    lin_sub = p_lin.add_subparsers(dest="lineage_command")
+    p_lin_export = lin_sub.add_parser("export", help="write a sealed lineage bundle")
+    p_lin_export.add_argument("file")
+    p_lin_import = lin_sub.add_parser("import", help="inherit canons from a lineage bundle")
+    p_lin_import.add_argument("file")
+    p_lin_import.add_argument("--force", action="store_true",
+                              help="replace an existing parent")
+    p_lin_spawn = lin_sub.add_parser("spawn", help="spawn a child instance inheriting canons")
+    p_lin_spawn.add_argument("new_home")
+    sub.add_parser("mcp-serve",
+                   help="serve MCP over stdio (JSON-RPC 2.0; protocol on stdout, logs on stderr)")
+    p_tools = sub.add_parser("tools",
+                             help="list gate-checked tools (built-ins + <home>/skills aliases)")
+    p_tools.add_argument("--json", action="store_true", help="print the tool list as JSON")
+    p_tool = sub.add_parser("tool",
+                            help="run one gate-checked tool with JSON args (prints JSON result)")
+    p_tool.add_argument("name", help="tool name (see `mynd tools`)")
+    p_tool.add_argument("args", nargs="?", default="{}",
+                        help="JSON object of tool arguments, e.g. '{\"code\": \"print(2+2)\"}'")
 
     args = parser.parse_args(argv)
     try:
@@ -218,12 +262,16 @@ def main(argv: list[str] | None = None) -> int:
     except SavepointError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    except LineageError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 def _cmd_start(args) -> int:
     """Guided first run for average users."""
     store = Store(args.home)
     mind = store.open()
+    lineage_mod.ensure_instance(store.home, mind.ledger)
     print("Welcome to RHI Mynd — a local-first cognitive core.")
     print("It reads text you give it, finds patterns, keeps what proves")
     print("durable, and records every step in a ledger you can verify.")
@@ -273,6 +321,7 @@ def _dispatch(args) -> int:
     if args.command == "explain":
         store = Store(args.home)
         mind = store.open()
+        lineage_mod.ensure_instance(store.home, mind.ledger)
         for line in _plain_status(mind):
             print(line)
         return 0
@@ -282,6 +331,53 @@ def _dispatch(args) -> int:
         for key, value in report.items():
             print(f"{key}: {value}")
         return 0 if report.get("ok") else 1
+
+    if args.command == "language":
+        with MyndSession.open(args.home) as session:
+            cfg = session.language_config()
+        lang = cfg["language"]
+        emb = cfg["embedder"]
+        print("Language organ (item 1):")
+        print(f"  Enabled: {lang['enabled']}")
+        print(f"  Provider: {lang['provider']}")
+        print(f"  Model: {lang['model']}")
+        print(f"  Base URL: {lang['base_url'] or '(none)'}")
+        if lang["api_key_env"]:
+            present = "set" if lang["api_key_present"] else "NOT SET"
+            print(f"  API key env var: {lang['api_key_env']} ({present}; value never shown)")
+        else:
+            print("  API key env var: (none configured)")
+        print(f"  Allowed hosts: {', '.join(lang['allowed_hosts']) or '(none)'}")
+        print(f"  Host gate: {'allowed' if lang['host_allowed'] else 'DENIED'} ({lang['host_reason']})")
+        print(f"  Max context fragments: {lang['max_context']}")
+        print("Embedder (item 5):")
+        print(f"  Embedder: {emb['embedder']} (id {emb['embedder_id']})")
+        if emb["embedder"] == "ollama":
+            print(f"  Model: {emb['embed_model']}")
+            print(f"  Base URL: {emb['base_url']}")
+            print(f"  Host gate: {'allowed' if emb['host_allowed'] else 'DENIED'} ({emb['host_reason']})")
+        if not lang["enabled"]:
+            print("The language organ is off. Enable it in config.json, e.g.:")
+            print('  "language": {"enabled": true, "provider": "fake"}')
+        return 0
+
+    if args.command == "speak":
+        try:
+            with MyndSession.open(args.home) as session:
+                out = session.speak(
+                    args.prompt,
+                    context="none" if args.no_context else "auto",
+                    ingest_response=args.ingest)
+        except LanguageError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(out["text"])
+        tokens = f", tokens={out['tokens']}" if out["tokens"] is not None else ""
+        ingested = "; ingested as language fragment" if out["ingested"] else ""
+        print(f"[{out['provider']}/{out['model']}] context: "
+              f"{len(out['context_used'])} fragment(s){tokens}{ingested}",
+              file=sys.stderr)
+        return 0
 
     if args.command == "conformance":
         report = run_conformance()
@@ -351,6 +447,49 @@ def _dispatch(args) -> int:
             return 0
         return 2
 
+    if args.command == "mcp-serve":
+        # Stdio MCP: stdout carries JSON-RPC only. The session is
+        # saved (and the lock released) when the host disconnects.
+        session = MyndSession.open(args.home)
+        try:
+            return serve_stdio(session)
+        finally:
+            session.close()
+
+    if args.command == "tools":
+        with MyndSession.open(args.home) as session:
+            tools = session.tools()
+            skills_dir = os.path.join(session.home, "skills")
+        if args.json:
+            print(json.dumps(tools, indent=2))
+            return 0
+        for tool in tools:
+            flags = tool["effect"] + (
+                ", user-source only" if tool["requires_user_source"] else "")
+            print(f"{tool['name']}  [{flags}; {tool['origin']}]")
+            print(f"    {tool['description']}")
+        print(f"Skill aliases: drop JSON files in {skills_dir} "
+              "(name -> built-in handler; see `mynd tools --json`).")
+        print("Run one with:  mynd tool <name> '<json-args>'")
+        return 0
+
+    if args.command == "tool":
+        try:
+            tool_args = json.loads(args.args)
+        except json.JSONDecodeError as exc:
+            print(f"error: tool args are not valid JSON: {exc}", file=sys.stderr)
+            return 2
+        if not isinstance(tool_args, dict):
+            print("error: tool args must be a JSON object", file=sys.stderr)
+            return 2
+        with MyndSession.open(args.home) as session:
+            # The CLI invocation itself is the user's initiative:
+            # triggered_by=True ledgers the tool_request trigger.
+            result = session.call_tool(
+                args.name, tool_args, triggered_by=True, source="user")
+        print(json.dumps(result, indent=2, default=str))
+        return 0 if result.get("ok") else 1
+
     store, scheduler = _open(args.home)
     mind = scheduler.mind
     try:
@@ -383,10 +522,17 @@ def _dispatch(args) -> int:
                     mark = "ingested" if rec["ok"] else f"DENIED ({rec['reason']})"
                     print(f"[world] {rec['path']}: {mark}")
 
+            def _on_consolidate(res):
+                print(f"[consolidate] canons {res['canons_present']}/{res['canons_reviewed']} present, "
+                      f"rules retired={len(res['rules_retired'])} boosted={len(res['rules_boosted'])}, "
+                      f"fragments archived={len(res['fragments_archived'])}")
+
             ran = scheduler.run_daemon(
                 interval_s=args.interval, max_pulses=args.max_pulses,
                 on_pulse=lambda r: print("[idle] " + _status_line(r, mind)),
-                watch=args.watch, on_world=_on_world)
+                watch=args.watch, on_world=_on_world,
+                consolidate_every=args.consolidate_every,
+                on_consolidate=_on_consolidate)
             print(f"Stopped after {ran} pulse(s). Saved.")
             return 0
         if args.command == "inbox":
@@ -448,6 +594,66 @@ def _dispatch(args) -> int:
                 print(render_save_point_text(mind, store.home))
                 return 0
             return 2
+        if args.command == "consolidate":
+            cfg_floor = store.config().get("consolidate_strength_floor")
+            result = mind.consolidate(
+                float(cfg_floor) if cfg_floor is not None else None)
+            print(f"Consolidation pass {result['pass']} complete "
+                  f"(strength floor {result['strength_floor']}).")
+            print(f"Canons reviewed: {result['canons_reviewed']} "
+                  f"({result['canons_present']} present, "
+                  f"{len(result['canons_missing'])} missing)")
+            for h in result["canons_missing"]:
+                print(f"  MISSING CANON [{h[:12]}] — reported, not removed; "
+                      "canon removal is a human decision.")
+            print(f"Rules retired: {len(result['rules_retired'])}"
+                  + (f" ({', '.join(result['rules_retired'])})" if result["rules_retired"] else ""))
+            print(f"Rules boosted: {len(result['rules_boosted'])}")
+            for b in result["rules_boosted"]:
+                print(f"  {b['rule']}: {b['firings']} firings, confidence {b['confidence']}")
+            print(f"Fragments archived: {len(result['fragments_archived'])} "
+                  "(archived, never deleted; re-ingesting revives)")
+            return 0
+        if args.command == "lineage":
+            cfg = store.config()
+            try:
+                if args.lineage_command == "export":
+                    bundle = lineage_mod.export_bundle(mind, store.home, args.file, cfg)
+                    print(f"Lineage bundle written to {args.file}")
+                    print(f"Instance: {bundle['instance_id']}")
+                    print(f"Canons: {len(bundle['canons'])}  "
+                          f"Bundle hash: {bundle['bundle_hash'][:16]}...")
+                    return 0
+                if args.lineage_command == "import":
+                    result = lineage_mod.import_bundle(
+                        mind, store.home, args.file, force=args.force)
+                    print(f"Inherited {len(result['imported_canons'])} canon(s) "
+                          f"from parent {result['parent_instance_id']}.")
+                    return 0
+                if args.lineage_command == "spawn":
+                    result = lineage_mod.spawn_child(
+                        mind, store.home, args.new_home, cfg)
+                    print(f"Spawned child {result['child_instance_id']} "
+                          f"at {result['child_home']} "
+                          f"({result['canons_inherited']} canon(s) inherited).")
+                    return 0
+                info = lineage_mod.lineage_info(store.home, cfg, ledger=mind.ledger)
+                print(f"Instance: {info['instance_id']}")
+                print(f"Created: {info['created_at']}")
+                parent = info["parent"]
+                if parent:
+                    print(f"Parent: {parent['instance_id']} "
+                          f"(imported {parent['imported_at']}, "
+                          f"{len(parent.get('canon_hashes', []))} canon(s))")
+                else:
+                    print("Parent: none (founding instance)")
+                print(f"Children: {info['children_count']} of swarm_cap {info['swarm_cap']}")
+                for child in info["children"]:
+                    print(f"  {child['instance_id']} ({child['home_name']})")
+                return 0
+            except LineageError as exc:
+                print(f"Refused: {exc}", file=sys.stderr)
+                return 1
         if args.command == "status":
             if args.json:
                 payload = {

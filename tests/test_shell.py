@@ -158,13 +158,15 @@ class TestShell(unittest.TestCase):
 
     def test_offline_audit(self):
         """Offline by default (B's rule): network code exists only in
-        world.py (S4), gated behind config that defaults to off."""
+        gated modules (world.py S4, language.py, embed.py), each
+        behind config that defaults to off/localhost-only."""
         pkg_dir = os.path.join(os.path.dirname(__file__), "..", "rhi_mynd")
         banned = ("import socket", "import urllib", "import requests",
                   "http.client", "import http", "urlopen")
+        gated = {"world.py", "language.py", "embed.py"}
         offenders = []
         for name in os.listdir(pkg_dir):
-            if not name.endswith(".py") or name == "world.py":
+            if not name.endswith(".py") or name in gated:
                 continue
             with open(os.path.join(pkg_dir, name)) as fh:
                 text = fh.read()
@@ -179,6 +181,13 @@ class TestShell(unittest.TestCase):
         from rhi_mynd.store import DEFAULT_CONFIG
         self.assertFalse(DEFAULT_CONFIG["world"]["http_enabled"])
         self.assertEqual(DEFAULT_CONFIG["world"]["http_allowlist"], [])
+        self.assertFalse(DEFAULT_CONFIG["language"]["enabled"])
+        self.assertEqual(DEFAULT_CONFIG["embedder"], "hash")
+        self.assertEqual(DEFAULT_CONFIG["mcp_servers"], {})
+        from rhi_mynd.language import language_config_from
+        from rhi_mynd.embed import embedder_config_from
+        self.assertFalse(language_config_from({}).is_enabled)
+        self.assertEqual(embedder_config_from({})["embedder"], "hash")
 
 
 if __name__ == "__main__":

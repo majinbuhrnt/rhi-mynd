@@ -74,9 +74,26 @@ class Fragment:
     last_seen_seq: int = 0
     rebirths_survived: int = 0
     canon: bool = False
+    # Sleep-time consolidation (consolidation.py): archived fragments
+    # leave the spiral (no OCT load, no retrieval) but are never
+    # deleted; their patterns stay in archive_counts and re-ingesting
+    # the same content revives them.
+    archived: bool = False
+    # C8 embedding provenance (item 5): which embedder produced the
+    # stored vector, if any. `embedding is None` means no stored
+    # vector — similarity falls back to the hash embedder, recomputed
+    # live. The fields are omitted from JSON while no vector is
+    # stored, so default-config savepoints stay byte-identical.
+    embedder_id: str = "hash-v1"
+    embedding: list[float] | None = None
+
+    def set_embedding(self, vector: list[float] | None, embedder_id: str) -> None:
+        """Store (or clear) this fragment's embedding vector + provenance."""
+        self.embedding = list(vector) if vector is not None else None
+        self.embedder_id = embedder_id
 
     def to_json(self) -> dict:
-        return {
+        data = {
             "hash": self.hash,
             "kind": self.kind,
             "text": self.text,
@@ -87,10 +104,16 @@ class Fragment:
             "last_seen_seq": self.last_seen_seq,
             "rebirths_survived": self.rebirths_survived,
             "canon": self.canon,
+            "archived": self.archived,
         }
+        if self.embedding is not None:
+            data["embedder_id"] = self.embedder_id
+            data["embedding"] = list(self.embedding)
+        return data
 
     @classmethod
     def from_json(cls, data: dict) -> "Fragment":
+        embedding = data.get("embedding")
         return cls(
             hash=data["hash"],
             kind=data["kind"],
@@ -102,6 +125,11 @@ class Fragment:
             last_seen_seq=int(data["last_seen_seq"]),
             rebirths_survived=int(data["rebirths_survived"]),
             canon=bool(data["canon"]),
+            # Absent in pre-consolidation savepoints: not archived.
+            archived=bool(data.get("archived", False)),
+            # Absent in pre-embedding savepoints: hash, no stored vector.
+            embedder_id=str(data.get("embedder_id", "hash-v1")),
+            embedding=[float(v) for v in embedding] if embedding is not None else None,
         )
 
 
@@ -151,6 +179,11 @@ class SymbolicMemory:
             else:
                 frag.count += 1
                 frag.last_seen_seq = self._seq
+                if frag.archived:
+                    # Re-occurrence revives an archived fragment: it is
+                    # live input again, so it rejoins the spiral. The
+                    # archive/restore history stays in the ledger.
+                    frag.archived = False
                 if frag.canon:
                     # Canon re-occurrence: register a spiral echo so the
                     # live field still feels familiar input.
@@ -159,10 +192,10 @@ class SymbolicMemory:
 
     # -- reads ------------------------------------------------------------
 
-    def _counts_locked(self, *, canon: bool) -> dict[str, int]:
+    def _counts_locked(self, predicate) -> dict[str, int]:
         tallies: Counter = Counter()
         for frag in self._fragments.values():
-            if frag.canon is canon:
+            if predicate(frag):
                 for pat in self._patterns_of(frag):
                     tallies[pat] += frag.count
         return dict(tallies)
@@ -171,9 +204,10 @@ class SymbolicMemory:
         """Spiral tallies: live, prunable memory. This is what OCT-1 sees.
 
         Includes canon echoes (live re-occurrences of canon fragments).
+        Archived fragments (consolidation) contribute nothing here.
         """
         with self._lock:
-            tallies = self._counts_locked(canon=False)
+            tallies = self._counts_locked(lambda f: not f.canon and not f.archived)
             for h, echo_n in self._echoes.items():
                 frag = self._fragments.get(h)
                 if frag is not None and echo_n > 0:
@@ -195,13 +229,51 @@ class SymbolicMemory:
             return dict(self._echoes)
 
     def archive_counts(self) -> dict[str, int]:
-        """Archive tallies: canon fragments. Governance, not OCT-1 load."""
+        """Archive tallies: canon fragments plus consolidation-archived
+        fragments. Governance/record, not OCT-1 load. Archiving a
+        fragment moves its patterns here; they are retained, not lost.
+        """
         with self._lock:
-            return self._counts_locked(canon=True)
+            return self._counts_locked(lambda f: f.canon or f.archived)
 
-    def fragments(self) -> list[Fragment]:
+    def fragments(self, include_archived: bool = False) -> list[Fragment]:
+        """Active fragments (the spiral + canons). Archived fragments
+        are excluded unless include_archived=True — retrieval, rebirth,
+        loops, and metrics all see active memory only."""
         with self._lock:
-            return list(self._fragments.values())
+            if include_archived:
+                return list(self._fragments.values())
+            return [f for f in self._fragments.values() if not f.archived]
+
+    def archived_fragments(self) -> list[Fragment]:
+        with self._lock:
+            return [f for f in self._fragments.values() if f.archived]
+
+    def archive_fragment(self, hash_: str) -> bool:
+        """Move one fragment to the archive (consolidation). Never a
+        deletion: the fragment, its patterns, and its history remain;
+        re-ingesting the same content revives it. Returns False if the
+        hash is unknown or already archived."""
+        with self._lock:
+            frag = self._fragments.get(hash_)
+            if frag is None or frag.archived:
+                return False
+            frag.archived = True
+            self._echoes.pop(hash_, None)
+            return True
+
+    def restore_fragment(self, hash_: str) -> bool:
+        """Return an archived fragment to active memory."""
+        with self._lock:
+            frag = self._fragments.get(hash_)
+            if frag is None or not frag.archived:
+                return False
+            frag.archived = False
+            return True
+
+    def patterns_of(self, frag: Fragment) -> list[str]:
+        """Public pattern view (consolidation canon review)."""
+        return self._patterns_of(frag)
 
     def get(self, hash_: str) -> Fragment | None:
         with self._lock:
@@ -210,28 +282,41 @@ class SymbolicMemory:
     def dump_recent(self, n: int = 10) -> list[Fragment]:
         with self._lock:
             ordered = sorted(
-                self._fragments.values(),
+                (f for f in self._fragments.values() if not f.archived),
                 key=lambda f: f.last_seen_seq,
                 reverse=True,
             )
             return ordered[:n]
 
     def __len__(self) -> int:
+        """Active fragment count (archived fragments are not live memory)."""
+        with self._lock:
+            return sum(1 for f in self._fragments.values() if not f.archived)
+
+    def total_count(self) -> int:
+        """All fragments ever held, archived included."""
         with self._lock:
             return len(self._fragments)
 
     # -- prune ------------------------------------------------------------
 
     def prune(self, keep_hashes: set[str]) -> list[Fragment]:
-        """Remove every fragment not in keep_hashes. Returns dropped list.
+        """Remove every active fragment not in keep_hashes. Returns dropped.
 
+        Archived fragments are exempt: rebirth prunes the spiral, never
+        the archive, so a consolidation-archived fragment survives every
+        prune (it was already retired from the spiral, not deleted).
         Tallies are computed on demand from live fragments, so pattern
         counts always reflect the spiral exactly after a prune.
         """
         with self._lock:
-            dropped = [f for h, f in self._fragments.items() if h not in keep_hashes]
+            dropped = [
+                f for h, f in self._fragments.items()
+                if h not in keep_hashes and not f.archived
+            ]
             self._fragments = {
-                h: f for h, f in self._fragments.items() if h in keep_hashes
+                h: f for h, f in self._fragments.items()
+                if h in keep_hashes or f.archived
             }
             return dropped
 

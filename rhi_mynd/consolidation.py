@@ -1,0 +1,222 @@
+"""Sleep-time consolidation: canon review, rule refinement, compression.
+
+A consolidation pass is the brain's offline housekeeping, run on demand
+(`mynd consolidate`, MyndSession.consolidate()) or periodically by the
+daemon (--consolidate-every N pulses). It does three things, in order:
+
+(a) Canon review — every canon known to the ledger (canon_ratified
+    events) or to memory is re-verified against the archive/memory.
+    Each review is ledgered ('canon_review' {canon_hash, present}).
+    A missing canon (e.g. ratified after a savepoint that was later
+    restored) is REPORTED in the result, never removed: canon removal
+    is a human/framework decision, not housekeeping.
+
+(b) Rule refinement — CLARION's extracted rules are judged by their
+    firing history in the ledger ('production_matched' events with the
+    gate allowed; a gate-denied match never fired). A rule with zero
+    firings is retired ('rule_retired'): its production condition is
+    replaced with never-match, so it stops firing but stays in the
+    record (extracted list, productions list, ledger). Retirement is
+    sticky — un-retiring is a human decision. A rule fired >= 3 times
+    earns a confidence record ('rule_confidence' {rule, firings,
+    confidence}), exposed in clarion metrics via status. Confidence is
+    firings/(firings+1): monotone in evidence, bounded in (0, 1),
+    3 firings -> 0.75. A confidence event is ledgered only when the
+    computed value changes, so repeat passes over unchanged history
+    stay quiet.
+
+(c) Memory compression — fragments that are both weak and unused are
+    archived: strength below the floor AND zero retrievals across the
+    whole ledger history ('retrieval' + 'host_query' hits). Archiving
+    moves a fragment out of the spiral (no OCT load, excluded from
+    retrieval) into the archive, patterns retained in archive_counts
+    ('fragment_archived' {hash}). Nothing is deleted; re-ingesting the
+    same content revives the fragment, and savepoint history keeps the
+    pre-archive state. Canons are never archived by consolidation.
+
+Strength floor (config consolidate_strength_floor, default 1.5):
+fragment strength starts at 1.0 and is multiplied by 1.5 for each
+rebirth survived under selection pressure (rebirth.py). Strength is
+therefore 1.5**survivals: 1.0 means "never survived selection",
+1.5 means one survival, canons sit at >= 3.375. A floor of 1.5
+(exclusive: strength < 1.5) selects exactly the never-proven tier.
+Combined with zero retrievals, the compression rule reads plainly:
+unproven and unused fragments sleep in the archive.
+
+Determinism: every decision reads only the pre-pass ledger snapshot,
+current memory, and the configured floor. Iteration is sorted by
+hash/name; no wall clock, no RNG. Same ledger state -> same outcome.
+The whole pass is ledgered ('consolidation_start' /
+'consolidation_finish'). Retired/confidence state persists in
+savepoints (mynd.py "consolidation" key); archived fragments persist
+in memory JSON.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+
+from .soar import CONDITIONS
+
+DEFAULT_STRENGTH_FLOOR = 1.5
+CONFIDENCE_MIN_FIRINGS = 3
+
+
+def default_state() -> dict:
+    return {"retired_rules": [], "rule_confidence": {}, "passes": 0}
+
+
+def retrieval_counts(entries: list[dict]) -> Counter:
+    """Fragment hash -> times retrieved, from ledger history.
+
+    Counts hits in pulse-cycle 'retrieval' events and host 'host_query'
+    events (same {hits: [{hash, ...}]} shape)."""
+    counts: Counter = Counter()
+    for entry in entries:
+        if entry["event"] in ("retrieval", "host_query"):
+            for hit in entry["data"].get("hits", []):
+                counts[hit["hash"]] += 1
+    return counts
+
+
+def rule_firing_counts(entries: list[dict]) -> Counter:
+    """Rule name -> firings. A firing is a production match the Lattice
+    gate allowed; a denied match was held, not fired."""
+    counts: Counter = Counter()
+    for entry in entries:
+        if entry["event"] == "production_matched" and entry["data"].get("gate_allowed"):
+            counts[entry["data"].get("production", "")] += 1
+    return counts
+
+
+def confidence_for(firings: int) -> float:
+    return round(firings / (firings + 1), 4)
+
+
+def apply_retirements(mind) -> None:
+    """Make retired rules never match. The production stays registered
+    (record + pattern coverage), its condition becomes never-true.
+    Re-applied after savepoint load, which re-registers live
+    conditions for extracted rules."""
+    for rule in mind._consolidation_state.get("retired_rules", []):
+        CONDITIONS[rule] = lambda wm: False
+
+
+def _canon_present(mind, canon_hash: str, archive_patterns: dict) -> bool:
+    frag = mind.memory.get(canon_hash)
+    if frag is None:
+        return False
+    if frag.canon and not frag.archived:
+        return True
+    patterns = mind.memory.patterns_of(frag)
+    return bool(patterns) and all(p in archive_patterns for p in patterns)
+
+
+def run_consolidation(mind, strength_floor: float = DEFAULT_STRENGTH_FLOOR) -> dict:
+    """Run one consolidation pass over `mind`. Returns the result dict;
+    every step is ledgered. Decisions use the pre-pass ledger snapshot."""
+    ledger = mind.ledger
+    memory = mind.memory
+    state = mind._consolidation_state
+    retired = set(state.get("retired_rules", []))
+    confidences = dict(state.get("rule_confidence", {}))
+
+    entries = ledger.entries()
+    retrievals = retrieval_counts(entries)
+    firings = rule_firing_counts(entries)
+    ratified = {
+        e["data"]["hash"]
+        for e in entries
+        if e["event"] == "canon_ratified" and e["data"].get("hash")
+    }
+
+    ledger.append("consolidation_start", {
+        "ledger_head": ledger.head(),
+        "strength_floor": strength_floor,
+        "pass": int(state.get("passes", 0)) + 1,
+    })
+
+    # (a) Canon review: report missing canons, never remove them.
+    canon_hashes = sorted(
+        {f.hash for f in memory.fragments(include_archived=True) if f.canon} | ratified
+    )
+    archive_patterns = memory.archive_counts()
+    missing: list[str] = []
+    for canon_hash in canon_hashes:
+        present = _canon_present(mind, canon_hash, archive_patterns)
+        ledger.append("canon_review", {"canon_hash": canon_hash, "present": present})
+        if not present:
+            missing.append(canon_hash)
+
+    # (b) Rule refinement: retire never-fired, boost proven.
+    newly_retired: list[str] = []
+    boosted: list[dict] = []
+    for rule in sorted(mind.clarion.extracted):
+        if rule in retired:
+            continue
+        n_firings = int(firings.get(rule, 0))
+        if n_firings == 0:
+            retired.add(rule)
+            newly_retired.append(rule)
+            CONDITIONS[rule] = lambda wm: False
+            ledger.append("rule_retired", {
+                "rule": rule, "rule_id": rule, "firings": 0,
+            })
+        elif n_firings >= CONFIDENCE_MIN_FIRINGS:
+            confidence = confidence_for(n_firings)
+            if confidences.get(rule) != confidence:
+                confidences[rule] = confidence
+                boosted.append({
+                    "rule": rule, "firings": n_firings, "confidence": confidence,
+                })
+                ledger.append("rule_confidence", {
+                    "rule": rule, "firings": n_firings, "confidence": confidence,
+                })
+
+    # (c) Memory compression: archive weak + unused fragments.
+    candidates = sorted(
+        (
+            f for f in memory.fragments()
+            if not f.canon
+            and f.strength < strength_floor
+            and retrievals.get(f.hash, 0) == 0
+        ),
+        key=lambda f: f.hash,
+    )
+    archived: list[str] = []
+    for frag in candidates:
+        if memory.archive_fragment(frag.hash):
+            archived.append(frag.hash)
+            ledger.append("fragment_archived", {
+                "hash": frag.hash,
+                "strength": frag.strength,
+                "retrievals": 0,
+                "strength_floor": strength_floor,
+            })
+    if archived:
+        # The spiral just got lighter; record the new OCT state.
+        oct_state = mind.oct.update(memory)
+        ledger.append("oct_update", oct_state.to_json())
+
+    state["retired_rules"] = sorted(retired)
+    state["rule_confidence"] = confidences
+    state["passes"] = int(state.get("passes", 0)) + 1
+
+    ledger.append("consolidation_finish", {
+        "canons_reviewed": len(canon_hashes),
+        "canons_missing": len(missing),
+        "missing_canon_hashes": missing,
+        "rules_retired": len(newly_retired),
+        "rules_boosted": len(boosted),
+        "fragments_archived": len(archived),
+    })
+    return {
+        "canons_reviewed": len(canon_hashes),
+        "canons_present": len(canon_hashes) - len(missing),
+        "canons_missing": missing,
+        "rules_retired": newly_retired,
+        "rules_boosted": boosted,
+        "fragments_archived": archived,
+        "strength_floor": strength_floor,
+        "pass": state["passes"],
+    }

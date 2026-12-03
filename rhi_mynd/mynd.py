@@ -33,6 +33,7 @@ from datetime import datetime, timezone
 
 from . import actr
 from .clarion import Clarion
+from .consolidation import DEFAULT_STRENGTH_FLOOR, apply_retirements, default_state, run_consolidation
 from .lattice import Gate, LatticeFailure
 from .ledger import Ledger
 from .loops import LoopEngine
@@ -87,6 +88,8 @@ class RhiMynd:
         self.soar = Soar()
         self.clarion = Clarion()
         self.gate = Gate()
+        # Sleep-time consolidation state (retired rules, confidences).
+        self._consolidation_state = default_state()
         self.adapters: dict[str, dict] = {}
         self._register_adapters()
         self.ledger.append("session_start", {
@@ -226,13 +229,34 @@ class RhiMynd:
             if f.canon
         ]
 
+    # -- sleep-time consolidation -------------------------------------------------
+
+    def consolidate(self, strength_floor: float | None = None) -> dict:
+        """One consolidation pass: canon review, CLARION rule
+        refinement, memory compression (see consolidation.py).
+
+        Deterministic given ledger state; fully ledgered. Archived
+        fragments leave the spiral/retrieval but are never deleted.
+        Missing canons are reported in the result, never removed.
+        """
+        floor = DEFAULT_STRENGTH_FLOOR if strength_floor is None else float(strength_floor)
+        return run_consolidation(self, floor)
+
     def status(self) -> dict:
         state = self.oct.state
+        clarion_metrics = self.clarion.metrics(self.memory, self.soar)
+        # Consolidation's rule record rides in clarion metrics: which
+        # extracted rules are retired, and proven rules' confidences.
+        clarion_metrics["retired_rules"] = sorted(
+            self._consolidation_state.get("retired_rules", []))
+        clarion_metrics["rule_confidence"] = dict(
+            self._consolidation_state.get("rule_confidence", {}))
         status = {
             "stage": STAGE,
             "components": COMPONENTS,
             "oct": state.to_json(),
             "fragments": len(self.memory),
+            "archived_fragments": len(self.memory.archived_fragments()),
             "patterns": len(self.memory.pattern_counts()),
             "archive_patterns": len(self.memory.archive_counts()),
             "canons": self.canons(),
@@ -242,7 +266,7 @@ class RhiMynd:
             ],
             "goal_strength": self.soar.goal_strength(),
             "loops": self.loops.stats(),
-            "clarion": self.clarion.metrics(self.memory, self.soar),
+            "clarion": clarion_metrics,
             "adapters": sorted(self.adapters.keys()),
             "ledger_head": self.ledger.head(),
         }
@@ -285,6 +309,13 @@ class RhiMynd:
                 "last_seq": self.clarion._last_seq,
                 "extracted": list(self.clarion.extracted),
             },
+            # Consolidation state: retired rules + confidences persist
+            # across restarts (archived fragments persist in memory).
+            "consolidation": {
+                "retired_rules": sorted(self._consolidation_state.get("retired_rules", [])),
+                "rule_confidence": dict(self._consolidation_state.get("rule_confidence", {})),
+                "passes": int(self._consolidation_state.get("passes", 0)),
+            },
         }
         snapshot["checksum"] = _snapshot_checksum(snapshot)
         with open(path, "w", encoding="utf-8") as fh:
@@ -312,6 +343,7 @@ class RhiMynd:
         mind.soar = Soar()
         mind.clarion = Clarion()
         mind.gate = Gate()
+        mind._consolidation_state = default_state()
         mind.adapters = {}
         mind._register_adapters()
 
@@ -361,6 +393,20 @@ class RhiMynd:
                 patterns=[token],
             ))
             mind.clarion.extracted.append(rule_name)
+
+        # Restore consolidation state (absent in pre-consolidation
+        # savepoints) and re-apply rule retirements over the live
+        # conditions just re-registered above.
+        consolidation_state = snapshot.get("consolidation", {})
+        mind._consolidation_state = {
+            "retired_rules": sorted(str(r) for r in consolidation_state.get("retired_rules", [])),
+            "rule_confidence": {
+                str(k): float(v)
+                for k, v in consolidation_state.get("rule_confidence", {}).items()
+            },
+            "passes": int(consolidation_state.get("passes", 0)),
+        }
+        apply_retirements(mind)
 
         ok, bad = mind.ledger.verify()
         if not ok:
