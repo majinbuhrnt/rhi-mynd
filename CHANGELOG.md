@@ -2,7 +2,7 @@
 
 ## 1.5.2 — 2026-12-03
 
-- **Alive while open** (from B's v1.5.1 Windows re-test:
+- **Always On** (from B's v1.5.1 Windows re-test:
   "goals and just sitting... really lol"): an idle open app
   now lives, knows its version, refuses to be shadowed by a
   stale server, and can no longer fail silently.

@@ -105,7 +105,7 @@ Two failure modes from B's Windows re-test are fixed:
   Dayton" carries a new topic and stays a factual
   question, never a meta-prompt.
 
-## Alive while open (v1.5.2)
+## Always On (v1.5.2)
 
 An open app is a living mind, not a waiting room:
 
