@@ -710,7 +710,10 @@ def _dispatch(args) -> int:
         server = FaceServer(session, port=args.port, lan=args.lan)
         try:
             server.start()
-            print(f"RHI Mynd face: {server.url}", flush=True)
+            from .version import __version__
+
+            print(f"RHI Mynd v{__version__} face: {server.url}",
+                  flush=True)
             if server.lan:
                 print("LAN mode: non-loopback API calls need this token "
                       "(shown once):", flush=True)

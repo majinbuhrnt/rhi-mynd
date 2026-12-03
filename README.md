@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.5.1](https://img.shields.io/badge/version-1.5.1-informational.svg)](CHANGELOG.md)
+[![Version 1.5.2](https://img.shields.io/badge/version-1.5.2-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24799339-blue.svg)](https://doi.org/10.5281/zenodo.24799339)
-[![Tests](https://img.shields.io/badge/tests-680%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-700%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 680 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 700 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -103,7 +103,7 @@ takes real questions from the first minute.
 
 **Zenodo:** RHI Mynd v1.5.1, DOI
 [10.5281/zenodo.24799339](https://doi.org/10.5281/zenodo.24799339)
-(all versions: 10.5281/zenodo.24762731). v1.5.1 ships
+(all versions: 10.5281/zenodo.24762731). v1.5.2 ships
 GitHub-first; the Zenodo record catches up in the next
 batch.
 
@@ -235,7 +235,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 680 tests
+python -m unittest discover -s tests -v   # 700 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)

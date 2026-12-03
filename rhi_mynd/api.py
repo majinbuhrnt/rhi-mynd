@@ -605,9 +605,46 @@ class MyndSession:
             if self._last_unanswered_question == question:
                 self._last_unanswered_question = None
             return {"hits": hits, "shape": shape_info,
-                    "crosscheck": crosscheck, "catalog": None}
-        organ = self._catalog_organ()
-        if not organ.enabled:
+                    "crosscheck": crosscheck, "catalog": None,
+                    "catalog_off": False}
+        try:
+            organ = self._catalog_organ()
+            organ_enabled = bool(organ.enabled)
+        except Exception as exc:
+            # The consult died before it could ledger anything
+            # (v1.5.2, B's ledger): record the failure so the
+            # record shows a consult was attempted and why it
+            # produced nothing, and answer as a catalog
+            # failure — never a silent generic abstention.
+            self.mind.ledger.append("catalog_consult_failed", {
+                "question": question,
+                "error_class": type(exc).__name__,
+                "error": str(exc)[:200],
+                "stage": "organ_build",
+            })
+            crosscheck["performed"] = True
+            crosscheck["outcome"] = "catalog_error"
+            self._last_unanswered_question = question
+            return {"hits": hits, "shape": shape_info,
+                    "crosscheck": crosscheck,
+                    "catalog": {
+                        "question": question, "claims": [],
+                        "abstained": True, "routes": [],
+                        "goal_id": None, "catalog_enabled": True,
+                        "consult_attempted": True,
+                        "failures": {
+                            "fetches_ok": 0, "fetches_failed": 1,
+                            "first_error": (
+                                f"{type(exc).__name__}: {exc}")[:200],
+                            "errors": [{
+                                "catalog_id": None,
+                                "error_class": type(exc).__name__,
+                                "error": str(exc)[:200]}],
+                        },
+                        "disagreements": [], "ambiguities": [],
+                    },
+                    "catalog_off": False}
+        if not organ_enabled:
             crosscheck["outcome"] = "catalog_disabled"
             self._last_unanswered_question = question
             return {"hits": hits, "shape": shape_info,
@@ -619,7 +656,36 @@ class MyndSession:
                         "face_endpoint": "/api/catalog/global",
                     }}
         pre_top = top_frag
-        catalog_result = self.ask_catalog(question)
+        try:
+            catalog_result = self.ask_catalog(question)
+        except Exception as exc:
+            self.mind.ledger.append("catalog_consult_failed", {
+                "question": question,
+                "error_class": type(exc).__name__,
+                "error": str(exc)[:200],
+                "stage": "consult",
+            })
+            catalog_result = {
+                "question": question, "claims": [],
+                "abstained": True, "routes": [], "goal_id": None,
+                "catalog_enabled": True, "consult_attempted": True,
+                "failures": {
+                    "fetches_ok": 0, "fetches_failed": 1,
+                    "first_error": (
+                        f"{type(exc).__name__}: {exc}")[:200],
+                    "errors": [{"catalog_id": None,
+                                "error_class": type(exc).__name__,
+                                "error": str(exc)[:200]}],
+                },
+                "disagreements": [], "ambiguities": [],
+            }
+            crosscheck["performed"] = True
+            crosscheck["outcome"] = "catalog_error"
+            self._last_unanswered_question = question
+            return {"hits": hits, "shape": shape_info,
+                    "crosscheck": crosscheck,
+                    "catalog": catalog_result,
+                    "catalog_off": False}
         crosscheck["performed"] = True
         crosscheck["catalog_claims"] = len(catalog_result.get("claims") or [])
         outcome = "catalog_abstained" if catalog_result.get("abstained") \
@@ -679,7 +745,8 @@ class MyndSession:
         else:
             self._last_unanswered_question = question
         return {"hits": hits, "shape": shape_info,
-                "crosscheck": crosscheck, "catalog": catalog_result}
+                "crosscheck": crosscheck, "catalog": catalog_result,
+                "catalog_off": False}
 
     def status(self) -> dict:
         """The full status dict (fragments, OCT-1, canons, goals,
@@ -987,6 +1054,15 @@ class MyndSession:
         if organ is None or getattr(self, "_research_mind_id", None) != id(self.mind):
             world = self.store.open_world(self.mind)
             organ = organ_from_config(self.mind, world, self.store.config())
+            # Catalog-backed research (v1.5.2): with no search
+            # provider configured, an enabled catalog becomes
+            # the research provider, so queued goals execute
+            # on pulses instead of sitting forever.
+            organ.catalog_consult = (
+                lambda topic, goal_id: self.ask_catalog(
+                    topic, goal_id=goal_id))
+            organ.catalog_enabled = (
+                lambda: self._catalog_organ().enabled)
             self._research_cache = organ
             self._research_mind_id = id(self.mind)
         return organ
@@ -1073,7 +1149,8 @@ class MyndSession:
             self._catalog_mind_id = id(self.mind)
         return organ
 
-    def ask_catalog(self, question: str) -> dict:
+    def ask_catalog(self, question: str,
+                    goal_id: int | None = None) -> dict:
         """Ask the card catalog: route, fetch, extract, corroborate.
 
         Returns {question, answer, claims: [{text, source, tier,
@@ -1082,11 +1159,161 @@ class MyndSession:
         provenance; when no source yields a relevant claim the
         answer abstains plainly and the question stays open as a
         research goal. With the catalog disabled (default) this
-        fetches nothing and says so."""
+        fetches nothing and says so. `goal_id` works an existing
+        open goal instead of minting a new one (v1.5.2 tick)."""
         self._require_open()
-        result = self._catalog_organ().ask_catalog(question)
+        try:
+            result = self._catalog_organ().ask_catalog(
+                question, goal_id=goal_id)
+        except Exception as exc:
+            # Never raise out of a consult (v1.5.2): a fetch-
+            # layer failure on any platform degrades to an
+            # honest abstention with the failure named and
+            # ledgered, never a silent generic fallback.
+            self.mind.ledger.append("catalog_consult_failed", {
+                "question": question,
+                "error_class": type(exc).__name__,
+                "error": str(exc)[:200],
+            })
+            result = {
+                "question": question,
+                "answer": ("I tried to search my catalog and "
+                           "the lookup failed. The question "
+                           "stays open as a research goal."),
+                "claims": [], "abstained": True, "routes": [],
+                "goal_id": goal_id, "catalog_enabled": True,
+                "consult_attempted": True,
+                "failures": {
+                    "fetches_ok": 0, "fetches_failed": 1,
+                    "first_error": f"{type(exc).__name__}: {exc}"[:200],
+                    "errors": [{"catalog_id": None,
+                                "error_class": type(exc).__name__,
+                                "error": str(exc)[:200]}],
+                },
+                "disagreements": [], "ambiguities": [],
+                "entity_notes": [], "related_claims": [],
+                "shape_gate": {"shape": "none", "attribute": "",
+                               "passed": 0, "failed": 0},
+            }
         self.store.save(self.mind)
         return result
+
+    # -- background life (v1.5.2) ----------------------------------------------
+
+    def _app_config(self) -> dict:
+        cfg = dict(self.store.config().get("app") or {})
+        return {
+            "pulse_interval_s": float(cfg.get("pulse_interval_s", 60)),
+            "goals_per_tick": int(cfg.get("goals_per_tick", 2)),
+            "goal_retry_ticks": int(cfg.get("goal_retry_ticks", 10)),
+            "consolidate_every_ticks": int(
+                cfg.get("consolidate_every_ticks", 10)),
+        }
+
+    def _app_tick_count(self) -> int:
+        return sum(1 for e in self.mind.ledger.entries()
+                   if e["event"] == "app_tick")
+
+    def _goal_attempts(self) -> dict:
+        """Per-goal background attempt record from the ledger:
+        {goal_id: {"attempts": n, "last_tick": n}}."""
+        attempts: dict[int, dict] = {}
+        for entry in self.mind.ledger.entries():
+            if entry["event"] != "app_goal_attempt":
+                continue
+            data = entry["data"]
+            gid = int(data.get("goal_id", -1))
+            rec = attempts.setdefault(gid, {"attempts": 0,
+                                            "last_tick": None})
+            rec["attempts"] += 1
+            rec["last_tick"] = data.get("tick")
+        return attempts
+
+    def app_status(self) -> dict:
+        """Background-life status for hosts/face: tick config,
+        last pulse (ledger timestamp of the latest app_tick),
+        tick count, goals executed by ticks, per-goal attempt
+        record. All ledger-derived — restart-safe."""
+        cfg = self._app_config()
+        ticks = [e for e in self.mind.ledger.entries()
+                 if e["event"] == "app_tick"]
+        executed = sum(int(e["data"].get("goals_executed", 0))
+                       for e in ticks)
+        return {
+            "pulse_interval_s": cfg["pulse_interval_s"],
+            "ticks": len(ticks),
+            "last_pulse_at": ticks[-1]["ts"] if ticks else None,
+            "goals_executed": executed,
+            "goal_attempts": {
+                str(k): v for k, v in self._goal_attempts().items()},
+        }
+
+    def app_tick(self) -> dict:
+        """One background-life tick (v1.5.2): idle pulse,
+        research pulse (which executes queued goals through
+        the catalog provider when the catalog is enabled),
+        periodic consolidation.
+
+        Everything runs through the normal paths — pulse_idle
+        (gate-governed metabolism), research_pulse (gap
+        detection + provider work within budgets; catalog
+        fetches are S4-gated and share the daily budget),
+        consolidate (sleep-time review + re-verification).
+        The tick is ledgered (`app_tick`); each goal attempt
+        the pulse made is ledgered (`app_goal_attempt`) so
+        the record shows exactly what the idle app did.
+        Deterministic given ledger state + config: wall-clock
+        only schedules ticks, it never enters tick decisions.
+        """
+        self._require_open()
+        cfg = self._app_config()
+        tick_no = self._app_tick_count() + 1
+        pulse = self.mind.pulse_idle()
+        research = self.research_pulse()
+        executed: list[int] = [int(g) for g in
+                               (research.get("goals_done") or [])]
+        attempted: list[int] = list(dict.fromkeys(
+            [int(g) for g in (research.get("goals_attempted") or [])]
+            + executed
+            + [int(g) for g in (research.get("goals_failed") or [])]
+            + [int(e["goal_id"]) for e in
+               (research.get("errors") or [])
+               if isinstance(e, dict) and e.get("goal_id") is not None]))
+        skipped_budget = bool(research.get("budget_exhausted"))
+        for goal_id in attempted:
+            self.mind.ledger.append("app_goal_attempt", {
+                "goal_id": goal_id,
+                "tick": tick_no,
+                "outcome": ("executed" if goal_id in executed
+                            else "abstained"),
+                "claims": (len(research.get("claims") or [])
+                           if goal_id in executed else 0),
+            })
+        consolidated = False
+        every = cfg["consolidate_every_ticks"]
+        if every > 0 and tick_no % every == 0:
+            self.consolidate()
+            consolidated = True
+        entry = self.mind.ledger.append("app_tick", {
+            "tick": tick_no,
+            "goals_attempted": attempted,
+            "goals_executed": len(executed),
+            "goals_done": executed,
+            "consolidated": consolidated,
+            "skipped_budget": skipped_budget,
+            "research_goals_created": research.get("goals_created"),
+            "rebirths": pulse.rebirths,
+        })
+        self.store.save(self.mind)
+        return {
+            "tick": tick_no,
+            "goals_attempted": attempted,
+            "goals_executed": len(executed),
+            "goals_done": executed,
+            "consolidated": consolidated,
+            "skipped_budget": skipped_budget,
+            "last_pulse_at": entry["ts"],
+        }
 
     def catalog_set_global(self, enabled: bool,
                            origin: str = "owner") -> dict:

@@ -89,6 +89,22 @@ offers a one-click "Turn catalog on and search". You can
 also just tell it "look for the answer" and it will search
 for the pending question right away.
 
+**While the app sits open, Mynd keeps working (v1.5.2).**
+Every minute it pulses: queued research goals run through
+the source catalog, memory consolidates, and everything is
+written to its ledger. The goals panel shows each goal's
+state — queued, waiting-on-catalog, executed, failed — and
+the status panel shows when it last pulsed. The header
+shows which version is running. If you launch the app
+while an older Mynd is already running, it will tell you
+to close the old window first instead of quietly opening
+the old version. And if a web lookup fails (bad network,
+a broken source), Mynd says the lookups failed and why,
+and keeps the question queued for a retry — it never
+pretends it searched when it couldn't. The catalog panel
+shows the last lookup's details if you want to see what
+happened.
+
 Or start the terminal shell and type a few lines:
 
 ```text

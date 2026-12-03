@@ -187,6 +187,18 @@ DEFAULT_CONFIG = {
     # fetch allowlist (https, robots, rate limits, and the
     # research daily budget still apply). Owner entries live in
     # <home>/catalog/*.json. See docs/CATALOG.md.
+    # Standalone-app background life (v1.5.2): while the app
+    # or face server runs, a background tick pulses the mind
+    # every pulse_interval_s seconds so queued research goals
+    # execute, consolidation runs, and learning happens while
+    # the app sits open. 0 disables the tick. All tick work
+    # goes through the normal ledgered, gated, budgeted paths.
+    "app": {
+        "pulse_interval_s": 60,
+        "goals_per_tick": 2,
+        "goal_retry_ticks": 10,
+        "consolidate_every_ticks": 10,
+    },
     "catalog": {
         "enabled": False,
         # Provenance of the switch (v1.5.1): True once the
@@ -248,6 +260,9 @@ class Store:
                 catalog = dict(DEFAULT_CONFIG["catalog"])
                 catalog.update(cfg.get("catalog") or {})
                 merged["catalog"] = catalog
+                app = dict(DEFAULT_CONFIG["app"])
+                app.update(cfg.get("app") or {})
+                merged["app"] = app
                 return merged
             except (json.JSONDecodeError, OSError):
                 pass

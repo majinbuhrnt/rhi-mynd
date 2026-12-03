@@ -2077,10 +2077,31 @@ class CatalogOrgan:
         self._last_fetch[entry.id] = self._now()
         return None
 
+    def _record_fetch_failure(self, ask_state: dict, entry,
+                              url: str | None, error_class: str,
+                              error: str) -> None:
+        """Ledger one per-source fetch/extract failure
+        (v1.5.2): a broken source is data, never a crash.
+        The ask continues with the remaining sources and
+        reports the failure summary honestly."""
+        record = {"catalog_id": getattr(entry, "id", None),
+                  "error_class": error_class,
+                  "error": str(error)[:200]}
+        ask_state.setdefault("failures", []).append(record)
+        self.mind.ledger.append("catalog_fetch_error", {
+            **record, "url": url,
+        })
+
     def _fetch_once(self, entry: CatalogEntry, url: str,
                     triggered_by: int | None, ask_state: dict,
                     headers: dict | None = None):
-        """One gated fetch. Returns (text|None, denial_reason|None)."""
+        """One gated fetch. Returns (text|None, denial_reason|None).
+
+        Never raises (v1.5.2): fetch-layer exceptions — SSL
+        failures in frozen builds, urllib platform quirks,
+        injected-fetcher errors — are caught, ledgered as
+        `catalog_fetch_error`, and returned as fetch_failed
+        so one broken source cannot sink the whole consult."""
         ledger = self.mind.ledger
         denial = self._admit_fetch(entry, url, triggered_by, ask_state)
         if denial:
@@ -2093,7 +2114,13 @@ class CatalogOrgan:
                     "reason": reason, "via": "injected_fetcher",
                 })
                 return None, "gate"
-            ok, text, reason = self.fetcher(url, triggered_by)
+            try:
+                ok, text, reason = self.fetcher(url, triggered_by)
+            except Exception as exc:
+                self._record_fetch_failure(
+                    ask_state, entry, url,
+                    type(exc).__name__, str(exc))
+                return None, "fetch_failed"
             sha = hashlib.sha256(text.encode("utf-8")).hexdigest() if ok and text else None
             ledger.append("catalog_fetch", {
                 "catalog_id": entry.id, "url": url, "ok": bool(ok),
@@ -2103,11 +2130,20 @@ class CatalogOrgan:
                 "header_names": sorted(headers or {}),
             })
             if not ok or text is None:
+                self._record_fetch_failure(
+                    ask_state, entry, url, "fetch_failed",
+                    str(reason or "fetcher returned no text"))
                 return None, "fetch_failed"
+            ask_state["fetches_ok"] = ask_state.get("fetches_ok", 0) + 1
             return text, None
-        result = self.world.fetch_url(
-            url, triggered_by, headers=headers,
-            respect_robots=False if entry.robots == "api_terms" else None)
+        try:
+            result = self.world.fetch_url(
+                url, triggered_by, headers=headers,
+                respect_robots=False if entry.robots == "api_terms" else None)
+        except Exception as exc:
+            self._record_fetch_failure(
+                ask_state, entry, url, type(exc).__name__, str(exc))
+            return None, "fetch_failed"
         ledger.append("catalog_fetch", {
             "catalog_id": entry.id, "url": url, "ok": result.ok,
             "reason": result.reason, "sha256": result.sha256,
@@ -2119,7 +2155,10 @@ class CatalogOrgan:
                 return None, "robots"
             if "allowlist" in reason or "disabled" in reason:
                 return None, "gate"
+            self._record_fetch_failure(
+                ask_state, entry, url, "fetch_failed", reason)
             return None, "fetch_failed"
+        ask_state["fetches_ok"] = ask_state.get("fetches_ok", 0) + 1
         return result.text, None
 
     def _api_key_for(self, entry: CatalogEntry) -> str | None:
@@ -2310,8 +2349,14 @@ class CatalogOrgan:
                     "reason": reason, "via": "injected_ai_fetcher",
                 })
                 return None, "gate"
-            ok, text, reason = self.ai_fetcher(
-                url, payload, headers, triggered_by)
+            try:
+                ok, text, reason = self.ai_fetcher(
+                    url, payload, headers, triggered_by)
+            except Exception as exc:
+                self._record_fetch_failure(
+                    ask_state, entry, url,
+                    type(exc).__name__, str(exc))
+                return None, "fetch_failed"
             sha = hashlib.sha256(text.encode("utf-8")).hexdigest() \
                 if ok and text else None
             ledger.append("catalog_fetch", {
@@ -2323,8 +2368,13 @@ class CatalogOrgan:
             if not ok or text is None:
                 return None, "fetch_failed"
             return text, None
-        result = self.world.post_json(url, payload, triggered_by,
-                                      headers=headers)
+        try:
+            result = self.world.post_json(url, payload, triggered_by,
+                                          headers=headers)
+        except Exception as exc:
+            self._record_fetch_failure(
+                ask_state, entry, url, type(exc).__name__, str(exc))
+            return None, "fetch_failed"
         ledger.append("catalog_fetch", {
             "catalog_id": entry.id, "url": url, "ok": result.ok,
             "reason": result.reason, "sha256": result.sha256,
@@ -2340,6 +2390,25 @@ class CatalogOrgan:
 
     def _fetch_entry_raw(self, entry, question, triggered_by, ask_state,
                          goal_id, fills=None):
+        """Per-source fetch+extract, never raising (v1.5.2):
+        extract/ingest exceptions (malformed payloads,
+        platform quirks) ledger as catalog_fetch_error and
+        degrade this source to a denial; other sources in
+        the same ask still run."""
+        try:
+            return self._fetch_entry_raw_inner(
+                entry, question, triggered_by, ask_state, goal_id,
+                fills=fills)
+        except Exception as exc:
+            self._record_fetch_failure(
+                ask_state, entry, getattr(entry, "url_template", None),
+                type(exc).__name__, str(exc))
+            record = {"catalog_id": entry.id, "fetched": False,
+                      "claims": 0, "denial": "fetch_error"}
+            return [], record, None
+
+    def _fetch_entry_raw_inner(self, entry, question, triggered_by,
+                               ask_state, goal_id, fills=None):
         record = {"catalog_id": entry.id, "fetched": False,
                   "claims": 0, "denial": None}
         if entry.entry_type == "ai_service":
@@ -2451,15 +2520,20 @@ class CatalogOrgan:
 
     # -- answering ------------------------------------------------------------------------
 
-    def ask_catalog(self, question: str) -> dict:
+    def ask_catalog(self, question: str,
+                    goal_id: int | None = None) -> dict:
         question = " ".join(str(question).split())
         if not question:
             raise CatalogError("ask_catalog requires a non-empty question")
         ledger = self.mind.ledger
         query_entry = ledger.append("catalog_query", {"question": question})
         triggered_by = int(query_entry["seq"])
-        goal = self.research._create_goal(question, "catalog", triggered_by)
-        goal_id = goal["id"]
+        if goal_id is None:
+            goal = self.research._create_goal(question, "catalog", triggered_by)
+            goal_id = goal["id"]
+        # else: work an existing open goal (v1.5.2 background
+        # tick) instead of minting a duplicate for the topic;
+        # research_goal_done below closes that goal.
         if not self.enabled:
             ledger.append("catalog_fetch_denied", {
                 "catalog_id": None, "url": None, "reason": "catalog_disabled",
@@ -2472,6 +2546,9 @@ class CatalogOrgan:
                     "Mynd consult its sources."),
                 "claims": [], "abstained": True, "routes": [],
                 "goal_id": goal_id, "catalog_enabled": False,
+                "consult_attempted": False,
+                "failures": {"fetches_ok": 0, "fetches_failed": 0,
+                             "first_error": None, "errors": []},
                 "disagreements": [], "ambiguities": [],
                 "entity_notes": [],
                 "shape_gate": {"shape": "none", "attribute": "",
@@ -2479,26 +2556,57 @@ class CatalogOrgan:
                                "enabled": False, "dated_stale": 0},
                 "related_claims": [],
             }
-        weights = self.weights()
-        top_k = int(self.config.get("top_k", 5))
-        routable = [e for e in self.catalog.active()
-                    if self._entry_configured(e)]
-        routes = route(question, routable, weights, top_k)
-        ledger.append("catalog_route", {
-            "question": question, "routes": routes,
-            "triggered_by": triggered_by,
-        })
-        ask_state = {"fetches": 0}
+        ask_state = {"fetches": 0, "fetches_ok": 0, "failures": []}
+        try:
+            weights = self.weights()
+            top_k = int(self.config.get("top_k", 5))
+            routable = [e for e in self.catalog.active()
+                        if self._entry_configured(e)]
+            routes = route(question, routable, weights, top_k)
+        except Exception as exc:
+            # Routing itself failed: still ledger the route
+            # event (zero routes + error) so the consult is
+            # visible in the record (v1.5.2 — B's ledger
+            # showed a consult that left no trace at all).
+            self._record_fetch_failure(
+                ask_state, None, None, type(exc).__name__, str(exc))
+            routes = []
+            ledger.append("catalog_route", {
+                "question": question, "routes": routes,
+                "triggered_by": triggered_by,
+                "error_class": type(exc).__name__,
+                "error": str(exc)[:200],
+            })
+        else:
+            ledger.append("catalog_route", {
+                "question": question, "routes": routes,
+                "triggered_by": triggered_by,
+            })
         all_claims: list = []
         route_records = []
         for route_row in routes:
             entry = self.catalog.entries[route_row["catalog_id"]]
-            claims, record = self._fetch_entry(
-                entry, question, triggered_by, ask_state, goal_id)
+            try:
+                claims, record = self._fetch_entry(
+                    entry, question, triggered_by, ask_state, goal_id)
+            except Exception as exc:
+                # Belt over the per-source catches: one source
+                # must never sink the consult (v1.5.2).
+                self._record_fetch_failure(
+                    ask_state, entry, None,
+                    type(exc).__name__, str(exc))
+                claims, record = [], {
+                    "catalog_id": entry.id, "fetched": False,
+                    "claims": 0, "denial": "fetch_error"}
             record["score"] = route_row["score"]
             route_records.append(record)
             all_claims.extend(claims)
-        outcomes = self.research.evaluate_claims()
+        try:
+            outcomes = self.research.evaluate_claims()
+        except Exception as exc:
+            self._record_fetch_failure(
+                ask_state, None, None, type(exc).__name__, str(exc))
+            outcomes = []
         promoted = {o["hash"] for o in outcomes if o.get("promoted")}
         seen_hashes = set()
         deduped = []
@@ -2586,10 +2694,16 @@ class CatalogOrgan:
         # claims demote to related material when the current
         # entity is identifiable; genuine same-name ambiguity
         # is surfaced, never silently resolved.
-        (relevant, demoted, ambiguities, entity_notes,
-         ambiguity_attributes, contested_hashes) = \
-            self._disambiguate_entities(
-                shape_info, relevant, question, triggered_by)
+        try:
+            (relevant, demoted, ambiguities, entity_notes,
+             ambiguity_attributes, contested_hashes) = \
+                self._disambiguate_entities(
+                    shape_info, relevant, question, triggered_by)
+        except Exception as exc:
+            self._record_fetch_failure(
+                ask_state, None, None, type(exc).__name__, str(exc))
+            demoted, ambiguities, entity_notes = [], [], []
+            ambiguity_attributes, contested_hashes = set(), set()
         for claim, note in demoted:
             related_claims.append({
                 "text": claim["text"], "source": claim["catalog_id"],
@@ -2598,14 +2712,19 @@ class CatalogOrgan:
                 "hash": claim["hash"], "answers_question": False,
                 "note": note,
             })
-        answer_claims, disagreements = self._compose(
-            relevant, promoted, question, shape_info=shape_info,
-            ambiguity_attributes=ambiguity_attributes,
-            contested_hashes=contested_hashes,
-            semantic_sims=semantic_sims if self.semantic["enabled"]
-            else None,
-            semantic_weight=self.semantic["weight"]
-            if self.semantic["enabled"] else 0.0)
+        try:
+            answer_claims, disagreements = self._compose(
+                relevant, promoted, question, shape_info=shape_info,
+                ambiguity_attributes=ambiguity_attributes,
+                contested_hashes=contested_hashes,
+                semantic_sims=semantic_sims if self.semantic["enabled"]
+                else None,
+                semantic_weight=self.semantic["weight"]
+                if self.semantic["enabled"] else 0.0)
+        except Exception as exc:
+            self._record_fetch_failure(
+                ask_state, None, None, type(exc).__name__, str(exc))
+            answer_claims, disagreements = [], []
         for disagreement in disagreements:
             ledger.append("catalog_disagreement", disagreement)
         abstained = not answer_claims
@@ -2652,11 +2771,20 @@ class CatalogOrgan:
                 "recall_threshold": self.semantic["recall_threshold"],
                 "embedder_id": self.embed_service.active_id,
             }}
+        failures = ask_state.get("failures") or []
         return {
             "question": question, "answer": answer,
             "claims": answer_claims, "abstained": abstained,
             "routes": route_records, "goal_id": goal_id,
             "catalog_enabled": True,
+            "consult_attempted": True,
+            "failures": {
+                "fetches_ok": int(ask_state.get("fetches_ok", 0)),
+                "fetches_failed": len(failures),
+                "first_error": (failures[0]["error"]
+                                if failures else None),
+                "errors": failures[:5],
+            },
             "disagreements": disagreements,
             "ambiguities": ambiguities,
             "entity_notes": entity_notes,
@@ -3053,11 +3181,56 @@ class CatalogOrgan:
 
     # -- status / management -----------------------------------------------------------------
 
+    def last_lookup(self) -> dict | None:
+        """Diagnostics for the most recent catalog consult,
+        reconstructed from the ledger (v1.5.2): when it was
+        attempted, which sources it routed to, how many
+        fetches succeeded/failed, and the first error. Makes
+        a field failure self-diagnosing instead of silent."""
+        entries = self.mind.ledger.entries()
+        query = None
+        for entry in entries:
+            if entry["event"] == "catalog_query":
+                query = entry
+        if query is None:
+            return None
+        routes: list = []
+        fetches_ok = 0
+        failures: list = []
+        for entry in entries:
+            if int(entry["seq"]) <= int(query["seq"]):
+                continue
+            data = entry["data"]
+            if entry["event"] == "catalog_query":
+                break
+            if entry["event"] == "catalog_route":
+                routes = [r.get("catalog_id")
+                          for r in data.get("routes") or []]
+            elif entry["event"] == "catalog_fetch" and data.get("ok"):
+                fetches_ok += 1
+            elif entry["event"] == "catalog_fetch_error":
+                failures.append({
+                    "catalog_id": data.get("catalog_id"),
+                    "error_class": data.get("error_class"),
+                    "error": data.get("error"),
+                })
+        return {
+            "attempted_at": query["ts"],
+            "question": query["data"].get("question"),
+            "routes": routes,
+            "fetches_ok": fetches_ok,
+            "fetches_failed": len(failures),
+            "first_error": (failures[0]["error"]
+                            if failures else None),
+            "errors": failures[:5],
+        }
+
     def status(self) -> dict:
         stats = self.stats()
         entries = self.list_entries()
         return {
             "enabled": self.enabled,
+            "last_lookup": self.last_lookup(),
             "top_k": int(self.config.get("top_k", 5)),
             "entries": len(entries),
             "enabled_entries": sum(1 for e in entries if e["enabled"]),

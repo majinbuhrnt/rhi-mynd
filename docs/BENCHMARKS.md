@@ -984,6 +984,55 @@ expansion, 14 first-conversation, 2 content-type); conformance 14/14; recall 8/2
 determinism identical over 2,713 events; gate discipline
 20/20; research 4/4; reasoning 4/4.
 
+## v1.5.2 measurements (2026-12-03)
+
+Alive-while-open release, from B's v1.5.1 Windows
+re-test and his ledger (seq 31–41): no catalog events
+between `host_query` and `research_request`, and
+`research_pulse` events with provider "none" — queued
+goals could never execute.
+
+- **B replay gate** (`tests/test_app_alive.py`
+  BReplayTests): catalog-off home abstains with
+  `catalog_off` and provider "none"; reopened as the app,
+  the home migrates on, "whats the oldest tree in the
+  world?" ledgers `catalog_route` and answers sourced
+  (Methuselah/bristlecone, fixture); a queued goal
+  executes on `research_pulse` with provider "catalog",
+  fetches > 0, and the next ask answers from memory.
+  A consult build failure ledgers
+  `catalog_consult_failed` and surfaces as the failure
+  wording, never the generic abstention.
+- **Tick gate**: queued goal → `app_tick` → executed
+  end-to-end (fixture catalog), `app_tick` +
+  `app_goal_attempt` ledgered, status reports last pulse
+  and goals executed; an abstaining goal stays queued
+  and retries on later ticks (catalog rate limits and
+  the shared daily budget bound the spend). Face thread:
+  interval 0 → no thread; 0.05s interval → ticks fire,
+  shutdown joins the thread.
+- **Failure-hardening gate**: a fetcher raising
+  `ssl.SSLError` → `ask_catalog` abstains (no exception),
+  `consult_attempted` true, `catalog_fetch_error`
+  ledgered with source id + error class, face wording
+  names the failure with the SSL reason, `last_lookup`
+  diagnostics carry routes/fetched/failed/first error.
+  An extract-stage `ValueError` degrades that source,
+  not the ask.
+- **Stale-server gate**: same-version server on the port
+  → opened (exit 0); different/pre-version Mynd → plain
+  refusal (exit 2); non-Mynd port holder → ephemeral
+  fallback with the actual URL printed.
+- **No regression**: full suite 700 tests green (20 new
+  in `tests/test_app_alive.py`); conformance 14/14
+  (`evidence/conformance_v152.json`); benchmarks recall
+  8/20, hit@1 40%, determinism identical over 2,713
+  events, gate discipline 20/20, research 4/4, reasoning
+  4/4 (`evidence/benchmarks_v152.json`); catalog QA
+  fixture 31/31, live 28/31, abstention honesty 5/5,
+  sourced-but-wrong leads 0
+  (`evidence/catalog_qa_v152.json`).
+
 ## v1.5.1 measurements (2026-12-03)
 
 Search-when-asked hotfix, triggered by B's Windows re-test

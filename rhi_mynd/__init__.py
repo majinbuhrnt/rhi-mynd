@@ -17,8 +17,10 @@ from .reason import Reasoner
 from .rebirth import execute_rebirth, plan_rebirth
 from .soar import Soar
 from .soul import Soul, SoulError, ground_claims
+from .version import __version__
 
 __all__ = [
+    "__version__",
     "MyndSession",
     "Ledger",
     "Fragment",

@@ -1,5 +1,67 @@
 # Changelog
 
+## 1.5.2 — 2026-12-03
+
+- **Alive while open** (from B's v1.5.1 Windows re-test:
+  "goals and just sitting... really lol"): an idle open app
+  now lives, knows its version, refuses to be shadowed by a
+  stale server, and can no longer fail silently.
+  - **Background pulse tick**: while the app/face server
+    runs, a background thread ticks every
+    `app.pulse_interval_s` (default 60; 0 disables): idle
+    pulse, research pulse, periodic consolidation
+    (`app.consolidate_every_ticks`, default 10). Every tick
+    is ledgered (`app_tick`, `app_goal_attempt`); ticks
+    serialize with API calls behind the face lock and stop
+    cleanly on shutdown. Status shows the last pulse time
+    and background goals executed.
+  - **Catalog-backed research provider**: with no search
+    provider configured, an enabled catalog is now the
+    research provider (`provider: "catalog"` in the
+    ledger). Queued goals execute on pulses — route, gated
+    fetch, structured claims, same budgets — instead of
+    sitting forever under provider "none". "none" now
+    means the catalog is off, and goals wait labeled
+    waiting-on-catalog. An abstaining consult leaves the
+    goal open for a later retry; it is not a failure.
+  - **No silent consult failures**: `ask_catalog` never
+    raises — per-source fetch/extract exceptions are
+    caught, ledgered (`catalog_fetch_error` with source id
+    and error class), and counted; routing failures still
+    ledger `catalog_route` (zero routes + error); consult
+    build failures ledger `catalog_consult_failed`. When
+    lookups fail, the face says so ("I tried to search my
+    catalog just now and the lookups failed — <reason>…")
+    instead of the generic abstention, and the catalog
+    panel shows the last lookup (time, routes, fetched,
+    failed, first error). The face reads `catalog_off`
+    from the consult itself — one source of truth.
+  - **Version visible**: the face header, `/api/status`,
+    whoami, and the app console banner show the running
+    version. The version lives in `rhi_mynd/version.py`,
+    tied to `pyproject.toml` by test, so frozen builds
+    report the same number.
+  - **Stale-server guard**: at startup the app probes port
+    8765. A running Mynd of the same version is opened; a
+    different (or pre-version) Mynd refuses with a plain
+    message and exit 2 instead of silently serving the old
+    face; a non-Mynd port holder falls back to an
+    ephemeral port with the actual URL printed.
+  - **Goal visibility**: the goals panel shows each goal's
+    state — queued, waiting-on-catalog, executed (with
+    claim count), failed — plus attempt counts.
+  - Gates: B's exact ledger sequence replayed (old home →
+    migration → `catalog_route` + sourced oldest-tree
+    answer; queued goal executes on pulse with provider
+    "catalog", fetches > 0); raising-fetcher regression
+    (SSL error abstains with failure wording, ledgered);
+    700 tests, conformance 14/14; catalog QA fixture
+    31/31, live 28/31, honesty 5/5, sourced-but-wrong 0;
+    determinism identical over 2,713 events. Register:
+    `app_background_pulse` + `catalog_failure_honesty`
+    demonstrated; `first_conversation` and
+    `search_on_unknown` boundaries amended.
+
 ## 1.5.1 — 2026-12-03
 
 - **Shouldn't You Look?** (hotfix from B's Windows re-test on

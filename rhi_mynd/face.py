@@ -56,6 +56,7 @@ from urllib.parse import parse_qs, urlparse
 from . import actr
 from .memory import content_hash, tokenize
 from .research import registrable_domain, research_config_from
+from .version import __version__
 
 DEFAULT_PORT = 8765
 LOOPBACK_HOST = "127.0.0.1"
@@ -2043,6 +2044,7 @@ def whoami_payload(session) -> dict:
             "Canonize nothing without corroboration or owner ratification.",
         ],
     }
+    payload["version"] = __version__
     _fill_identity_defaults(session, payload)
     return payload
 
@@ -2139,6 +2141,7 @@ def _fill_grounded_counts(session, payload: dict) -> None:
 
 def _fill_identity_defaults(session, payload: dict) -> None:
     soul = _soul_dict(session)
+    payload.setdefault("version", __version__)
     payload.setdefault("name", str(soul.get("name") or "Mynd"))
     if not (payload.get("avatar") or {}).get("glyph"):
         seed = (payload.get("avatar_seed") or soul.get("avatar_seed")
@@ -2227,7 +2230,8 @@ def _catalog_listing(session) -> dict | None:
                 summary = {k: status[k] for k in
                            ("entries", "enabled_entries", "by_category",
                             "by_publisher_type", "by_trust_tier",
-                            "proposals_pending", "budgets", "load_errors")
+                            "proposals_pending", "budgets", "load_errors",
+                            "last_lookup")
                            if k in status}
                 if sources is None and isinstance(status.get("sources"), list):
                     sources = [_normalize_source(s)
@@ -2551,10 +2555,30 @@ def chat_payload(session, question: str) -> dict:
     catalog_claims = []
     catalog_disagreements = []
     catalog_ambiguities = []
+    catalog_failures = None
+    verified_catalog_off = None
     searched_for = None
     ask_verified = getattr(session, "ask_verified", None)
     if callable(ask_verified):
-        verified = ask_verified(question, k=5)
+        try:
+            verified = ask_verified(question, k=5)
+        except Exception as exc:
+            # A consult failure must surface as an honest
+            # failure abstention, never a 500 or a silent
+            # generic fallback (v1.5.2).
+            catalog_used = True
+            catalog_failures = {
+                "fetches_ok": 0, "fetches_failed": 1,
+                "first_error": f"{type(exc).__name__}: {exc}"[:200],
+                "errors": [{"catalog_id": None,
+                            "error_class": type(exc).__name__,
+                            "error": str(exc)[:200]}],
+            }
+            catalog_note = f"catalog lookup failed: {exc}"
+            verified = {"hits": session.ask(question, k=5),
+                        "crosscheck": {"performed": True,
+                                       "outcome": "catalog_error"},
+                        "catalog": None, "catalog_off": False}
         # Conversational turn (v1.5): labeled conversation,
         # not a grounded answer; no claims, no research goal.
         conversation = verified.get("conversation")
@@ -2604,6 +2628,11 @@ def chat_payload(session, question: str) -> dict:
                 "crosscheck": verified.get("crosscheck") or crosscheck,
             }
         hits = verified.get("hits") or []
+        # Single source of truth (v1.5.2): the consult's own
+        # catalog_off verdict, not a face-side recomputation
+        # that can disagree with what the consult saw.
+        if "catalog_off" in verified:
+            verified_catalog_off = bool(verified.get("catalog_off"))
         crosscheck = verified.get("crosscheck") or crosscheck
         searched_for = verified.get("searched_for")
         if searched_for:
@@ -2613,6 +2642,7 @@ def chat_payload(session, question: str) -> dict:
         catalog_result = verified.get("catalog")
         if catalog_result is not None:
             catalog_used = True
+            catalog_failures = catalog_result.get("failures")
             catalog_goal_id = catalog_result.get("goal_id")
             catalog_claims = catalog_result.get("claims") or []
             catalog_disagreements = \
@@ -2632,8 +2662,19 @@ def chat_payload(session, question: str) -> dict:
                         catalog_note = result.get("note") or result.get("status")
                         catalog_goal_id = result.get("goal_id")
                         catalog_claims = result.get("claims") or []
+                        catalog_failures = result.get("failures")
                     hits = session.ask(question, k=5)
                 except Exception as exc:
+                    # Consult was attempted: catalog_used stays
+                    # True and the failure is named (v1.5.2).
+                    catalog_used = True
+                    catalog_failures = {
+                        "fetches_ok": 0, "fetches_failed": 1,
+                        "first_error": f"{type(exc).__name__}: {exc}"[:200],
+                        "errors": [{"catalog_id": None,
+                                    "error_class": type(exc).__name__,
+                                    "error": str(exc)[:200]}],
+                    }
                     catalog_note = f"catalog lookup failed: {exc}"
 
     claims = [_citation(session, hit) for hit in hits]
@@ -2653,7 +2694,9 @@ def chat_payload(session, question: str) -> dict:
         # goal; reuse it instead of double-queueing via learn().
         goal_id = catalog_goal_id
         goal_waiting_on = None
-        catalog_off = not _catalog_enabled(session)
+        catalog_off = (verified_catalog_off
+                       if verified_catalog_off is not None
+                       else not _catalog_enabled(session))
         if goal_id is None:
             try:
                 learned = session.learn(searched_for or question)
@@ -2674,6 +2717,19 @@ def chat_payload(session, question: str) -> dict:
                 "switched off, so I can't search for the "
                 "answer. Turn the catalog on and I'll look "
                 "right away.")
+        elif catalog_used and catalog_failures and \
+                int(catalog_failures.get("fetches_failed", 0)) > 0:
+            # Honest failure wording (v1.5.2): the consult
+            # ran and the lookups failed — say so, with the
+            # short reason, instead of implying the sources
+            # simply had nothing.
+            reason = str(catalog_failures.get("first_error")
+                         or "lookup error")[:160]
+            answer = (
+                "I tried to search my catalog just now and "
+                f"the lookups failed — {reason}. I've kept "
+                "it as a research goal and will retry in the "
+                "background.")
         elif catalog_used:
             answer = (
                 "I searched my catalog just now and nothing "
@@ -2700,6 +2756,7 @@ def chat_payload(session, question: str) -> dict:
             "voice": "extractive",
             "catalog_used": catalog_used,
             "catalog_note": catalog_note,
+            "catalog_failures": catalog_failures,
             "catalog_off": catalog_off,
             "catalog_enable_action": (
                 {"endpoint": "/api/catalog/global",
@@ -2785,6 +2842,7 @@ def chat_payload(session, question: str) -> dict:
         "voice": voice,
         "catalog_used": catalog_used,
         "catalog_note": catalog_note,
+        "catalog_failures": catalog_failures,
         "catalog_off": False,
         "searched_for": searched_for,
         "research_goal_id": None,
@@ -2801,11 +2859,34 @@ def chat_payload(session, question: str) -> dict:
 # Status / goals payloads
 # ---------------------------------------------------------------------------
 
+def _last_lookup(session):
+    """Last catalog consult diagnostics (v1.5.2), or None."""
+    fn = getattr(session, "catalog_status", None)
+    if not callable(fn):
+        return None
+    try:
+        return fn().get("last_lookup")
+    except Exception:
+        return None
+
+
 def status_payload(session, server: "FaceServer | None" = None) -> dict:
     status = session.status()
     counts = _ledger_counts(session)
     research = status.get("research", {})
+    app = {}
+    app_fn = getattr(session, "app_status", None)
+    if callable(app_fn):
+        try:
+            app = app_fn()
+        except Exception:
+            app = {}
+    if server is not None:
+        app = {**app, "background": server.pulse_interval_s > 0,
+               "pulse_interval_s": server.pulse_interval_s}
     payload = {
+        "version": __version__,
+        "app": app,
         "stage": status.get("stage"),
         "fragments": status.get("fragments"),
         "archived_fragments": status.get("archived_fragments"),
@@ -2822,7 +2903,8 @@ def status_payload(session, server: "FaceServer | None" = None) -> dict:
         "catalog": {"available": _catalog_listing(session) is not None,
                     "enabled": _catalog_enabled(session),
                     "migrated_on": bool(getattr(
-                        session, "catalog_migrated_on", False))},
+                        session, "catalog_migrated_on", False)),
+                    "last_lookup": _last_lookup(session)},
     }
     if server is not None:
         payload["face"] = {"lan": server.lan,
@@ -2831,14 +2913,45 @@ def status_payload(session, server: "FaceServer | None" = None) -> dict:
 
 
 def goals_payload(session) -> dict:
+    """Goals with honest states (v1.5.2): each research goal
+    carries `state` — queued (open, will be worked by the
+    background tick), waiting-on-catalog (open, searching
+    off), executed (done, with claim count), or failed —
+    plus its background attempt record from the ledger."""
     status = session.status()
     research_goals = []
     try:
         research_goals = session.research_status().get("goals", [])
     except Exception:
         research_goals = []
+    attempts = {}
+    app_fn = getattr(session, "app_status", None)
+    if callable(app_fn):
+        try:
+            attempts = app_fn().get("goal_attempts") or {}
+        except Exception:
+            attempts = {}
+    enriched = []
+    for goal in research_goals:
+        if not isinstance(goal, dict):
+            continue
+        g = dict(goal)
+        rec = attempts.get(str(g.get("id"))) or {}
+        g["attempts"] = int(rec.get("attempts", 0))
+        g["last_attempt_tick"] = rec.get("last_tick")
+        if g.get("status") == "done":
+            g["state"] = "executed"
+            outcome = g.get("outcome") or {}
+            g["result_claims"] = len(outcome.get("claims") or [])
+        elif g.get("status") == "failed":
+            g["state"] = "failed"
+        elif g.get("waiting_on") == "catalog":
+            g["state"] = "waiting-on-catalog"
+        else:
+            g["state"] = "queued"
+        enriched.append(g)
     return {"soar_goals": status.get("goals", []),
-            "research_goals": research_goals}
+            "research_goals": enriched}
 
 
 # ---------------------------------------------------------------------------
@@ -3070,7 +3183,8 @@ class FaceServer:
 
     def __init__(self, session, host: str = LOOPBACK_HOST,
                  port: int = DEFAULT_PORT, lan: bool = False,
-                 token: str | None = None, verbose: bool = False):
+                 token: str | None = None, verbose: bool = False,
+                 pulse_interval_s: float | None = None):
         self.session = session
         self.lan = bool(lan)
         self.host = LAN_HOST if self.lan else host
@@ -3084,6 +3198,24 @@ class FaceServer:
         self._lock = threading.Lock()
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
+        # Background life (v1.5.2): while the face runs, a
+        # tick thread pulses the mind on an interval so
+        # queued goals execute instead of sitting. Interval
+        # from config app.pulse_interval_s (default 60; 0
+        # disables) unless explicitly given (tests inject
+        # small intervals / 0). Ticks serialize behind the
+        # same lock as API calls — one writer, no races.
+        if pulse_interval_s is None:
+            try:
+                cfg = session.store.config().get("app") or {}
+                pulse_interval_s = float(
+                    cfg.get("pulse_interval_s", 60))
+            except Exception:
+                pulse_interval_s = 60.0
+        self.pulse_interval_s = float(pulse_interval_s)
+        self._pulse_stop = threading.Event()
+        self._pulse_thread: threading.Thread | None = None
+        self.last_tick: dict | None = None
 
     @property
     def url(self) -> str:
@@ -3106,7 +3238,33 @@ class FaceServer:
             name="mynd-face", daemon=True)
         self._thread.start()
         self._ledger_face_event("face_started")
+        if self.pulse_interval_s > 0:
+            self._pulse_stop.clear()
+            self._pulse_thread = threading.Thread(
+                target=self._pulse_loop, name="mynd-app-pulse",
+                daemon=True)
+            self._pulse_thread.start()
         return self
+
+    def _pulse_loop(self) -> None:
+        """Background tick loop: wait one interval, tick,
+        repeat until stopped. Tick errors are swallowed
+        (ledgered by the tick's own paths when they get
+        that far) — a bad tick must never kill the face."""
+        while not self._pulse_stop.wait(self.pulse_interval_s):
+            try:
+                self.tick_now()
+            except Exception:
+                pass
+
+    def tick_now(self) -> dict:
+        """Run one background tick now, serialized with API
+        calls behind the session lock. Returns the tick
+        summary (also kept as `last_tick`)."""
+        with self._lock:
+            result = self.session.app_tick()
+        self.last_tick = result
+        return result
 
     def serve_forever(self) -> None:
         """Blocking serve (CLI). Ctrl-C stops cleanly."""
@@ -3122,6 +3280,10 @@ class FaceServer:
     def shutdown(self) -> None:
         if self._httpd is None:
             return
+        self._pulse_stop.set()
+        if self._pulse_thread is not None:
+            self._pulse_thread.join(timeout=10)
+            self._pulse_thread = None
         self._ledger_face_event("face_stopped")
         httpd, self._httpd = self._httpd, None
         httpd.shutdown()
@@ -3428,9 +3590,41 @@ def icon_svg(avatar: dict) -> str:
 # The page (single inline document; zero external references)
 # ---------------------------------------------------------------------------
 
+def probe_mynd(port: int, host: str = LOOPBACK_HOST,
+               timeout: float = 1.5, opener=None) -> dict | None:
+    """Probe `host:port` for a running Mynd face (v1.5.2
+    stale-server guard). Lives here so outbound network
+    code stays inside the gated face module; it only ever
+    talks to a loopback face status endpoint.
+
+    Returns {"version": str|None, "status": dict} when the
+    port serves a Mynd-shaped /api/status payload, else
+    None (nothing listening, not Mynd, unreadable).
+    `opener` is injectable for tests (url -> bytes)."""
+    import urllib.request
+
+    url = f"http://{host}:{port}/api/status"
+    try:
+        if opener is not None:
+            raw = opener(url)
+        else:
+            with urllib.request.urlopen(url, timeout=timeout) as resp:
+                raw = resp.read()
+        data = json.loads(raw.decode("utf-8")
+                          if isinstance(raw, bytes) else raw)
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    if "ledger_head" not in data and "fragments" not in data:
+        return None
+    return {"version": data.get("version"), "status": data}
+
+
 def render_page(token: str | None = None) -> str:
     token_json = json.dumps(token or "")
-    return _PAGE.replace("__MYND_TOKEN__", token_json)
+    return (_PAGE.replace("__MYND_TOKEN__", token_json)
+            .replace("__MYND_VERSION__", __version__))
 
 
 _PAGE = """<!DOCTYPE html>
@@ -3550,6 +3744,7 @@ ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); }
     <div id="whoami-line">Loading identity from the ledger…</div>
   </div>
   <div class="chips">
+    <span class="chip">Mynd <b id="chip-version">v__MYND_VERSION__</b></span>
     <span class="chip">pulses <b id="chip-pulses">–</b></span>
     <span class="chip">canons <b id="chip-canons">–</b></span>
     <span class="chip">rebirths <b id="chip-rebirths">–</b></span>
@@ -3732,6 +3927,17 @@ function loadStatus() {
     row("Catalog", s.catalog && s.catalog.available
         ? (s.catalog.enabled ? "enabled" : "installed, disabled")
         : "not in this build");
+    if (s.version) {
+      document.getElementById("chip-version").textContent = "v" + s.version;
+      row("Version", "RHI Mynd v" + s.version);
+    }
+    if (s.app) {
+      row("Background pulse", s.app.background
+          ? "every " + s.app.pulse_interval_s + "s"
+          : "off");
+      row("Last pulse", s.app.last_pulse_at || "not yet");
+      row("Goals executed (background)", s.app.goals_executed || 0);
+    }
     var cb = document.getElementById("catalog-banner");
     if (cb) {
       cb.style.display = (s.catalog && s.catalog.migrated_on
@@ -3799,10 +4005,16 @@ function loadGoals() {
     });
     (data.research_goals || []).forEach(function (g) {
       any = true;
+      var state = g.state || g.status;
+      var extra = "";
+      if (state === "waiting-on-catalog") { extra = " — waiting on catalog"; }
+      if (state === "executed") {
+        extra = " — done, " + (g.result_claims || 0) + " claim(s)";
+      }
+      if (g.attempts) { extra += " · attempts " + g.attempts; }
       list.appendChild(el("li", null,
-        "research [" + g.id + "] " + g.status + ": " + g.topic +
-        " (" + g.trigger + ")" +
-        (g.waiting_on === "catalog" ? " — waiting on catalog" : "")));
+        "research [" + g.id + "] " + state + ": " + g.topic +
+        " (" + g.trigger + ")" + extra));
     });
     if (!any) {
       list.appendChild(el("li", "small", "No active goals."));
@@ -3848,6 +4060,15 @@ function loadCatalog() {
         (cat.summary.proposals_pending
           ? " · " + cat.summary.proposals_pending + " proposal(s) pending"
           : "")));
+    }
+    if (cat.summary && cat.summary.last_lookup) {
+      var ll = cat.summary.last_lookup;
+      body.appendChild(el("p", "small",
+        "Last lookup " + (ll.attempted_at || "") + ": " +
+        (ll.routes || []).length + " source(s) routed, " +
+        ll.fetches_ok + " fetched, " + ll.fetches_failed +
+        " failed" +
+        (ll.first_error ? " — first error: " + ll.first_error : "")));
     }
     var table = el("table");
     var head = el("tr");

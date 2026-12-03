@@ -103,6 +103,11 @@ DEFAULT_RESEARCH_CONFIG = {
     "trusted_domains": [],
     "max_fetches_per_pulse": 3,
     "max_fetches_per_day": 20,
+    # Catalog-backed pulses (v1.5.2): goals worked per pulse
+    # when the catalog is the research provider. Fetches are
+    # bounded by the catalog's per-ask cap and the shared
+    # daily budget, not by max_fetches_per_pulse.
+    "max_catalog_goals_per_pulse": 3,
     "max_results_per_goal": 5,
     "max_chunks_per_fetch": 20,
     "chunk_max_chars": 800,
@@ -358,6 +363,17 @@ class ResearchOrgan:
         self.provider = provider
         self._pulse_fetches = 0
         self._seen_domains: set[str] | None = None
+        # Catalog-backed research (v1.5.2): when no search
+        # provider is configured but the card catalog is
+        # enabled, pulses work goals through the catalog
+        # (route + gated fetch + structured claims, same
+        # budgets) instead of queueing goals that can never
+        # execute. Injected by the session (the catalog
+        # wraps this organ, so the consult is a callback,
+        # like consolidation's catalog_ask). catalog_enabled
+        # is a zero-arg check read at pulse time.
+        self.catalog_consult = None
+        self.catalog_enabled = None
 
     # -- config views ----------------------------------------------------------
 
@@ -367,7 +383,21 @@ class ResearchOrgan:
 
     @property
     def provider_name(self) -> str:
-        return getattr(self.provider, "name", "none") if self.provider else "none"
+        if self.provider:
+            return getattr(self.provider, "name", "none")
+        if self._catalog_active():
+            return "catalog"
+        return "none"
+
+    def _catalog_active(self) -> bool:
+        if self.catalog_consult is None:
+            return False
+        if self.catalog_enabled is None:
+            return True
+        try:
+            return bool(self.catalog_enabled())
+        except Exception:
+            return False
 
     def _trusted_domains(self) -> set[str]:
         return {registrable_domain(str(d))
@@ -1274,6 +1304,77 @@ class ResearchOrgan:
         summary["goals_done"].append(goal["id"])
         return "done"
 
+    def _process_goal_catalog(self, goal: dict, summary: dict) -> str:
+        """Work one goal through the card catalog (v1.5.2).
+
+        The consult reuses this goal (no duplicate minting),
+        ingests structured claims through the same trust
+        pipeline, and marks the goal done when it answers.
+        An abstaining consult leaves the goal open — the
+        catalog looked and could not ground an answer yet;
+        that is not a failure, and a later pulse may retry
+        within budget. Returns done | open | error."""
+        ledger = self.mind.ledger
+        claim = None
+        if goal.get("trigger") == "corroboration":
+            claim = self.mind.memory.get(str(goal.get("claim_hash", "")))
+            if claim is None or claim.tier != "claim":
+                ledger.append("research_goal_done", {
+                    "goal_id": goal["id"], "fetches_ok": 0,
+                    "claims": [], "reason": "claim already resolved",
+                })
+                summary["goals_done"].append(goal["id"])
+                return "done"
+        try:
+            result = self.catalog_consult(goal["topic"], goal["id"])
+        except Exception as exc:
+            ledger.append("research_search_failed", {
+                "goal_id": goal["id"], "topic": goal["topic"],
+                "reason": f"catalog consult failed: "
+                          f"{type(exc).__name__}: {exc}"[:200],
+            })
+            summary["errors"].append({
+                "goal_id": goal["id"],
+                "reason": f"{type(exc).__name__}: {exc}"[:200]})
+            return "error"
+        if not isinstance(result, dict):
+            summary["errors"].append({
+                "goal_id": goal["id"],
+                "reason": "catalog consult returned no result"})
+            return "error"
+        failures = result.get("failures") or {}
+        summary["fetches"] += (int(failures.get("fetches_ok", 0))
+                                + int(failures.get("fetches_failed", 0)))
+        claim_hashes = [str(c.get("hash")) for c in result.get("claims") or []
+                        if c.get("hash")]
+        summary["claims"].extend(claim_hashes)
+        for claim_hash in claim_hashes:
+            frag = self.mind.memory.get(claim_hash)
+            if frag is not None and frag.tier == "canon_eligible":
+                summary["promotions"].append(claim_hash)
+            if frag is not None and frag.contested:
+                summary["contested"].append(claim_hash)
+        if claim is not None and claim.tier != "claim":
+            ledger.append("research_goal_done", {
+                "goal_id": goal["id"],
+                "fetches_ok": int(failures.get("fetches_ok", 0)),
+                "claims": claim_hashes,
+                "reason": "corroborated via catalog",
+            })
+            summary["goals_done"].append(goal["id"])
+            return "done"
+        if not result.get("abstained"):
+            # The catalog consult ledgered research_goal_done
+            # for this goal; mirror it in the pulse summary.
+            summary["goals_done"].append(goal["id"])
+            return "done"
+        if int(failures.get("fetches_failed", 0)) > 0:
+            summary["errors"].append({
+                "goal_id": goal["id"],
+                "reason": str(failures.get("first_error") or
+                              "catalog lookups failed")[:200]})
+        return "open"
+
     # -- public operations ----------------------------------------------------------------------------
 
     def run_pulse(self, triggered_by: int | None) -> dict:
@@ -1283,6 +1384,7 @@ class ResearchOrgan:
             "enabled": self.enabled,
             "provider": self.provider_name,
             "goals_created": [], "goals_done": [], "goals_failed": [],
+            "goals_attempted": [],
             "fetches": 0, "claims": [], "promotions": [], "contested": [],
             "errors": [], "budget_exhausted": False,
         }
@@ -1299,7 +1401,22 @@ class ResearchOrgan:
             goal = self._create_goal(gap["topic"], gap["trigger"],
                                      gap["trigger_seq"])
             summary["goals_created"].append(goal["id"])
-        if self.provider is None:
+        if self.provider is None and self._catalog_active():
+            # Catalog-backed research (v1.5.2): queued goals
+            # execute through the card catalog — route, gated
+            # fetch, structured claims — under the catalog's
+            # budgets (which share the research daily cap).
+            # Provider "none" now means the catalog is off;
+            # goals then wait, labeled waiting-on-catalog.
+            open_goals = [g for g in self.goals() if g["status"] == "open"]
+            open_goals.sort(key=lambda g: (
+                0 if g["trigger"] == "corroboration" else 1, g["id"]))
+            max_goals = int(self.config.get(
+                "max_catalog_goals_per_pulse", 3))
+            for goal in open_goals[:max_goals]:
+                summary["goals_attempted"].append(goal["id"])
+                self._process_goal_catalog(goal, summary)
+        elif self.provider is None:
             summary["note"] = ("no search provider configured; goals are "
                                "queued in the ledger")
         else:
@@ -1321,6 +1438,7 @@ class ResearchOrgan:
             "goals_created": summary["goals_created"],
             "goals_done": summary["goals_done"],
             "goals_failed": summary["goals_failed"],
+            "goals_attempted": summary["goals_attempted"],
             "fetches": summary["fetches"],
             "claims": summary["claims"],
             "promotions": summary["promotions"],

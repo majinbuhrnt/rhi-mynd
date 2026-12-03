@@ -105,6 +105,48 @@ Two failure modes from B's Windows re-test are fixed:
   Dayton" carries a new topic and stays a factual
   question, never a meta-prompt.
 
+## Alive while open (v1.5.2)
+
+An open app is a living mind, not a waiting room:
+
+- **Background pulse**: while the face server runs, a
+  background thread ticks every `app.pulse_interval_s`
+  seconds (default 60; set 0 to disable): an idle pulse,
+  a research pulse, and consolidation every
+  `app.consolidate_every_ticks` ticks (default 10).
+  Queued research goals execute on those pulses — with
+  the catalog enabled, the catalog is the research
+  provider, so goals route, fetch through the S4 gate,
+  and ingest claims under the usual budgets. Every tick
+  is ledgered (`app_tick`, `app_goal_attempt`). The
+  status panel shows the last pulse time and how many
+  goals the background has executed. Ticks serialize
+  with chat/API calls; nothing races.
+- **Version on screen**: the header chip, `/api/status`,
+  and whoami show the running version (e.g. "Mynd
+  v1.5.2"). The app console banner prints it too.
+- **Stale-server guard**: if port 8765 already serves a
+  Mynd, a new app launch will not silently open the old
+  face. Same version → it opens the running one and says
+  so. Different (or pre-version) → it prints "Another
+  Mynd is already running… close its window first, then
+  relaunch" and exits. A non-Mynd program on the port →
+  the app picks a free port and prints the real URL.
+- **No silent search failures**: if catalog lookups fail
+  (network, SSL, a broken source), the reply says so —
+  "I tried to search my catalog just now and the lookups
+  failed — <reason>. I've kept it as a research goal and
+  will retry in the background." The catalog panel shows
+  the last lookup: when, how many sources routed, how
+  many fetched, how many failed, and the first error.
+  Failures are ledgered (`catalog_fetch_error`,
+  `catalog_consult_failed`) with the source id and error
+  class.
+- **Goal states**: the goals panel labels each goal
+  queued, waiting-on-catalog (searching is off),
+  executed (with its claim count), or failed, plus how
+  many times the background has attempted it.
+
 ## What the panels show
 
 - **Talk to Mynd** — ask a question. Answers are composed

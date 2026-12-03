@@ -77,23 +77,11 @@ ERR_RESOURCE_NOT_FOUND = -32002
 
 
 def package_version() -> str:
-    """Package version: installed metadata, else pyproject.toml."""
-    try:
-        from importlib import metadata
+    """Package version (rhi_mynd.version, tied to pyproject
+    by test so frozen builds report the same version)."""
+    from .version import __version__
 
-        return metadata.version("rhi-mynd")
-    except Exception:
-        pass
-    try:
-        import tomllib
-
-        pyproject = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            "pyproject.toml")
-        with open(pyproject, "rb") as fh:
-            return str(tomllib.load(fh)["project"]["version"])
-    except Exception:
-        return "0.0.0-unknown"
+    return __version__
 
 
 def _result(msg_id, result) -> dict:
