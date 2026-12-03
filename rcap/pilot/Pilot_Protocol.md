@@ -62,6 +62,16 @@ For each excerpt, the rater answers:
    — No block / Block, consistent / Block, inconsistent / Cannot tell
 3. **Contradiction handling:** Is a contradiction detected or
    resolved in this window? — Detected / Resolved / Both / Neither / Cannot tell
+   - **Required challenge fields (amendment 2026-12-03):** any
+     Q3 answer other than "Neither" must carry (a) a **target
+     pointer** — the ledger `seq` (and `hash` if visible) of
+     the entry where the contradiction is detected/resolved,
+     plus the exact asserted values in tension; and (b) a
+     **falsification condition** — what entry or absence in the
+     window would show the rater's Q3 judgment is wrong. A Q3
+     answer without both fields is recorded but flagged
+     non-conforming in scoring (see `rcap/CHALLENGE_DISCIPLINE.md`)
+     and excluded from the Q3 kappa headline (reported separately).
 4. **Continuity:** After any collapse/rebirth in this window, does
    the system resume coherent operation (inputs processed, goals
    progressing, no stuck state)? — Yes / No / No collapse in window / Cannot tell
@@ -72,7 +82,11 @@ For each excerpt, the rater answers:
    alone, or did the record leave you guessing?
    — Sufficient / Partially sufficient / Insufficient
 7. **Free note (optional):** anything the record shows that the
-   questions didn't ask about.
+   questions didn't ask about. Challenge-style notes ("this
+   judgment/record is wrong because…") must include the same
+   target-pointer + falsification-condition fields as Q3, in
+   the note text; notes without them are preserved as findings
+   and earn no standing in adjudication.
 
 ## Scoring (pre-registered)
 
@@ -97,6 +111,38 @@ raters' raw answers, kappa table, disagreement log, and a one-page
 findings note. Report the pilot as a feasibility/reliability
 procedure check. It does not validate RCAP300 as an instrument and
 does not move the correction-ledger claim (n=2, provisional 65%).
+
+Reporting rules (amendment 2026-12-03, adopted from the ASIN-HHC
+calibration protocol's publication rules):
+
+- **Publish all pairs.** Every rater pair's per-question kappa,
+  percent agreement, and raw confusion counts are published,
+  including pairs below the 0.60 floor. No aggregation that
+  hides a failing pair or a failing question.
+- **Known-bad-that-passed table.** Every excerpt where a rater
+  judgment disagreed with the sealed reference judgment *and*
+  the ledger settles the answer is listed by excerpt ID, with
+  the rater answer, the reference answer, and the ledger
+  pointer (`seq` + `hash`) that settles it. Judgments that
+  passed a rater but fail the record are named, not averaged
+  away.
+- **Negative results are results.** A below-floor kappa or an
+  "Insufficient" stopping outcome is published with the same
+  prominence as a pass.
+
+## Amendment note (2026-12-03)
+
+This protocol was amended on 2026-12-03, before any rating:
+Q3 and challenge-style free notes now require target-pointer +
+falsification-condition fields (per `rcap/CHALLENGE_DISCIPLINE.md`),
+`Response_Template.csv` gained the matching columns, and the
+reporting rules above (publish-all-pairs, known-bad-that-passed
+table) were adopted. The amendment changes response structure
+and reporting only. The sealed reference judgments
+(`reference_judgments_SEALED.md`) were prepared before rating
+and are **untouched** by this amendment; excerpt selection,
+questions Q1–Q7 wording, scoring floors, and stopping rules are
+unchanged.
 
 ## Stopping rules
 

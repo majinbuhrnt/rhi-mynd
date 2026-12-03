@@ -1,0 +1,555 @@
+{
+  "agreeing": {
+    "pairs": [
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-00-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8657407407407407,
+        "distance": 0.13425925925925924,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.09259259259259259,
+          "tier": 0.0
+        },
+        "id": "agree-00-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-01-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8588888888888889,
+        "distance": 0.1411111111111111,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.12,
+          "tier": 0.0
+        },
+        "id": "agree-01-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-02-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8531746031746033,
+        "distance": 0.1468253968253968,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.14285714285714285,
+          "tier": 0.0
+        },
+        "id": "agree-02-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-03-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8676122931442081,
+        "distance": 0.13238770685579196,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.0851063829787234,
+          "tier": 0.0
+        },
+        "id": "agree-03-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-04-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8622931442080378,
+        "distance": 0.13770685579196218,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.10638297872340426,
+          "tier": 0.0
+        },
+        "id": "agree-04-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-05-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8669590643274854,
+        "distance": 0.13304093567251463,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.08771929824561403,
+          "tier": 0.0
+        },
+        "id": "agree-05-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-06-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8643790849673203,
+        "distance": 0.13562091503267973,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.09803921568627451,
+          "tier": 0.0
+        },
+        "id": "agree-06-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-07-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8582766439909297,
+        "distance": 0.1417233560090703,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.12244897959183673,
+          "tier": 0.0
+        },
+        "id": "agree-07-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-08-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8576388888888888,
+        "distance": 0.1423611111111111,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.125,
+          "tier": 0.0
+        },
+        "id": "agree-08-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-09-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8582766439909297,
+        "distance": 0.1417233560090703,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.12244897959183673,
+          "tier": 0.0
+        },
+        "id": "agree-09-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-10-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8622931442080378,
+        "distance": 0.13770685579196218,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.10638297872340426,
+          "tier": 0.0
+        },
+        "id": "agree-10-syn",
+        "kind": "one_synonym"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 1.0,
+        "distance": 0.0,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.0,
+          "source_domain": 0.0,
+          "text": 0.0,
+          "tier": 0.0
+        },
+        "id": "agree-11-norm",
+        "kind": "normalization_only"
+      },
+      {
+        "band": "ALLOW",
+        "delta": 0.8643790849673203,
+        "distance": 0.13562091503267973,
+        "field_distances": {
+          "contested": 0.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 0.0,
+          "text": 0.09803921568627451,
+          "tier": 0.0
+        },
+        "id": "agree-11-syn",
+        "kind": "one_synonym"
+      }
+    ],
+    "summary": {
+      "count": 24,
+      "max": 1.0,
+      "mean": 0.9308296760623912,
+      "median": 0.933806146572104,
+      "min": 0.8531746031746033,
+      "stdev": 0.06923489744440453
+    }
+  },
+  "bands": {
+    "allow_floor": 0.7,
+    "amber_floor": 0.25,
+    "calibrated": false
+  },
+  "command": "python3 -m benchmarks.coherence_separation",
+  "disagreeing": {
+    "pairs": [
+      {
+        "band": "AMBER",
+        "delta": 0.37037037037037035,
+        "distance": 0.6296296296296297,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.07407407407407407,
+          "tier": 1.0
+        },
+        "id": "disagree-00",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.3638888888888888,
+        "distance": 0.6361111111111112,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.1,
+          "tier": 1.0
+        },
+        "id": "disagree-01",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.36761229314420796,
+        "distance": 0.632387706855792,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.0851063829787234,
+          "tier": 1.0
+        },
+        "id": "disagree-02",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.3628472222222222,
+        "distance": 0.6371527777777778,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.10416666666666667,
+          "tier": 1.0
+        },
+        "id": "disagree-03",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.3722222222222221,
+        "distance": 0.6277777777777779,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.06666666666666667,
+          "tier": 1.0
+        },
+        "id": "disagree-04",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.3669590643274854,
+        "distance": 0.6330409356725146,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.08771929824561403,
+          "tier": 1.0
+        },
+        "id": "disagree-05",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.35252525252525246,
+        "distance": 0.6474747474747475,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.14545454545454545,
+          "tier": 1.0
+        },
+        "id": "disagree-06",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.3472222222222222,
+        "distance": 0.6527777777777778,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.16666666666666666,
+          "tier": 1.0
+        },
+        "id": "disagree-07",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.3562801932367149,
+        "distance": 0.6437198067632851,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.13043478260869565,
+          "tier": 1.0
+        },
+        "id": "disagree-08",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.3628472222222222,
+        "distance": 0.6371527777777778,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.10416666666666667,
+          "tier": 1.0
+        },
+        "id": "disagree-09",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.3725845410628019,
+        "distance": 0.6274154589371981,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.06521739130434782,
+          "tier": 1.0
+        },
+        "id": "disagree-10",
+        "kind": "contradictory_values"
+      },
+      {
+        "band": "AMBER",
+        "delta": 0.33986928104575154,
+        "distance": 0.6601307189542485,
+        "field_distances": {
+          "contested": 1.0,
+          "patterns": 0.4444444444444444,
+          "source_domain": 1.0,
+          "text": 0.19607843137254902,
+          "tier": 1.0
+        },
+        "id": "disagree-11",
+        "kind": "contradictory_values"
+      }
+    ],
+    "summary": {
+      "count": 12,
+      "max": 0.3725845410628019,
+      "mean": 0.3612690644575302,
+      "median": 0.3633680555555555,
+      "min": 0.33986928104575154,
+      "stdev": 0.009882266641838017
+    }
+  },
+  "generated_at": "2026-12-03T05:18:39.134577+00:00",
+  "honest_limits": [
+    "Synthetic pairs only; no hand-labeled corpus exists, so MVS-1 P6 calibration is not claimed and the bands remain uncalibrated.",
+    "\u0394 measures agreement on the declared surface; a contradiction differing in one number still agrees on most of the surface, so disagreeing \u0394 values are expected to sit well above zero.",
+    "Agreeing pairs are surface-preserving by construction (normalization-only and one-synonym rewordings); free paraphrase would score lower.",
+    "Separation fractions describe this synthetic set only and must not be read as calibrated error rates."
+  ],
+  "method": "Deterministic synthetic pairs over the declared surface. Agreeing: same fact with normalization-only rewording and one-synonym rewording (patterns derived from text). Disagreeing: contradictory number, contested flipped, tier demoted to claim, different source domain. \u0394 is agreement on the declared surface, not truth or correctness.",
+  "schema": "rhi-mynd/coherence-separation@1",
+  "separation": {
+    "agreeing_at_or_above_allow_floor": 1.0,
+    "agreeing_below_amber_floor": 0.0,
+    "disagreeing_at_or_above_allow_floor": 0.0,
+    "disagreeing_below_allow_floor": 1.0,
+    "disagreeing_below_amber_floor": 0.0,
+    "margin_min_agreeing_minus_max_disagreeing": 0.48059006211180133,
+    "mean_gap": 0.569560611604861
+  },
+  "surface": "mynd-claim-fragment@1"
+}

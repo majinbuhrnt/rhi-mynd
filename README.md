@@ -2,9 +2,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 0.8.2](https://img.shields.io/badge/version-0.8.2-informational.svg)](CHANGELOG.md)
+[![Version 0.9.0](https://img.shields.io/badge/version-0.9.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24769835-blue.svg)](https://doi.org/10.5281/zenodo.24768741)
-[![Tests](https://img.shields.io/badge/tests-326%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-367%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -217,6 +217,8 @@ leading configs.
   minimize.
 
 ## Honest limits
+
+The checkable register for these limits and the positive claims is [EVIDENCE_REGISTER.yaml](EVIDENCE_REGISTER.yaml).
 
 - **9D emergence is a final-state snapshot** in calibration cells —
   noisy (0.0-0.855 across cells). Time-averaged 9D is implemented

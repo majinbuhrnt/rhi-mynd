@@ -24,6 +24,13 @@ result as evidence that can be inspected later.
   battery, singleton triangulation, D12 construct records, D13
   tie-break/second-rater work, pilot preregistration, objective task
   bank drafts, audits, and stage summaries.
+- `CHALLENGE_DISCIPLINE.md` — counter-vector standard for RCAP
+  challenges/reviews (target pointer, declared surface,
+  counter-claim, runnable counter-vector, falsification
+  condition; non-conforming challenges downgrade to findings).
+- `pilot/` — ledger-excerpt pilot protocol (amended 2026-12-03:
+  Q3 challenge fields, publish-all-pairs reporting), excerpts,
+  response template.
 - `CHECKSUMS.txt` — checksum for the published PDF copy in this repo.
 
 ## Status

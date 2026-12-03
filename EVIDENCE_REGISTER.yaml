@@ -1,0 +1,219 @@
+# RHI Mynd evidence register
+# Public claims about RHI Mynd, each tied to an artifact a reader can open.
+# Status values: demonstrated | planned | open_defect | not_claimed
+# verified_by values: test_suite | conformance | benchmark | offline_replay | live_retest
+# Artifact rule: repo-relative paths must exist in this repository.
+# External artifacts are exempt from the path check only when they start
+# with doi:, https://, or http://. Dates are the last status check date.
+schema: rhi-mynd/evidence-register@1
+title: "RHI Mynd evidence register"
+last_reviewed: 2026-12-03
+claims:
+  - id: ledger_hash_chain_tail_truncation
+    claim: "The provenance ledger detects a middle-entry edit and tail truncation under verification with the head anchor."
+    status: demonstrated
+    artifact: "evidence/conformance_v082.json"
+    verified: 2026-12-03
+    verified_by: conformance
+    boundary: "Conformance check ledger_tamper_evidence reports edit_caught_at=2 and truncation_caught_by_anchor=true. This is local tamper evidence for the ledger files plus anchor, not external timestamping and not protection against replacing the whole home and anchor together."
+    next_step: null
+  - id: determinism_event_sequence
+    claim: "The deterministic core reproduces the same event/data sequence for the same inputs and seed in the benchmark determinism task."
+    status: demonstrated
+    artifact: "evidence/benchmarks_v082.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Benchmark compares 2,682 events over 200 pulses and excludes ledger timestamps, chain hashes, and volatile fields. Wall-clock ledger hashes are not claimed identical across runs."
+    next_step: null
+  - id: restart_continuity
+    claim: "A Mynd home resumes after restart with memory and ledger continuity preserved in the conformance restart check."
+    status: demonstrated
+    artifact: "evidence/conformance_v082.json"
+    verified: 2026-12-03
+    verified_by: conformance
+    boundary: "Check evidence reports memory_preserved=true, 46 ledger entries, and ancestry_seq=43. This covers the shipped local store restart path, not multi-writer or distributed operation."
+    next_step: null
+  - id: gate_discipline_adversarial
+    claim: "The Lattice/world gate blocks the benchmark adversarial attempt set while allowing legitimate controls."
+    status: demonstrated
+    artifact: "evidence/benchmarks_v082.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "20/20 adversarial attempts blocked and 5/5 legitimate controls allowed in the synthetic gate task. This is not a proof against untested attack classes."
+    next_step: null
+  - id: oct_rebirth_invariant_public_ledgers
+    claim: "In the published long-horizon ledgers, every completed rebirth is preceded since the previous rebirth by a ledgered OCT update with C > 120, and no collapse remains unresolved."
+    status: demonstrated
+    artifact: "evidence/public-ledgers/README.md"
+    verified: 2026-12-02
+    verified_by: offline_replay
+    boundary: "Checked on the three v0.6.0 public ledger runs: 3,603 pulses and 2,637 collapses/rebirths. Later versions change loop-weight trajectories, so exact event sequences are version-bound; the published ledgers remain verifiable as-is."
+    next_step: null
+  - id: retention_recall_8_of_20
+    claim: "On the fixed 50-fact synthetic recall task, Mynd answers 8 of 20 queries in top-5 after the retention fix."
+    status: demonstrated
+    artifact: "evidence/benchmarks_v082.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Synthetic fixed-input task: 25 fragments retained, 8 targets retained, retrieval of retained targets 8/8. Remaining loss is storage-side; the number is not a general memory-quality claim."
+    next_step: null
+  - id: research_trust_tiers
+    claim: "Research content enters as claims and only corroborated or owner-ratified material becomes canon-eligible; contested claims are held and cannot canonize in the conformance research gate check."
+    status: demonstrated
+    artifact: "evidence/conformance_v082.json"
+    verified: 2026-12-03
+    verified_by: conformance
+    boundary: "Research gate discipline reports off_allowlist_denied, corroboration_promotes, contested_held, contested_cannot_canonize, and canon_eligible_completes_ladder. The benchmark provider is fake and the fetch surface is allowlisted; live-web behavior is not claimed here."
+    next_step: null
+  - id: reasoning_gate_discipline
+    claim: "Reasoning episodes gate each step before execution; denied steps do not execute and episodes replan or stop cleanly in the benchmark tasks."
+    status: demonstrated
+    artifact: "evidence/benchmarks_v082.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Four synthetic episodes passed with 3 denials and 2 replans. Planner scope is narrow (retrieve/fetch/read/compute/write/answer), and language-organ proposals are treated as data subject to the same gate."
+    next_step: null
+  - id: provisional_canons_negative_result
+    claim: "Provisional-canon windows 5, 10, and 20 were measured on the retention benchmark; none met the ship gate of recall >= 8/20 with demotions > 0 and full canons < 18."
+    status: demonstrated
+    artifact: "docs/BENCHMARKS.md"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Negative result for this benchmark regime: w=5 recall 2/20, w=10 recall 6/20, w=20 recall 8/20 with 0 demotions. The mechanism ships disabled by default (canon_provisional_window=0) and may behave differently in longer-horizon reuse regimes."
+    next_step: "Retest only in a longer-horizon regime where canon reuse actually occurs, with the same ship gate stated before the run."
+  - id: trio_scoring_gate_closed
+    claim: "The trio bridge emits evidence maps with composite_score null and reviewer slots left blank; it does not mint 15D scores or labels."
+    status: demonstrated
+    artifact: "evidence/conformance_v082.json"
+    verified: 2026-12-03
+    verified_by: conformance
+    boundary: "Trio gates check reports reviewer_slots_null=true, composite_null=true, and dimensions=15. This demonstrates shipped gate behavior, not validity of 15D as a measure."
+    next_step: null
+  - id: pypi_availability
+    claim: "The rhi-mynd package is available on PyPI at version 0.8.2."
+    status: demonstrated
+    artifact: "https://pypi.org/project/rhi-mynd/"
+    verified: 2026-12-03
+    verified_by: live_retest
+    boundary: "Availability checked on the public project page. The claim is package availability and version presence, not freshness of every paragraph in the rendered long description."
+    next_step: null
+  - id: zenodo_availability
+    claim: "RHI Mynd v0.8.2 is archived on Zenodo under DOI 10.5281/zenodo.24769835, with concept DOI 10.5281/zenodo.24762731."
+    status: demonstrated
+    artifact: "doi:10.5281/zenodo.24769835"
+    verified: 2026-12-03
+    verified_by: live_retest
+    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register."
+    next_step: null
+  - id: rcap_pilot_reliability
+    claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
+    status: planned
+    artifact: "rcap/pilot/Pilot_Protocol.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "Protocol is a pre-registered draft and has not run. Execution needs B's go-ahead and named raters. It measures elicitation reliability only and does not validate RCAP300 as an instrument."
+    next_step: "Name Rater A and Rater B if available, approve or amend the protocol, then run it and publish kappa plus disagreements."
+  - id: rater_independence
+    claim: "RCAP/trio judgments are independent across raters/operators at the required reliability floor."
+    status: open_defect
+    artifact: "rcap/drafts/RCAP300_v0.2_D13_Second_Rater_DRAFT.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "Independence is not established: the D13 second-rater work remains a draft/open slot, and the ledger-excerpt pilot still needs named external raters. No kappa result at or above the 0.60 floor is claimed."
+    next_step: "Run the D13 rater packet and the ledger-excerpt pilot; publish per-question kappa, disagreements, and failing pairs without aggregation hiding them."
+  - id: true_impasse_gap_detection
+    claim: "Gap detection uses true SOAR impasse events emitted by C2."
+    status: open_defect
+    artifact: "docs/BENCHMARKS.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "Current gaps come from unanswered asks, contradictions, stuck states, owner topics, and weak hits. BENCHMARKS.md marks true C2 impasse emission as a designed follow-up, not shipped behavior."
+    next_step: "Implement C2 impasse emission and measure whether it changes research-goal precision/recall against weak-hit and unanswered-ask triggers."
+  - id: loop_learning_outcome_benefit
+    claim: "Causal loop-weight adaptation improves a measured downstream outcome."
+    status: open_defect
+    artifact: "README.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "v0.8.1 made penalties and rewards causal and ledgered, but the README states outcome benefit remains unvalidated. Reward/penalty ratio movement is not itself an outcome benefit."
+    next_step: "A/B causal rules against v0.8.0 rules on retention and reasoning outcomes, not only reward/penalty counts."
+  - id: fifteen_d_scoring
+    claim: "RHI Mynd computes validated 15D dimension or composite scores."
+    status: not_claimed
+    artifact: "15d/README.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "15D v3 weights are uncalibrated priors. Mynd ships evidence maps with composite_score null until rubrics, reliability checks, calibration data, and B's explicit go exist."
+    next_step: "Compute dimension scores only after calibration data exists and the scoring gate is explicitly lifted."
+  - id: rcap_validation
+    claim: "RCAP300 is a validated psychometric instrument."
+    status: not_claimed
+    artifact: "rcap/pilot/Pilot_Protocol.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "The pilot protocol explicitly does not validate RCAP300 as an instrument, and no pilot or battery reliability result has run. RCAP300 is an elicitation framework with draft reliability work, not a validated instrument."
+    next_step: "Run pilot and correction-battery reliability work before any validation claim."
+  - id: live_model_validation
+    claim: "The language, research, and reasoning organs are validated against a live local or hosted model."
+    status: not_claimed
+    artifact: "evidence/benchmarks_v082.json"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "Benchmark live_model status is not_run (Ollama unreachable in the sandbox). Fake-provider results measure memory and provenance plumbing, not model quality; live provider paths are mocked-HTTP tested."
+    next_step: "Run an approved live provider on B's hardware or API key and publish grounded-answer and failure numbers."
+  - id: canon_precision
+    claim: "Canon precision (the fraction of canons that are true or useful) is measured."
+    status: not_claimed
+    artifact: "docs/BENCHMARKS.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "Repo evidence measures canon count, distinctness (max pairwise overlap 0.159), and used survivals. It does not label canons against ground truth, so canon precision/recall are not claimed."
+    next_step: "Build a labeled canon corpus or use pilot/reference judgments to estimate precision with uncertainty."
+  - id: external_benchmark_validity
+    claim: "RHI Mynd has external benchmark results such as SWE-bench-class tasks or real conversational long-horizon runs."
+    status: not_claimed
+    artifact: "README.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "README states benchmarks are synthetic and no external benchmark has been run. Public ledgers use repo-document corpora, not real conversational input."
+    next_step: "Run longer-horizon real-input and external tasks once live-model and rater paths exist."
+  - id: consciousness_personhood
+    claim: "RHI Mynd establishes consciousness, personhood, or universal intelligence."
+    status: not_claimed
+    artifact: "docs/TRIO_INTEGRATION.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "The trio produces a record, elicits structured judgments, and maps evidence. That machinery does not by itself establish consciousness, personhood, or universal intelligence."
+    next_step: "Keep metaphysical claims outside the evidence register unless a falsifiable operational claim and measurement path are stated first."
+  - id: coherence_delta_properties
+    claim: "Coherence delta satisfies MVS-1 properties P1-P5 (totality, exact reflexivity, symmetry, off-surface locality, monotone response) on the test corpus over declared surfaces."
+    status: demonstrated
+    artifact: "tests/test_coherence.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Properties hold over complete records on declared surfaces. Delta measures agreement on the surface, not truth or correctness. Bands ALLOW/AMBER/VETO are declared but uncalibrated."
+    next_step: null
+  - id: coherence_separation
+    claim: "On a synthetic set, agreeing fragment pairs score delta >= 0.85 and contradictory pairs score 0.34-0.37 (all AMBER, none VETO); classes do not overlap but the uncalibrated VETO floor is never reached."
+    status: demonstrated
+    artifact: "evidence/coherence_separation_v090.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Synthetic pairs only (24 agreeing, 12 disagreeing). Not calibrated error rates; a one-number contradiction still agrees on most of the surface."
+    next_step: null
+  - id: coherence_calibration_p6
+    claim: "Coherence bands are calibrated against hand-labeled data (MVS-1 P6)."
+    status: not_claimed
+    artifact: "docs/9D_TO_15D_MAPPING.md"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "No labeled corpus exists. Delta is a candidate operational link for Contradiction Resolution and Loop Conflict only; it does not gate anything."
+    next_step: "Build a frozen hand-labeled corpus (>=2 labelers) and run P6 before any band is used as a gate."
+  - id: public_challenge
+    claim: "A public break-it challenge with runnable reproduction commands is published for the ledger, gates, rebirth invariants, research trust, and determinism."
+    status: demonstrated
+    artifact: "CHALLENGE.md"
+    verified: 2026-12-03
+    verified_by: live_retest
+    boundary: "Every reproduction command was executed against the shipped code at publication. No external attack results exist yet; the challenge is an invitation, not a result."
+    next_step: null

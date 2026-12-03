@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.9.0 — 2026-12-03
+
+Claims & Coherence: three integrations from a read-only audit
+of ASIN-HHC Agent Mesh, each with a falsifiable check.
+367 tests, conformance 12/12.
+
+- **Evidence register** (`EVIDENCE_REGISTER.yaml`): every public
+  claim carries a status (demonstrated / planned / open_defect /
+  not_claimed), an artifact a reader can open, and a
+  verification method. A test fails if any repo-relative
+  artifact path does not exist. 26 claims: 15 demonstrated,
+  1 planned, 3 open_defect, 7 not_claimed.
+- **Coherence Δ** (`rhi_mynd/coherence.py`): MVS-1-style
+  agreement over declared, versioned surfaces; Δ without a
+  surface raises. Properties P1–P5 proven by tests (totality,
+  exact reflexivity, symmetry, off-surface locality, monotone
+  response). Synthetic separation measured: agreeing pairs
+  Δ∈[0.85,1.0], contradictory pairs Δ∈[0.34,0.37] — classes do
+  not overlap, but contradictions land in AMBER, never VETO:
+  bands are declared, uncalibrated (P6 needs a labeled corpus;
+  not claimed). Candidate operational link for Contradiction
+  Resolution + Loop Conflict; gates nothing.
+- **Counter-vector discipline** (`rcap/CHALLENGE_DISCIPLINE.md`):
+  RCAP challenges require a target pointer, declared surface,
+  runnable counter-vector, and a falsification condition;
+  non-conforming challenges downgrade to findings. Pilot
+  protocol amended (response structure + publish-all-pairs
+  reporting; sealed references untouched).
+- **Public challenge** (`CHALLENGE.md`): five runnable attacks
+  against the ledger, gates, rebirth invariants, research
+  trust, and determinism; every reproduction command executed
+  at publication; publish-all-outcomes rule.
+
 ## 0.8.2 — 2026-12-02
 
 Provisional canons (Fix 1 completion attempt): canon status
