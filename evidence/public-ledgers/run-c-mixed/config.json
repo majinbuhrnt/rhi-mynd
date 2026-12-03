@@ -1,0 +1,15 @@
+{
+  "emissions_per_pulse": 2,
+  "idle_interval_s": 60,
+  "pattern_mode": "bigram",
+  "require_drag": false,
+  "threshold": 120.0,
+  "world": {
+    "allow_http": false,
+    "http_allowlist": [],
+    "http_enabled": false,
+    "inbox_dir": null,
+    "max_bytes": 262144,
+    "outbox_dir": null
+  }
+}

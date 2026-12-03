@@ -1,0 +1,62 @@
+{
+  "run": "run-a-framework",
+  "corpus_chunks": 83,
+  "pulses": 1201,
+  "ledger_entries": 14793,
+  "ledger_verify_ok": true,
+  "event_counts": {
+    "canon_ratified": 124,
+    "collapse_detected": 1024,
+    "contradiction_detected": 723,
+    "gate_decision": 2383,
+    "goal_completed": 66,
+    "goal_pushed": 66,
+    "input": 2532,
+    "loop_jitter": 1024,
+    "oct_update": 3026,
+    "production_matched": 132,
+    "rebirth_complete": 1024,
+    "rebirth_planned": 1024,
+    "relief_drop": 1,
+    "retrieval": 1201,
+    "rule_extracted": 20,
+    "rule_extraction_checked": 20,
+    "save_point": 2,
+    "session_start": 1,
+    "tick": 400
+  },
+  "canons": 124,
+  "fragments": 125,
+  "metrics9d": {
+    "values": {
+      "entropy": 1.0000000000000002,
+      "entropy_bits": 5.7279204545632,
+      "novelty": 53,
+      "oct_coherence": 1.0,
+      "divergence": 0.0160337668388812,
+      "goal_strength": 0,
+      "implicit_diversity": 1.0000000000000002,
+      "explicit_coverage": 0.13043478260869565,
+      "activation_variance": 1.1794206894357249,
+      "emergence_score": 0.03494432317824614
+    },
+    "inputs": {
+      "C": 53.0,
+      "M": 53,
+      "total_occurrences": 53,
+      "fragments": 125,
+      "canons": 124,
+      "divergence_source": "loop outputs (doc 18)",
+      "strength_variance_analog": 0.010044
+    },
+    "missing": {}
+  },
+  "oct": {
+    "C": 53.0,
+    "M": 53,
+    "collapsed": false
+  },
+  "unresolved_collapses": 0,
+  "rebirths": 1024,
+  "gate_denials": 652
+}
