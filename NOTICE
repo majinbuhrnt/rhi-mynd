@@ -1,0 +1,18 @@
+RHI Mynd
+Copyright (c) 2026 Bryan L Buhrman
+
+This software is licensed under the Mozilla Public License 2.0
+(see LICENSE). Copyright ownership remains with the author;
+the license grants the permissions stated in LICENSE and does
+not transfer ownership.
+
+Dated public record of authorship:
+- Zenodo concept DOI 10.5281/zenodo.24762731 (versions 0.5.0+)
+- GitHub: https://github.com/majinbuhrnt/rhi-mynd
+- PyPI: rhi-mynd
+
+The RHI Mynd/RCAP/15D trio documents in this repository
+(rcap/, 15d/, docs/) are copyright (c) 2026 Bryan L Buhrman.
+The 15D v3 paper and scoring sheet are published under
+CC BY 4.0 on their Zenodo record (DOI 10.5281/zenodo.24496719);
+RCAP300 under CC BY 4.0 (DOI 10.5281/zenodo.24315494).
