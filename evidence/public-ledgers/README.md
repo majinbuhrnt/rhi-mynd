@@ -19,10 +19,19 @@ run's `config.json`.
 | run-b-rcap-questions | Paragraphs of `rcap/source/RCAP_300_questions_extracted.txt` (2,055 chunks) | 13,312 | 743 | 239 | 0 |
 | run-c-mixed | Framework chunks + `examples/sample_notes.txt` lines + a fixed repetition line, alternating | 14,866 | 870 | 115 | 0 |
 
-Each run folder holds `ledger.jsonl` (the full hash-chained record),
-`ledger.jsonl.head` (head anchor), `savepoint.json` (final
-checksummed savepoint), `config.json`, and `run_summary.json`
-(event counts, final OCT state, 9D snapshot).
+Each run folder holds the full hash-chained record as
+`ledger.part-000.jsonl`, `ledger.part-001.jsonl`,
+`ledger.part-002.jsonl` (raw ledgers are 14–18 MB, split for
+hosting limits; `cat ledger.part-*.jsonl > ledger.jsonl` restores
+the exact bytes), `ledger.jsonl.head` (head anchor),
+`savepoint.json` (final checksummed savepoint), `config.json`, and
+`run_summary.json` (event counts, final OCT state, 9D snapshot).
+
+SHA-256 of the reassembled ledgers, for verification:
+
+- run-a-framework: `881521f641930b45070e059d20ad118e99c3eeca0961438ddad21e8f999f9d8a`
+- run-b-rcap-questions: `24c61fadaeecde2457453b1a675b9960eec955a15e519ff285ef4883f332cb63`
+- run-c-mixed: `07b452574995d5f8a030b988f161c60d70e54b27c8c19eb4d58574082fb4525e`
 
 Honest note on regime: run-a cycles only 83 chunks, so the same text
 re-enters constantly and collapse/rebirth fires often (1,024
