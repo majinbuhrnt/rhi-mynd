@@ -3,7 +3,7 @@
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 0.8.1](https://img.shields.io/badge/version-0.8.1-informational.svg)](CHANGELOG.md)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24768741-blue.svg)](https://doi.org/10.5281/zenodo.24768741)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24769357-blue.svg)](https://doi.org/10.5281/zenodo.24768741)
 [![Tests](https://img.shields.io/badge/tests-309%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
@@ -34,8 +34,8 @@ calibration — and honest limits below. Nothing is validated, and no
 
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v0.8.0, DOI
-[10.5281/zenodo.24768741](https://doi.org/10.5281/zenodo.24768741)
+**Zenodo:** RHI Mynd v0.8.1, DOI
+[10.5281/zenodo.24769357](https://doi.org/10.5281/zenodo.24769357)
 (all versions: 10.5281/zenodo.24762731).
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
