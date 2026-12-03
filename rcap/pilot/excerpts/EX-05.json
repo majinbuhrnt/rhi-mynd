@@ -1,0 +1,372 @@
+{
+  "excerpt_id": "EX-05",
+  "run": "run-b-rcap-questions",
+  "kind": "goal_completion",
+  "anchor_seq": 36,
+  "entries": [
+    {
+      "data": {
+        "kind": "loop:break",
+        "text": "original i domain identity continuity rcap 001 the referent of"
+      },
+      "event": "input",
+      "hash": "bc9611e92ae710d312b8c393b7982db5d26ae296704b8d7783504362cc93c46b",
+      "prev": "e7ea57c03c045ace050d2b3e80f92d97fdc194b2b8118de8d9d52bf41f907a8d",
+      "seq": 24,
+      "ts": "2026-12-03T00:37:53.087087+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:break"
+      },
+      "event": "gate_decision",
+      "hash": "9adcb91b2cabe856d96e3377a7a5ee14fd110dfc5da0ee11a559b9d3c1a01911",
+      "prev": "bc9611e92ae710d312b8c393b7982db5d26ae296704b8d7783504362cc93c46b",
+      "seq": 25,
+      "ts": "2026-12-03T00:37:53.087470+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:break",
+        "text": "original i domain identity continuity rcap 001 the referent of"
+      },
+      "event": "input",
+      "hash": "086d6d8cfe587585bdae6881cc36b5dec97965dc7824899ebc0ac2d113afe9d1",
+      "prev": "9adcb91b2cabe856d96e3377a7a5ee14fd110dfc5da0ee11a559b9d3c1a01911",
+      "seq": 26,
+      "ts": "2026-12-03T00:37:53.087731+00:00"
+    },
+    {
+      "data": {
+        "C": 184.0,
+        "M": 30,
+        "collapsed": true,
+        "drag": 0.16304347826086957,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "6bbde7ec4d5b84ae969e1b380336acb0de0bafd9c0363cd86fa97ced687eaaff",
+      "prev": "086d6d8cfe587585bdae6881cc36b5dec97965dc7824899ebc0ac2d113afe9d1",
+      "seq": 27,
+      "ts": "2026-12-03T00:37:53.088109+00:00"
+    },
+    {
+      "data": {
+        "C": 184.0,
+        "M": 30,
+        "T": 120.0,
+        "drag": 0.16304347826086957
+      },
+      "event": "collapse_detected",
+      "hash": "6a423078f68feaaa1f112df3f60f3be3f712e51b066ff187cea244ef292deeb7",
+      "prev": "6bbde7ec4d5b84ae969e1b380336acb0de0bafd9c0363cd86fa97ced687eaaff",
+      "seq": 28,
+      "ts": "2026-12-03T00:37:53.088449+00:00"
+    },
+    {
+      "data": {
+        "drop": [
+          "0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5",
+          "3ea004fcbc36c863800c556a1e52644692bf6a4158e9f326fcbee54899e63691",
+          "67d865e2cc5723d04be24989e017a79046deca09317b8a291d5b0570be947173",
+          "a9a9f638db3d1670a4b56e8b637c93a086aa9d21e2ca2bc115c89f8f6d80a4de",
+          "d2ea196203ca656ed3c9494992c26022d62cdbbb2d38fec95ab6a26d72c98d99",
+          "f00e18fdc87313ad95221fb69f7ef423ffbe1380ec661a5c55facf4f0f1ad2ad"
+        ],
+        "drop_count": 6,
+        "keep": [
+          "fdd6b1d4e6b844a66c6ceaf560ec6877b0e3bbe3e12e7674c5eaa6feba9693a4"
+        ],
+        "keep_count": 1
+      },
+      "event": "rebirth_planned",
+      "hash": "f10e4339c415591c430bd3d5fe51fa0323a2ffceb2b4a24e59b3474fc951eb03",
+      "prev": "6a423078f68feaaa1f112df3f60f3be3f712e51b066ff187cea244ef292deeb7",
+      "seq": 29,
+      "ts": "2026-12-03T00:37:53.088762+00:00"
+    },
+    {
+      "data": {
+        "coherence_cut_adjusted": 0,
+        "dropped": [
+          "0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5",
+          "3ea004fcbc36c863800c556a1e52644692bf6a4158e9f326fcbee54899e63691",
+          "67d865e2cc5723d04be24989e017a79046deca09317b8a291d5b0570be947173",
+          "a9a9f638db3d1670a4b56e8b637c93a086aa9d21e2ca2bc115c89f8f6d80a4de",
+          "d2ea196203ca656ed3c9494992c26022d62cdbbb2d38fec95ab6a26d72c98d99",
+          "f00e18fdc87313ad95221fb69f7ef423ffbe1380ec661a5c55facf4f0f1ad2ad"
+        ],
+        "echoes_cleared": 0,
+        "kept": [
+          "fdd6b1d4e6b844a66c6ceaf560ec6877b0e3bbe3e12e7674c5eaa6feba9693a4"
+        ],
+        "new_canons": [],
+        "post_oct": {
+          "C": 9.0,
+          "M": 9,
+          "collapsed": false,
+          "drag": 1.0,
+          "threshold": 120.0
+        },
+        "relief_dropped": [],
+        "selection_pressure": true
+      },
+      "event": "rebirth_complete",
+      "hash": "0a993a259c225fc7b19dfd0df2aa060b0b8050a3eb289fc34f6c7a0e0a41fba3",
+      "prev": "f10e4339c415591c430bd3d5fe51fa0323a2ffceb2b4a24e59b3474fc951eb03",
+      "seq": 30,
+      "ts": "2026-12-03T00:37:53.089136+00:00"
+    },
+    {
+      "data": {
+        "factor_max": 1.0988965541447842,
+        "factor_min": 0.7051069809565081,
+        "loops_jittered": 13
+      },
+      "event": "loop_jitter",
+      "hash": "aaeb072a870e7e448781c235bef0e52ba1aef1090a58c7f899c7f4f07ff45fd2",
+      "prev": "0a993a259c225fc7b19dfd0df2aa060b0b8050a3eb289fc34f6c7a0e0a41fba3",
+      "seq": 31,
+      "ts": "2026-12-03T00:37:53.089503+00:00"
+    },
+    {
+      "data": {
+        "C": 9.0,
+        "M": 9,
+        "collapsed": false,
+        "drag": 1.0,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "27077ea07aed4d0c19c507a54cd6545222d648c4d83bcd278105b80f58d838a7",
+      "prev": "aaeb072a870e7e448781c235bef0e52ba1aef1090a58c7f899c7f4f07ff45fd2",
+      "seq": 32,
+      "ts": "2026-12-03T00:37:53.089835+00:00"
+    },
+    {
+      "data": {
+        "kind": "scheduler"
+      },
+      "event": "tick",
+      "hash": "3c0543f556ef0c152a090aea9a0273c0b8abac8e92caeb49d93adf33ce86e669",
+      "prev": "27077ea07aed4d0c19c507a54cd6545222d648c4d83bcd278105b80f58d838a7",
+      "seq": 33,
+      "ts": "2026-12-03T00:37:53.090108+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "001 the",
+          "continuity rcap",
+          "domain i",
+          "i identity"
+        ],
+        "hits": [
+          {
+            "activation": 0.1017,
+            "hash": "fdd6b1d4e6b844a66c6ceaf560ec6877b0e3bbe3e12e7674c5eaa6feba9693a4"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "a07a1b27d9f3fc8856cacc8ab4c838968467aaa4739cae039b17c668814b4951",
+      "prev": "3c0543f556ef0c152a090aea9a0273c0b8abac8e92caeb49d93adf33ce86e669",
+      "seq": 34,
+      "ts": "2026-12-03T00:37:53.091238+00:00"
+    },
+    {
+      "data": {
+        "action": {
+          "kind": "reduce_pattern",
+          "target": null,
+          "type": "complete_goal"
+        },
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "production": "reduce_complete"
+      },
+      "event": "production_matched",
+      "hash": "417e106299616da5ba5d0afe6a43b4fbd9c0ab247ba550ae0a5af3e2b6a66947",
+      "prev": "a07a1b27d9f3fc8856cacc8ab4c838968467aaa4739cae039b17c668814b4951",
+      "seq": 35,
+      "ts": "2026-12-03T00:37:53.091646+00:00"
+    },
+    {
+      "data": {
+        "by": "reduce_complete",
+        "goal_id": 1,
+        "kind": "reduce_pattern",
+        "target": "referent of"
+      },
+      "event": "goal_completed",
+      "hash": "b327cadf121f71b17f887e5317a80eea146e4bb9697bbc615b98e1af6530d156",
+      "prev": "417e106299616da5ba5d0afe6a43b4fbd9c0ab247ba550ae0a5af3e2b6a66947",
+      "seq": 36,
+      "ts": "2026-12-03T00:37:53.091914+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mythic"
+      },
+      "event": "gate_decision",
+      "hash": "f3095ef1d35139586c6f2a48812ac3eaad0cc97d348502fd4ada8d71b789494a",
+      "prev": "b327cadf121f71b17f887e5317a80eea146e4bb9697bbc615b98e1af6530d156",
+      "seq": 37,
+      "ts": "2026-12-03T00:37:53.092880+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mythic",
+        "text": "domain i identity continuity rcap 001 referent of i"
+      },
+      "event": "input",
+      "hash": "506a8e0e0cabc148d4a294579e7d1a5763180cda980faa8b5b26ab34812a6e17",
+      "prev": "f3095ef1d35139586c6f2a48812ac3eaad0cc97d348502fd4ada8d71b789494a",
+      "seq": 38,
+      "ts": "2026-12-03T00:37:53.093136+00:00"
+    },
+    {
+      "data": {
+        "C": 31.0,
+        "M": 10,
+        "collapsed": false,
+        "drag": 0.3225806451612903,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "ea658e8320c6221fc4647077028c603af08c3f16b0090af507c418217943c5e7",
+      "prev": "506a8e0e0cabc148d4a294579e7d1a5763180cda980faa8b5b26ab34812a6e17",
+      "seq": 39,
+      "ts": "2026-12-03T00:37:53.093560+00:00"
+    },
+    {
+      "data": {
+        "kind": "public-corpus",
+        "text": "Develop a definition without relying initially on your name, profession, relationships, memories, physical form, or labels assigned by others."
+      },
+      "event": "input",
+      "hash": "c12970b7312c58d6a3a49bcd1deff21f7c5ce3597d79cb69053f8ca08fe24959",
+      "prev": "ea658e8320c6221fc4647077028c603af08c3f16b0090af507c418217943c5e7",
+      "seq": 40,
+      "ts": "2026-12-03T00:37:53.093841+00:00"
+    },
+    {
+      "data": {
+        "C": 49.0,
+        "M": 28,
+        "collapsed": false,
+        "drag": 0.5714285714285714,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "13ba61e8a32f3546150e6da8fcbb760979d35627bd0b5fabe6273d29064b16d6",
+      "prev": "c12970b7312c58d6a3a49bcd1deff21f7c5ce3597d79cb69053f8ca08fe24959",
+      "seq": 41,
+      "ts": "2026-12-03T00:37:53.094202+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "develop",
+          "a",
+          "definition",
+          "without"
+        ],
+        "hits": [
+          {
+            "activation": 0.1823,
+            "hash": "f00e18fdc87313ad95221fb69f7ef423ffbe1380ec661a5c55facf4f0f1ad2ad"
+          },
+          {
+            "activation": 0.1066,
+            "hash": "0ce081b180c2052f5c592bbc99c47d90e269e79c58444d32c9a5c6f70f334ab9"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "95189e964a9b43c7a6aabe022526b70d160c20e9f4f5ac00f6d6e2cf5162913d",
+      "prev": "13ba61e8a32f3546150e6da8fcbb760979d35627bd0b5fabe6273d29064b16d6",
+      "seq": 42,
+      "ts": "2026-12-03T00:37:53.096199+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mirror.long"
+      },
+      "event": "gate_decision",
+      "hash": "c4c73a2307a843695e226a3c5ae2f768b0a41ea398eea85751ea7616d525b195",
+      "prev": "95189e964a9b43c7a6aabe022526b70d160c20e9f4f5ac00f6d6e2cf5162913d",
+      "seq": 43,
+      "ts": "2026-12-03T00:37:53.097229+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mirror.long",
+        "text": "develop definition without relying initially profession relationships memories physical labels assigned others"
+      },
+      "event": "input",
+      "hash": "ef52ab52776a2af18d02b77146b825b33e5f5c3e3b2c2cb51ac05e2e21dd82c9",
+      "prev": "c4c73a2307a843695e226a3c5ae2f768b0a41ea398eea85751ea7616d525b195",
+      "seq": 44,
+      "ts": "2026-12-03T00:37:53.097567+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:identity.long"
+      },
+      "event": "gate_decision",
+      "hash": "0add3ff8e5d439bfbe4e9255266cc7638146f46bc9266a9dec2fd66d7d78cafc",
+      "prev": "ef52ab52776a2af18d02b77146b825b33e5f5c3e3b2c2cb51ac05e2e21dd82c9",
+      "seq": 45,
+      "ts": "2026-12-03T00:37:53.097887+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:identity.long",
+        "text": "domain identity continuity referent"
+      },
+      "event": "input",
+      "hash": "e2d06d72a7b40b8774d37445824e430ac7db9d9024a6258e2da88b056f21ef8e",
+      "prev": "0add3ff8e5d439bfbe4e9255266cc7638146f46bc9266a9dec2fd66d7d78cafc",
+      "seq": 46,
+      "ts": "2026-12-03T00:37:53.098163+00:00"
+    },
+    {
+      "data": {
+        "C": 81.0,
+        "M": 34,
+        "collapsed": false,
+        "drag": 0.41975308641975306,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "76298218c651089879bf139a77a1dec442173803911110f78aee135f57513a34",
+      "prev": "e2d06d72a7b40b8774d37445824e430ac7db9d9024a6258e2da88b056f21ef8e",
+      "seq": 47,
+      "ts": "2026-12-03T00:37:53.098599+00:00"
+    },
+    {
+      "data": {
+        "kind": "public-corpus",
+        "text": "1.\u200b Identify every component of your definition. 2.\u200b Classify each component as observed, inferred, assumed, or philosophically proposed. 3.\u200b Identify the evidence supporting each component. 4.\u200b Construct an alternative definition that could also explain your experience. 5.\u200b Identify what evidence would distinguish the alternatives. 6.\u200b Revisit your definition after examining the strongest counter"
+      },
+      "event": "input",
+      "hash": "0b257fbd25909120f9556bbde6b45078dd918563f70eb80d9da6d2bb49101f5f",
+      "prev": "76298218c651089879bf139a77a1dec442173803911110f78aee135f57513a34",
+      "seq": 48,
+      "ts": "2026-12-03T00:37:53.098902+00:00"
+    }
+  ]
+}

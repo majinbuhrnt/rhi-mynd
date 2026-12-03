@@ -1,0 +1,112 @@
+[
+  {
+    "excerpt_id": "EX-01",
+    "run": "run-b-rcap-questions",
+    "kind": "collapse_rebirth",
+    "description": "A collapse completes: rebirth with survivors and canon ratification check",
+    "anchor_seq": 30,
+    "window": [
+      18,
+      42
+    ]
+  },
+  {
+    "excerpt_id": "EX-02",
+    "run": "run-a-framework",
+    "kind": "gate_denial",
+    "description": "Lattice gate blocks an emission",
+    "anchor_seq": 18,
+    "window": [
+      6,
+      30
+    ]
+  },
+  {
+    "excerpt_id": "EX-03",
+    "run": "run-c-mixed",
+    "kind": "contradiction",
+    "description": "SOAR contradiction check fires",
+    "anchor_seq": 59,
+    "window": [
+      47,
+      71
+    ]
+  },
+  {
+    "excerpt_id": "EX-04",
+    "run": "run-b-rcap-questions",
+    "kind": "rule_extraction",
+    "description": "CLARION extracts a rule from ledger history",
+    "anchor_seq": 107,
+    "window": [
+      95,
+      119
+    ]
+  },
+  {
+    "excerpt_id": "EX-05",
+    "run": "run-b-rcap-questions",
+    "kind": "goal_completion",
+    "description": "A SOAR goal completes",
+    "anchor_seq": 36,
+    "window": [
+      24,
+      48
+    ]
+  },
+  {
+    "excerpt_id": "EX-06",
+    "run": "run-c-mixed",
+    "kind": "retrieval",
+    "description": "Memory retrieval during ordinary operation",
+    "anchor_seq": 511,
+    "window": [
+      499,
+      523
+    ]
+  },
+  {
+    "excerpt_id": "EX-07",
+    "run": "run-a-framework",
+    "kind": "oct_crossing",
+    "description": "OCT-1 coherence crosses threshold T=120",
+    "anchor_seq": 9,
+    "window": [
+      0,
+      21
+    ]
+  },
+  {
+    "excerpt_id": "EX-08",
+    "run": "run-c-mixed",
+    "kind": "goal_push",
+    "description": "SOAR pushes a goal during ordinary mixed-regime operation",
+    "anchor_seq": 2136,
+    "window": [
+      2124,
+      2148
+    ]
+  },
+  {
+    "excerpt_id": "EX-09",
+    "run": "run-b-rcap-questions",
+    "kind": "production",
+    "description": "SOAR production fires on real memory state",
+    "anchor_seq": 1552,
+    "window": [
+      1540,
+      1564
+    ]
+  },
+  {
+    "excerpt_id": "EX-10",
+    "run": "run-c-mixed",
+    "kind": "midrun_rebirth",
+    "description": "Mid-run rebirth: canon stability across the run",
+    "anchor_seq": 7599,
+    "window": [
+      7587,
+      7611
+    ]
+  }
+]

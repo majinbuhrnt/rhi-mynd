@@ -1,0 +1,455 @@
+{
+  "excerpt_id": "EX-08",
+  "run": "run-c-mixed",
+  "kind": "goal_push",
+  "anchor_seq": 2136,
+  "entries": [
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mythic.rare"
+      },
+      "event": "gate_decision",
+      "hash": "97724aeab7721c77303b42a33d6faca45eb8c4896c92cd7a5c1bba28f41b24d0",
+      "prev": "098ea3fa872dd09627b25f6eff37b8480a1e994ee52c793a1583229fc5396950",
+      "seq": 2124,
+      "ts": "2026-12-03T00:43:01.103200+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mythic.rare",
+        "text": "status shipped working framework trial build blocking rulings recorded validated public lineage formerly called archive rulings delegated build blocking questions correct ruling needed"
+      },
+      "event": "input",
+      "hash": "b3c823cc0c42cc7da4a7fe5589db2e5d9264f34f4a22409a3a4f1976c0eb6dcb",
+      "prev": "97724aeab7721c77303b42a33d6faca45eb8c4896c92cd7a5c1bba28f41b24d0",
+      "seq": 2125,
+      "ts": "2026-12-03T00:43:01.103419+00:00"
+    },
+    {
+      "data": {
+        "C": 187.0,
+        "M": 103,
+        "collapsed": true,
+        "drag": 0.5508021390374331,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "6da14a40cad29620da8a221eb718c9b3389be3a242710f5d2180d53ec91b2e19",
+      "prev": "b3c823cc0c42cc7da4a7fe5589db2e5d9264f34f4a22409a3a4f1976c0eb6dcb",
+      "seq": 2126,
+      "ts": "2026-12-03T00:43:01.103889+00:00"
+    },
+    {
+      "data": {
+        "C": 187.0,
+        "M": 103,
+        "T": 120.0,
+        "drag": 0.5508021390374331
+      },
+      "event": "collapse_detected",
+      "hash": "1b7899c86bbfa39b696aeb20cb249fe140bda355d599dd3b2df920d9181de4a8",
+      "prev": "6da14a40cad29620da8a221eb718c9b3389be3a242710f5d2180d53ec91b2e19",
+      "seq": 2127,
+      "ts": "2026-12-03T00:43:01.104765+00:00"
+    },
+    {
+      "data": {
+        "drop": [
+          "cdfb8ef9f3f0f4b14e1d91200ab9f413bac7478a3fb2c7e7e876790795359041"
+        ],
+        "drop_count": 1,
+        "keep": [
+          "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8",
+          "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002",
+          "0cdce667f6e849c6df992144158158c99c5a115ef4554379737d3120b73358e7",
+          "198f80d325e9bee8b3160a961cf195522090fbb90f259b7f1295452ea7a96cb5",
+          "2167f3628c2056411123bfeed763997b1136a2ea4d5acbfef041d222f92ee231",
+          "265c4b33f0641b317bc517e9133d660dbe3c3919b1fa32f9c7fab8217146cae3",
+          "2bb503d945a455afe27f264184da4908a1c8d363e475563ca7023aea8234ae31",
+          "2e5d5e2a3b6f93f4586e8745112c11d9f6d7079ee094f98ed671d693cac08493",
+          "399b1497423af7c19908d2220b2cbafc233f01bbbc2046924b37c043423daa38",
+          "4706bd17f386bf79c94c8082d8aad7d547a43580ec7b81f36e6fa2e8fa833615",
+          "64c84e8954b231d946c9bcae4c84caa0c9aa2e9f579558c0c625d7044ed84eee",
+          "65a7cf467b2ad824fb5e53fa948ff4765b68b602ae9e961b8080d4662022f68e",
+          "69f33881f1e60cb44887724eef4364b1eb054ad3798064045a622b0b9ead1cb2",
+          "71f1d2d520c688539213ad2aecb606097aabf5e250703ca7371843e65dbfcf41",
+          "78a5654414a1a1fb4f33ca8eee952d752cf3eceb9d5cb8bd21b7709e89f2074e",
+          "7fe785b108784b85fdb8828bcd3cf04f6f8c44cdb03b9f8c2c0657eb913113ad",
+          "853a76056fbb5d3e2bf9617c61286ca89fdcd0ff7f48f31e20041e9020a383b3",
+          "8cf808a836c3eaffefa043e40fb23590c2917f17070e73b3bdcf094738eea1f5",
+          "96b02db05944755f92741489a2ad096ca4b3e04c2e530aad3a3026f7685f8d9e",
+          "9ce9c21184e33ab1b209d7b038986f5d629064124af9e687596cfd07fe8c1fa0",
+          "9d91ddcdf855a61ea3f5361ec0caf82fd32804d6f34c14c04bede968a7dd69cd",
+          "a9f3c3389cb4d81241d8456cd86f860c04654ade2b27c485733fc4fcf668622b",
+          "c18e45b6bb7151821c8e01618d54448964d0bb5527754c48f8cd9c50d0c3b04c",
+          "c304df8ad6a2473a1bfbc7480e778cc782c933ab3c02252399ef636626aaa7a4",
+          "c40cfeeb55578293db847d1f036eef6ef55932ca9250f01debe201f33cb087b7",
+          "c9bcf8e41081f5b92c2564c79c4ffbf4c1c04ffc0f83fc14ad09221572ff7ded",
+          "dcd727041e09483e10f672d1bd0246250047e39a6aa0e4e472942b756a591042",
+          "ddaa794dc9eacd259e8919b0038cf73ce597c175ea092fdb20ca2593223cd710",
+          "e39f3e52a48a057a6d02962a204e6903df4611714f2bae0fdff5d284ebadc0c2",
+          "e7e671b207d69a42e1703597e5dcce05e5789946cd26649e93d078ffa46d2a09",
+          "ff80c9ff97ad6d525b67b5acf554eadc8be69002147617179b1689a01ebe6b45"
+        ],
+        "keep_count": 31
+      },
+      "event": "rebirth_planned",
+      "hash": "5435f35404428debd1ffd59b4fd7c7bb5726c0f24f8b2e7b943c61a5a6ee5467",
+      "prev": "1b7899c86bbfa39b696aeb20cb249fe140bda355d599dd3b2df920d9181de4a8",
+      "seq": 2128,
+      "ts": "2026-12-03T00:43:01.105098+00:00"
+    },
+    {
+      "data": {
+        "hash": "853a76056fbb5d3e2bf9617c61286ca89fdcd0ff7f48f31e20041e9020a383b3",
+        "survivals": 3,
+        "text": "Entropy, novelty (count of count-1 patterns), divergence (unique / total loop outputs), goal strength (\u03a3 goals), implicit diversity, explicit coverage, activation variance, OCT coherence (C/M under OCT-1), emergence score = entropy \u00d7 divergence \u00d7 implicit diversity \u00d7 (1 + goal strength/10) \u00d7 (1 + activation variance)."
+      },
+      "event": "canon_ratified",
+      "hash": "5a538ef2496dd2e6ec11c3344f58332bd3233d6f8ac624d2005bc79701d521a0",
+      "prev": "5435f35404428debd1ffd59b4fd7c7bb5726c0f24f8b2e7b943c61a5a6ee5467",
+      "seq": 2129,
+      "ts": "2026-12-03T00:43:01.105472+00:00"
+    },
+    {
+      "data": {
+        "coherence_cut_adjusted": 0,
+        "dropped": [
+          "cdfb8ef9f3f0f4b14e1d91200ab9f413bac7478a3fb2c7e7e876790795359041"
+        ],
+        "echoes_cleared": 2,
+        "kept": [
+          "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8",
+          "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002",
+          "0cdce667f6e849c6df992144158158c99c5a115ef4554379737d3120b73358e7",
+          "198f80d325e9bee8b3160a961cf195522090fbb90f259b7f1295452ea7a96cb5",
+          "2167f3628c2056411123bfeed763997b1136a2ea4d5acbfef041d222f92ee231",
+          "265c4b33f0641b317bc517e9133d660dbe3c3919b1fa32f9c7fab8217146cae3",
+          "2bb503d945a455afe27f264184da4908a1c8d363e475563ca7023aea8234ae31",
+          "2e5d5e2a3b6f93f4586e8745112c11d9f6d7079ee094f98ed671d693cac08493",
+          "399b1497423af7c19908d2220b2cbafc233f01bbbc2046924b37c043423daa38",
+          "4706bd17f386bf79c94c8082d8aad7d547a43580ec7b81f36e6fa2e8fa833615",
+          "64c84e8954b231d946c9bcae4c84caa0c9aa2e9f579558c0c625d7044ed84eee",
+          "65a7cf467b2ad824fb5e53fa948ff4765b68b602ae9e961b8080d4662022f68e",
+          "69f33881f1e60cb44887724eef4364b1eb054ad3798064045a622b0b9ead1cb2",
+          "71f1d2d520c688539213ad2aecb606097aabf5e250703ca7371843e65dbfcf41",
+          "78a5654414a1a1fb4f33ca8eee952d752cf3eceb9d5cb8bd21b7709e89f2074e",
+          "7fe785b108784b85fdb8828bcd3cf04f6f8c44cdb03b9f8c2c0657eb913113ad",
+          "853a76056fbb5d3e2bf9617c61286ca89fdcd0ff7f48f31e20041e9020a383b3",
+          "8cf808a836c3eaffefa043e40fb23590c2917f17070e73b3bdcf094738eea1f5",
+          "96b02db05944755f92741489a2ad096ca4b3e04c2e530aad3a3026f7685f8d9e",
+          "9ce9c21184e33ab1b209d7b038986f5d629064124af9e687596cfd07fe8c1fa0",
+          "9d91ddcdf855a61ea3f5361ec0caf82fd32804d6f34c14c04bede968a7dd69cd",
+          "a9f3c3389cb4d81241d8456cd86f860c04654ade2b27c485733fc4fcf668622b",
+          "c18e45b6bb7151821c8e01618d54448964d0bb5527754c48f8cd9c50d0c3b04c",
+          "c304df8ad6a2473a1bfbc7480e778cc782c933ab3c02252399ef636626aaa7a4",
+          "c40cfeeb55578293db847d1f036eef6ef55932ca9250f01debe201f33cb087b7",
+          "c9bcf8e41081f5b92c2564c79c4ffbf4c1c04ffc0f83fc14ad09221572ff7ded",
+          "dcd727041e09483e10f672d1bd0246250047e39a6aa0e4e472942b756a591042",
+          "ddaa794dc9eacd259e8919b0038cf73ce597c175ea092fdb20ca2593223cd710",
+          "e39f3e52a48a057a6d02962a204e6903df4611714f2bae0fdff5d284ebadc0c2",
+          "e7e671b207d69a42e1703597e5dcce05e5789946cd26649e93d078ffa46d2a09",
+          "ff80c9ff97ad6d525b67b5acf554eadc8be69002147617179b1689a01ebe6b45"
+        ],
+        "new_canons": [
+          "853a76056fbb5d3e2bf9617c61286ca89fdcd0ff7f48f31e20041e9020a383b3"
+        ],
+        "post_oct": {
+          "C": 0.0,
+          "M": 0,
+          "collapsed": false,
+          "drag": 1.0,
+          "threshold": 120.0
+        },
+        "relief_dropped": [],
+        "selection_pressure": true
+      },
+      "event": "rebirth_complete",
+      "hash": "18a0d4678a13f2e3b104ae29377d6d0dda2889b1b81a2dede54862adeaf4652b",
+      "prev": "5a538ef2496dd2e6ec11c3344f58332bd3233d6f8ac624d2005bc79701d521a0",
+      "seq": 2130,
+      "ts": "2026-12-03T00:43:01.105724+00:00"
+    },
+    {
+      "data": {
+        "factor_max": 1.0598147398783944,
+        "factor_min": 0.7104890129655502,
+        "loops_jittered": 13
+      },
+      "event": "loop_jitter",
+      "hash": "d80897e146fcc97fb4017f1ecb564c785f2ca80460034cbcfd26d549b4560534",
+      "prev": "18a0d4678a13f2e3b104ae29377d6d0dda2889b1b81a2dede54862adeaf4652b",
+      "seq": 2131,
+      "ts": "2026-12-03T00:43:01.105988+00:00"
+    },
+    {
+      "data": {
+        "C": 0.0,
+        "M": 0,
+        "collapsed": false,
+        "drag": 1.0,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "19bfb9d74da45973fb721f61f90acc2bf277b9b9488752a651946d80c13439e6",
+      "prev": "d80897e146fcc97fb4017f1ecb564c785f2ca80460034cbcfd26d549b4560534",
+      "seq": 2132,
+      "ts": "2026-12-03T00:43:01.106234+00:00"
+    },
+    {
+      "data": {
+        "kind": "scheduler"
+      },
+      "event": "tick",
+      "hash": "777fb71abad997e3ae0c72fd12a997fa1c829ac7239534182552981261288997",
+      "prev": "19bfb9d74da45973fb721f61f90acc2bf277b9b9488752a651946d80c13439e6",
+      "seq": 2133,
+      "ts": "2026-12-03T00:43:01.106520+00:00"
+    },
+    {
+      "data": {
+        "cues": [],
+        "hits": [
+          {
+            "activation": 1.9574,
+            "hash": "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8"
+          },
+          {
+            "activation": 0.2901,
+            "hash": "ff80c9ff97ad6d525b67b5acf554eadc8be69002147617179b1689a01ebe6b45"
+          },
+          {
+            "activation": 0.1288,
+            "hash": "c40cfeeb55578293db847d1f036eef6ef55932ca9250f01debe201f33cb087b7"
+          },
+          {
+            "activation": -0.2528,
+            "hash": "e39f3e52a48a057a6d02962a204e6903df4611714f2bae0fdff5d284ebadc0c2"
+          },
+          {
+            "activation": -0.8633,
+            "hash": "71f1d2d520c688539213ad2aecb606097aabf5e250703ca7371843e65dbfcf41"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "731bebf1ba17e505bca0e50818cfe84e86ee07a7b458d6a0d4c13cb8fa8616ec",
+      "prev": "777fb71abad997e3ae0c72fd12a997fa1c829ac7239534182552981261288997",
+      "seq": 2134,
+      "ts": "2026-12-03T00:43:01.131593+00:00"
+    },
+    {
+      "data": {
+        "action": {
+          "kind": "seek_novelty",
+          "priority": 1.0,
+          "target": null,
+          "type": "push_goal"
+        },
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "production": "novelty_seek"
+      },
+      "event": "production_matched",
+      "hash": "203ccec7aa4d2c337e9f893536aa1e624470f9585e4d6d86118172caaa46fdf4",
+      "prev": "731bebf1ba17e505bca0e50818cfe84e86ee07a7b458d6a0d4c13cb8fa8616ec",
+      "seq": 2135,
+      "ts": "2026-12-03T00:43:01.132223+00:00"
+    },
+    {
+      "data": {
+        "by": "novelty_seek",
+        "goal_id": 21,
+        "kind": "seek_novelty",
+        "priority": 1.0,
+        "target": null
+      },
+      "event": "goal_pushed",
+      "hash": "c3c5785be6440466f693605fbc1006f3fd6ebdbb4603f2f5b7703fac5eff1f97",
+      "prev": "203ccec7aa4d2c337e9f893536aa1e624470f9585e4d6d86118172caaa46fdf4",
+      "seq": 2136,
+      "ts": "2026-12-03T00:43:01.132514+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:break"
+      },
+      "event": "gate_decision",
+      "hash": "88dbfa759952681fc50e56c4cf152dec17641ad2d3e59e17da45b2d0da242218",
+      "prev": "c3c5785be6440466f693605fbc1006f3fd6ebdbb4603f2f5b7703fac5eff1f97",
+      "seq": 2137,
+      "ts": "2026-12-03T00:43:01.158028+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:break",
+        "text": "patterns fields repeat he fixed the gate with wire and an old hinge then walked long road home through"
+      },
+      "event": "input",
+      "hash": "7506ee04ea97d53dd9030822c5883d135a793d4249cf73f054a30ae904de9b94",
+      "prev": "88dbfa759952681fc50e56c4cf152dec17641ad2d3e59e17da45b2d0da242218",
+      "seq": 2138,
+      "ts": "2026-12-03T00:43:01.158561+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mythic.rare"
+      },
+      "event": "gate_decision",
+      "hash": "bd21734550ed9a53dbcbc80665f514f5cb60be1adae777e5a4abf66bceecb094",
+      "prev": "7506ee04ea97d53dd9030822c5883d135a793d4249cf73f054a30ae904de9b94",
+      "seq": 2139,
+      "ts": "2026-12-03T00:43:01.158921+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mythic.rare",
+        "text": "status shipped working framework trial build blocking rulings recorded validated public lineage formerly called archive rulings delegated build blocking questions correct ruling needed"
+      },
+      "event": "input",
+      "hash": "f15f50c8877b635bad7397db8e2ff3ada232e9f15249ce5721f5c77d1c63d04c",
+      "prev": "bd21734550ed9a53dbcbc80665f514f5cb60be1adae777e5a4abf66bceecb094",
+      "seq": 2140,
+      "ts": "2026-12-03T00:43:01.159229+00:00"
+    },
+    {
+      "data": {
+        "C": 42.0,
+        "M": 39,
+        "collapsed": false,
+        "drag": 0.9285714285714286,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "15fd9741c0af1ffc5db2534048435633a0eb188f1d5fbd557b852f421dda9125",
+      "prev": "f15f50c8877b635bad7397db8e2ff3ada232e9f15249ce5721f5c77d1c63d04c",
+      "seq": 2141,
+      "ts": "2026-12-03T00:43:01.159639+00:00"
+    },
+    {
+      "data": {
+        "kind": "public-corpus",
+        "text": "The system holds the pattern and the pattern holds the system, said the keeper, watching the tide gauges climb."
+      },
+      "event": "input",
+      "hash": "fd463720a05b564821896ea647dbd7bdd7bebda6956e86bf4b9f7970dbd8abcf",
+      "prev": "15fd9741c0af1ffc5db2534048435633a0eb188f1d5fbd557b852f421dda9125",
+      "seq": 2142,
+      "ts": "2026-12-03T00:43:01.160108+00:00"
+    },
+    {
+      "data": {
+        "C": 66.0,
+        "M": 54,
+        "collapsed": false,
+        "drag": 0.8181818181818182,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "6ae40992b377ad1779afef1648a45d93925595b874a13f9f2dcf306373ba4a9b",
+      "prev": "fd463720a05b564821896ea647dbd7bdd7bebda6956e86bf4b9f7970dbd8abcf",
+      "seq": 2143,
+      "ts": "2026-12-03T00:43:01.160411+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "the",
+          "system",
+          "holds",
+          "the"
+        ],
+        "hits": [
+          {
+            "activation": 2.2539,
+            "hash": "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8"
+          },
+          {
+            "activation": 1.5972,
+            "hash": "2e5d5e2a3b6f93f4586e8745112c11d9f6d7079ee094f98ed671d693cac08493"
+          },
+          {
+            "activation": 0.7415,
+            "hash": "ff80c9ff97ad6d525b67b5acf554eadc8be69002147617179b1689a01ebe6b45"
+          },
+          {
+            "activation": 0.1695,
+            "hash": "c40cfeeb55578293db847d1f036eef6ef55932ca9250f01debe201f33cb087b7"
+          },
+          {
+            "activation": 0.0759,
+            "hash": "198f80d325e9bee8b3160a961cf195522090fbb90f259b7f1295452ea7a96cb5"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "58800aa23d285e924c3233b454bd940bad43ed75f88470731d7144dbf6db59e3",
+      "prev": "6ae40992b377ad1779afef1648a45d93925595b874a13f9f2dcf306373ba4a9b",
+      "seq": 2144,
+      "ts": "2026-12-03T00:43:01.201144+00:00"
+    },
+    {
+      "data": {
+        "action": {
+          "kind": "seek_novelty",
+          "target": null,
+          "type": "complete_goal"
+        },
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "production": "novelty_complete"
+      },
+      "event": "production_matched",
+      "hash": "cd07150f6492cdfe3b0bb2f7e79875ade143f4dd3b968ed4327fa142497154cb",
+      "prev": "58800aa23d285e924c3233b454bd940bad43ed75f88470731d7144dbf6db59e3",
+      "seq": 2145,
+      "ts": "2026-12-03T00:43:01.201889+00:00"
+    },
+    {
+      "data": {
+        "by": "novelty_complete",
+        "goal_id": 21,
+        "kind": "seek_novelty",
+        "target": null
+      },
+      "event": "goal_completed",
+      "hash": "447ac0044bae79bf2936318a97aeef799f7e3c0c2abd4ee018f7fe9dccdd3eca",
+      "prev": "cd07150f6492cdfe3b0bb2f7e79875ade143f4dd3b968ed4327fa142497154cb",
+      "seq": 2146,
+      "ts": "2026-12-03T00:43:01.202179+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:spiral.rare"
+      },
+      "event": "gate_decision",
+      "hash": "f38362963432be39007e1aa97cdb3e807d5de21a4d338e66df2180fe48c78855",
+      "prev": "447ac0044bae79bf2936318a97aeef799f7e3c0c2abd4ee018f7fe9dccdd3eca",
+      "seq": 2147,
+      "ts": "2026-12-03T00:43:01.223551+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:spiral.rare",
+        "text": "no clean implementation of any component exists the chain's code is toy code documented bugs see per component notes needed a clean stdlib only rewrite of c1 c9 the listed bugs fixed run locally logs before any architecture claim is tested no run log exists for any component at scale needed timestamped run logs not asserted output blocks no implementation"
+      },
+      "event": "input",
+      "hash": "983c92510cb1beb1c21528e542ca183a5b1859d082cc2476b1fa898fb38df004",
+      "prev": "f38362963432be39007e1aa97cdb3e807d5de21a4d338e66df2180fe48c78855",
+      "seq": 2148,
+      "ts": "2026-12-03T00:43:01.223956+00:00"
+    }
+  ]
+}

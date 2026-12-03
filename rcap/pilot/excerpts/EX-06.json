@@ -1,0 +1,441 @@
+{
+  "excerpt_id": "EX-06",
+  "run": "run-c-mixed",
+  "kind": "retrieval",
+  "anchor_seq": 511,
+  "entries": [
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mirror"
+      },
+      "event": "gate_decision",
+      "hash": "8e58c693ae10e1df5910ac72fcc6aed47e8ac52090482ac6efedb0b0c95b4f41",
+      "prev": "353ce90f160d95b14c9fab4f0886422f77d09f8311efec0c5109fabb02fc398d",
+      "seq": 499,
+      "ts": "2026-12-03T00:42:54.609723+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mirror",
+        "text": "no 15d score has ever been computed from a real rhi mynd run under the v3 scale needed logged runs scored under v3 dimension scores evidence per dimension and uncertainty stated the 9d definitions have never been computed from a real run either needed the same plus the dimension by dimension 9d 15d operational mapping q9 lineage resolved 2026 12 02 9d evolved into 15d"
+      },
+      "event": "input",
+      "hash": "f385afc3a9f03d31fc0f65f11f3a63cfd6a96e8d453be580a1f91e9cf20bef79",
+      "prev": "8e58c693ae10e1df5910ac72fcc6aed47e8ac52090482ac6efedb0b0c95b4f41",
+      "seq": 500,
+      "ts": "2026-12-03T00:42:54.610131+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mythic.long"
+      },
+      "event": "gate_decision",
+      "hash": "52c4ec4eff25c8b0311fd657111e62520e8bd0c0200049a2249405e1ff1477d2",
+      "prev": "f385afc3a9f03d31fc0f65f11f3a63cfd6a96e8d453be580a1f91e9cf20bef79",
+      "seq": 501,
+      "ts": "2026-12-03T00:42:54.610526+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mythic.long",
+        "text": "status shipped working framework trial build blocking rulings recorded validated public lineage formerly called archive rulings delegated build blocking questions correct ruling needed"
+      },
+      "event": "input",
+      "hash": "2b0f638ab5c8024829e0105c39c28fea035fae271ae54c32f847bbab669e22a4",
+      "prev": "52c4ec4eff25c8b0311fd657111e62520e8bd0c0200049a2249405e1ff1477d2",
+      "seq": 502,
+      "ts": "2026-12-03T00:42:54.610814+00:00"
+    },
+    {
+      "data": {
+        "C": 311.0,
+        "M": 83,
+        "collapsed": true,
+        "drag": 0.26688102893890675,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "c8d3b35577703afa7b3867d3cd9eeb3cccbb35c6317b81b041c7fbb8107b0c8d",
+      "prev": "2b0f638ab5c8024829e0105c39c28fea035fae271ae54c32f847bbab669e22a4",
+      "seq": 503,
+      "ts": "2026-12-03T00:42:54.611319+00:00"
+    },
+    {
+      "data": {
+        "C": 311.0,
+        "M": 83,
+        "T": 120.0,
+        "drag": 0.26688102893890675
+      },
+      "event": "collapse_detected",
+      "hash": "b8908946f47044661c214dfcdd0d7e99fbce269b8b41b60bc0447c6349764f09",
+      "prev": "c8d3b35577703afa7b3867d3cd9eeb3cccbb35c6317b81b041c7fbb8107b0c8d",
+      "seq": 504,
+      "ts": "2026-12-03T00:42:54.611755+00:00"
+    },
+    {
+      "data": {
+        "drop": [
+          "35c591e19c7c8ec2bedd02c7a16082aaf086986f137b2792732d59309f2852b6"
+        ],
+        "drop_count": 1,
+        "keep": [
+          "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8",
+          "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002",
+          "198f80d325e9bee8b3160a961cf195522090fbb90f259b7f1295452ea7a96cb5",
+          "2167f3628c2056411123bfeed763997b1136a2ea4d5acbfef041d222f92ee231",
+          "265c4b33f0641b317bc517e9133d660dbe3c3919b1fa32f9c7fab8217146cae3",
+          "2bb503d945a455afe27f264184da4908a1c8d363e475563ca7023aea8234ae31",
+          "2e5d5e2a3b6f93f4586e8745112c11d9f6d7079ee094f98ed671d693cac08493",
+          "65a7cf467b2ad824fb5e53fa948ff4765b68b602ae9e961b8080d4662022f68e",
+          "71f1d2d520c688539213ad2aecb606097aabf5e250703ca7371843e65dbfcf41",
+          "9ce9c21184e33ab1b209d7b038986f5d629064124af9e687596cfd07fe8c1fa0",
+          "c40cfeeb55578293db847d1f036eef6ef55932ca9250f01debe201f33cb087b7"
+        ],
+        "keep_count": 11
+      },
+      "event": "rebirth_planned",
+      "hash": "10f393afd8adabbc2421db6c0c3bce83aa59e58418a12f18f1a7b6bd1e003cf6",
+      "prev": "b8908946f47044661c214dfcdd0d7e99fbce269b8b41b60bc0447c6349764f09",
+      "seq": 505,
+      "ts": "2026-12-03T00:42:54.612092+00:00"
+    },
+    {
+      "data": {
+        "coherence_cut_adjusted": 0,
+        "dropped": [
+          "35c591e19c7c8ec2bedd02c7a16082aaf086986f137b2792732d59309f2852b6"
+        ],
+        "echoes_cleared": 1,
+        "kept": [
+          "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8",
+          "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002",
+          "198f80d325e9bee8b3160a961cf195522090fbb90f259b7f1295452ea7a96cb5",
+          "2167f3628c2056411123bfeed763997b1136a2ea4d5acbfef041d222f92ee231",
+          "265c4b33f0641b317bc517e9133d660dbe3c3919b1fa32f9c7fab8217146cae3",
+          "2bb503d945a455afe27f264184da4908a1c8d363e475563ca7023aea8234ae31",
+          "2e5d5e2a3b6f93f4586e8745112c11d9f6d7079ee094f98ed671d693cac08493",
+          "65a7cf467b2ad824fb5e53fa948ff4765b68b602ae9e961b8080d4662022f68e",
+          "71f1d2d520c688539213ad2aecb606097aabf5e250703ca7371843e65dbfcf41",
+          "9ce9c21184e33ab1b209d7b038986f5d629064124af9e687596cfd07fe8c1fa0",
+          "c40cfeeb55578293db847d1f036eef6ef55932ca9250f01debe201f33cb087b7"
+        ],
+        "new_canons": [],
+        "post_oct": {
+          "C": 73.0,
+          "M": 61,
+          "collapsed": false,
+          "drag": 0.8356164383561644,
+          "threshold": 120.0
+        },
+        "relief_dropped": [],
+        "selection_pressure": true
+      },
+      "event": "rebirth_complete",
+      "hash": "b382866dba1c0f2ef4f32f047fd9198d2e2ddb60a85607012dbbd00025c53ede",
+      "prev": "10f393afd8adabbc2421db6c0c3bce83aa59e58418a12f18f1a7b6bd1e003cf6",
+      "seq": 506,
+      "ts": "2026-12-03T00:42:54.612656+00:00"
+    },
+    {
+      "data": {
+        "factor_max": 1.29891283955954,
+        "factor_min": 0.7517685205955185,
+        "loops_jittered": 13
+      },
+      "event": "loop_jitter",
+      "hash": "20cf4e29733e08f69de7acf7dc2762678425ea7d983663802f6940649b6dc601",
+      "prev": "b382866dba1c0f2ef4f32f047fd9198d2e2ddb60a85607012dbbd00025c53ede",
+      "seq": 507,
+      "ts": "2026-12-03T00:42:54.613009+00:00"
+    },
+    {
+      "data": {
+        "C": 73.0,
+        "M": 61,
+        "collapsed": false,
+        "drag": 0.8356164383561644,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "61c1c4d05fb21fd1fabbea872cf83979a88276f9d48229d5eddc7c4c0b7d2e5e",
+      "prev": "20cf4e29733e08f69de7acf7dc2762678425ea7d983663802f6940649b6dc601",
+      "seq": 508,
+      "ts": "2026-12-03T00:42:54.613449+00:00"
+    },
+    {
+      "data": {
+        "kind": "public-corpus",
+        "text": "The 9D set from doc 18 is the most complete metric set in the chain and is kept as **candidate definitions** for future scoring work \u2014 definitions only, with no scores attached and no claim attached:"
+      },
+      "event": "input",
+      "hash": "0f84d9ee767d627cee7ca2e2993f457ad67c2b86fbdaa5eccf03378245ec5b03",
+      "prev": "61c1c4d05fb21fd1fabbea872cf83979a88276f9d48229d5eddc7c4c0b7d2e5e",
+      "seq": 509,
+      "ts": "2026-12-03T00:42:54.613760+00:00"
+    },
+    {
+      "data": {
+        "C": 109.0,
+        "M": 94,
+        "collapsed": false,
+        "drag": 0.8623853211009175,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "0ed2cb8dbfde144cee4abacba529280ec84f8a3a33316b82c010171bd2cf1ec7",
+      "prev": "0f84d9ee767d627cee7ca2e2993f457ad67c2b86fbdaa5eccf03378245ec5b03",
+      "seq": 510,
+      "ts": "2026-12-03T00:42:54.614243+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "the",
+          "9d",
+          "set",
+          "from"
+        ],
+        "hits": [
+          {
+            "activation": 0.6656,
+            "hash": "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8"
+          },
+          {
+            "activation": 0.2304,
+            "hash": "2945e0413990d9bc248a96a91d7fa4bc63a17fb75816bb4ea5bdd2ec1b45a087"
+          },
+          {
+            "activation": -0.4313,
+            "hash": "c40cfeeb55578293db847d1f036eef6ef55932ca9250f01debe201f33cb087b7"
+          },
+          {
+            "activation": -0.6749,
+            "hash": "9ce9c21184e33ab1b209d7b038986f5d629064124af9e687596cfd07fe8c1fa0"
+          },
+          {
+            "activation": -0.8285,
+            "hash": "198f80d325e9bee8b3160a961cf195522090fbb90f259b7f1295452ea7a96cb5"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "18da9337e0ec2b9c8eb97edffbb11280f5930d395b6733cd5b6c7bce66a4d00c",
+      "prev": "0ed2cb8dbfde144cee4abacba529280ec84f8a3a33316b82c010171bd2cf1ec7",
+      "seq": 511,
+      "ts": "2026-12-03T00:42:54.628727+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mirror"
+      },
+      "event": "gate_decision",
+      "hash": "8115442409e3c5da6d2a2ed32bfcaf9505f68e106cecfe132110a3f8f96fed4f",
+      "prev": "18da9337e0ec2b9c8eb97edffbb11280f5930d395b6733cd5b6c7bce66a4d00c",
+      "seq": 512,
+      "ts": "2026-12-03T00:42:54.636380+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mirror",
+        "text": "the 9d set from doc 18 is the most complete metric set in the chain and is kept as candidate definitions for future scoring definitions only with no scores attached and no claim attached"
+      },
+      "event": "input",
+      "hash": "12baa558cfa1956df9be4753ac64669cd82008a3547e26495c14593b3265b869",
+      "prev": "8115442409e3c5da6d2a2ed32bfcaf9505f68e106cecfe132110a3f8f96fed4f",
+      "seq": 513,
+      "ts": "2026-12-03T00:42:54.636763+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mythic.rare"
+      },
+      "event": "gate_decision",
+      "hash": "05d5604bfecf813386903d99428591eeb62b0d76d1d227471fb5075255ea093a",
+      "prev": "12baa558cfa1956df9be4753ac64669cd82008a3547e26495c14593b3265b869",
+      "seq": 514,
+      "ts": "2026-12-03T00:42:54.637146+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mythic.rare",
+        "text": "status shipped working framework trial build blocking rulings recorded validated public lineage formerly called archive rulings delegated build blocking questions correct ruling needed"
+      },
+      "event": "input",
+      "hash": "459ab81301a24a6a8a3bb23f9a0189f8f5da189842ca439fb65a09c9739f5fa6",
+      "prev": "05d5604bfecf813386903d99428591eeb62b0d76d1d227471fb5075255ea093a",
+      "seq": 515,
+      "ts": "2026-12-03T00:42:54.637454+00:00"
+    },
+    {
+      "data": {
+        "C": 232.0,
+        "M": 116,
+        "collapsed": true,
+        "drag": 0.5,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "144737dd8b394b3873fedd3fe880099fb87ffae95a38312f8c4dc5d5abfe9d85",
+      "prev": "459ab81301a24a6a8a3bb23f9a0189f8f5da189842ca439fb65a09c9739f5fa6",
+      "seq": 516,
+      "ts": "2026-12-03T00:42:54.637931+00:00"
+    },
+    {
+      "data": {
+        "C": 232.0,
+        "M": 116,
+        "T": 120.0,
+        "drag": 0.5
+      },
+      "event": "collapse_detected",
+      "hash": "1f6138d99173071e40fd3de0a404a64d5bf905bf721904b4db1742f1642b111e",
+      "prev": "144737dd8b394b3873fedd3fe880099fb87ffae95a38312f8c4dc5d5abfe9d85",
+      "seq": 517,
+      "ts": "2026-12-03T00:42:54.638332+00:00"
+    },
+    {
+      "data": {
+        "drop": [
+          "2945e0413990d9bc248a96a91d7fa4bc63a17fb75816bb4ea5bdd2ec1b45a087",
+          "8ef3a51a005d094801f986374c3bb20c7104884ab6a8d1503a737d66a251b31a"
+        ],
+        "drop_count": 2,
+        "keep": [
+          "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8",
+          "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002",
+          "198f80d325e9bee8b3160a961cf195522090fbb90f259b7f1295452ea7a96cb5",
+          "2167f3628c2056411123bfeed763997b1136a2ea4d5acbfef041d222f92ee231",
+          "265c4b33f0641b317bc517e9133d660dbe3c3919b1fa32f9c7fab8217146cae3",
+          "2bb503d945a455afe27f264184da4908a1c8d363e475563ca7023aea8234ae31",
+          "2e5d5e2a3b6f93f4586e8745112c11d9f6d7079ee094f98ed671d693cac08493",
+          "65a7cf467b2ad824fb5e53fa948ff4765b68b602ae9e961b8080d4662022f68e",
+          "71f1d2d520c688539213ad2aecb606097aabf5e250703ca7371843e65dbfcf41",
+          "9ce9c21184e33ab1b209d7b038986f5d629064124af9e687596cfd07fe8c1fa0",
+          "c40cfeeb55578293db847d1f036eef6ef55932ca9250f01debe201f33cb087b7"
+        ],
+        "keep_count": 11
+      },
+      "event": "rebirth_planned",
+      "hash": "c37c83ee774e9aa47aff932f400ad82ed77676e27155522ba848356d570235f5",
+      "prev": "1f6138d99173071e40fd3de0a404a64d5bf905bf721904b4db1742f1642b111e",
+      "seq": 518,
+      "ts": "2026-12-03T00:42:54.638674+00:00"
+    },
+    {
+      "data": {
+        "coherence_cut_adjusted": 0,
+        "dropped": [
+          "2945e0413990d9bc248a96a91d7fa4bc63a17fb75816bb4ea5bdd2ec1b45a087",
+          "8ef3a51a005d094801f986374c3bb20c7104884ab6a8d1503a737d66a251b31a"
+        ],
+        "echoes_cleared": 1,
+        "kept": [
+          "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8",
+          "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002",
+          "198f80d325e9bee8b3160a961cf195522090fbb90f259b7f1295452ea7a96cb5",
+          "2167f3628c2056411123bfeed763997b1136a2ea4d5acbfef041d222f92ee231",
+          "265c4b33f0641b317bc517e9133d660dbe3c3919b1fa32f9c7fab8217146cae3",
+          "2bb503d945a455afe27f264184da4908a1c8d363e475563ca7023aea8234ae31",
+          "2e5d5e2a3b6f93f4586e8745112c11d9f6d7079ee094f98ed671d693cac08493",
+          "65a7cf467b2ad824fb5e53fa948ff4765b68b602ae9e961b8080d4662022f68e",
+          "71f1d2d520c688539213ad2aecb606097aabf5e250703ca7371843e65dbfcf41",
+          "9ce9c21184e33ab1b209d7b038986f5d629064124af9e687596cfd07fe8c1fa0",
+          "c40cfeeb55578293db847d1f036eef6ef55932ca9250f01debe201f33cb087b7"
+        ],
+        "new_canons": [],
+        "post_oct": {
+          "C": 73.0,
+          "M": 61,
+          "collapsed": false,
+          "drag": 0.8356164383561644,
+          "threshold": 120.0
+        },
+        "relief_dropped": [],
+        "selection_pressure": true
+      },
+      "event": "rebirth_complete",
+      "hash": "2aaf0c75544288ff9f9fa0dc001f2ea06828f8c882c8b07349d16329fd17a16e",
+      "prev": "c37c83ee774e9aa47aff932f400ad82ed77676e27155522ba848356d570235f5",
+      "seq": 519,
+      "ts": "2026-12-03T00:42:54.639188+00:00"
+    },
+    {
+      "data": {
+        "factor_max": 1.2651180507478466,
+        "factor_min": 0.7427735608966693,
+        "loops_jittered": 13
+      },
+      "event": "loop_jitter",
+      "hash": "a672be2f77a60b591e9cac3dce8bc6e5428b8685c684938e968058ea4015f733",
+      "prev": "2aaf0c75544288ff9f9fa0dc001f2ea06828f8c882c8b07349d16329fd17a16e",
+      "seq": 520,
+      "ts": "2026-12-03T00:42:54.639559+00:00"
+    },
+    {
+      "data": {
+        "C": 73.0,
+        "M": 61,
+        "collapsed": false,
+        "drag": 0.8356164383561644,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "691c1583486167925f2b59b6c9ca58243784f9c1c254a10563ff460c8d75334c",
+      "prev": "a672be2f77a60b591e9cac3dce8bc6e5428b8685c684938e968058ea4015f733",
+      "seq": 521,
+      "ts": "2026-12-03T00:42:54.639905+00:00"
+    },
+    {
+      "data": {
+        "kind": "scheduler"
+      },
+      "event": "tick",
+      "hash": "380192b417cacb998be13eae5ca85cb8afb7764ad286bbfee9f49969558104c5",
+      "prev": "691c1583486167925f2b59b6c9ca58243784f9c1c254a10563ff460c8d75334c",
+      "seq": 522,
+      "ts": "2026-12-03T00:42:54.640199+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "a real",
+          "been computed",
+          "computed from",
+          "from a"
+        ],
+        "hits": [
+          {
+            "activation": 0.8273,
+            "hash": "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8"
+          },
+          {
+            "activation": -0.3867,
+            "hash": "c40cfeeb55578293db847d1f036eef6ef55932ca9250f01debe201f33cb087b7"
+          },
+          {
+            "activation": -0.8037,
+            "hash": "9ce9c21184e33ab1b209d7b038986f5d629064124af9e687596cfd07fe8c1fa0"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "b4f4d635b15bcdc0742772247a40cd3a5912f4702d9baf06e33d8bb7a1aa0bfb",
+      "prev": "380192b417cacb998be13eae5ca85cb8afb7764ad286bbfee9f49969558104c5",
+      "seq": 523,
+      "ts": "2026-12-03T00:42:54.653669+00:00"
+    }
+  ]
+}

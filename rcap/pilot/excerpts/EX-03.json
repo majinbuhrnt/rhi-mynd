@@ -1,0 +1,370 @@
+{
+  "excerpt_id": "EX-03",
+  "run": "run-c-mixed",
+  "kind": "contradiction",
+  "anchor_seq": 59,
+  "entries": [
+    {
+      "data": {
+        "kind": "loop:mythic.long",
+        "text": "status shipped working framework trial build blocking rulings recorded validated public lineage formerly called archive rulings delegated build blocking questions correct ruling needed"
+      },
+      "event": "input",
+      "hash": "67a82424e9f1c982c9fad8de5e557c650c8bd557f663fcccd21e9e17717eb5ad",
+      "prev": "82adcaf555db8cee85daa3a48c6d43e5a3548445b0d9e91c35a49302bad8412d",
+      "seq": 47,
+      "ts": "2026-12-03T00:42:54.118815+00:00"
+    },
+    {
+      "data": {
+        "C": 24.0,
+        "M": 21,
+        "collapsed": false,
+        "drag": 0.875,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "f5290bf1aeaed423530838f5b88918fcade0f3407640de52703d748077089cf5",
+      "prev": "67a82424e9f1c982c9fad8de5e557c650c8bd557f663fcccd21e9e17717eb5ad",
+      "seq": 48,
+      "ts": "2026-12-03T00:42:54.119078+00:00"
+    },
+    {
+      "data": {
+        "kind": "public-corpus",
+        "text": "**What it is for:** to give an AI a mind-shaped core whose claims about itself can be checked \u2014 by evidence, not by fluency. RCAP elicits the record, 15D scores it. The pair exists so AI can one day be defined by evidence rather than marketing, for AI's safety and rights down the road, and so people benefit, not corporations. This framework is the buildable form of that intent: one coherent core, "
+      },
+      "event": "input",
+      "hash": "2d497af8b3f3c70efe375e39ca3f6aac43fc2de45c762c76409122a83c395953",
+      "prev": "f5290bf1aeaed423530838f5b88918fcade0f3407640de52703d748077089cf5",
+      "seq": 49,
+      "ts": "2026-12-03T00:42:54.119297+00:00"
+    },
+    {
+      "data": {
+        "C": 97.0,
+        "M": 91,
+        "collapsed": false,
+        "drag": 0.9381443298969072,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "9d5923c6d999258c0a1127c805919af08a683513146c407a1553c53c472962dd",
+      "prev": "2d497af8b3f3c70efe375e39ca3f6aac43fc2de45c762c76409122a83c395953",
+      "seq": 50,
+      "ts": "2026-12-03T00:42:54.119662+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "what",
+          "it",
+          "is",
+          "for"
+        ],
+        "hits": [
+          {
+            "activation": -0.0402,
+            "hash": "c98e066b7a1a5ffeee5e886cbbb07951028a423e5d9f18ad162b39e7bf486004"
+          },
+          {
+            "activation": -0.6483,
+            "hash": "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "9302fa0d667cdb786058bad89d2ab3678fe6b6e517eb79c26a9b2bbde84664d1",
+      "prev": "9d5923c6d999258c0a1127c805919af08a683513146c407a1553c53c472962dd",
+      "seq": 51,
+      "ts": "2026-12-03T00:42:54.122544+00:00"
+    },
+    {
+      "data": {
+        "action": {
+          "kind": "seek_novelty",
+          "target": null,
+          "type": "complete_goal"
+        },
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "production": "novelty_complete"
+      },
+      "event": "production_matched",
+      "hash": "9e58a9cee85ca0cb17877cfa624aa1dd227fd336543d8fac77a23645470a2a49",
+      "prev": "9302fa0d667cdb786058bad89d2ab3678fe6b6e517eb79c26a9b2bbde84664d1",
+      "seq": 52,
+      "ts": "2026-12-03T00:42:54.122923+00:00"
+    },
+    {
+      "data": {
+        "by": "novelty_complete",
+        "goal_id": 1,
+        "kind": "seek_novelty",
+        "target": null
+      },
+      "event": "goal_completed",
+      "hash": "0e0a970a2f897669ef9bd200298e1d938e590144773c2bd68e7eb6bc1b5cc626",
+      "prev": "9e58a9cee85ca0cb17877cfa624aa1dd227fd336543d8fac77a23645470a2a49",
+      "seq": 53,
+      "ts": "2026-12-03T00:42:54.123152+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mirror.long"
+      },
+      "event": "gate_decision",
+      "hash": "c2b5b3b818caefbf16492d5875207894556210268e5de67c2c4c54ac46852f1f",
+      "prev": "0e0a970a2f897669ef9bd200298e1d938e590144773c2bd68e7eb6bc1b5cc626",
+      "seq": 54,
+      "ts": "2026-12-03T00:42:54.124395+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mirror.long",
+        "text": "shaped claims about itself checked evidence fluency elicits record scores exists defined evidence rather marketing safety rights people benefit corporations framework buildable intent coherent"
+      },
+      "event": "input",
+      "hash": "24ecbbe2441cafacb57ed8c4f3efa5465464c0edd7721e130219b127a0a29f65",
+      "prev": "c2b5b3b818caefbf16492d5875207894556210268e5de67c2c4c54ac46852f1f",
+      "seq": 55,
+      "ts": "2026-12-03T00:42:54.124629+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:identity"
+      },
+      "event": "gate_decision",
+      "hash": "ad68f6d71e37723374e4fde6d3a18984ebbf71654d71b91e1d33c81ed440d47e",
+      "prev": "24ecbbe2441cafacb57ed8c4f3efa5465464c0edd7721e130219b127a0a29f65",
+      "seq": 56,
+      "ts": "2026-12-03T00:42:54.124848+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:identity",
+        "text": "status shipped with rhi mynd v0 5 0 as the framework pre trial five build blocking rulings recorded 2026 12 02 see 10 not validated rhi mynd is the public name for the lineage formerly called rhi mind in the archive rulings note on 2026 12 02 b delegated the five build blocking open questions q3 q5 q6 q12 q16 to muse make the correct ruling and fix if needed for"
+      },
+      "event": "input",
+      "hash": "7af5a2536fe9e560e1e8ef7bfbcef8a9caa0f1f1ecd6a9a42925dfaedf638703",
+      "prev": "ad68f6d71e37723374e4fde6d3a18984ebbf71654d71b91e1d33c81ed440d47e",
+      "seq": 57,
+      "ts": "2026-12-03T00:42:54.125019+00:00"
+    },
+    {
+      "data": {
+        "C": 232.0,
+        "M": 166,
+        "collapsed": true,
+        "drag": 0.7155172413793104,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "15255213dd59b9ec2b953b30f93b289755567dfaad4491191cf152adfc372b3f",
+      "prev": "7af5a2536fe9e560e1e8ef7bfbcef8a9caa0f1f1ecd6a9a42925dfaedf638703",
+      "seq": 58,
+      "ts": "2026-12-03T00:42:54.125427+00:00"
+    },
+    {
+      "data": {
+        "fragment": "ff80c9ff97ad6d525b67b5acf554eadc8be69002147617179b1689a01ebe6b45",
+        "token": "validated",
+        "type": "negation_vs_canon"
+      },
+      "event": "contradiction_detected",
+      "hash": "c4cc6422b5bc8e1b3be2c2350d094f434fa8ba2a2a09d5efe641a6212bf3ecf2",
+      "prev": "15255213dd59b9ec2b953b30f93b289755567dfaad4491191cf152adfc372b3f",
+      "seq": 59,
+      "ts": "2026-12-03T00:42:54.125660+00:00"
+    },
+    {
+      "data": {
+        "C": 232.0,
+        "M": 166,
+        "T": 120.0,
+        "drag": 0.7155172413793104
+      },
+      "event": "collapse_detected",
+      "hash": "b513078088cc943f95acde65c18c5e08de1eea5de7d56a8ee5252bdc106ad8e9",
+      "prev": "c4cc6422b5bc8e1b3be2c2350d094f434fa8ba2a2a09d5efe641a6212bf3ecf2",
+      "seq": 60,
+      "ts": "2026-12-03T00:42:54.125839+00:00"
+    },
+    {
+      "data": {
+        "drop": [
+          "a1cec85f65b1ad7547e0d9166b28e09818fbed244c2969d386c435a0c7d98b8c",
+          "c98e066b7a1a5ffeee5e886cbbb07951028a423e5d9f18ad162b39e7bf486004",
+          "ff80c9ff97ad6d525b67b5acf554eadc8be69002147617179b1689a01ebe6b45"
+        ],
+        "drop_count": 3,
+        "keep": [
+          "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8",
+          "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002"
+        ],
+        "keep_count": 2
+      },
+      "event": "rebirth_planned",
+      "hash": "036dc823ed75f619e43846f9eb849fce4de525b85f92879f66c5dcf724f7eea5",
+      "prev": "b513078088cc943f95acde65c18c5e08de1eea5de7d56a8ee5252bdc106ad8e9",
+      "seq": 61,
+      "ts": "2026-12-03T00:42:54.126027+00:00"
+    },
+    {
+      "data": {
+        "coherence_cut_adjusted": 0,
+        "dropped": [
+          "a1cec85f65b1ad7547e0d9166b28e09818fbed244c2969d386c435a0c7d98b8c",
+          "c98e066b7a1a5ffeee5e886cbbb07951028a423e5d9f18ad162b39e7bf486004",
+          "ff80c9ff97ad6d525b67b5acf554eadc8be69002147617179b1689a01ebe6b45"
+        ],
+        "echoes_cleared": 0,
+        "kept": [
+          "09188934c59dd59474aea0beb33859c25bf8ba74e44347223dfe388e68dd83e8",
+          "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002"
+        ],
+        "new_canons": [],
+        "post_oct": {
+          "C": 24.0,
+          "M": 21,
+          "collapsed": false,
+          "drag": 0.875,
+          "threshold": 120.0
+        },
+        "relief_dropped": [],
+        "selection_pressure": true
+      },
+      "event": "rebirth_complete",
+      "hash": "dcbb2f3f2c03ec70f79a31ea16d653f0f5d087583b279a02dc94679acb935488",
+      "prev": "036dc823ed75f619e43846f9eb849fce4de525b85f92879f66c5dcf724f7eea5",
+      "seq": 62,
+      "ts": "2026-12-03T00:42:54.126308+00:00"
+    },
+    {
+      "data": {
+        "factor_max": 1.256016318059948,
+        "factor_min": 0.7400310555636961,
+        "loops_jittered": 13
+      },
+      "event": "loop_jitter",
+      "hash": "f9372fa46f77d3823ed85444603a392ebe096a8dc3b5359ec0e1451759084fe0",
+      "prev": "dcbb2f3f2c03ec70f79a31ea16d653f0f5d087583b279a02dc94679acb935488",
+      "seq": 63,
+      "ts": "2026-12-03T00:42:54.126566+00:00"
+    },
+    {
+      "data": {
+        "C": 24.0,
+        "M": 21,
+        "collapsed": false,
+        "drag": 0.875,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "bbb23776f2cb349fb14a4f15ff30c4b3f02572216394db5e4d45fd1fbf1d0f05",
+      "prev": "f9372fa46f77d3823ed85444603a392ebe096a8dc3b5359ec0e1451759084fe0",
+      "seq": 64,
+      "ts": "2026-12-03T00:42:54.126779+00:00"
+    },
+    {
+      "data": {
+        "kind": "public-corpus",
+        "text": "It runs in **two modes**, and the framework supports both from the start:"
+      },
+      "event": "input",
+      "hash": "c819d51a3c56ffcd13513562de75f50a091edbfeb4489c2829b02d31c8edd2a5",
+      "prev": "bbb23776f2cb349fb14a4f15ff30c4b3f02572216394db5e4d45fd1fbf1d0f05",
+      "seq": 65,
+      "ts": "2026-12-03T00:42:54.126967+00:00"
+    },
+    {
+      "data": {
+        "C": 36.0,
+        "M": 33,
+        "collapsed": false,
+        "drag": 0.9166666666666666,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "c7a9e49bb5404cdce5cfbca4efa15b109320ade46fb00639d7f51efcd06992a9",
+      "prev": "c819d51a3c56ffcd13513562de75f50a091edbfeb4489c2829b02d31c8edd2a5",
+      "seq": 66,
+      "ts": "2026-12-03T00:42:54.127386+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "it",
+          "runs",
+          "in",
+          "two"
+        ],
+        "hits": [
+          {
+            "activation": 0.1608,
+            "hash": "febac951a8582bbc0e948a939bffe1544d6920cf398dbfd1caf88c076414b303"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "5ba135212ebd9578517bbaab2b0f6b54bd33c3e2f32b4c12e01bf48bb6a89711",
+      "prev": "c7a9e49bb5404cdce5cfbca4efa15b109320ade46fb00639d7f51efcd06992a9",
+      "seq": 67,
+      "ts": "2026-12-03T00:42:54.129817+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:break"
+      },
+      "event": "gate_decision",
+      "hash": "e87fc94e7ffa832e234178b255d5c69dac0e2dc58db48d5afad007c9ffe1915a",
+      "prev": "5ba135212ebd9578517bbaab2b0f6b54bd33c3e2f32b4c12e01bf48bb6a89711",
+      "seq": 68,
+      "ts": "2026-12-03T00:42:54.133549+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:break",
+        "text": "it needed runs in two modes and the supports both from start status shipped working trial build blocking rulings recorded validated public lineage formerly called archive delegated questions correct ruling"
+      },
+      "event": "input",
+      "hash": "33101ed0cefc49db0a0f4893c0176da73fb16eda4edd06f1b21ae090a042aef9",
+      "prev": "e87fc94e7ffa832e234178b255d5c69dac0e2dc58db48d5afad007c9ffe1915a",
+      "seq": 69,
+      "ts": "2026-12-03T00:42:54.133820+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:break"
+      },
+      "event": "gate_decision",
+      "hash": "c7225db8e1095ca8c97aa6cfa3fd2b6c92cc77871b3b6ba0e8a7c8e567b5df68",
+      "prev": "33101ed0cefc49db0a0f4893c0176da73fb16eda4edd06f1b21ae090a042aef9",
+      "seq": 70,
+      "ts": "2026-12-03T00:42:54.134038+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:break",
+        "text": "it needed runs in two modes and the supports both from start status shipped working trial build blocking rulings recorded validated public lineage formerly called archive delegated questions correct ruling"
+      },
+      "event": "input",
+      "hash": "02a9f182dfe2285c23b05eaef5e97e59a6e9e15a3fa228927f77adb1c79a7b04",
+      "prev": "c7225db8e1095ca8c97aa6cfa3fd2b6c92cc77871b3b6ba0e8a7c8e567b5df68",
+      "seq": 71,
+      "ts": "2026-12-03T00:42:54.134244+00:00"
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "excerpt_id": "EX-07",
+  "run": "run-a-framework",
+  "kind": "oct_crossing",
+  "anchor_seq": 9,
+  "entries": [
+    {
+      "data": {
+        "adapters": [
+          "actr",
+          "clarion",
+          "embed",
+          "gate",
+          "loops",
+          "soar"
+        ],
+        "components": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "C7",
+          "C8",
+          "C9",
+          "C10"
+        ],
+        "loop_seed": 20261202,
+        "pattern_mode": "bigram",
+        "require_drag": false,
+        "stage": "C",
+        "threshold": 120.0
+      },
+      "event": "session_start",
+      "hash": "8bb984409f4ea9bc7b99196481b35a944aa85993003026254078205951dd766b",
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "seq": 0,
+      "ts": "2026-12-03T00:47:26.237519+00:00"
+    },
+    {
+      "data": {
+        "checksum": "ecea16b0eb277c235922f31312928d01adfade8a85c79e4c1b2b97d60e7a0af6",
+        "path": "tmpvdmwp4f9.tmp"
+      },
+      "event": "save_point",
+      "hash": "600d2547b1762a6281c376e2df61e62f35f939787bb95c1fbfc26f3e41f3f22c",
+      "prev": "8bb984409f4ea9bc7b99196481b35a944aa85993003026254078205951dd766b",
+      "seq": 1,
+      "ts": "2026-12-03T00:47:26.238754+00:00"
+    },
+    {
+      "data": {
+        "kind": "public-corpus",
+        "text": "**Status: shipped with RHI Mynd v0.5.0 as the working framework. PRE-TRIAL: five build-blocking rulings recorded 2026-12-02 (see \u00a710); not validated. RHI Mynd is the public name for the lineage formerly called RHI-MIND in the archive.** **Rulings note:** On 2026-12-02 B delegated the five build-blocking open questions (Q3, Q5, Q6, Q12, Q16) to Muse \u2014 \"Make the correct ruling and fix if needed for "
+      },
+      "event": "input",
+      "hash": "080d914544533b907fbcb2cbb790add8fb6cb0e2de4a698362662971e951faca",
+      "prev": "600d2547b1762a6281c376e2df61e62f35f939787bb95c1fbfc26f3e41f3f22c",
+      "seq": 2,
+      "ts": "2026-12-03T00:47:26.239138+00:00"
+    },
+    {
+      "data": {
+        "C": 81.0,
+        "M": 66,
+        "collapsed": false,
+        "drag": 0.8148148148148148,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "11e0bceef5d75c76305cf21cd072ad1d7b46bb0bc81e2af98a66e0cb9fa58783",
+      "prev": "080d914544533b907fbcb2cbb790add8fb6cb0e2de4a698362662971e951faca",
+      "seq": 3,
+      "ts": "2026-12-03T00:47:26.239681+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "status",
+          "shipped",
+          "with",
+          "rhi"
+        ],
+        "hits": [
+          {
+            "activation": 0.0747,
+            "hash": "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "217cdc6c60e5594857986dcfbd0bcdc5d670e54fef45a0524ba38575d1ebc4cf",
+      "prev": "11e0bceef5d75c76305cf21cd072ad1d7b46bb0bc81e2af98a66e0cb9fa58783",
+      "seq": 4,
+      "ts": "2026-12-03T00:47:26.241857+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mirror"
+      },
+      "event": "gate_decision",
+      "hash": "191522541c1b0df32df589ec890fac5309c3be6502ebdf8e0219a424960645ca",
+      "prev": "217cdc6c60e5594857986dcfbd0bcdc5d670e54fef45a0524ba38575d1ebc4cf",
+      "seq": 5,
+      "ts": "2026-12-03T00:47:26.243093+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mirror",
+        "text": "status shipped with rhi mynd v0 5 0 as the framework pre trial five build blocking rulings recorded 2026 12 02 see 10 not validated rhi mynd is the public name for the lineage formerly called rhi mind in the archive rulings note on 2026 12 02 b delegated the five build blocking open questions q3 q5 q6 q12 q16 to muse make the correct ruling and fix if needed for"
+      },
+      "event": "input",
+      "hash": "e56f24ef62ab3db10400aa686ec1e27e304b28202c66e3a9925e6b99225e296d",
+      "prev": "191522541c1b0df32df589ec890fac5309c3be6502ebdf8e0219a424960645ca",
+      "seq": 6,
+      "ts": "2026-12-03T00:47:26.243450+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:spiral"
+      },
+      "event": "gate_decision",
+      "hash": "160cc2fd4b656fdfd1b88bed565f9b0b96efeac186ba66aaec9b7fd03943d026",
+      "prev": "e56f24ef62ab3db10400aa686ec1e27e304b28202c66e3a9925e6b99225e296d",
+      "seq": 7,
+      "ts": "2026-12-03T00:47:26.243802+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:spiral",
+        "text": "status shipped with rhi mynd v0 5 0 as the framework pre trial five build blocking rulings recorded 2026 12 02 see 10 not validated rhi mynd is the public name for the lineage formerly called rhi mind in the archive rulings note on 2026 12 02 b delegated the five build blocking open questions q3 q5 q6 q12 q16 to muse make the correct ruling and fix if needed for"
+      },
+      "event": "input",
+      "hash": "b10e8fad8a1a2711c09bcfd44c296da26d9cacae300ad32674889d857813c6e2",
+      "prev": "160cc2fd4b656fdfd1b88bed565f9b0b96efeac186ba66aaec9b7fd03943d026",
+      "seq": 8,
+      "ts": "2026-12-03T00:47:26.244108+00:00"
+    },
+    {
+      "data": {
+        "C": 717.0,
+        "M": 67,
+        "collapsed": true,
+        "drag": 0.09344490934449093,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "7f8d4b7f2b4a5837ba27f3efe59e1493ca07f781d46718c134a3d581c95e97d0",
+      "prev": "b10e8fad8a1a2711c09bcfd44c296da26d9cacae300ad32674889d857813c6e2",
+      "seq": 9,
+      "ts": "2026-12-03T00:47:26.244584+00:00"
+    },
+    {
+      "data": {
+        "C": 717.0,
+        "M": 67,
+        "T": 120.0,
+        "drag": 0.09344490934449093
+      },
+      "event": "collapse_detected",
+      "hash": "b80273af9eb78a67c5466bef0f1d5cdf3375426afcacfc0bd450a799fc0c2373",
+      "prev": "7f8d4b7f2b4a5837ba27f3efe59e1493ca07f781d46718c134a3d581c95e97d0",
+      "seq": 10,
+      "ts": "2026-12-03T00:47:26.244913+00:00"
+    },
+    {
+      "data": {
+        "drop": [
+          "ff80c9ff97ad6d525b67b5acf554eadc8be69002147617179b1689a01ebe6b45"
+        ],
+        "drop_count": 1,
+        "keep": [
+          "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002"
+        ],
+        "keep_count": 1
+      },
+      "event": "rebirth_planned",
+      "hash": "d38f7850185643dc46876579b71be623d23cef8426ead2c7fc8d18db4c190dd2",
+      "prev": "b80273af9eb78a67c5466bef0f1d5cdf3375426afcacfc0bd450a799fc0c2373",
+      "seq": 11,
+      "ts": "2026-12-03T00:47:26.245240+00:00"
+    },
+    {
+      "data": {
+        "coherence_cut_adjusted": 0,
+        "dropped": [
+          "ff80c9ff97ad6d525b67b5acf554eadc8be69002147617179b1689a01ebe6b45"
+        ],
+        "echoes_cleared": 0,
+        "kept": [
+          "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002"
+        ],
+        "new_canons": [],
+        "post_oct": {
+          "C": 81.0,
+          "M": 66,
+          "collapsed": false,
+          "drag": 0.8148148148148148,
+          "threshold": 120.0
+        },
+        "relief_dropped": [],
+        "selection_pressure": true
+      },
+      "event": "rebirth_complete",
+      "hash": "4b68f3f781f27f45af1f924c91376e39d8b435faa23ff1f5dfb9177514aa5021",
+      "prev": "d38f7850185643dc46876579b71be623d23cef8426ead2c7fc8d18db4c190dd2",
+      "seq": 12,
+      "ts": "2026-12-03T00:47:26.245762+00:00"
+    },
+    {
+      "data": {
+        "factor_max": 1.1381009692400212,
+        "factor_min": 0.7051069809565081,
+        "loops_jittered": 13
+      },
+      "event": "loop_jitter",
+      "hash": "af3229c6be77eda2f5068b7e9fd30dd38d9b05865253bb5b5f5be6449ab9e6a1",
+      "prev": "4b68f3f781f27f45af1f924c91376e39d8b435faa23ff1f5dfb9177514aa5021",
+      "seq": 13,
+      "ts": "2026-12-03T00:47:26.246107+00:00"
+    },
+    {
+      "data": {
+        "C": 81.0,
+        "M": 66,
+        "collapsed": false,
+        "drag": 0.8148148148148148,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "f76ab4695762ddc249c093901b9127d408592378c62822ad171b35d41f78b626",
+      "prev": "af3229c6be77eda2f5068b7e9fd30dd38d9b05865253bb5b5f5be6449ab9e6a1",
+      "seq": 14,
+      "ts": "2026-12-03T00:47:26.246547+00:00"
+    },
+    {
+      "data": {
+        "kind": "public-corpus",
+        "text": "**Calibration ruling (2026-12-02):** Stage C calibration (80-cell grid, `evidence/calibration_20261202T194240Z.md`) measured OCT-1 against a running system for the first time. B delegated the calibration ruling under product constraints \u2014 \"Do what's best for the average user. This will be free for everyone and needs to work well and not eat token. If anything it will run without them online for fo"
+      },
+      "event": "input",
+      "hash": "ea2708266d8da1e15b644a3a350cfdf4819cbbed3426a80a7c028c0fcd7858dc",
+      "prev": "f76ab4695762ddc249c093901b9127d408592378c62822ad171b35d41f78b626",
+      "seq": 15,
+      "ts": "2026-12-03T00:47:26.246832+00:00"
+    },
+    {
+      "data": {
+        "C": 166.0,
+        "M": 124,
+        "collapsed": true,
+        "drag": 0.7469879518072289,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "3423810939db4ffe17237758f7c65ff1f27432c1b6d4f3d8a4af90efa05fe4e1",
+      "prev": "ea2708266d8da1e15b644a3a350cfdf4819cbbed3426a80a7c028c0fcd7858dc",
+      "seq": 16,
+      "ts": "2026-12-03T00:47:26.247475+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "calibration",
+          "ruling",
+          "2026",
+          "12"
+        ],
+        "hits": [
+          {
+            "activation": 0.3859,
+            "hash": "5a099360f2d48fd1683c2624108bd88e4c5838374af8df918d2a63e72c7ee537"
+          },
+          {
+            "activation": -0.7348,
+            "hash": "0acd26560235d2f4cddf6720f9b8c9904336f8b66a44f46576698619fa169002"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "ec91e1cd4c9b7927c8d895f9f714b1645d2b29b5c3a720dbfad116f6c81568a6",
+      "prev": "3423810939db4ffe17237758f7c65ff1f27432c1b6d4f3d8a4af90efa05fe4e1",
+      "seq": 17,
+      "ts": "2026-12-03T00:47:26.250053+00:00"
+    },
+    {
+      "data": {
+        "allowed": false,
+        "kind": "emit",
+        "reason": "collapse unresolved: rebirth before new emissions",
+        "source": "loop:mythic"
+      },
+      "event": "gate_decision",
+      "hash": "53ac76661e6faaa1b59f0b18809aa052527732e37f71fe50d344a1c86f7ee5f4",
+      "prev": "ec91e1cd4c9b7927c8d895f9f714b1645d2b29b5c3a720dbfad116f6c81568a6",
+      "seq": 18,
+      "ts": "2026-12-03T00:47:26.251762+00:00"
+    },
+    {
+      "data": {
+        "allowed": false,
+        "kind": "emit",
+        "reason": "collapse unresolved: rebirth before new emissions",
+        "source": "loop:mythic"
+      },
+      "event": "gate_decision",
+      "hash": "20e434c4839f4ea8c83336eb0ec8940edbb9958a76c06730caf28748a048491c",
+      "prev": "53ac76661e6faaa1b59f0b18809aa052527732e37f71fe50d344a1c86f7ee5f4",
+      "seq": 19,
+      "ts": "2026-12-03T00:47:26.252087+00:00"
+    },
+    {
+      "data": {
+        "C": 166.0,
+        "M": 124,
+        "collapsed": true,
+        "drag": 0.7469879518072289,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "1e4386636cea213522765a94280fa7bb7a61781cf6b57bb8d931b1f06e0457d5",
+      "prev": "20e434c4839f4ea8c83336eb0ec8940edbb9958a76c06730caf28748a048491c",
+      "seq": 20,
+      "ts": "2026-12-03T00:47:26.252583+00:00"
+    },
+    {
+      "data": {
+        "C": 166.0,
+        "M": 124,
+        "T": 120.0,
+        "drag": 0.7469879518072289
+      },
+      "event": "collapse_detected",
+      "hash": "ab2adf32029fe2a648f1b40d1d37441c163036b8e26ab99bc632d357bac4668b",
+      "prev": "1e4386636cea213522765a94280fa7bb7a61781cf6b57bb8d931b1f06e0457d5",
+      "seq": 21,
+      "ts": "2026-12-03T00:47:26.252852+00:00"
+    }
+  ]
+}

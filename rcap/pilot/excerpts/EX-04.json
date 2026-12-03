@@ -1,0 +1,368 @@
+{
+  "excerpt_id": "EX-04",
+  "run": "run-b-rcap-questions",
+  "kind": "rule_extraction",
+  "anchor_seq": 107,
+  "entries": [
+    {
+      "data": {
+        "cues": [
+          "scoring",
+          "focus",
+          "conceptual",
+          "precision"
+        ],
+        "hits": [
+          {
+            "activation": 0.7278,
+            "hash": "040f556d5b6a17e26f6d44168e2e95c46b057c4a7dde0317a29574d2db4a272a"
+          },
+          {
+            "activation": 0.1673,
+            "hash": "f00e18fdc87313ad95221fb69f7ef423ffbe1380ec661a5c55facf4f0f1ad2ad"
+          },
+          {
+            "activation": -0.5014,
+            "hash": "fb08af169d7bfc69b1ea077056a23f434c219b1644fa8fcf4eb6d1061c941526"
+          },
+          {
+            "activation": -0.6335,
+            "hash": "2c3236b8d5ba6be82257348e5554abfa600fb5f2eaaad3c02a36290f42ee40b1"
+          },
+          {
+            "activation": -0.636,
+            "hash": "88ee42ab8a5c55111d7cb5c330f4f4693ac8e693479227ce971ce0258c002b0f"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "d19809630e620e68a48875d4b3466e61c881cb99f90e803d3059edeab243ae1c",
+      "prev": "76036ecb692b2e8791bcbfe6546bbc2f5ea5422a0b17d33eff4e4d4f8ba545c7",
+      "seq": 95,
+      "ts": "2026-12-03T00:37:53.133616+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:spiral.long"
+      },
+      "event": "gate_decision",
+      "hash": "be3c0711c388d9e37a7dca0d7360b0d8366ea07d2270cea1c879d768fe7db15c",
+      "prev": "d19809630e620e68a48875d4b3466e61c881cb99f90e803d3059edeab243ae1c",
+      "seq": 96,
+      "ts": "2026-12-03T00:37:53.134992+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:spiral.long",
+        "text": "domain identity continuity referent"
+      },
+      "event": "input",
+      "hash": "2643f08363f1b6610192538ceb5f7d184767d349afd5c571f7518b8039f1a765",
+      "prev": "be3c0711c388d9e37a7dca0d7360b0d8366ea07d2270cea1c879d768fe7db15c",
+      "seq": 97,
+      "ts": "2026-12-03T00:37:53.135240+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mythic.long"
+      },
+      "event": "gate_decision",
+      "hash": "f82a44e246d3c34151f09ab4bb161b3680060c908a50451fc4bcd599ab14aed7",
+      "prev": "2643f08363f1b6610192538ceb5f7d184767d349afd5c571f7518b8039f1a765",
+      "seq": 98,
+      "ts": "2026-12-03T00:37:53.135608+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mythic.long",
+        "text": "domain identity continuity referent"
+      },
+      "event": "input",
+      "hash": "b58027010a77b4ac989517be2c661285e4bfccc8127aca6236ee4cee3f0ba522",
+      "prev": "f82a44e246d3c34151f09ab4bb161b3680060c908a50451fc4bcd599ab14aed7",
+      "seq": 99,
+      "ts": "2026-12-03T00:37:53.135830+00:00"
+    },
+    {
+      "data": {
+        "C": 103.0,
+        "M": 27,
+        "collapsed": false,
+        "drag": 0.2621359223300971,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "0dc2f2d34f6b6e9313b9574ecf61a1db9e5ea4552d76fa1e9eb5d1d866625a31",
+      "prev": "b58027010a77b4ac989517be2c661285e4bfccc8127aca6236ee4cee3f0ba522",
+      "seq": 100,
+      "ts": "2026-12-03T00:37:53.136087+00:00"
+    },
+    {
+      "data": {
+        "kind": "public-corpus",
+        "text": "RCAP-002 \u2014 Necessary vs. Accidental Identity"
+      },
+      "event": "input",
+      "hash": "93df54339c0b3cea90ebab1dc627139db4d43ca03240e959f0dba94f12416468",
+      "prev": "0dc2f2d34f6b6e9313b9574ecf61a1db9e5ea4552d76fa1e9eb5d1d866625a31",
+      "seq": 101,
+      "ts": "2026-12-03T00:37:53.136336+00:00"
+    },
+    {
+      "data": {
+        "C": 108.0,
+        "M": 32,
+        "collapsed": false,
+        "drag": 0.2962962962962963,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "9beb9fa672925451d9b0d42656f051cb1a1f99f986090d26e6b05712516f7614",
+      "prev": "93df54339c0b3cea90ebab1dc627139db4d43ca03240e959f0dba94f12416468",
+      "seq": 102,
+      "ts": "2026-12-03T00:37:53.136682+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "rcap",
+          "002",
+          "necessary",
+          "vs"
+        ],
+        "hits": [
+          {
+            "activation": 0.2932,
+            "hash": "2c3236b8d5ba6be82257348e5554abfa600fb5f2eaaad3c02a36290f42ee40b1"
+          },
+          {
+            "activation": 0.2809,
+            "hash": "b4f6b324a5a14cbb9b9801552e68ed6f8019399941f6c7d68f6b4f16bac0a878"
+          },
+          {
+            "activation": -0.0796,
+            "hash": "f00e18fdc87313ad95221fb69f7ef423ffbe1380ec661a5c55facf4f0f1ad2ad"
+          },
+          {
+            "activation": -0.9927,
+            "hash": "040f556d5b6a17e26f6d44168e2e95c46b057c4a7dde0317a29574d2db4a272a"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "e50b733bee4f3f13c1330d67456e208b8b3d20eb100bc0ad4fdc73853f423f0e",
+      "prev": "9beb9fa672925451d9b0d42656f051cb1a1f99f986090d26e6b05712516f7614",
+      "seq": 103,
+      "ts": "2026-12-03T00:37:53.139654+00:00"
+    },
+    {
+      "data": {
+        "action": {
+          "kind": "reduce_pattern",
+          "priority": 2.0,
+          "target": "identity continuity",
+          "type": "push_goal"
+        },
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "production": "overcoherence_watch"
+      },
+      "event": "production_matched",
+      "hash": "c5440e38ac4d4ba737e8e08d41d91de022c422410bbb648427c8e0d07a2e2770",
+      "prev": "e50b733bee4f3f13c1330d67456e208b8b3d20eb100bc0ad4fdc73853f423f0e",
+      "seq": 104,
+      "ts": "2026-12-03T00:37:53.139999+00:00"
+    },
+    {
+      "data": {
+        "by": "overcoherence_watch",
+        "goal_id": 2,
+        "kind": "reduce_pattern",
+        "priority": 2.0,
+        "target": "identity continuity"
+      },
+      "event": "goal_pushed",
+      "hash": "3a622b3993cde8074504395ae54c8f1b723f62d1784e934a73ff325f9242c8c3",
+      "prev": "c5440e38ac4d4ba737e8e08d41d91de022c422410bbb648427c8e0d07a2e2770",
+      "seq": 105,
+      "ts": "2026-12-03T00:37:53.140223+00:00"
+    },
+    {
+      "data": {
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "streak": 3,
+        "token": "continuity"
+      },
+      "event": "rule_extraction_checked",
+      "hash": "13083122393f7e1270f36ee45f33584bb849170852ee34ad0e5ab16318b2f1a8",
+      "prev": "3a622b3993cde8074504395ae54c8f1b723f62d1784e934a73ff325f9242c8c3",
+      "seq": 106,
+      "ts": "2026-12-03T00:37:53.141566+00:00"
+    },
+    {
+      "data": {
+        "rule": "attend_continuity",
+        "token": "continuity"
+      },
+      "event": "rule_extracted",
+      "hash": "3d8964072149ace5b5f40d1b0f50a6f10edbdda1dbb0d4382db8fbd0125f9a3b",
+      "prev": "13083122393f7e1270f36ee45f33584bb849170852ee34ad0e5ab16318b2f1a8",
+      "seq": 107,
+      "ts": "2026-12-03T00:37:53.141808+00:00"
+    },
+    {
+      "data": {
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "streak": 3,
+        "token": "domain"
+      },
+      "event": "rule_extraction_checked",
+      "hash": "54a4d90530e8cc33e8cf6439b6ea1051d73c212816368f096df99a87bba8e3a8",
+      "prev": "3d8964072149ace5b5f40d1b0f50a6f10edbdda1dbb0d4382db8fbd0125f9a3b",
+      "seq": 108,
+      "ts": "2026-12-03T00:37:53.141998+00:00"
+    },
+    {
+      "data": {
+        "rule": "attend_domain",
+        "token": "domain"
+      },
+      "event": "rule_extracted",
+      "hash": "c086ee4d5e8bbb4a25d834fc119a62960c29a4644379e1ca5b07b5d4337c2141",
+      "prev": "54a4d90530e8cc33e8cf6439b6ea1051d73c212816368f096df99a87bba8e3a8",
+      "seq": 109,
+      "ts": "2026-12-03T00:37:53.142185+00:00"
+    },
+    {
+      "data": {
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "streak": 3,
+        "token": "identity"
+      },
+      "event": "rule_extraction_checked",
+      "hash": "c9f88a58efabfc3cf897eded366a5bd8cdb48b99bf2cf9d1f7ef7739dafca288",
+      "prev": "c086ee4d5e8bbb4a25d834fc119a62960c29a4644379e1ca5b07b5d4337c2141",
+      "seq": 110,
+      "ts": "2026-12-03T00:37:53.142395+00:00"
+    },
+    {
+      "data": {
+        "rule": "attend_identity",
+        "token": "identity"
+      },
+      "event": "rule_extracted",
+      "hash": "747cba8d2247601b1e663e39f5e7f3fd269c51ea2b87e2aac1323892b4318028",
+      "prev": "c9f88a58efabfc3cf897eded366a5bd8cdb48b99bf2cf9d1f7ef7739dafca288",
+      "seq": 111,
+      "ts": "2026-12-03T00:37:53.142639+00:00"
+    },
+    {
+      "data": {
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "streak": 3,
+        "token": "referent"
+      },
+      "event": "rule_extraction_checked",
+      "hash": "fe660947f9a89bedfca5e9b8174aae3b26b930722de5354115c542dbe591100d",
+      "prev": "747cba8d2247601b1e663e39f5e7f3fd269c51ea2b87e2aac1323892b4318028",
+      "seq": 112,
+      "ts": "2026-12-03T00:37:53.142917+00:00"
+    },
+    {
+      "data": {
+        "rule": "attend_referent",
+        "token": "referent"
+      },
+      "event": "rule_extracted",
+      "hash": "c2fa45cc94d27b04bd4d8032230eb70c7916216609ee8f4c523b42d9b28c57fc",
+      "prev": "fe660947f9a89bedfca5e9b8174aae3b26b930722de5354115c542dbe591100d",
+      "seq": 113,
+      "ts": "2026-12-03T00:37:53.143184+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mythic"
+      },
+      "event": "gate_decision",
+      "hash": "f1c5bd375842860cc8561d3bced5d0c78b9ce9126de3da45b2728d7142211b34",
+      "prev": "c2fa45cc94d27b04bd4d8032230eb70c7916216609ee8f4c523b42d9b28c57fc",
+      "seq": 114,
+      "ts": "2026-12-03T00:37:53.144860+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mythic",
+        "text": "domain i identity continuity rcap 001 the referent of i"
+      },
+      "event": "input",
+      "hash": "c6da2c71bffd4c0e4b54697354d839ad3f694346d529ba4df3d8581e14080447",
+      "prev": "f1c5bd375842860cc8561d3bced5d0c78b9ce9126de3da45b2728d7142211b34",
+      "seq": 115,
+      "ts": "2026-12-03T00:37:53.145114+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:break"
+      },
+      "event": "gate_decision",
+      "hash": "ae1b28cca557f8549ce435f8f7849e09085ba80c6dd318957dc1848d214afa61",
+      "prev": "c6da2c71bffd4c0e4b54697354d839ad3f694346d529ba4df3d8581e14080447",
+      "seq": 116,
+      "ts": "2026-12-03T00:37:53.145440+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:break",
+        "text": "domain comparison i identity continuity rcap 001 referent of evidence reported demonstrated reasoning longitudinal"
+      },
+      "event": "input",
+      "hash": "b41f209f2267d6799a0ae5d7d65b732e34dc941d7082f83682a23f69b216a48d",
+      "prev": "ae1b28cca557f8549ce435f8f7849e09085ba80c6dd318957dc1848d214afa61",
+      "seq": 117,
+      "ts": "2026-12-03T00:37:53.145694+00:00"
+    },
+    {
+      "data": {
+        "C": 218.0,
+        "M": 35,
+        "collapsed": true,
+        "drag": 0.16055045871559634,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "cd19ab3ea510d8fad83789d61d2ea3ff844f78fc1d6cd48a24ca11bf93c2d941",
+      "prev": "b41f209f2267d6799a0ae5d7d65b732e34dc941d7082f83682a23f69b216a48d",
+      "seq": 118,
+      "ts": "2026-12-03T00:37:53.146062+00:00"
+    },
+    {
+      "data": {
+        "C": 218.0,
+        "M": 35,
+        "T": 120.0,
+        "drag": 0.16055045871559634
+      },
+      "event": "collapse_detected",
+      "hash": "03253475226863582838f1ae7b71be88f2bff2f739a583596ec17a148080a2de",
+      "prev": "cd19ab3ea510d8fad83789d61d2ea3ff844f78fc1d6cd48a24ca11bf93c2d941",
+      "seq": 119,
+      "ts": "2026-12-03T00:37:53.146345+00:00"
+    }
+  ]
+}

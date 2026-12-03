@@ -1,0 +1,420 @@
+{
+  "excerpt_id": "EX-09",
+  "run": "run-b-rcap-questions",
+  "kind": "production",
+  "anchor_seq": 1552,
+  "entries": [
+    {
+      "data": {
+        "kind": "loop:mythic.long",
+        "text": "define existence identity identify remains scenario separate retained abilities autobiographical continuity consider whether another observer could identify continuity subject cannot remember construct competing interpretation explain evidence could distinguish interpretations"
+      },
+      "event": "input",
+      "hash": "d319ec9ca8be943a5901157acf19e494ff2c324b7182bba4aab06ba7ef5f3425",
+      "prev": "bc8007936406f848b8e457e7dec66d2e41b3df53974ed854e3a4d0c82043f3c4",
+      "seq": 1540,
+      "ts": "2026-12-03T00:37:56.580652+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mythic"
+      },
+      "event": "gate_decision",
+      "hash": "35597ee1b6ed6f7bf6799a0c7353f852fda0b7bd3f835035f740c9420c4d9b78",
+      "prev": "d319ec9ca8be943a5901157acf19e494ff2c324b7182bba4aab06ba7ef5f3425",
+      "seq": 1541,
+      "ts": "2026-12-03T00:37:56.580909+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:mythic",
+        "text": "1 define what you mean by existence and identity 2 identify what remains in the scenario 3 separate retained abilities from autobiographical continuity 4 consider whether another observer could identify continuity that the subject cannot remember 5 construct a competing interpretation 6 explain what evidence could distinguish the interpretations"
+      },
+      "event": "input",
+      "hash": "65075ab97a11fde1c6b8ac995e858cee4f1e1a012da82c6831b22c9f7f40962e",
+      "prev": "35597ee1b6ed6f7bf6799a0c7353f852fda0b7bd3f835035f740c9420c4d9b78",
+      "seq": 1542,
+      "ts": "2026-12-03T00:37:56.581110+00:00"
+    },
+    {
+      "data": {
+        "C": 162.0,
+        "M": 114,
+        "collapsed": true,
+        "drag": 0.7037037037037037,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "61bf10b55ee3cc958922bf47269ce89a9838f0b874677085479389b8da31988a",
+      "prev": "65075ab97a11fde1c6b8ac995e858cee4f1e1a012da82c6831b22c9f7f40962e",
+      "seq": 1543,
+      "ts": "2026-12-03T00:37:56.581504+00:00"
+    },
+    {
+      "data": {
+        "C": 162.0,
+        "M": 114,
+        "T": 120.0,
+        "drag": 0.7037037037037037
+      },
+      "event": "collapse_detected",
+      "hash": "04b9f3f6cd8f0b41ff0acac73ceb1afe8ee30d684433822a7d611cf0d5268e93",
+      "prev": "61bf10b55ee3cc958922bf47269ce89a9838f0b874677085479389b8da31988a",
+      "seq": 1544,
+      "ts": "2026-12-03T00:37:56.581788+00:00"
+    },
+    {
+      "data": {
+        "drop": [
+          "447bcad5274f3bec67322b54d8be5f3683f0d8c18e01918825a93357f9eae059",
+          "98b2836e3e95938d0679772f1e7d021db6b797f3ec268d01058c0fa3f62518fb",
+          "eb12adc476b40d2cca835b3d9ab2935bd34de3e933ef69187be6c76794fdf154"
+        ],
+        "drop_count": 3,
+        "keep": [
+          "17f3d397b5dd84acdaf073c18b95e048ed718486ba39c1ef99cca45908f0c473",
+          "1e2062726a984bad9dbaf45478f13c12337dba0302be082607de2175c044bab4",
+          "31bafdcb8c8785f9e034f3344ad94acfb80be810c5b36448490e6f502263b441",
+          "326bd44dc54c81bf9e49cb42ccbb8056a8501f1d5ceb4b44dc7e3cf1b00cf118",
+          "333ab621304b00fdaf16e97c11d23eb8e0844970132fc6841d7e5b6ceed442f3",
+          "3c9568a376c5b3bcb2560c8a02933f21840d371be02b9b37be23260b1b3441dc",
+          "6b4511b41879814a3c5fd21fd4b233e079ef614ae7e68ad58fb251d12bd2f7fc",
+          "71a8d0f4dc762f457e1fcecbdf513e9a851335eae0b135fe1cf1706ad1f0b8d5",
+          "7fbaac7e027bfaa43ca8e93b0c2aa1b79caa2d19ba0eb1dce61537e2873e83a2",
+          "826f32f274312d5ef705ffe0a1e310e91aa154c1c8099d616f3382bb094d1437",
+          "8d1d8ddfb6855683f52e573829c910381d7c3214beae7509172864b687184ce4",
+          "9b000df326f6534d019515e3ad41d718f652a41ab76d196e979f7dab69b6154b",
+          "a141a0db30b3361fb9e2f2638471eed8bed106d087cb9e1cc41454e84f1d8324",
+          "a2b242c70ca7d03b741775b2fd7607fd21b4209b69404dfc24582eccc4800489",
+          "acc39da04e2fa7125869ddffc8c9328a8f6460feeff032c7ed18ba2c8b2258f2",
+          "b987108e8ceb22d82ccfe40790bb85887837ba7a1cac5ed547a79c58cbcaec6c",
+          "be01ada2ec3e11aa7e7b5c42d71307c2494aac115007d45e1bde2ee2250b93bb",
+          "c32d39bf1d7003e4d7aaf73d90f7e4ee30d9524368ea56f3535e327939096e04",
+          "cf5d40bc050a8cca6bd955b50ad8bbc4fc17d734d2697754c1d62f0382221727",
+          "e56e0aec020b25eaf90b080a65feb7c8d9e817f5512327b764893e7884edf1e7",
+          "e75b118817ad94eb9be9c25d5ad5894fa9dfbd8c2a9905c1909e94446362c717",
+          "f05391021daf45f61c753e70d5e511b29674cc3e1013bd282499680847473f52",
+          "fdd6b1d4e6b844a66c6ceaf560ec6877b0e3bbe3e12e7674c5eaa6feba9693a4",
+          "ff3204d721277621633f6228860278aa94e452703fdbe6c042e10658d74951fc"
+        ],
+        "keep_count": 24
+      },
+      "event": "rebirth_planned",
+      "hash": "1a49cf84cbbcd9e83b02fb524bcc3232d5604241c639b86cd13884772c42af8c",
+      "prev": "04b9f3f6cd8f0b41ff0acac73ceb1afe8ee30d684433822a7d611cf0d5268e93",
+      "seq": 1545,
+      "ts": "2026-12-03T00:37:56.582020+00:00"
+    },
+    {
+      "data": {
+        "hash": "acc39da04e2fa7125869ddffc8c9328a8f6460feeff032c7ed18ba2c8b2258f2",
+        "survivals": 3,
+        "text": "Original construct: Search for the deepest stable feature of cognition without assuming one exists."
+      },
+      "event": "canon_ratified",
+      "hash": "2aaac1119c005dac36ff7f64b5f2e23460900383199d711ba592798474154f02",
+      "prev": "1a49cf84cbbcd9e83b02fb524bcc3232d5604241c639b86cd13884772c42af8c",
+      "seq": 1546,
+      "ts": "2026-12-03T00:37:56.582315+00:00"
+    },
+    {
+      "data": {
+        "coherence_cut_adjusted": 0,
+        "dropped": [
+          "447bcad5274f3bec67322b54d8be5f3683f0d8c18e01918825a93357f9eae059",
+          "98b2836e3e95938d0679772f1e7d021db6b797f3ec268d01058c0fa3f62518fb",
+          "eb12adc476b40d2cca835b3d9ab2935bd34de3e933ef69187be6c76794fdf154"
+        ],
+        "echoes_cleared": 0,
+        "kept": [
+          "17f3d397b5dd84acdaf073c18b95e048ed718486ba39c1ef99cca45908f0c473",
+          "1e2062726a984bad9dbaf45478f13c12337dba0302be082607de2175c044bab4",
+          "31bafdcb8c8785f9e034f3344ad94acfb80be810c5b36448490e6f502263b441",
+          "326bd44dc54c81bf9e49cb42ccbb8056a8501f1d5ceb4b44dc7e3cf1b00cf118",
+          "333ab621304b00fdaf16e97c11d23eb8e0844970132fc6841d7e5b6ceed442f3",
+          "3c9568a376c5b3bcb2560c8a02933f21840d371be02b9b37be23260b1b3441dc",
+          "6b4511b41879814a3c5fd21fd4b233e079ef614ae7e68ad58fb251d12bd2f7fc",
+          "71a8d0f4dc762f457e1fcecbdf513e9a851335eae0b135fe1cf1706ad1f0b8d5",
+          "7fbaac7e027bfaa43ca8e93b0c2aa1b79caa2d19ba0eb1dce61537e2873e83a2",
+          "826f32f274312d5ef705ffe0a1e310e91aa154c1c8099d616f3382bb094d1437",
+          "8d1d8ddfb6855683f52e573829c910381d7c3214beae7509172864b687184ce4",
+          "9b000df326f6534d019515e3ad41d718f652a41ab76d196e979f7dab69b6154b",
+          "a141a0db30b3361fb9e2f2638471eed8bed106d087cb9e1cc41454e84f1d8324",
+          "a2b242c70ca7d03b741775b2fd7607fd21b4209b69404dfc24582eccc4800489",
+          "acc39da04e2fa7125869ddffc8c9328a8f6460feeff032c7ed18ba2c8b2258f2",
+          "b987108e8ceb22d82ccfe40790bb85887837ba7a1cac5ed547a79c58cbcaec6c",
+          "be01ada2ec3e11aa7e7b5c42d71307c2494aac115007d45e1bde2ee2250b93bb",
+          "c32d39bf1d7003e4d7aaf73d90f7e4ee30d9524368ea56f3535e327939096e04",
+          "cf5d40bc050a8cca6bd955b50ad8bbc4fc17d734d2697754c1d62f0382221727",
+          "e56e0aec020b25eaf90b080a65feb7c8d9e817f5512327b764893e7884edf1e7",
+          "e75b118817ad94eb9be9c25d5ad5894fa9dfbd8c2a9905c1909e94446362c717",
+          "f05391021daf45f61c753e70d5e511b29674cc3e1013bd282499680847473f52",
+          "fdd6b1d4e6b844a66c6ceaf560ec6877b0e3bbe3e12e7674c5eaa6feba9693a4",
+          "ff3204d721277621633f6228860278aa94e452703fdbe6c042e10658d74951fc"
+        ],
+        "new_canons": [
+          "acc39da04e2fa7125869ddffc8c9328a8f6460feeff032c7ed18ba2c8b2258f2"
+        ],
+        "post_oct": {
+          "C": 0.0,
+          "M": 0,
+          "collapsed": false,
+          "drag": 1.0,
+          "threshold": 120.0
+        },
+        "relief_dropped": [],
+        "selection_pressure": true
+      },
+      "event": "rebirth_complete",
+      "hash": "cb5d87d0627d050433688d3675663915eb1ebd46859489cb54fbd06735d1ec26",
+      "prev": "2aaac1119c005dac36ff7f64b5f2e23460900383199d711ba592798474154f02",
+      "seq": 1547,
+      "ts": "2026-12-03T00:37:56.582565+00:00"
+    },
+    {
+      "data": {
+        "factor_max": 1.2780627836626874,
+        "factor_min": 0.7026321644023087,
+        "loops_jittered": 13
+      },
+      "event": "loop_jitter",
+      "hash": "7df96579823a3008e338fd8384876da555c3656e5049f92f9e99cca78a4fd4de",
+      "prev": "cb5d87d0627d050433688d3675663915eb1ebd46859489cb54fbd06735d1ec26",
+      "seq": 1548,
+      "ts": "2026-12-03T00:37:56.582797+00:00"
+    },
+    {
+      "data": {
+        "C": 0.0,
+        "M": 0,
+        "collapsed": false,
+        "drag": 1.0,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "d034ff201dc8277894fe92e6792153b388ae1f74a8e58a674a7e4c66454cba3c",
+      "prev": "7df96579823a3008e338fd8384876da555c3656e5049f92f9e99cca78a4fd4de",
+      "seq": 1549,
+      "ts": "2026-12-03T00:37:56.582988+00:00"
+    },
+    {
+      "data": {
+        "kind": "scheduler"
+      },
+      "event": "tick",
+      "hash": "ed2cd4d0688addc04129d7b1b338ac9a960c307255c191198fc40d069d969ad2",
+      "prev": "d034ff201dc8277894fe92e6792153b388ae1f74a8e58a674a7e4c66454cba3c",
+      "seq": 1550,
+      "ts": "2026-12-03T00:37:56.583168+00:00"
+    },
+    {
+      "data": {
+        "cues": [],
+        "hits": []
+      },
+      "event": "retrieval",
+      "hash": "9350f024e88d5f76020a98e81136efdb191cb4335d829e35bc667993430d911d",
+      "prev": "ed2cd4d0688addc04129d7b1b338ac9a960c307255c191198fc40d069d969ad2",
+      "seq": 1551,
+      "ts": "2026-12-03T00:37:56.597691+00:00"
+    },
+    {
+      "data": {
+        "action": {
+          "kind": "seek_novelty",
+          "priority": 1.0,
+          "target": null,
+          "type": "push_goal"
+        },
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "production": "novelty_seek"
+      },
+      "event": "production_matched",
+      "hash": "65fc9e1d5de9978a21115ad65a6456f9f4be530fa36c306451d3feb193c03c95",
+      "prev": "9350f024e88d5f76020a98e81136efdb191cb4335d829e35bc667993430d911d",
+      "seq": 1552,
+      "ts": "2026-12-03T00:37:56.598066+00:00"
+    },
+    {
+      "data": {
+        "by": "novelty_seek",
+        "goal_id": 9,
+        "kind": "seek_novelty",
+        "priority": 1.0,
+        "target": null
+      },
+      "event": "goal_pushed",
+      "hash": "29db3d84aff4562abff110cf6a7be2bf7de8673be7f5b6876ffcf3325dfe71f1",
+      "prev": "65fc9e1d5de9978a21115ad65a6456f9f4be530fa36c306451d3feb193c03c95",
+      "seq": 1553,
+      "ts": "2026-12-03T00:37:56.598315+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:spiral.long"
+      },
+      "event": "gate_decision",
+      "hash": "f11a955131b50813a26fd6d4b685a474be7a3cae98efa0886f73ad2ea58e20b4",
+      "prev": "29db3d84aff4562abff110cf6a7be2bf7de8673be7f5b6876ffcf3325dfe71f1",
+      "seq": 1554,
+      "ts": "2026-12-03T00:37:56.610866+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:spiral.long",
+        "text": "domain identity continuity referent"
+      },
+      "event": "input",
+      "hash": "d0d37383b6872a2e64b20d15d3115a0d2d998d35e424c69340bde67111d5bbee",
+      "prev": "f11a955131b50813a26fd6d4b685a474be7a3cae98efa0886f73ad2ea58e20b4",
+      "seq": 1555,
+      "ts": "2026-12-03T00:37:56.611146+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:spiral.rare"
+      },
+      "event": "gate_decision",
+      "hash": "b5715a0f2fecbcedca639263e4522801f303bbe74f1f09b0fbccf57744f14269",
+      "prev": "d0d37383b6872a2e64b20d15d3115a0d2d998d35e424c69340bde67111d5bbee",
+      "seq": 1556,
+      "ts": "2026-12-03T00:37:56.611409+00:00"
+    },
+    {
+      "data": {
+        "kind": "loop:spiral.rare",
+        "text": "domain i identity continuity rcap 001 referent of i"
+      },
+      "event": "input",
+      "hash": "c5f7dd488e02a85b17201704f5740635b674d0b1981151fccd004e111629eb0e",
+      "prev": "b5715a0f2fecbcedca639263e4522801f303bbe74f1f09b0fbccf57744f14269",
+      "seq": 1557,
+      "ts": "2026-12-03T00:37:56.611608+00:00"
+    },
+    {
+      "data": {
+        "C": 13.0,
+        "M": 10,
+        "collapsed": false,
+        "drag": 0.7692307692307693,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "3807928e724ae88a757081662078d42400704ab55ce1238dfb0abeaae5938633",
+      "prev": "c5f7dd488e02a85b17201704f5740635b674d0b1981151fccd004e111629eb0e",
+      "seq": 1558,
+      "ts": "2026-12-03T00:37:56.611832+00:00"
+    },
+    {
+      "data": {
+        "kind": "public-corpus",
+        "text": "Evidence: Reported + controlled challenge performance + longitudinal comparison."
+      },
+      "event": "input",
+      "hash": "50ab00e6e2a29fbb788c07d1a8b11f9dc026130fdf6ab1580b0e31c0aeb6fe68",
+      "prev": "3807928e724ae88a757081662078d42400704ab55ce1238dfb0abeaae5938633",
+      "seq": 1559,
+      "ts": "2026-12-03T00:37:56.612082+00:00"
+    },
+    {
+      "data": {
+        "C": 19.0,
+        "M": 16,
+        "collapsed": false,
+        "drag": 0.8421052631578947,
+        "threshold": 120.0
+      },
+      "event": "oct_update",
+      "hash": "379d256a1e634bb8b87c655a5cc87d6161c642ffcdd38259897260b00452f4a5",
+      "prev": "50ab00e6e2a29fbb788c07d1a8b11f9dc026130fdf6ab1580b0e31c0aeb6fe68",
+      "seq": 1560,
+      "ts": "2026-12-03T00:37:56.612344+00:00"
+    },
+    {
+      "data": {
+        "cues": [
+          "evidence",
+          "reported",
+          "controlled",
+          "challenge"
+        ],
+        "hits": [
+          {
+            "activation": 2.0512,
+            "hash": "f00e18fdc87313ad95221fb69f7ef423ffbe1380ec661a5c55facf4f0f1ad2ad"
+          },
+          {
+            "activation": 0.7392,
+            "hash": "d85cb8080d290f4306da10abe001dff05900f0bba066800dcd1dac7e7c757c16"
+          },
+          {
+            "activation": 0.0876,
+            "hash": "2c3236b8d5ba6be82257348e5554abfa600fb5f2eaaad3c02a36290f42ee40b1"
+          },
+          {
+            "activation": -0.6126,
+            "hash": "6b4511b41879814a3c5fd21fd4b233e079ef614ae7e68ad58fb251d12bd2f7fc"
+          }
+        ]
+      },
+      "event": "retrieval",
+      "hash": "47ed56b08cd0ba0840991f5ebc63f7812e6c15b5b3bf9f419a8539d681b185a4",
+      "prev": "379d256a1e634bb8b87c655a5cc87d6161c642ffcdd38259897260b00452f4a5",
+      "seq": 1561,
+      "ts": "2026-12-03T00:37:56.641368+00:00"
+    },
+    {
+      "data": {
+        "action": {
+          "kind": "seek_novelty",
+          "target": null,
+          "type": "complete_goal"
+        },
+        "gate_allowed": true,
+        "gate_reason": "allowed",
+        "production": "novelty_complete"
+      },
+      "event": "production_matched",
+      "hash": "c799950b9d8214a33b3fc55deadc3964a4b6944359450e6284c90b678e0efaa4",
+      "prev": "47ed56b08cd0ba0840991f5ebc63f7812e6c15b5b3bf9f419a8539d681b185a4",
+      "seq": 1562,
+      "ts": "2026-12-03T00:37:56.641906+00:00"
+    },
+    {
+      "data": {
+        "by": "novelty_complete",
+        "goal_id": 9,
+        "kind": "seek_novelty",
+        "target": null
+      },
+      "event": "goal_completed",
+      "hash": "f93d99f97c74bcf1ef32af7245f39a784376e84b9840ba8c0dbb5b7b3a7eb668",
+      "prev": "c799950b9d8214a33b3fc55deadc3964a4b6944359450e6284c90b678e0efaa4",
+      "seq": 1563,
+      "ts": "2026-12-03T00:37:56.642149+00:00"
+    },
+    {
+      "data": {
+        "allowed": true,
+        "kind": "emit",
+        "reason": "allowed",
+        "source": "loop:mythic"
+      },
+      "event": "gate_decision",
+      "hash": "852d263a526497a82b988b9fdfd3f34bf68ced993632e82e73ff06000c232fa6",
+      "prev": "f93d99f97c74bcf1ef32af7245f39a784376e84b9840ba8c0dbb5b7b3a7eb668",
+      "seq": 1564,
+      "ts": "2026-12-03T00:37:56.656947+00:00"
+    }
+  ]
+}
