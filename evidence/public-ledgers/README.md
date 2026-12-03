@@ -19,11 +19,10 @@ run's `config.json`.
 | run-b-rcap-questions | Paragraphs of `rcap/source/RCAP_300_questions_extracted.txt` (2,055 chunks) | 13,312 | 743 | 239 | 0 |
 | run-c-mixed | Framework chunks + `examples/sample_notes.txt` lines + a fixed repetition line, alternating | 14,866 | 870 | 115 | 0 |
 
-Each run folder holds the full hash-chained record as
-`ledger.part-000.jsonl`, `ledger.part-001.jsonl`,
-`ledger.part-002.jsonl` (raw ledgers are 14–18 MB, split for
-hosting limits; `cat ledger.part-*.jsonl > ledger.jsonl` restores
-the exact bytes), `ledger.jsonl.head` (head anchor),
+Each run folder holds the full hash-chained record as six parts,
+`ledger.part-000.jsonl` through `ledger.part-005.jsonl` (raw
+ledgers are 14–18 MB, split for hosting limits;
+`cat ledger.part-*.jsonl > ledger.jsonl` restores the exact bytes), `ledger.jsonl.head` (head anchor),
 `savepoint.json` (final checksummed savepoint), `config.json`, and
 `run_summary.json` (event counts, final OCT state, 9D snapshot).
 
