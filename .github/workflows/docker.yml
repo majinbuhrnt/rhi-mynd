@@ -1,0 +1,49 @@
+# Docker image verification: build the Dockerfile and run the
+# conformance suite + a status smoke inside the image. The
+# sandbox that authors releases has no Docker, so CI is the
+# verifier for the container path (v1.5.0).
+name: Docker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "rhi_mynd/**"
+      - "pyproject.toml"
+      - ".github/workflows/docker.yml"
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "rhi_mynd/**"
+      - "pyproject.toml"
+      - ".github/workflows/docker.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t rhi-mynd:ci .
+
+      - name: Conformance inside the image
+        run: docker run --rm rhi-mynd:ci conformance
+
+      - name: Status smoke (fresh /data volume)
+        run: |
+          docker volume create rhi-mynd-ci-data
+          docker run --rm -v rhi-mynd-ci-data:/data rhi-mynd:ci status
+          docker run --rm -v rhi-mynd-ci-data:/data rhi-mynd:ci verify
+
+      - name: Swarm status smoke
+        run: docker run --rm -v rhi-mynd-ci-data:/data rhi-mynd:ci swarm status
