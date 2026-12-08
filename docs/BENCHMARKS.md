@@ -987,8 +987,7 @@ determinism identical over 2,713 events; gate discipline
 ## v1.5.4 measurements (2026-12-07)
 
 Security-first release answering two verified outside
-audits of v1.5.3 (Claude's three-packet review; Ryan's
-Weaver GPT audit, RHI-AUD-001..003). Every finding was
+audits of v1.5.3 (Claude's three-packet review; an external GPT audit, RHI-AUD-001..003). Every finding was
 reproduced by execution before fixing; refuted findings
 (zero-weight guarantee kill, stored XSS, token log leak)
 are recorded in the verification reports, not silently

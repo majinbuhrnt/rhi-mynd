@@ -496,7 +496,7 @@ claims:
     artifact: "tests/test_claims_enforcement_security.py"
     verified: 2026-12-07
     verified_by: test_suite
-    boundary: "RHI-AUD-001 from Ryan's Weaver GPT audit of the v1.5.3 zip, verified by live reproduction 2026-12-04 (emptied ledger with anchor retained verified True). v1.5.4 tests: emptied, deleted, and tail-truncated ledgers verify False and refuse appends; corrupt anchor fails without raising; an anchor behind the ledger (crash between writes) heals on next append. This is local tamper evidence for the ledger+anchor pair, not protection against replacing the whole home and anchor together, and not external timestamping."
+    boundary: "RHI-AUD-001 from an external GPT audit of the v1.5.3 zip, verified by live reproduction 2026-12-04 (emptied ledger with anchor retained verified True). v1.5.4 tests: emptied, deleted, and tail-truncated ledgers verify False and refuse appends; corrupt anchor fails without raising; an anchor behind the ledger (crash between writes) heals on next append. This is local tamper evidence for the ledger+anchor pair, not protection against replacing the whole home and anchor together, and not external timestamping."
     next_step: null
   - id: trigger_authentication_aud002
     claim: "Trigger references are authenticated, not attested: a triggered_by seq must resolve to an existing ledger entry of an authorizing kind (person input, host query, scheduled tick, reason episode), and binding triggers (tool_request and peers) authorize only their recorded tool+args hash — a nonexistent seq, a wrong-kind seq, and a replayed trigger bound to a different action all deny with ledgered denials."
@@ -504,7 +504,7 @@ claims:
     artifact: "tests/test_claims_enforcement_security.py"
     verified: 2026-12-07
     verified_by: test_suite
-    boundary: "RHI-AUD-002 from the Weaver GPT audit, verified by live reproduction 2026-12-04 (write_outbox succeeded with triggered_by=999999). v1.5.4 tests: fake seq denied, wrong-kind (world-input) seq denied, replayed binding trigger denied, valid person-input and tick triggers still allowed. The Python executor (AUD-003) remains a documented non-sandbox running with host-user privileges; trigger authentication narrows who can convene it, it does not isolate executed code — restricted-worker isolation is post-v1.6.0 hardening."
+    boundary: "RHI-AUD-002 from an external GPT audit, verified by live reproduction 2026-12-04 (write_outbox succeeded with triggered_by=999999). v1.5.4 tests: fake seq denied, wrong-kind (world-input) seq denied, replayed binding trigger denied, valid person-input and tick triggers still allowed. The Python executor (AUD-003) remains a documented non-sandbox running with host-user privileges; trigger authentication narrows who can convene it, it does not isolate executed code — restricted-worker isolation is post-v1.6.0 hardening."
     next_step: "Restricted-worker isolation for run_python (AUD-003) after v1.6.0."
   - id: pruning_invariant
     claim: "Retention decay and consolidation pruning never remove ledger evidence needed to verify a surviving claim: after aggressive decay/pruning cycles, every surviving fragment's ledger evidence chain is intact and the ledger verifies."
@@ -552,7 +552,7 @@ claims:
     artifact: "tests/test_claims_enforcement.py"
     verified: 2026-12-07
     verified_by: test_suite
-    boundary: "Added 2026-12-07 after the Ryan fork check found 0 of 39 rhi_mynd/*.py files carrying a Mozilla header (root license files were already clear). The header test fails if any scoped file loses the notice. Scope is first-party Python sources; test files, benchmarks, and the rcap/15d trio folders are not in the pinned set."
+    boundary: "Added 2026-12-07 after a fork/license-header check found 0 of 39 rhi_mynd/*.py files carrying a Mozilla header (root license files were already clear). The header test fails if any scoped file loses the notice. Scope is first-party Python sources; test files, benchmarks, and the rcap/15d trio folders are not in the pinned set."
     next_step: null
   - id: thread_resolution_precision
     claim: "Follow-up questions (pronoun/elliptical/attribute-only/ordinal) resolve against the last 3 thread turns with type-agreement filtering; ambiguous follow-ups ask instead of guessing, and the rewrite is shown and ledgered."

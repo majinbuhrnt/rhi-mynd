@@ -194,8 +194,7 @@
 ## 1.5.4 — 2026-12-07
 
 - Security-first release answering two independent outside
-  audits of v1.5.3 (Claude's three-packet review and Ryan's
-  Weaver GPT audit, both verified claim-by-claim by execution
+  audits of v1.5.3 (Claude's three-packet review and an external GPT audit, both verified claim-by-claim by execution
   on 2026-12-04). The organizing fix: guarantees were stated
   at label level and checked by token presence, not
   mechanism. A claims-versus-enforcement test suite is now a

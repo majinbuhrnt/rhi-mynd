@@ -124,7 +124,7 @@ Methuselah/Prometheus for the oldest tree, and the tied
 
 **Security first (v1.5.4).** Two independent outside
 audits of v1.5.3 — Claude's three-packet review and a
-Weaver GPT audit run from the shipped zip — were verified
+external GPT audit run from the shipped zip — were verified
 claim by claim by execution, and the confirmed defects are
 fixed: the face no longer accepts writes from foreign web
 pages (Host allowlist, Origin + JSON content-type checks,

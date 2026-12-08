@@ -3,7 +3,7 @@
 Every stated guarantee in the face docstring, SOUL.md, and the
 soul/ledger/tools module docstrings gets an adversarial test
 that the old label-level check accepted and the mechanism must
-reject (Claude review 2026-12-04; Weaver AUD-001/002):
+reject (Claude review 2026-12-04; external-audit AUD-001/002):
 
 - Face: evil Host (DNS rebinding), cross-origin text/plain
   CSRF, tokenless loopback mutation, query-token API auth,
