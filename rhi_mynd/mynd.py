@@ -48,6 +48,7 @@ from .lattice import Gate, LatticeFailure
 from .ledger import Ledger
 from .loops import LoopEngine
 from .memory import SymbolicMemory, tokenize
+from .methods import MethodStore
 from .oct1 import DEFAULT_THRESHOLD, OctMonitor, OctState
 from .rebirth import (
     DEFAULT_CANON_DEDUP_THRESHOLD,
@@ -113,6 +114,10 @@ class RhiMynd:
                  loop_learning_causal_penalty: bool = True,
                  loop_learning_use_reward: bool = True):
         self.ledger = Ledger(ledger_path)
+        # Active learning (v1.6.2): procedural-memory method
+        # store, event-sourced from the ledger (rebuilt here
+        # and on load; the savepoint snapshot is only a cache).
+        self.methods = MethodStore(self.ledger)
         self.memory = SymbolicMemory(pattern_mode=pattern_mode)
         self.oct = OctMonitor(threshold, require_drag)
         self.threshold = threshold
@@ -462,6 +467,9 @@ class RhiMynd:
             ],
             "loops": self.loops.stats(),
             "clarion": clarion_metrics,
+            # Active learning (v1.6.2): method counts by
+            # status, open searches, pending proposals.
+            "methods": self.methods.summary(),
             "adapters": sorted(self.adapters.keys()),
             "ledger_head": self.ledger.head(),
         }
@@ -527,6 +535,10 @@ class RhiMynd:
             # Loop-learning Fix 4 parameters (v0.8.1); deferred-reward
             # state persists inside "loop_learning" above.
             "loop_learning_config": self._loop_learning_config(),
+            # Active-learning method state (v1.6.2): cache only.
+            # Load rebuilds from the ledger and verifies this
+            # snapshot's counters against recomputation.
+            "methods": self.methods.snapshot(),
         }
         snapshot["checksum"] = _snapshot_checksum(snapshot)
         with open(path, "w", encoding="utf-8") as fh:
@@ -693,6 +705,24 @@ class RhiMynd:
         if saved_seq >= 0:
             if saved_seq >= len(entries) or entries[saved_seq]["hash"] != saved_head["hash"]:
                 raise ValueError("snapshot ledger head does not match ledger on disk")
+        # Active learning (v1.6.2): rebuild method state from
+        # the ledger (the truth); the snapshot's methods block
+        # is a cache whose counters must match recomputation.
+        # Pre-v1.6.2 savepoints lack the block: ledger state
+        # (empty, or whatever method events exist) stands.
+        mind.methods = MethodStore(mind.ledger)
+        if "methods" in snapshot:
+            mismatches = mind.methods.verify_snapshot(
+                snapshot.get("methods") or {})
+            if mismatches:
+                raise ValueError(
+                    "methods snapshot counters do not match "
+                    f"ledger recomputation: {mismatches}")
+        counter_mismatches = mind.methods.verify_counters()
+        if counter_mismatches:
+            raise ValueError(
+                "method counter verification failed: "
+                f"{counter_mismatches}")
         mind.ledger.append("session_resumed", {
             "from_snapshot": os.path.basename(snapshot_path),
             "saved_at": snapshot["saved_at"],

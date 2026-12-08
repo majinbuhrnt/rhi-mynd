@@ -43,6 +43,16 @@ S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
     rhi soul name --choose  deterministic self-naming ritual (ledgered, recomputable)
     rhi soul commitments    list commitments (mechanical ones name their enforcement)
     rhi whoami              grounded self-report from the record (every field traceable)
+    rhi method list         active-learning methods (candidates/validated/canon)
+    rhi method propose      impasse -> validated method, candidate proposal, or abstention
+    rhi method confirm      owner-confirm a candidate method (validation event)
+    rhi method decline      decline a candidate (excluded; next proposed or abstention)
+    rhi method use          apply a validated method (ledgered use/failure)
+    rhi method improve      ledger a verified improvement (before/after refs)
+    rhi method promote-answer  answer a promotion proposal (approved/refused/deferred)
+    rhi method demote-answer   answer a demotion proposal (approved/refused/deferred)
+    rhi method revisit      raise a refused/deferred proposal again
+    rhi method check-completion  check a deliverable against the confirmed scope
 
 All commands accept --home (default ~/.rhi-mynd or $RHI_HOME).
 """
@@ -115,6 +125,16 @@ def _print_status(mind, out) -> None:
     out(f"Canons: {len(status['canons'])}")
     for c in status["canons"]:
         out(f"  [{c['hash'][:12]}] survivals={c['survivals']} :: {c['text']}")
+    methods = status.get("methods") or {}
+    if methods:
+        counts = methods.get("counts") or {}
+        out(f"Methods: {methods.get('total', 0)} "
+            f"(candidate={counts.get('candidate', 0)}, "
+            f"validated={counts.get('validated', 0)}, "
+            f"canon={counts.get('canon', 0)}, "
+            f"demoted={counts.get('demoted', 0)}); "
+            f"open searches={len(methods.get('open_searches') or [])}, "
+            f"pending proposals={len(methods.get('pending_proposals') or [])}")
     out(f"Goals: {len(status['goals'])} (strength {status['goal_strength']:.1f})")
     for g in status["goals"]:
         out(f"  [{g['id']}] {g['kind']} target={g['target']} priority={g['priority']}")
@@ -389,6 +409,80 @@ def main(argv: list[str] | None = None) -> int:
         "whoami", help="grounded self-report composed only from the record")
     p_whoami.add_argument("--json", action="store_true",
                           help="print the self-report fields as JSON")
+    p_method = sub.add_parser(
+        "method",
+        help="active learning: procedural-memory methods "
+             "(candidate lane, owner validation, promotion)")
+    method_sub = p_method.add_subparsers(dest="method_command",
+                                         required=True)
+    p_m_list = method_sub.add_parser(
+        "list", help="list method records, searches, proposals")
+    p_m_list.add_argument("--json", action="store_true",
+                          help="print the method state as JSON")
+    p_m_propose = method_sub.add_parser(
+        "propose",
+        help="run the impasse flow: apply a validated method, "
+             "propose a candidate, or abstain with receipts")
+    p_m_propose.add_argument(
+        "problem_key",
+        help="problem key, impasse-kind:question-shape "
+             "(e.g. no_operator:factoid)")
+    p_m_propose.add_argument("problem", help="the stuck point, in quotes")
+    p_m_propose.add_argument(
+        "--candidate-json", default=None,
+        help="JSON file (or inline JSON) with candidate(s): "
+             "{solution, usage, limits, rationale, source}; "
+             "the deterministic core never fetches on its own")
+    p_m_confirm = method_sub.add_parser(
+        "confirm", help="owner-confirm a candidate (validation event)")
+    p_m_confirm.add_argument("method_id")
+    p_m_decline = method_sub.add_parser(
+        "decline", help="decline a candidate (stays excluded)")
+    p_m_decline.add_argument("method_id")
+    p_m_decline.add_argument("--reason", default="")
+    p_m_use = method_sub.add_parser(
+        "use", help="apply a validated method (candidates denied)")
+    p_m_use.add_argument("method_id")
+    p_m_use.add_argument("--fail", action="store_true",
+                         help="record the application as failed")
+    p_m_improve = method_sub.add_parser(
+        "improve",
+        help="ledger a verified improvement (before/after refs)")
+    p_m_improve.add_argument("method_id")
+    p_m_improve.add_argument("before_ref")
+    p_m_improve.add_argument("after_ref")
+    p_m_improve.add_argument("--note", default="")
+    p_m_promote = method_sub.add_parser(
+        "promote-answer", help="answer a promotion proposal")
+    p_m_promote.add_argument("method_id")
+    p_m_promote.add_argument(
+        "answer", choices=["approved", "refused", "deferred"])
+    p_m_promote.add_argument("--canon-name", default=None)
+    p_m_demote = method_sub.add_parser(
+        "demote-answer", help="answer a demotion proposal")
+    p_m_demote.add_argument("method_id")
+    p_m_demote.add_argument(
+        "answer", choices=["approved", "refused", "deferred"])
+    p_m_revisit = method_sub.add_parser(
+        "revisit", help="raise a refused/deferred proposal again")
+    p_m_revisit.add_argument("method_id")
+    p_m_check = method_sub.add_parser(
+        "check-completion",
+        help="check a deliverable against the confirmed scope "
+             "(ledgered; a gap is not a completion)")
+    p_m_check.add_argument(
+        "--scope", default=None,
+        help="confirmed scope items, comma-separated")
+    p_m_check.add_argument(
+        "--deliverable", default=None,
+        help="deliverable items, comma-separated")
+    p_m_check.add_argument(
+        "--scope-file", default=None,
+        help="file with one scope item per line")
+    p_m_check.add_argument(
+        "--deliverable-file", default=None,
+        help="file with one deliverable item per line")
+    p_m_check.add_argument("--scope-id", default="")
 
     args = parser.parse_args(argv)
     try:
@@ -744,6 +838,241 @@ def _offer_local_mind(store, mind, args, input_fn, detect_fn) -> None:
     for line in preset_summary(preset):
         print(f"  {line}")
     print("")
+
+
+def _method_items(inline: str | None, file: str | None) -> list:
+    items: list = []
+    if file:
+        with open(file, "r", encoding="utf-8") as fh:
+            items.extend(line.strip() for line in fh if line.strip())
+    if inline:
+        items.extend(part.strip() for part in inline.split(",")
+                     if part.strip())
+    return items
+
+
+def _print_method_result(result: dict) -> None:
+    kind = result.get("kind")
+    if kind == "applied":
+        print(f"Applied validated method {result['method_id']} "
+              f"for {result['problem_key']} (uses={result['uses']}, "
+              f"ledger seq {result['seq']}).")
+    elif kind == "proposal":
+        resumed = " (resumed open search)" if result.get("resumed") else ""
+        print(f"Candidate proposed{resumed}: {result['method_id']} "
+              f"for {result['problem_key']} "
+              f"(ledger seq {result['seq']}).")
+        print(f"  Solution: {result['solution']}")
+        for step in result.get("usage") or []:
+            print(f"    - {step}")
+        if result.get("rationale"):
+            print(f"  Rationale: {result['rationale']}")
+        print(f"  Limits: {json.dumps(result.get('limits') or {})}")
+        print(f"  Source: {result.get('source') or '(unspecified)'}; "
+              f"sources checked: "
+              f"{', '.join(result.get('sources_checked') or [])}")
+        print("  Owner confirmation is required before first use: "
+              f"mynd method confirm {result['method_id']} "
+              f"(or decline: mynd method decline "
+              f"{result['method_id']}).")
+    elif kind == "abstention":
+        print(f"Abstention for {result['problem_key']}: no qualified "
+              f"candidate (ledger seq {result.get('seq')}).")
+        print(f"  Sources checked: "
+              f"{', '.join(result.get('sources_checked') or [])}")
+        print(f"  Stuck point: {result.get('stuck_point')}")
+        if result.get("excluded_ids"):
+            print(f"  Excluded candidates: "
+                  f"{', '.join(result['excluded_ids'])}")
+        print("  The standard was not lowered; the abstention "
+              "names what was tried.")
+    else:
+        print(json.dumps(result, indent=2, default=str))
+
+
+def _cmd_method(args, mind) -> int:
+    """`mynd method ...` — thin wrappers over MethodStore."""
+    from .methods import MethodError
+
+    store = mind.methods
+    command = args.method_command
+    try:
+        if command == "list":
+            if args.json:
+                payload = {
+                    "summary": store.summary(),
+                    "records": [r.to_json()
+                                for r in store.list_records()],
+                }
+                print(json.dumps(payload, indent=2, default=str))
+                return 0
+            summary = store.summary()
+            counts = summary["counts"]
+            print(f"Methods: {summary['total']} "
+                  f"(candidate={counts['candidate']}, "
+                  f"validated={counts['validated']}, "
+                  f"canon={counts['canon']}, "
+                  f"demoted={counts['demoted']})")
+            for record in store.list_records():
+                extra = ""
+                if record.status == "canon":
+                    extra = f" :: {record.index_line}"
+                print(f"  [{record.method_id}] {record.status} "
+                      f"{record.problem_key} uses={record.uses} "
+                      f"improvements={record.improvements} "
+                      f"failures={record.failures} "
+                      f"validated_by={record.validated_by}{extra}")
+            for search in summary["open_searches"]:
+                print(f"  open search {search['problem_key']}: "
+                      f"step={search['step']}, sources checked: "
+                      f"{', '.join(search['sources_checked'])}")
+            for pending in summary["pending_proposals"]:
+                print(f"  pending {pending['kind']} proposal: "
+                      f"{pending['method_id']}")
+            return 0
+        if command == "propose":
+            candidates = []
+            if args.candidate_json:
+                raw = args.candidate_json
+                if os.path.exists(raw):
+                    with open(raw, "r", encoding="utf-8") as fh:
+                        raw = fh.read()
+                payload = json.loads(raw)
+                candidates = (payload if isinstance(payload, list)
+                              else [payload])
+
+            def search_fn(query):
+                return {"candidates": candidates,
+                        "sources_checked": ["owner_supplied"]}
+
+            result = store.handle_impasse(
+                args.problem_key, args.problem,
+                search_fn=search_fn if candidates else None)
+            _print_method_result(result)
+            return 0 if result["kind"] in ("applied", "proposal") else 1
+        if command == "confirm":
+            result = store.confirm_candidate(args.method_id)
+            print(f"Validated {result['method_id']} "
+                  f"(owner-validation event at ledger seq "
+                  f"{result['validated_by']}). Apply with: "
+                  f"mynd method use {result['method_id']}")
+            return 0
+        if command == "decline":
+            result = store.decline_candidate(
+                args.method_id, reason=args.reason)
+            if result.get("kind") in ("proposal", "abstention"):
+                _print_method_result(result)
+                return 0 if result["kind"] == "proposal" else 1
+            print(f"Declined {args.method_id} "
+                  f"(ledger seq {result.get('seq')}); it stays "
+                  "excluded for this problem key.")
+            return 0
+        if command == "use":
+            result = store.apply_method(args.method_id,
+                                        success=not args.fail)
+            if not result["ok"]:
+                print(f"Denied: {result['reason']} "
+                      f"(denial ledgered at seq {result['seq']}). "
+                      "Candidates are never applied without an "
+                      "owner-validation event.")
+                return 1
+            print(f"Applied {result['method_id']}: "
+                  f"success={result['success']} "
+                  f"uses={result['uses']} "
+                  f"failures={result['failures']} "
+                  f"(ledger seq {result['seq']}).")
+            if result.get("promotion_proposal"):
+                print("Promotion proposed (uses>=5, "
+                      "improvements>=2; bar adopted, not derived). "
+                      f"Answer: mynd method promote-answer "
+                      f"{result['method_id']} approved|refused|deferred")
+            if result.get("demotion_proposal"):
+                prop = result["demotion_proposal"]
+                print(f"Demotion proposed (failure rate "
+                      f"{prop['failure_rate']} over the declared "
+                      f"window). Answer: mynd method demote-answer "
+                      f"{result['method_id']} approved|refused|deferred")
+            return 0
+        if command == "improve":
+            result = store.record_improvement(
+                args.method_id, args.before_ref, args.after_ref,
+                note=args.note)
+            print(f"Improvement ledgered for {result['method_id']}: "
+                  f"improvements={result['improvements']} "
+                  f"(ledger seq {result['seq']}).")
+            if result.get("promotion_proposal"):
+                print("Promotion proposed (uses>=5, "
+                      "improvements>=2; bar adopted, not derived). "
+                      f"Answer: mynd method promote-answer "
+                      f"{result['method_id']} approved|refused|deferred")
+            return 0
+        if command == "promote-answer":
+            result = store.answer_promotion(
+                args.method_id, args.answer,
+                canon_name=args.canon_name)
+            if args.answer == "approved":
+                print(f"Promoted {result['method_id']} to canon "
+                      f"procedure {result['canon_name']} "
+                      f"v{result['canon_version']} "
+                      f"(ledger seq {result['promoted_seq']}).")
+                print(f"  Index: {result['index_line']}")
+            else:
+                print(f"Promotion {args.answer} for "
+                      f"{result['method_id']} (ledger seq "
+                      f"{result['seq']}); no re-proposal until "
+                      f"`mynd method revisit {result['method_id']}`.")
+            return 0
+        if command == "demote-answer":
+            result = store.answer_demotion(args.method_id, args.answer)
+            if args.answer == "approved":
+                print(f"Demoted {result['method_id']} back to the "
+                      f"method lane (status={result['status']}, "
+                      f"ledger seq {result['demoted_seq']}); "
+                      "history intact, still owner-validated.")
+            else:
+                print(f"Demotion {args.answer} for "
+                      f"{result['method_id']} (ledger seq "
+                      f"{result['seq']}).")
+            return 0
+        if command == "revisit":
+            result = store.raise_revisit(args.method_id)
+            print(f"Revisit raised for {result['method_id']} "
+                  f"(ledger seq {result['revisit_seq']}).")
+            if result.get("promotion_proposal"):
+                print("Promotion re-proposed. Answer: mynd method "
+                      f"promote-answer {result['method_id']} "
+                      "approved|refused|deferred")
+            if result.get("demotion_proposal"):
+                print("Demotion re-proposed. Answer: mynd method "
+                      f"demote-answer {result['method_id']} "
+                      "approved|refused|deferred")
+            return 0
+        if command == "check-completion":
+            scope = _method_items(args.scope, args.scope_file)
+            deliverable = _method_items(
+                args.deliverable, args.deliverable_file)
+            result = store.check_completion(
+                scope, deliverable, scope_id=args.scope_id)
+            if result["complete"]:
+                print(f"Complete: all {len(result['matched'])} "
+                      f"scope item(s) present (ledger seq "
+                      f"{result['seq']}).")
+                return 0
+            print(f"NOT complete: {len(result['missing'])} scope "
+                  f"item(s) missing (ledger seq {result['seq']}):")
+            for item in result["missing"]:
+                print(f"  missing: {item}")
+            print("A gap fires the impasse flow, not a completion "
+                  "report: mynd method propose <problem_key> "
+                  "\"<stuck point>\"")
+            return 1
+    except MethodError as exc:
+        print(f"Refused: {exc}", file=sys.stderr)
+        return 1
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 2
 
 
 def _dispatch(args) -> int:
@@ -1506,6 +1835,8 @@ def _dispatch(args) -> int:
             except LineageError as exc:
                 print(f"Refused: {exc}", file=sys.stderr)
                 return 1
+        if args.command == "method":
+            return _cmd_method(args, mind)
         if args.command == "status":
             if args.json:
                 payload = {

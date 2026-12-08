@@ -1,5 +1,79 @@
 # Changelog
 
+## 1.6.2 — 2026-12-08
+
+- Active learning (B ordered it into 1.6 on 2026-12-08;
+  the 1.6.0/1.6.1 builds completed before the instruction
+  landed, so it ships as the next patch of the 1.6 line).
+  Source protocol: shuo4476-ship-it/muse-active-learning
+  (MIT). Mynd's version makes every element mechanical and
+  ledger-auditable instead of discipline-by-instruction.
+  PRE-TRIAL stands; no release codename.
+  - **Method records as procedural memory**
+    (`rhi_mynd/methods.py`): first-class records keyed by
+    problem key (impasse kind + question shape) with
+    solution, usage steps, limits (license/cost/rate/
+    applicability), and counters that move only on
+    ledgered events. Candidate methods live in a separate
+    candidate lane and are never applied: application
+    without an owner-validation event is denied and the
+    denial is ledgered (`method_apply_denied`).
+  - **Impasse-triggered method search.** A validated,
+    still-applicable method applies directly (ledgered
+    use). Otherwise a search flow opens or resumes from
+    prospective state: outbound queries are sanitized (no
+    owner-private strings, paths, emails, or internal
+    tokens), one qualified candidate is proposed with
+    rationale and limits, and owner confirmation is
+    required before first use. Declined candidates stay
+    excluded across restarts; sources already checked
+    stay checked. Nothing qualifying ends in a receipted
+    abstention naming the sources checked and the stuck
+    point — the standard is never lowered silently.
+  - **Promotion to canon procedure.** At uses >= 5 and
+    verified improvements >= 2 exactly one promotion
+    proposal is ledgered; the owner's answer is ledgered;
+    refusal or deferral suppresses re-proposal until an
+    owner-raised revisit. Approval creates a named,
+    versioned canon procedure invocable by problem key
+    and replaces the method record with a one-line index
+    (name + version + ledger seq). A canon procedure
+    whose failure rate over the declared window (last 10
+    applications, minimum 4, rate >= 0.5) crosses the bar
+    is proposed for demotion back to the method lane
+    with history intact. The 5/2 bar is adopted from the
+    source protocol, not derived from Mynd data — stated
+    in code, in the register, and in every proposal
+    event; owner-tunable and re-measurable once real
+    method traffic exists.
+  - **Completion check.** A deliverable is checked
+    against the last owner-confirmed scope before
+    anything is reported complete; the check is ledgered
+    (`completion_check`) and a gap returns the missing
+    items to fire the impasse flow, never a completion.
+  - **Event-sourced store.** Every mutation appends one
+    ledger event applied through a single path, so
+    counters recomputed from the ledger equal the stored
+    counts by construction; `verify_counters` catches a
+    hand-edited count, and load refuses a savepoint cache
+    whose counters disagree with recomputation. State
+    rides `status()` (`methods` summary) and savepoints
+    (cache only; the ledger is truth). CLI: `mynd method
+    list|propose|confirm|decline|use|improve|
+    promote-answer|demote-answer|revisit|
+    check-completion`, thin wrappers printing ledger
+    receipts. The deterministic core never fetches on its
+    own: the CLI propose path takes owner-supplied
+    candidates; hosts inject a catalog/web search
+    function. Gates: 22 new tests (counter integrity,
+    validation gate, promotion exactly-once/refusal/
+    revisit/approval/demotion, impasse confirm/decline/
+    abstention/resume, sanitization, completion,
+    persistence, CLI), ten new claims-vs-enforcement
+    mappings, register claim `active_learning_methods`.
+    Method promotion is internal procedure canon, not a
+    15D/RCAP label; the brain still never scores itself.
+
 ## 1.6.1 — 2026-12-08
 
 - Custody patch from the Chaum convening re-score of

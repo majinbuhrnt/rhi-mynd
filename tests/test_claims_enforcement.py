@@ -173,6 +173,38 @@ GUARANTEES = {
     "epistemic_verbs_bound_to_tiers": (
         "tests.test_v160_presence",
         "test_epistemic_lint_binds_verbs_to_tiers"),
+    # Active learning (v1.6.2): method records are mechanical,
+    # not discipline-by-instruction.
+    "method_counter_integrity": (
+        "tests.test_methods_active_learning",
+        "test_hand_edited_count_fails_verification"),
+    "method_validation_gate": (
+        "tests.test_methods_active_learning",
+        "test_candidate_apply_denied_and_ledgered"),
+    "method_promotion_exactly_once": (
+        "tests.test_methods_active_learning",
+        "test_exactly_one_proposal_at_bar"),
+    "method_refusal_suppresses_reproposal": (
+        "tests.test_methods_active_learning",
+        "test_refusal_suppresses_until_revisit"),
+    "method_canon_index_line": (
+        "tests.test_methods_active_learning",
+        "test_approval_produces_canon_procedure_and_index_line"),
+    "method_demotion_on_failure_rate": (
+        "tests.test_methods_active_learning",
+        "test_demotion_path_on_failure_rate"),
+    "impasse_search_sanitized": (
+        "tests.test_methods_active_learning",
+        "test_seeded_private_strings_never_reach_search"),
+    "impasse_resume_keeps_exclusions": (
+        "tests.test_methods_active_learning",
+        "test_resume_keeps_exclusions_and_sources"),
+    "impasse_abstention_receipted": (
+        "tests.test_methods_active_learning",
+        "test_decline_all_abstains_with_receipts"),
+    "completion_check_never_complete_with_gaps": (
+        "tests.test_methods_active_learning",
+        "test_gap_never_reports_complete"),
 }
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
