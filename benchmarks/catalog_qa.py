@@ -236,6 +236,15 @@ QUESTIONS = [
              "Liverpool in 1960.")}},
     {"q": "sports team Cincinnati Bengals formed", "expect": r"1968",
      "fixtures": {
+         # v1.5.3: thesportsdb disabled (free key returns 403,
+         # verified live); the Bengals answer now comes from
+         # Wikipedia search like other general questions.
+         "api.wikimedia.org": wiki(
+             "Cincinnati Bengals",
+             "The Cincinnati Bengals are a professional American "
+             "football team based in Cincinnati, Ohio. The "
+             "Bengals were founded in 1968 and play in the "
+             "National Football League."),
          "thesportsdb.com": _j({"teams": [{
              "strTeam": "Cincinnati Bengals", "strLeague": "NFL",
              "strCountry": "United States",
@@ -596,9 +605,9 @@ def main() -> int:
         "notes": (
             "31 fixed questions + 5 unanswerable controls (31st added v1.5.0: oldest tree, from B's Windows first-conversation test). Fixture "
             "run uses recorded-style responses through the real S4 "
-            "gate; live run uses a real MyndSession. Budgets raised "
-            "for both (top_k 5, per-ask 10, daily 1000) to measure "
-            "answering quality; budget discipline is covered by "
+            "gate; live run uses a real MyndSession. Per-ask cap "
+            "raised for both (top_k 5, per-ask 10) to measure "
+            "answering quality; fetch discipline is covered by "
             "tests and conformance. Published as measured. "
             "v1.2 metrics: sourced_but_wrong_leads (answerable, "
             "answered, wrong), disagreements_surfaced, "
@@ -608,7 +617,31 @@ def main() -> int:
             f"{'ON' if SEMANTIC_ON else 'OFF'} for fixture and "
             "live; shape gate remains a hard gate. Paraphrase "
             "recall is measured separately in "
-            "evidence/semantic_paraphrase_v130.json."),
+            "evidence/semantic_paraphrase_v130.json. "
+            "v1.5.3: search cards receive derived topic terms; "
+            "news cards are shape-gated; wikipedia_search holds "
+            "an additive guaranteed slot; transient fetch "
+            "failures retry once; zero-claim fetches demote "
+            "routing weight; thesportsdb is disabled in the "
+            "seed (free key returns 403, verified live), so "
+            "the Bengals fixture answers from Wikipedia "
+            "search — a dead-source substitution, questions "
+            "and expectations unchanged. "
+            "v1.5.4: the daily fetch budget is deleted (no "
+            "budget_day denials; per-ask cap + per-host "
+            "politeness remain, background goals back off "
+            "exponentially); the shape gate checks roles, not "
+            "presence (adjacent-wrong-claim corpus); news "
+            "unlock is split from guarantee withholding; the "
+            "guaranteed encyclopedia slot fetches first and "
+            "covers definition+quantity; domain routing "
+            "requires the full domain-token subset; search "
+            "derivation preserves capitalized entities; "
+            "encyclopedia source chains no longer corroborate "
+            "for promotion; office-holder answers bind "
+            "person+office+currency and lead; definition "
+            "answers lead with a definitional summary. "
+            "Questions and expectations unchanged."),
         "fixture": fixture,
     }
     if live:

@@ -443,11 +443,16 @@ crossing is unchanged:
   visible in the card JSON.
 - **per-source rate limits** (`rate_limit_s` on each card), seeded
   from the ledger so they survive restarts;
-- **budgets**: at most `catalog.max_fetches_per_ask` fetches per
-  question (default 6), and a shared daily cap with the research
-  organ (`research.max_fetches_per_day`, default 20);
+- **fetch caps, no daily budget (v1.5.4)**: at most
+  `catalog.max_fetches_per_ask` fetches per question
+  (default 6; the guaranteed encyclopedia slot is exempt so
+  it can never be starved by ordering). There is no daily
+  fetch budget — interactive questions are never
+  budget-denied. Background research goals pace themselves
+  with per-goal exponential backoff instead. Fetch counts
+  stay ledgered as statistics;
 - every denial is ledgered (`catalog_fetch_denied`) with its
-  reason: `catalog_disabled`, `budget_ask`, `budget_day`,
+  reason: `catalog_disabled`, `budget_ask`,
   `rate_limit`, `gate`, `robots`, `key_missing`, `fetch_failed`, …
 
 Transient failures retry once (v1.5.3): a DNS failure, timeout,

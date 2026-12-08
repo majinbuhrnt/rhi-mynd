@@ -252,18 +252,33 @@ Embedders: `session.face_server(port=0)` returns a started
 
 ## Security posture
 
-- **Loopback by default.** The server binds `127.0.0.1` and
-  needs no token from your own machine. Nothing is reachable
-  from the network until you ask for it.
+- **Loopback by default, writes always authenticated
+  (v1.5.4).** The server binds `127.0.0.1`. Every request
+  must carry an allowed `Host` (`127.0.0.1`/`localhost` on
+  the bound port), which closes DNS rebinding. Every
+  mutating POST additionally requires a same-origin (or
+  absent) `Origin`, `Content-Type: application/json`, and
+  the server token — including from loopback, so a web page
+  you visit cannot write to your Mynd (the v1.5.3 CSRF hole,
+  live-confirmed by outside audit, is closed). The token is
+  always generated; the face page receives it automatically
+  (header + HttpOnly SameSite cookie), so the owner notices
+  no change. Query-string tokens never authorize API calls.
+  Read-only status stays readable from loopback after the
+  Host check.
 - **LAN is explicit.** `--lan` binds all interfaces and
-  generates a token (printed once at startup; open
-  `/?token=...` or send the `X-Mynd-Token` header). API calls
-  from non-loopback addresses without the token get `401`.
-  The token is never written to the ledger. Treat it like a
-  password for this Mynd: anyone holding it can talk to the
-  face, manage the catalog, and edit the soul and memory
-  (teach, ratify, reject) — the same powers the owner has at
-  the keyboard, ledgered the same way.
+  prints the token once at startup; open the printed token
+  URL once and it exchanges into the cookie, or send the
+  `X-Mynd-Token` header. API calls without the token get
+  `401`. The LAN Host allowlist covers this machine's
+  hostname and interface IPs — reach it by one of those
+  names. The token is never written to the ledger. Treat it
+  like a password for this Mynd: anyone holding it can talk
+  to the face, manage the catalog, and edit the soul and
+  memory (teach, ratify, reject) — the same powers the
+  owner has at the keyboard, ledgered the same way. LAN
+  traffic is cleartext HTTP; use an SSH tunnel on networks
+  you don't trust.
 - **Same gates as everything else.** Every action goes through
   `MyndSession`: chat questions ledger as `host_query`,
   abstentions queue real research goals, catalog mutations

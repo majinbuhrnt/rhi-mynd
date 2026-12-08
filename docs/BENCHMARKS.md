@@ -984,6 +984,56 @@ expansion, 14 first-conversation, 2 content-type); conformance 14/14; recall 8/2
 determinism identical over 2,713 events; gate discipline
 20/20; research 4/4; reasoning 4/4.
 
+## v1.5.4 measurements (2026-12-07)
+
+Security-first release answering two verified outside
+audits of v1.5.3 (Claude's three-packet review; Ryan's
+Weaver GPT audit, RHI-AUD-001..003). Every finding was
+reproduced by execution before fixing; refuted findings
+(zero-weight guarantee kill, stored XSS, token log leak)
+are recorded in the verification reports, not silently
+dropped.
+
+- **Claims-versus-enforcement gate**: 36 stated
+  guarantees map to adversarial tests
+  (`tests/test_claims_enforcement.py` index +
+  security/shape/field suites). The Dec 4 payloads fail
+  on v1.5.4: evil-Host GET 403; text/plain CSRF POST
+  with foreign Origin rejected, register unchanged;
+  tokenless loopback POST 401; fake enforcement name
+  rejected at edit and demoted at load; emptied/deleted/
+  truncated ledgers verify False and refuse appends;
+  trigger seq 999999, wrong-kind seqs, and replayed
+  binding triggers deny.
+- **No fetch budget**: heavy-session test (>20 fetches,
+  old day limit 0) records zero `budget_day` denials;
+  background goals defer with 1/2/4/.../16-pulse
+  exponential backoff (`research_goal_deferred`).
+- **Goal hygiene**: 54-goal fixture backlog migrates to
+  6 open goals on load (45 duplicates + 3 conversational
+  closed, one `goal_dedupe_migration` event, idempotent);
+  conversational/meta questions queue zero goals.
+- **Shape gate roles**: adjacent-wrong-claim corpus
+  (7 person, 6 quantity, 5 date, 5 place) rejected;
+  correct-answer repairs pass (number words, unit `m`,
+  BC years, one-token team, passive office holding).
+- **MPL headers**: 41/41 scoped first-party Python
+  sources carry the Exhibit A notice (test-pinned).
+- **No regression**: full suite 828 tests green;
+  conformance 14/14 (`evidence/conformance_v154.json`);
+  catalog QA fixture 31/31, abstention honesty 5/5,
+  sourced-but-wrong leads 0, corroboration 6 questions
+  (was 7 — the encyclopedia source-chain rule). Live QA:
+  **29/31** (93.5%), provenance 1.0, abstention honesty
+  5/5, sourced-but-wrong 0, 178 claims, 3 questions with
+  corroboration, 4 disagreements surfaced, live denials
+  fetch_failed 18 + no_url_for_question 4, zero budget
+  denials (the daily budget no longer exists)
+  (`evidence/catalog_qa_v154.json`). The two live misses
+  are the same honest abstentions as v1.5.3 (npm react
+  version, NASA APOD — primary-source fetch failures in
+  the sandbox).
+
 ## v1.5.3 measurements (2026-12-03)
 
 From B's v1.5.2 Windows ledger (seq 45–160): routes,

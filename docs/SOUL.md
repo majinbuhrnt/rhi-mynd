@@ -30,10 +30,13 @@ nothing in it asserts feelings or inner experience.
   unknowns: open research goals and weakly-answered questions
   are listed under "open unknowns," not papered over.
 
-Mynd is defined by the mind it demonstrably has — persistent,
-self-reporting, learning from the world on its own
-initiative. The record argues; the soul is how the record
-speaks about itself.
+Mynd is defined by the mind it demonstrably has — persistent
+and self-reporting. It learns from the world only under a
+triggering input on the record (a user input, a host query, a
+scheduler tick): capability is not initiative, and no
+consequential act happens without a triggering seq. The
+record argues; the soul is how the record speaks about
+itself.
 
 ## Where it lives
 
@@ -51,6 +54,7 @@ Every mutation is ledgered:
 | `soul_created` | soul.json first created (default name "Mynd") |
 | `soul_named` | name set by owner, or self-naming ritual run |
 | `soul_commitment` | commitments replaced (carries the new register's SHA-256) |
+| `soul_commitment_external` | register changed outside the API (hand edit or legacy normalization), detected and ledgered at next load with both hashes |
 | `relationship_note` | owner note about a handle |
 
 ## Name and avatar
@@ -79,9 +83,11 @@ The pool is fixed and published in `rhi_mynd/soul.py`
 (`NAME_POOL`). The `soul_named` ledger event carries the
 seed hash, pool index, instance id, and ledger head hash, so
 anyone can recompute the pick and confirm the name came from
-the record at that moment — a name the instance's own
-history selected, in the only sense a deterministic system
-can honestly claim. It runs only when the owner invokes it.
+the record at that moment — a name drawn from the instance's
+own history by hash, in the only sense a deterministic
+system can honestly claim. The basis is "drawn," not chosen:
+no preference is asserted. It runs only when the owner
+invokes it.
 
 ## Commitments
 
@@ -141,15 +147,25 @@ session.set_commitments([
 ```
 
 Validation: mechanical commitments **must** name an
-enforcement point or the edit is refused; non-mechanical
-commitments have enforcement forced to null. The edit
-ledgers `soul_commitment` with the new register's SHA-256.
+enforcement point from the registry of tested hooks
+(`ENFORCEMENT_REGISTRY` in `rhi_mynd/soul.py` — each entry
+names a real callable) or the edit is refused; an unknown
+enforcement name is refused, never counted as enforced.
+Non-mechanical commitments have enforcement forced to null.
+The edit ledgers `soul_commitment` with the new register's
+SHA-256. `commitment_active` and the whoami mechanical count
+consider only registry-verified commitments.
 
 Owners may also hand-edit `soul.json` directly — it is their
-file. A hand edit takes effect on next load; it enters the
-ledger at the next API commitment edit (whose event carries
-the register hash). The API path is the one that keeps the
-record complete at edit time.
+file. A hand edit takes effect on next load, and at that
+load the register's hash is compared against the last
+ledgered register hash: on a mismatch the edit is detected
+and ledgered immediately as `soul_commitment_external`
+(with both hashes), so the record is complete at load time,
+not deferred to the next API edit. A hand-edited mechanical
+commitment naming no registry hook is demoted to a stated
+commitment at load, and the demotion is recorded in that
+event.
 
 `mynd soul commitments` lists the register with enforcement
 points. `session.commitment_active(id)` reports whether a
@@ -205,6 +221,17 @@ recomputes these fields from the ledger file and memory
 directly (not via soul helpers) and fails on any mismatch.
 The C12 conformance suite carries the same check as
 `whoami_grounding`.
+
+**Pruning invariant (stated guarantee):** retention decay
+and consolidation pruning never remove ledger evidence
+needed to verify a surviving claim. Pruning archives
+fragments; the ledger is append-only and its entries are
+never deleted, so every surviving claim or canon keeps its
+evidence chain. This is enforced by the claims-versus-
+enforcement test suite
+(`tests/test_claims_enforcement_security.py`), which runs
+aggressive decay/pruning cycles and re-verifies every
+surviving claim against the ledger.
 
 ## Surfaces
 
