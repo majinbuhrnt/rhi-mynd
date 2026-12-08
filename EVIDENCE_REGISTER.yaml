@@ -98,12 +98,12 @@ claims:
     boundary: "Availability verified on the public project page and by clean-venv install at 1.0.2 pre-ship; integration re-verifies the 1.0.3 publish. The claim is package availability and version presence, not freshness of every paragraph in the rendered long description."
     next_step: null
   - id: zenodo_availability
-    claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v1.5.2: 10.5281/zenodo.24801688)."
+    claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v1.5.4: 10.5281/zenodo.24969283)."
     status: demonstrated
-    artifact: "doi:10.5281/zenodo.24801688"
+    artifact: "doi:10.5281/zenodo.24969283"
     verified: 2026-12-03
     verified_by: live_retest
-    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Integration updates the version DOI after the v1.0.3 publish."
+    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Version DOI updated to v1.5.4 at the 2026-12-08 publish; verified live on the Zenodo record (file md5 71ac6bc13e679d7b9d3c0836d531ae4b)."
     next_step: null
   - id: rcap_pilot_reliability
     claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
