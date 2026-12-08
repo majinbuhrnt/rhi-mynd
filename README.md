@@ -5,7 +5,7 @@
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 1.6.1](https://img.shields.io/badge/version-1.6.1-informational.svg)](CHANGELOG.md)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24969283-blue.svg)](https://doi.org/10.5281/zenodo.24969283)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24971998-blue.svg)](https://doi.org/10.5281/zenodo.24971998)
 [![Tests](https://img.shields.io/badge/tests-852%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
@@ -210,11 +210,9 @@ frontier-model fluency is claimed. Evidence:
 
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v1.5.4, DOI
-[10.5281/zenodo.24969283](https://doi.org/10.5281/zenodo.24969283)
-(all versions: 10.5281/zenodo.24762731). v1.6.0 ships
-GitHub + PyPI first; its Zenodo version follows in the
-same batch and this line updates to the new DOI.
+**Zenodo:** RHI Mynd v1.6.1, DOI
+[10.5281/zenodo.24971998](https://doi.org/10.5281/zenodo.24971998)
+(all versions: 10.5281/zenodo.24762731).
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
 — 15D v3, RCAP300, RHI Mynd Working Framework, and the trio overview.

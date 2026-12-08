@@ -98,9 +98,9 @@ claims:
     boundary: "Availability verified on the public project page and by clean-venv install at 1.0.2 pre-ship; integration re-verifies the 1.0.3 publish. The claim is package availability and version presence, not freshness of every paragraph in the rendered long description."
     next_step: null
   - id: zenodo_availability
-    claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v1.5.4: 10.5281/zenodo.24969283; v1.6.0 DOI at its publish)."
+    claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v1.6.1: 10.5281/zenodo.24971998)."
     status: demonstrated
-    artifact: "doi:10.5281/zenodo.24969283"
+    artifact: "doi:10.5281/zenodo.24971998"
     verified: 2026-12-03
     verified_by: live_retest
     boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Integration updates the version DOI after the v1.0.3 publish."
@@ -601,7 +601,7 @@ claims:
     verified: 2026-12-08
     verified_by: test_suite
     boundary: "Fixes the Chaum convening failure measured on shipped v1.5.4 (0/9 denied face payloads ledgered). The 9-payload set now ledgers 9/9 with head seq advancing per denial, covered by the claims-vs-enforcement suite. Reads remain loopback-readable by design (Host-checked); the owner boundary stays the OS account (AUD-003), and denial ledgering does not change that boundary."
-    next_step: "Re-run the Chaum convening pass mark against the shipped v1.6.1 artifact (v1.6.0 re-score: 9/9 payloads ledgered; unsupported methods returned bare 501 unledgered — fixed in v1.6.1 with regression test)."
+    next_step: "Strict convening re-score against the shipped v1.6.1 binary (unsupported-method fix receipt); AUD-003 restricted-worker isolation remains the stated limit."
   - id: soul_demotion_persisted
     claim: "A hand-edited commitment naming no registry enforcement hook is demoted at load and the demotion is persisted to soul.json, so the same external edit is ledgered exactly once (soul_commitment_external) across reloads and the demotion is stable on disk."
     status: demonstrated
