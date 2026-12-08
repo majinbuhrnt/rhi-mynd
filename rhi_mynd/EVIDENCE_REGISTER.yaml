@@ -595,13 +595,13 @@ claims:
     boundary: "Lint covers the face lead line, epistemic claim rendering, and voicing tier markers. It binds the verbs Mynd renders; it does not measure calibration of the underlying tiers."
     next_step: null
   - id: face_denials_ledgered
-    claim: "Every refused face request (401/403/415, unknown routes, malformed bodies) appends a face_denied ledger entry with route path, status, and reason class before the error status returns; no token or secret material is recorded. MCP pre-init and protocol denials likewise append mcp_denied."
+    claim: "Every refused face request (401/403/415, unknown routes, malformed bodies, unsupported HTTP methods) appends a face_denied ledger entry with route path, status, and reason class before the error status returns; no token or secret material is recorded. MCP pre-init and protocol denials likewise append mcp_denied."
     status: demonstrated
     artifact: "evidence/presence_v160.json"
     verified: 2026-12-08
     verified_by: test_suite
     boundary: "Fixes the Chaum convening failure measured on shipped v1.5.4 (0/9 denied face payloads ledgered). The 9-payload set now ledgers 9/9 with head seq advancing per denial, covered by the claims-vs-enforcement suite. Reads remain loopback-readable by design (Host-checked); the owner boundary stays the OS account (AUD-003), and denial ledgering does not change that boundary."
-    next_step: "Re-run the Chaum convening pass mark against the shipped v1.6.0 artifact."
+    next_step: "Re-run the Chaum convening pass mark against the shipped v1.6.1 artifact (v1.6.0 re-score: 9/9 payloads ledgered; unsupported methods returned bare 501 unledgered — fixed in v1.6.1 with regression test)."
   - id: soul_demotion_persisted
     claim: "A hand-edited commitment naming no registry enforcement hook is demoted at load and the demotion is persisted to soul.json, so the same external edit is ledgered exactly once (soul_commitment_external) across reloads and the demotion is stable on disk."
     status: demonstrated

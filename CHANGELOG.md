@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.6.1 — 2026-12-08
+
+- Custody patch from the Chaum convening re-score of
+  shipped v1.6.0: unsupported HTTP methods
+  (PUT/DELETE/PATCH/OPTIONS/HEAD/TRACE) reached the
+  stdlib dispatcher's bare 501 and left no `face_denied`
+  entry (12/12), so the register claim "every refused
+  face request appends a face_denied entry" was false
+  for that shape class. Unsupported methods now return
+  405 through the denial path (HEAD: headers only), and
+  any other verb's 501 ledgers via `send_error`. No act
+  could convene through these methods before or after;
+  the fix completes the audit record. Regression test
+  covers all six methods plus an arbitrary verb.
+  852 tests. PRE-TRIAL stands.
+
 ## 1.6.0 — 2026-12-08
 
 - Presence I: conversation + voice, memory depth first

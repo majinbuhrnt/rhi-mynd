@@ -286,6 +286,44 @@ class TestFaceDenialsLedgered(FaceSecurityBase):
         self.assertEqual(denied[-1]["data"]["reason"],
                          "bad_request")
 
+    def test_unsupported_methods_ledgered(self):
+        """Chaum convening re-score of v1.6.0 (2026-12-08):
+        PUT/DELETE/PATCH/OPTIONS/HEAD/TRACE hit the stdlib
+        dispatcher's bare 501 and left no `face_denied`
+        entry (12/12) — the claim "every refused face
+        request appends a face_denied entry" was false for
+        this shape class. Unsupported methods now return
+        405 through _deny_unsupported, and any other verb
+        (501 via send_error) ledgers too."""
+        for method in ("PUT", "DELETE", "PATCH", "OPTIONS",
+                       "HEAD", "TRACE"):
+            denied_before = len(self._denied())
+            head_before = self._head_seq()
+            status, _, _ = _raw(self.port, method, "/api/status")
+            self.assertEqual(status, 405, method)
+            denied = self._denied()
+            self.assertEqual(len(denied), denied_before + 1,
+                             f"{method}: denial not ledgered")
+            self.assertEqual(self._head_seq(), head_before + 1,
+                             f"{method}: head seq did not advance")
+            entry = denied[-1]["data"]
+            self.assertEqual(entry["method"], method)
+            self.assertEqual(entry["reason"],
+                             "method_not_allowed")
+            self.assertEqual(entry["status"], 405)
+        # An arbitrary verb with no do_* handler reaches the
+        # stdlib 501 path; send_error ledgers it as well.
+        denied_before = len(self._denied())
+        status, _, _ = _raw(self.port, "BREW", "/api/status")
+        self.assertEqual(status, 501)
+        denied = self._denied()
+        self.assertEqual(len(denied), denied_before + 1,
+                         "BREW: 501 denial not ledgered")
+        self.assertEqual(denied[-1]["data"]["reason"],
+                         "method_not_allowed")
+        self.assertNotIn(self.token,
+                         json.dumps(self._denied()))
+
 
 class TestMcpDenialsLedgered(unittest.TestCase):
     """MCP pre-init and protocol denials ledger `mcp_denied`

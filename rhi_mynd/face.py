@@ -3914,6 +3914,59 @@ def _make_handler(face: FaceServer):
             except Exception as exc:
                 self._fail(500, f"face error: {exc}")
 
+        # -- unsupported methods ---------------------------------------
+        # BaseHTTPRequestHandler answers any method without a do_*
+        # handler with a bare 501 that never reaches _deny — an
+        # unledgered refusal (Chaum convening re-score of v1.6.0:
+        # PUT/DELETE/PATCH/OPTIONS/HEAD/TRACE, 12/12 unledgered).
+        # Every refused face request ledgers, whatever its shape:
+        # route unsupported methods through _deny with 405.
+        def _deny_unsupported(self, method: str):
+            path = urlparse(self.path).path
+            face.ledger_denial(method, path, 405,
+                               "method_not_allowed")
+            if method == "HEAD":
+                # HEAD responses carry no body; ledger first, then
+                # headers only.
+                self.send_response(405)
+                self.send_header("Allow", "GET, POST")
+                self.send_header("Content-Length", "0")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            self._send_json(405, {"ok": False,
+                                  "error": "method not allowed"})
+
+        def do_PUT(self):
+            self._deny_unsupported("PUT")
+
+        def do_DELETE(self):
+            self._deny_unsupported("DELETE")
+
+        def do_PATCH(self):
+            self._deny_unsupported("PATCH")
+
+        def do_OPTIONS(self):
+            self._deny_unsupported("OPTIONS")
+
+        def do_HEAD(self):
+            self._deny_unsupported("HEAD")
+
+        def do_TRACE(self):
+            self._deny_unsupported("TRACE")
+
+        def send_error(self, code, message=None, explain=None):
+            # Any method without a do_* handler (CONNECT, custom
+            # verbs) reaches here as a bare 501 from the stdlib
+            # dispatcher. Ledger it before the stdlib page goes
+            # out, so no refusal shape escapes the record.
+            if code == 501:
+                method = getattr(self, "command", "") or "UNKNOWN"
+                path = urlparse(getattr(self, "path", "") or "").path
+                face.ledger_denial(method, path, 501,
+                                   "method_not_allowed")
+            super().send_error(code, message, explain)
+
     return FaceHandler
 
 
