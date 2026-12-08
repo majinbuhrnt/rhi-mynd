@@ -139,6 +139,30 @@ class CounterIntegrityTest(MethodStoreTestBase):
 
 
 class ValidationGateTest(MethodStoreTestBase):
+    def test_string_shaped_candidate_normalized_not_crashed(self):
+        # Shipped-binary receipt 2026-12-08: natural CLI input
+        # with usage/limits as plain strings crashed add_candidate
+        # with a ValueError traceback (and a usage string would
+        # have char-split). Strings must normalize, never crash.
+        record = self.store.add_candidate(
+            KEY, PROBLEM, "string shaped candidate",
+            usage="one step as a plain string",
+            limits="only for ledger-backed facts", source="web")
+        self.assertEqual(record.usage,
+                         ["one step as a plain string"])
+        self.assertEqual(record.limits,
+                         {"note": "only for ledger-backed facts"})
+        self.assertEqual(record.status, "candidate")
+
+    def test_malformed_candidate_shapes_refused_cleanly(self):
+        with self.assertRaises(MethodError):
+            self.store.add_candidate(
+                KEY, PROBLEM, "bad usage shape", usage=42)
+        with self.assertRaises(MethodError):
+            self.store.add_candidate(
+                KEY, PROBLEM, "bad limits shape", limits=42)
+        self.assertEqual(self.events("method_candidate"), [])
+
     def test_candidate_apply_denied_and_ledgered(self):
         record = self.store.add_candidate(
             KEY, PROBLEM, "unvalidated shortcut",
@@ -611,6 +635,36 @@ class CliMethodTest(unittest.TestCase):
             self.assertEqual(cli_main(
                 ["--home", home, "method", "check-completion",
                  "--scope", "a,b", "--deliverable", "a,b"]), 0)
+
+    def test_method_cli_string_candidate_no_traceback(self):
+        # Shipped-binary receipt 2026-12-08 regression: the CLI
+        # crashed with a ValueError traceback on a candidate
+        # whose usage/limits were plain strings.
+        from rhi_mynd.cli import main as cli_main
+
+        with tempfile.TemporaryDirectory() as td:
+            home = os.path.join(td, "home")
+            candidate_file = os.path.join(td, "candidate.json")
+            with open(candidate_file, "w", encoding="utf-8") as fh:
+                json.dump({
+                    "solution": "string shaped candidate",
+                    "usage": "one step as a plain string",
+                    "limits": "only for ledger-backed facts",
+                    "rationale": "receipt regression",
+                    "source": "test"}, fh)
+            self.assertEqual(cli_main(
+                ["--home", home, "method", "propose", KEY, PROBLEM,
+                 "--candidate-json", candidate_file]), 0)
+            from rhi_mynd.store import Store
+            store = Store(home)
+            mind = store.open()
+            records = mind.methods.list_records()
+            store.release_lock()
+            self.assertEqual(len(records), 1)
+            self.assertEqual(records[0].usage,
+                             ["one step as a plain string"])
+            self.assertEqual(records[0].limits,
+                             {"note": "only for ledger-backed facts"})
 
 
 if __name__ == "__main__":

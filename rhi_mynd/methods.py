@@ -676,10 +676,37 @@ class MethodStore:
     def add_candidate(self, problem_key: str, problem: str,
                       solution: str, usage=None, limits=None,
                       rationale: str = "", source: str = "") -> MethodRecord:
-        """Ledger a candidate method (never applicable as-is)."""
+        """Ledger a candidate method (never applicable as-is).
+
+        ``usage`` accepts a list of steps or a single step as a
+        plain string; ``limits`` accepts a mapping or a plain
+        string (kept as ``{"note": ...}``). Other shapes raise
+        MethodError — a malformed candidate must never crash the
+        impasse flow or silently char-split a usage string.
+        """
         solution = str(solution or "").strip()
         if not solution:
             raise MethodError("candidate requires a solution")
+        if usage is None:
+            usage_steps: list[str] = []
+        elif isinstance(usage, str):
+            usage_steps = [usage] if usage.strip() else []
+        elif isinstance(usage, (list, tuple)):
+            usage_steps = [str(step) for step in usage]
+        else:
+            raise MethodError(
+                "candidate usage must be a step string or a "
+                "list of step strings")
+        if limits is None:
+            limits_map: dict = {}
+        elif isinstance(limits, str):
+            limits_map = {"note": limits} if limits.strip() else {}
+        elif isinstance(limits, dict):
+            limits_map = {str(k): v for k, v in limits.items()}
+        else:
+            raise MethodError(
+                "candidate limits must be a mapping or a "
+                "plain string")
         for record in self.records.values():
             if record.problem_key == problem_key \
                     and record.solution == solution \
@@ -695,8 +722,8 @@ class MethodStore:
             problem_key=str(problem_key),
             problem=str(problem or ""),
             solution=solution,
-            usage=[str(step) for step in (usage or [])],
-            limits=dict(limits or {}),
+            usage=usage_steps,
+            limits=limits_map,
             status="candidate",
             rationale=str(rationale or ""),
             source=str(source or ""),
@@ -1062,6 +1089,8 @@ class MethodStore:
         candidate_ids: list[str] = []
         qualified: dict[str, bool] = {}
         for cand in candidates:
+            if not isinstance(cand, dict):
+                continue
             solution = str(cand.get("solution") or "").strip()
             if not solution:
                 continue

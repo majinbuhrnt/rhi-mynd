@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.6.3 — 2026-12-08
+
+- Receipt fix from the shipped-binary method-flow check of
+  v1.6.2 (same day): a candidate whose `usage`/`limits` were
+  plain strings — the natural shape for CLI JSON input —
+  crashed `mynd method propose` with a ValueError traceback
+  (and a usage string would have silently char-split into
+  per-character steps). `add_candidate` now normalizes a
+  string usage to a single step and a string limits to
+  `{"note": ...}`, refuses other malformed shapes with a
+  clean MethodError, and the impasse flow skips non-mapping
+  candidates instead of crashing. The `--candidate-json`
+  help now states the accepted shapes. Three regression
+  tests (877 total). No claim, gate, or threshold changed;
+  PRE-TRIAL stands.
+
 ## 1.6.2 — 2026-12-08
 
 - Active learning (B ordered it into 1.6 on 2026-12-08;

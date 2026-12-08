@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.6.2](https://img.shields.io/badge/version-1.6.2-informational.svg)](CHANGELOG.md)
+[![Version 1.6.3](https://img.shields.io/badge/version-1.6.3-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24972599-blue.svg)](https://doi.org/10.5281/zenodo.24972599)
-[![Tests](https://img.shields.io/badge/tests-874%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-877%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 874 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 877 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 

@@ -431,8 +431,10 @@ def main(argv: list[str] | None = None) -> int:
     p_m_propose.add_argument(
         "--candidate-json", default=None,
         help="JSON file (or inline JSON) with candidate(s): "
-             "{solution, usage, limits, rationale, source}; "
-             "the deterministic core never fetches on its own")
+             "{solution, usage, limits, rationale, source} — "
+             "usage is a step string or list of steps, limits "
+             "is a string or a mapping; the deterministic "
+             "core never fetches on its own")
     p_m_confirm = method_sub.add_parser(
         "confirm", help="owner-confirm a candidate (validation event)")
     p_m_confirm.add_argument("method_id")
