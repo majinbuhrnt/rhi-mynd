@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Grounded reasoning loop — propose -> gate -> act -> verify -> learn.
 
 v0.8.0 spec section 4. A reasoning episode takes a goal (owner-set

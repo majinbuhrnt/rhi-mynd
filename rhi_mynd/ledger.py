@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """C10 — Provenance ledger.
 
 Framework: RHI Mynd Working Framework v0.2, section 2 (C10) and section 6.
@@ -45,8 +48,14 @@ class Ledger:
         self._lock = threading.Lock()
         self._seq = 0
         self._prev = self.GENESIS_PREV
+        # Fail-closed truncation state (RHI-AUD-001): set when an
+        # anchor exists but the history it anchors is gone or
+        # disagrees. Appends raise rather than silently starting
+        # a fresh chain over missing history.
+        self._truncated = False
         if os.path.exists(path):
             self._resume()
+        self._check_anchor_state()
 
     # -- internal ---------------------------------------------------------
 
@@ -61,6 +70,48 @@ class Ledger:
             self._seq = int(last["seq"]) + 1
             self._prev = last["hash"]
 
+    def _read_anchor(self) -> dict | None:
+        """Anchor dict, or None when no anchor file exists.
+        Raises ValueError on a corrupt anchor."""
+        if not os.path.exists(self.anchor_path):
+            return None
+        with open(self.anchor_path, "r", encoding="utf-8") as fh:
+            anchor = json.load(fh)
+        if not isinstance(anchor, dict):
+            raise ValueError("anchor is not an object")
+        return anchor
+
+    def _check_anchor_state(self) -> None:
+        """Detect missing-history states at open (AUD-001).
+
+        Truncated (fail closed): corrupt anchor; anchor present
+        with seq >= 0 but no ledger entries; anchor seq beyond
+        the last entry; anchor hash disagreeing with the entry
+        at the anchor seq. An anchor *behind* the ledger (crash
+        between ledger write and anchor write) is not flagged
+        here — the next append rewrites the anchor and heals
+        it, while verify() still reports the disagreement until
+        then.
+        """
+        try:
+            anchor = self._read_anchor()
+        except (OSError, ValueError):
+            self._truncated = True
+            return
+        if anchor is None:
+            return
+        anchor_seq = anchor.get("seq")
+        if not isinstance(anchor_seq, int) or isinstance(anchor_seq, bool):
+            self._truncated = True
+            return
+        if anchor_seq < 0:
+            return  # genesis anchor: no history to lose
+        last_seq = self._seq - 1
+        if last_seq < anchor_seq:
+            self._truncated = True
+        elif last_seq == anchor_seq and anchor.get("hash") != self._prev:
+            self._truncated = True
+
     def _write_anchor(self) -> None:
         tmp = self.anchor_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
@@ -70,7 +121,19 @@ class Ledger:
     # -- public -----------------------------------------------------------
 
     def append(self, event: str, data: dict | None = None) -> dict:
-        """Append one event. Returns the stored entry (including its hash)."""
+        """Append one event. Returns the stored entry (including its hash).
+
+        Raises RuntimeError when the ledger opened in a truncated
+        state (anchor present, anchored history missing or
+        disagreeing — RHI-AUD-001): appending would silently
+        start a new chain over missing history.
+        """
+        if self._truncated:
+            raise RuntimeError(
+                "ledger history is missing or truncated (head "
+                "anchor disagrees with the ledger file); refusing "
+                "to append over missing history — restore the "
+                "ledger file or start a new home")
         with self._lock:
             entry = {
                 "seq": self._seq,
@@ -111,8 +174,13 @@ class Ledger:
         anchor disagrees (tail truncation or anchor tampering).
         """
         prev = self.GENESIS_PREV
-        entries = self.entries()
+        try:
+            entries = self.entries()
+        except (OSError, ValueError):
+            return (False, -1)  # unreadable/corrupt ledger line
         for i, entry in enumerate(entries):
+            if not isinstance(entry, dict):
+                return (False, i)
             if entry.get("prev") != prev:
                 return (False, i)
             stored = entry.get("hash")
@@ -122,11 +190,21 @@ class Ledger:
             if entry.get("seq") != i:
                 return (False, i)
             prev = stored
-        if entries:
-            if not os.path.exists(self.anchor_path):
-                return (False, -1)
-            with open(self.anchor_path, "r", encoding="utf-8") as fh:
-                anchor = json.load(fh)
-            if anchor.get("hash") != prev or anchor.get("seq") != len(entries) - 1:
-                return (False, -1)
+        # The anchor is validated whenever an anchor file
+        # exists, even with zero entries (RHI-AUD-001): a
+        # brand-new ledger (no anchor, no entries) is a valid
+        # genesis, but an anchor with its entries gone is a
+        # missing historical ledger and fails closed.
+        try:
+            anchor = self._read_anchor()
+        except (OSError, ValueError):
+            return (False, -1)  # corrupt anchor
+        if anchor is None:
+            return (True, None) if not entries else (False, -1)
+        if not entries:
+            if anchor.get("seq") == -1 and anchor.get("hash") == prev:
+                return (True, None)  # genesis anchor, no history yet
+            return (False, -1)
+        if anchor.get("hash") != prev or anchor.get("seq") != len(entries) - 1:
+            return (False, -1)
         return (True, None)

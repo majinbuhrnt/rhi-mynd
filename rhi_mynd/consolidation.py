@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Sleep-time consolidation: canon review, rule refinement, compression.
 
 A consolidation pass is the brain's offline housekeeping, run on demand

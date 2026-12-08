@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Question-shape gating (v1.1): token overlap is not answering.
 
 The 2026-12-03 audit and re-test showed the catalog's remaining
@@ -123,7 +126,62 @@ _PERSON_TRIGGERS = (
     "composed by", "directed by", "who leads", "who led",
     "who is the president", "who is the ceo", "who plays",
     "who sang", "who sings", "who starred", "who acted",
+    "who owns", "who owned", "who hosts", "who hosted",
 )
+
+# Office-holder questions ("who is the current president")
+# bind a person to an office, not to an attribution verb.
+# The office phrase is extracted from the question and the
+# claim must bind a person span to it with a copula, title,
+# or appositive link (v1.5.4 role checks).
+_OFFICE_PHRASES = (
+    "vice president", "prime minister", "chief executive",
+    "secretary general", "secretary of state", "head of state",
+    "president", "chancellor", "emperor", "empress", "king",
+    "queen", "pope", "mayor", "governor", "senator", "ceo",
+    "leader", "director", "secretary", "minister", "captain",
+    "coach", "owner", "host", "chairman", "chairwoman", "chair",
+    "speaker", "justice", "judge", "principal", "dean",
+)
+_OFFICE_TITLES = (
+    "President", "Vice President", "Prime Minister",
+    "Chancellor", "King", "Queen", "Emperor", "Empress",
+    "Pope", "Mayor", "Governor", "Senator", "Secretary",
+    "Minister", "Captain", "Coach", "Chairman", "Chairwoman",
+    "Speaker", "Justice", "Judge",
+)
+_ROLE_NOUNS = (
+    "author", "writer", "novelist", "poet", "playwright",
+    "painter", "artist", "sculptor", "architect", "composer",
+    "inventor", "founder", "creator", "director", "singer",
+    "actor", "actress", "host", "owner", "leader", "discoverer",
+)
+
+
+# Office-noun variants: the office named as a noun in passive
+# constructions ("the presidency is held by ...").
+_OFFICE_VARIANTS = {"president": ("presidency",),
+                    "vice president": ("vice presidency",),
+                    "prime minister": ("premiership",),
+                    "chancellor": ("chancellorship",),
+                    "mayor": ("mayoralty",),
+                    "governor": ("governorship",),
+                    "pope": ("papacy",)}
+
+
+def office_tokens(shape_info: dict) -> list:
+    """Office phrases the question asks about, longest first."""
+    question = _norm(shape_info.get("question", ""))
+    found = [p for p in _OFFICE_PHRASES
+             if re.search(rf"\b{re.escape(p)}\b", question)]
+    found.sort(key=len, reverse=True)
+    # Drop phrases contained in a longer match ("president"
+    # inside "vice president").
+    kept = []
+    for phrase in found:
+        if not any(phrase in longer for longer in kept):
+            kept.append(phrase)
+    return kept
 
 # Team/standings context (v1.5.3): a "who" question about a
 # team's record or standings asks for a team, not a person —
@@ -210,8 +268,100 @@ _SINGLE_NAME_RE = re.compile(
     r"\b(?:by|author[s]?:?|written by|inventor:?)\s+"
     r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)")
 _YEAR_RE = re.compile(r"\b(1[0-9]{3}|20[0-9]{2})\b")
+_ERA_YEAR_RE = re.compile(r"\b(\d{1,4})\s*(BC|BCE|AD|CE)\b",
+                          re.IGNORECASE)
 _DATE_RE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
 _NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+# Cardinal number words (v1.5.4): "Mars has two moons" is a
+# quantity assertion. Ordinals (fourth, first) are not
+# counts and never count as quantity candidates.
+_NUMBER_WORDS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
+    "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+    "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+    "fourteen": 14, "fifteen": 15, "sixteen": 16,
+    "seventeen": 17, "eighteen": 18, "nineteen": 19,
+    "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
+    "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+}
+_NUMBER_SCALES = {"hundred": 100, "thousand": 1000,
+                  "million": 10 ** 6, "billion": 10 ** 9,
+                  "trillion": 10 ** 12}
+_WORD_TOKEN_RE = re.compile(r"[A-Za-z]+(?:-[A-Za-z]+)?")
+
+
+def _word_numbers(text: str) -> list:
+    """Cardinal number-word values with spans: (value, start,
+    end). Handles tens-ones compounds ("twenty-one") and
+    scales ("two hundred", "fourteen million")."""
+    haystack = text or ""
+    tokens = [(m.group(0).lower(), m.start(), m.end())
+              for m in _WORD_TOKEN_RE.finditer(haystack)]
+    out = []
+    i = 0
+    while i < len(tokens):
+        word, start, end = tokens[i]
+        parts = word.split("-")
+        if len(parts) == 2 and parts[0] in _NUMBER_WORDS \
+                and parts[1] in _NUMBER_WORDS \
+                and _NUMBER_WORDS[parts[0]] >= 20 \
+                and _NUMBER_WORDS[parts[1]] < 10:
+            out.append((float(_NUMBER_WORDS[parts[0]]
+                              + _NUMBER_WORDS[parts[1]]),
+                        start, end))
+            i += 1
+            continue
+        if word not in _NUMBER_WORDS:
+            i += 1
+            continue
+        value = float(_NUMBER_WORDS[word])
+        j = i + 1
+        # Tens + ones across tokens ("twenty one").
+        if value >= 20 and j < len(tokens) \
+                and tokens[j][0] in _NUMBER_WORDS \
+                and _NUMBER_WORDS[tokens[j][0]] < 10:
+            value += _NUMBER_WORDS[tokens[j][0]]
+            end = tokens[j][2]
+            j += 1
+        # Scales: "two hundred", "fourteen million",
+        # "one hundred thousand" (hundred then thousand).
+        while j < len(tokens) and tokens[j][0] in _NUMBER_SCALES:
+            value *= _NUMBER_SCALES[tokens[j][0]]
+            end = tokens[j][2]
+            j += 1
+            # "two hundred fifty": ones/tens after a scale.
+            if j < len(tokens) and tokens[j][0] in _NUMBER_WORDS:
+                tail = float(_NUMBER_WORDS[tokens[j][0]])
+                end = tokens[j][2]
+                j += 1
+                if tail >= 20 and j < len(tokens) \
+                        and tokens[j][0] in _NUMBER_WORDS \
+                        and _NUMBER_WORDS[tokens[j][0]] < 10:
+                    tail += _NUMBER_WORDS[tokens[j][0]]
+                    end = tokens[j][2]
+                    j += 1
+                value += tail
+        out.append((value, start, end))
+        i = j
+    return out
+
+
+def _quantity_candidates(text: str) -> list:
+    """All numeric candidates (digits + number words) with
+    spans, ISO dates stripped: (value, start, end, is_word)."""
+    haystack = _DATE_RE.sub(" ", text or "")
+    out = []
+    for m in _NUMBER_RE.finditer(haystack):
+        try:
+            value = float(m.group(0).replace(",", ""))
+        except ValueError:
+            continue
+        out.append((value, m.start(), m.end(), False))
+    for value, start, end in _word_numbers(haystack):
+        out.append((value, start, end, True))
+    out.sort(key=lambda c: c[1])
+    return out
 _TEMP_RE = re.compile(
     r"-?\d+(?:\.\d+)?\s*(?:°|degrees?\s*(?:c|f|celsius|fahrenheit)?\b)")
 _FORMULA_RE = re.compile(r"\b(?:[A-Z][a-z]?\d*){2,}\b")
@@ -294,6 +444,52 @@ def _norm(text: str) -> str:
     return " ".join(str(text or "").lower().split())
 
 
+# Date sub-events (v1.5.4): a date question usually asks
+# for one event's year (born, died, released, ended...).
+# A year bound to a different event in the claim (a
+# publication year answering a birth question) is adjacent
+# material, not an answer. Each event names its cue words
+# and, for lifespan/range claims, which end of the range
+# asserts it.
+_DATE_EVENTS = (
+    ("born", ("born", "birth"), "start"),
+    ("died", ("died", "death", "passed away"), "end"),
+    ("released", ("released", "release"), ""),
+    ("published", ("published", "publication"), ""),
+    ("launched", ("launched", "launch"), ""),
+    ("built", ("built", "constructed", "construction"), ""),
+    ("opened", ("opened", "opening"), ""),
+    ("married", ("married", "marriage"), ""),
+    ("elected", ("elected", "election"), ""),
+    ("ended", ("ended", "end", "finished", "fell", "fall",
+               "concluded", "collapsed"), "end"),
+    ("started", ("started", "began", "start", "beginning",
+                 "commenced"), "start"),
+)
+
+
+def _date_event(q: str) -> str:
+    tokens = set(tokenize(q))
+    for event, cues, _pos in _DATE_EVENTS:
+        if tokens & set(cues):
+            return event
+    return ""
+
+
+def _event_cues(event: str) -> tuple:
+    for name, cues, _pos in _DATE_EVENTS:
+        if name == event:
+            return cues
+    return ()
+
+
+def _event_range_pos(event: str) -> str:
+    for name, _cues, pos in _DATE_EVENTS:
+        if name == event:
+            return pos
+    return ""
+
+
 def classify(question: str, today: str | None = None) -> dict:
     """Detect the asked-for attribute shape. Conservative:
     anything ambiguous returns shape "none" (no gate).
@@ -310,7 +506,7 @@ def classify(question: str, today: str | None = None) -> dict:
     def result(shape: str, attribute: str = "") -> dict:
         return {"shape": shape, "attribute": attribute or shape,
                 "entity_tokens": entity_tokens, "today": today,
-                "question": question}
+                "question": question, "event": _date_event(q)}
 
     if "chemical formula" in q or q.startswith("formula of") \
             or " formula of " in q:
@@ -398,31 +594,338 @@ def _entity_bound(shape_info: dict, claim_text: str,
         return True
     structured_tokens = set(tokenize(subject or "")) \
         | set(tokenize(predicate or ""))
-    if structured_tokens & set(entity):
+    entity_set = set(entity)
+    # Office-noun variants bind the same entity ("the
+    # presidency is held by ..." answers a president question).
+    for phrase in office_tokens(shape_info):
+        for variant in _OFFICE_VARIANTS.get(phrase, ()):
+            entity_set |= set(tokenize(variant))
+    if structured_tokens & entity_set:
         return True
     claim_tokens = set(tokenize(claim_text or ""))
-    return bool(claim_tokens & set(entity))
+    return bool(claim_tokens & entity_set)
+
+
+_SPAN_PATTERN = (r"[A-Z][a-z]+(?:\s+(?:[A-Z]\.?\s+)?"
+                 r"[A-Z][a-z]+)*")
+
+
+def _office_bound_persons(shape_info: dict, text: str) -> list:
+    """Person spans bound to the asked office by a copula,
+    title, or appositive link ("Trump is the 47th president",
+    "the president is Trump", "President Trump"). A person
+    merely mentioned near the office ("the president met
+    Chancellor Scholz") is not bound."""
+    offices = office_tokens(shape_info)
+    if not offices or not text:
+        return []
+    entity = set(shape_info.get("entity_tokens") or [])
+    # Office-noun variants name the same office in passive
+    # constructions ("the presidency is held by ...").
+    expanded = list(offices)
+    for phrase in offices:
+        expanded.extend(_OFFICE_VARIANTS.get(phrase, ()))
+    office_alt = "|".join(re.escape(p) for p in expanded)
+    title_alt = "|".join(
+        re.escape(t) for t in _OFFICE_TITLES
+        if t.lower() in offices)
+    patterns = [
+        rf"\b({_SPAN_PATTERN})\s+(?:is|was|serves as|became|"
+        rf"remains)\s+(?:the\s+)?(?:\d+(?:st|nd|rd|th)\s+)?"
+        rf"(?:and\s+)?(?:current\s+)?(?:{office_alt})\b",
+        rf"\b(?:the\s+)?(?:current\s+)?(?:{office_alt})\s+"
+        rf"(?:is|was)\s+({_SPAN_PATTERN})",
+        rf"\b({_SPAN_PATTERN}),\s+(?:the\s+)?(?:{office_alt})\b",
+        # Passive office holding: "the presidency is held by
+        # Donald Trump", "the office of president is held by
+        # ...", "Donald Trump holds the office of president".
+        rf"\b(?:{office_alt})(?:\s+of\s+\w+)?\s+"
+        rf"(?:is\s+|was\s+)?held\s+by\s+({_SPAN_PATTERN})",
+        rf"\b({_SPAN_PATTERN})\s+(?:holds|held)\s+"
+        rf"(?:the\s+)?(?:office\s+of\s+)?(?:{office_alt})\b",
+    ]
+    if title_alt:
+        patterns.append(rf"\b(?:{title_alt})\s+({_SPAN_PATTERN})")
+    records = []
+    for index, pattern in enumerate(patterns):
+        for m in re.finditer(pattern, text):
+            # The appositive pattern (index 2, "X, the
+            # president") requires a multi-token person
+            # span: a lone capitalized word before the
+            # comma is as often a place or institution
+            # ("Constitution of Mexico, the president
+            # heads..." bound "Mexico" as a person at the
+            # v1.5.4 live gate).
+            if index == 2 and len(tokenize(m.group(1))) < 2:
+                continue
+            record = _person_record(m.group(1), entity)
+            if record:
+                records.append(record)
+    return records
+
+
+def _role_noun_bound(shape_info: dict, text: str) -> bool:
+    """A person span bound by a role noun in the same
+    sentence as the asked entity ("Jane Austen was an
+    English novelist known for Pride and Prejudice")."""
+    if not text:
+        return False
+    entity = set(shape_info.get("entity_tokens") or [])
+    noun_alt = "|".join(_ROLE_NOUNS)
+    patterns = (
+        rf"\b({_SPAN_PATTERN})\s+(?:is|was)\s+an?\s+"
+        rf"(?:\w+\s+){{0,2}}?(?:{noun_alt})\b",
+        rf"\b(?:{noun_alt})\s+({_SPAN_PATTERN})",
+        rf"\b(?:{noun_alt})\s+(?:is|was)\s+({_SPAN_PATTERN})",
+        rf"\b({_SPAN_PATTERN}),\s+(?:the\s+)?(?:{noun_alt})\b",
+    )
+    for sentence in re.split(r"[.!?]+", text):
+        if entity and not (set(tokenize(sentence)) & entity):
+            continue
+        for pattern in patterns:
+            for m in re.finditer(pattern, sentence):
+                if _person_record(m.group(1), entity):
+                    return True
+    return False
+
+
+# Capitalized possessive stems that are not persons:
+# "the People's Republic" is not a person named People
+# (found live at v1.5.4 gate: a China office description
+# passed the person gate on "People's").
+_NON_PERSON_POSSESSIVES = {
+    "people", "peoples", "world", "nation", "national",
+    "country", "state", "states", "city", "government",
+    "republic", "kingdom", "empire", "company", "university",
+    "school", "church", "party", "army", "navy", "court",
+    "council", "committee", "children", "men", "women",
+    "day", "year", "king", "queen", "earth", "sun", "moon",
+    "god", "lord", "president", "senate", "congress",
+    "house", "office", "capital", "history", "nature",
+}
+
+
+def _possessive_bound(shape_info: dict, text: str,
+                      subject: str = "") -> bool:
+    """ "Austen's Pride and Prejudice" — a possessive person
+    bound to the asked entity in the same sentence. A
+    possessive stem naming the claim's own subject place
+    ("China's political system" on the President of China
+    page) is the place itself, not a person."""
+    if not text:
+        return False
+    entity = set(shape_info.get("entity_tokens") or [])
+    if not entity:
+        return False
+    subject_tokens = set(tokenize(subject or ""))
+    for sentence in re.split(r"[.!?]+", text):
+        if not (set(tokenize(sentence)) & entity):
+            continue
+        for m in re.finditer(r"\b([A-Z][a-z]{2,})'s\b", sentence):
+            stem = m.group(1).lower()
+            if stem not in entity \
+                    and stem not in subject_tokens \
+                    and stem not in _NON_PERSON_POSSESSIVES:
+                return True
+    return False
 
 
 def _has_person(shape_info: dict, text: str, subject: str,
                 predicate: str, value: str) -> bool:
-    entity = set(shape_info.get("entity_tokens") or [])
+    """Role check (v1.5.4): presence of a person name is not
+    an answer. The claim must bind a person to the asked
+    role — a structured person value, an attribution
+    (role verb / byline / office link via
+    attribution_persons), a role-noun binding, or a
+    possessive binding. "The Mona Lisa is housed in the
+    Louvre Museum" names no painter and fails."""
     # Structured person fields: a value carried under an
     # author/person predicate is a person by construction.
     pred = _norm(predicate)
     if value and any(k in pred for k in
                      ("author", "inventor", "founder", "creator",
-                      "artist", "person", "writer", "composer")):
+                      "artist", "person", "writer", "composer",
+                      "director", "discoverer", "owner", "host")):
         return True
-    for span in _person_spans(text):
-        span_tokens = _span_tokens(span)
-        # A span that is only the entity itself (the book title,
-        # the team name) is not a person answer.
-        if span_tokens and not (span_tokens <= entity):
-            return True
-        if span_tokens - entity:
+    # Current-office questions (v1.5.4 live gate): a past
+    # holder binds a person to the office but does not
+    # answer "current" — "It was successively held by Mao
+    # Zedong" is related material, not the answer. With a
+    # currency cue in the question, office answers must
+    # bind person + office + currency.
+    if office_tokens(shape_info):
+        q_low = str(shape_info.get("question", "")).lower()
+        if "current" in q_low or "incumbent" in q_low:
+            if incumbent_bound(shape_info, text):
+                return True
+            # Structured office-holder values (a data API's
+            # current holder field) answer by construction.
+            if value and any(k in pred for k in
+                             ("president", "office", "holder",
+                              "head of state", "leader")):
+                return bool(_person_spans(text or value))
+            return False
+    if attribution_persons(shape_info, text, subject,
+                           predicate, value):
+        return True
+    if _role_noun_bound(shape_info, text):
+        return True
+    return _possessive_bound(shape_info, text, subject)
+
+
+def incumbent_bound(shape_info: dict, text: str) -> bool:
+    """Person + office + currency cue in one claim ("the
+    47th and current president"): the incumbent assertion
+    that should lead an office-holder answer."""
+    if not _office_bound_persons(shape_info, text):
+        return False
+    lowered = (text or "").lower()
+    offices = office_tokens(shape_info)
+    office_alt = "|".join(re.escape(p) for p in offices) \
+        if offices else ""
+    # "is the" counts as currency only when it introduces
+    # the office ("is the 47th president", "is the current
+    # president") — "is the commander in chief" in an
+    # office description is not an incumbent assertion
+    # (v1.5.4 live gate: Mexico bound with no incumbent
+    # named).
+    is_the_office = bool(office_alt) and bool(re.search(
+        rf"\bis the\s+(?:\d+(?:st|nd|rd|th)\s+)?"
+        rf"(?:and\s+)?(?:current\s+)?(?:{office_alt})\b",
+        lowered))
+    # Title form ("President Donald Trump addressed...")
+    # uses the office as a current title; with no past
+    # marker in the claim, that is a currency assertion.
+    title_alt = "|".join(
+        re.escape(t) for t in _OFFICE_TITLES
+        if t.lower() in offices)
+    title_currency = bool(title_alt) and bool(re.search(
+        rf"\b(?:{title_alt})\s+{_SPAN_PATTERN}", text or "")) \
+        and not any(marker in lowered for marker in
+                    ("was the", "former", "previous",
+                     "served as", "ex-", "late "))
+    # A bare ordinal is not currency ("was the 46th
+    # president" is a past holder); ordinals count only
+    # inside the is-the-office form above.
+    return bool(
+        "current" in lowered or "incumbent" in lowered
+        or is_the_office
+        or "serves as" in lowered
+        # Present-tense holding is a currency assertion.
+        or re.search(r"\bis held by\b", lowered)
+        or re.search(r"\bholds\b", lowered)
+        or title_currency)
+
+
+def is_definitional(shape_info: dict, text: str) -> bool:
+    """A one-sentence definition of the asked entity ("X is
+    a measure of ...", "X refers to ..."): the summary a
+    definition answer should lead with."""
+    entity = set(shape_info.get("entity_tokens") or [])
+    for sentence in re.split(r"[.!?]+", text or ""):
+        lowered = f" {sentence.lower()} "
+        if entity and not (set(tokenize(sentence)) & entity):
+            continue
+        if any(cue in lowered for cue in
+               (" is a ", " is an ", " is the ", " refers to ",
+                " means ", " is defined as ", " is known as ")):
             return True
     return False
+
+
+# Competing quantity markers: a figure in a clause about
+# area, votes, or money is not a population figure.
+_POPULATION_COMPETING = {
+    "square", "kilometers", "kilometres", "km", "area",
+    "votes", "dollars", "usd", "percent", "goals", "points",
+    "miles", "acres", "hectares",
+}
+
+# Dimensional units that bind a number to a dimensional
+# attribute when directly adjacent ("8,849 m"). Units bind
+# only their own dimension: a diameter in km does not
+# answer a moons question.
+_UNIT_BINDINGS = {
+    "how tall": {"m", "ft", "feet", "meters", "metres",
+                 "inches", "cm", "km"},
+    "height": {"m", "ft", "feet", "meters", "metres",
+               "inches", "cm", "km"},
+    "how long": {"m", "ft", "feet", "meters", "metres",
+                 "km", "miles", "years", "months", "days",
+                 "hours", "minutes", "seconds"},
+    "how far": {"m", "km", "miles", "meters", "metres",
+                "kilometers", "kilometres"},
+    "distance": {"m", "km", "miles", "meters", "metres",
+                 "kilometers", "kilometres"},
+    "weight": {"kg", "g", "grams", "lbs", "pounds", "oz",
+               "tonnes", "tons"},
+    "speed": {"mph", "km/h", "kmh", "knots"},
+    "price": {"usd", "dollars", "eur", "euros", "gbp",
+              "pounds"},
+    "stock price": {"usd", "dollars"},
+    "salary": {"usd", "dollars"},
+    "how old": {"years", "year"},
+    "age": {"years", "year"},
+}
+
+_NOUN_SYNONYMS = {
+    "moon": {"satellite", "satellites"},
+    "moons": {"satellite", "satellites"},
+    "satellite": {"moon", "moons"},
+    "satellites": {"moon", "moons"},
+    "people": {"person", "inhabitants", "residents"},
+    "children": {"child", "kids"},
+    "cars": {"automobiles", "vehicles"},
+    "countries": {"nations"},
+}
+
+
+def _noun_variants(noun: str) -> set:
+    variants = {noun}
+    if noun.endswith("ies") and len(noun) > 3:
+        variants.add(noun[:-3] + "y")
+    if noun.endswith("es"):
+        variants.add(noun[:-2])
+    if noun.endswith("s"):
+        variants.add(noun[:-1])
+    else:
+        variants.add(noun + "s")
+        variants.add(noun + "es")
+    variants |= _NOUN_SYNONYMS.get(noun, set())
+    return variants
+
+
+def _asked_quantity_nouns(shape_info: dict) -> set:
+    """The noun a how-many/how-much question counts ("how
+    many moons" -> moon variants). The number must bind to
+    this noun, not to any other quantity in the claim."""
+    question = str(shape_info.get("question", "")).lower()
+    tokens = tokenize(question)
+    nouns = set()
+    for i, tok in enumerate(tokens):
+        if tok in ("many", "much") and i + 1 < len(tokens):
+            nxt = tokens[i + 1]
+            if nxt in ("does", "did", "is", "are", "was",
+                       "were", "do", "has", "have"):
+                continue
+            nouns |= _noun_variants(nxt)
+            if nxt in ("natural", "total", "different",
+                       "known") and i + 2 < len(tokens):
+                nouns |= _noun_variants(tokens[i + 2])
+        if tok in ("number", "count") and i + 2 < len(tokens) \
+                and tokens[i + 1] == "of":
+            nouns |= _noun_variants(tokens[i + 2])
+    return nouns
+
+
+def _clause_around(haystack: str, start: int, end: int) -> str:
+    lo = start
+    while lo > 0 and haystack[lo - 1] not in ".!?;":
+        lo -= 1
+    hi = end
+    while hi < len(haystack) and haystack[hi] not in ".!?;":
+        hi += 1
+    return haystack[lo:hi]
 
 
 def _has_population(text: str, value: str,
@@ -433,40 +936,49 @@ def _has_population(text: str, value: str,
     populations: "native inhabitants ... in the second
     half of the 1900s" carries context and a number but
     no population figure — it answered an Atlantis-on-
-    Mars control live at v1.5.3 before this binding."""
+    Mars control live at v1.5.3 before this binding. A
+    bare five-plus-digit figure bound to the entity also
+    reads as a population figure, unless its clause is
+    about a competing quantity (area, votes, money)."""
     if _norm(predicate) == "population" and \
             _NUMBER_RE.search(value or ""):
         return True
     context = _QUANTITY_CONTEXTS["population"]
     haystack = f"{text} {value}"
-    # Five-plus-digit figures (comma-grouped or bare) read
-    # as population figures bound to the entity.
-    for raw in _NUMBER_RE.findall(haystack):
-        if len(raw.replace(",", "")) >= 5:
-            return True
     for sentence in re.split(r"[.!?]+", haystack):
         tokens = set(tokenize(sentence))
-        if not (tokens & context):
+        candidates = _quantity_candidates(sentence)
+        if not candidates:
             continue
-        for match in _NUMBER_RE.finditer(sentence):
-            raw = match.group(0).replace(",", "")
-            try:
-                number = float(raw)
-            except ValueError:
-                continue
-            tail = sentence[match.end():match.end() + 12].lower()
-            if any(w in tail for w in
-                   ("million", "billion", "thousand")):
+        if tokens & context:
+            for number, _s, end, is_word in candidates:
+                if not is_word:
+                    tail = sentence[end:end + 12].lower()
+                    if any(w in tail for w in
+                           ("million", "billion", "thousand")):
+                        return True
+                    raw_len = len(str(int(number))) \
+                        if float(number).is_integer() else 0
+                    if 1000 <= number <= 2099 \
+                            and float(number).is_integer() \
+                            and raw_len == 4:
+                        continue  # a year, not a population
                 return True
-            if 1000 <= number <= 2099 and float(number).is_integer() \
-                    and len(raw) == 4:
-                continue  # a year, not a population
-            return True
+        elif not (tokens & _POPULATION_COMPETING) \
+                and "$" not in sentence and "%" not in sentence:
+            for number, _s, _e, is_word in candidates:
+                if not is_word and number >= 10000:
+                    return True
     return False
 
 
 def _has_quantity(shape_info: dict, text: str, value: str,
                   predicate: str = "", subject: str = "") -> bool:
+    """Attribute-bound quantity check (v1.5.4): the number
+    must bind to the asked attribute — the named context
+    word, the counted noun ("moons"), or a dimensional
+    unit — in its own clause. A diameter in km does not
+    answer a moons question; a bare year answers nothing."""
     attribute = shape_info.get("attribute", "")
     haystack = f"{text} {value}"
     if attribute == "version":
@@ -474,27 +986,47 @@ def _has_quantity(shape_info: dict, text: str, value: str,
         # package (a Python version is not a requests version).
         return bool(_version_values_bound(
             shape_info, text, subject, value, predicate))
-    numbers = _NUMBER_RE.findall(haystack)
-    if not numbers:
+    candidates = _quantity_candidates(haystack)
+    if not candidates:
         return False
     if attribute == "population":
         return _has_population(text, value, predicate)
-    context = _QUANTITY_CONTEXTS.get(attribute, set())
-    if not context:
+    # Structured values bind by construction: a short numeric
+    # value under a predicate naming the attribute.
+    pred_tokens = set(tokenize(predicate or ""))
+    context = set(_QUANTITY_CONTEXTS.get(attribute, set()))
+    if value and len(value) <= 30 and pred_tokens \
+            and (attribute in pred_tokens
+                 or pred_tokens & context):
         return True
-    tokens = set(tokenize(haystack))
-    if tokens & context:
-        return True
-    # Unit patterns that carry the context implicitly.
+    nouns = _asked_quantity_nouns(shape_info)
+    bind_tokens = context | nouns
+    units = _UNIT_BINDINGS.get(attribute, set())
     lowered = haystack.lower()
-    if attribute in ("price", "stock price", "salary") \
-            and ("$" in haystack or "usd" in lowered):
-        return True
-    if attribute == "population" and any(
-            len(n.replace(",", "")) >= 5 for n in numbers):
-        # A five-plus-digit number bound to the entity reads as
-        # a population figure even without the word nearby.
-        return True
+    for number, start, end, is_word in candidates:
+        clause_tokens = set(tokenize(
+            _clause_around(haystack, start, end)))
+        if bind_tokens and clause_tokens & bind_tokens:
+            return True
+        tail = lowered[end:end + 14].lstrip()
+        if units and any(tail.startswith(u)
+                         and (len(tail) == len(u)
+                              or not tail[len(u)].isalpha())
+                         for u in units):
+            return True
+        if attribute in ("price", "stock price", "salary") \
+                and ("$" in haystack[max(0, start - 2):start + 1]
+                     or "usd" in clause_tokens):
+            return True
+        if not bind_tokens and not units:
+            # No derivable binding target ("how much does it
+            # cost"): any non-year number answers. A bare
+            # year is not the quantity.
+            if not is_word and 1000 <= number <= 2099 \
+                    and float(number).is_integer() \
+                    and len(str(int(number))) == 4:
+                continue
+            return True
     return False
 
 
@@ -510,10 +1042,20 @@ _TIME_RE = re.compile(
     r"|\b(?:morning|afternoon|evening|tonight|tomorrow|yesterday)\b")
 
 
+def _era_year_value(number: str, era: str) -> str:
+    """Canonical year string: BC/BCE years are negative
+    ("27 BC" -> "-27"), AD/CE years plain."""
+    if era.upper() in ("BC", "BCE"):
+        return f"-{int(number)}"
+    return str(int(number))
+
+
 def _date_values(text: str) -> set:
     haystack = text or ""
     values = set(_YEAR_RE.findall(haystack)) \
         | set(_DATE_RE.findall(haystack))
+    values |= {_era_year_value(m.group(1), m.group(2))
+               for m in _ERA_YEAR_RE.finditer(haystack)}
     tokens = set(tokenize(haystack))
     values |= tokens & _WEEKDAYS
     values |= tokens & _MONTHS
@@ -538,6 +1080,8 @@ def founding_years(text: str, predicate: str = "",
                       "established", "founding", "creation")):
         years |= {y for y in _YEAR_RE.findall(value)}
         years |= {d[:4] for d in _DATE_RE.findall(value)}
+        years |= {_era_year_value(m.group(1), m.group(2))
+                  for m in _ERA_YEAR_RE.finditer(value)}
     lowered = haystack.lower()
     # Token lookahead: a founding year follows its founding
     # word within a few tokens ("formed in 1937", "founded
@@ -560,6 +1104,13 @@ def founding_years(text: str, predicate: str = "",
     for m in re.finditer(r"\b(\d{4})\s*[–—-]\s*(?:present|now)\b",
                          haystack, re.IGNORECASE):
         years.add(m.group(1))
+    # BC founding years ("Rome was founded in 753 BC"): an
+    # era year in founding context.
+    for sentence in re.split(r"[.!?]+", lowered):
+        if not (set(tokenize(sentence)) & founding_set):
+            continue
+        for m in _ERA_YEAR_RE.finditer(sentence):
+            years.add(_era_year_value(m.group(1), m.group(2)))
     return years
 
 
@@ -584,42 +1135,137 @@ def lifespan_kind(text: str) -> str:
     return "none"
 
 
+_RANGE_RE = re.compile(
+    r"\b(\d{4})\s*(?:[–—-]|\bto\b)\s*(\d{4})\b")
+
+
+def _event_years(text: str, event: str) -> set:
+    """Years a claim binds to one event: a year sharing a
+    clause with an event cue word, or the matching end of
+    a lifespan/range claim (born = range start, died/ended
+    = range end). A year bound to a different event (a
+    publication year in a birth claim) does not count."""
+    cues = set(_event_cues(event))
+    pos = _event_range_pos(event)
+    years = set()
+    haystack = text or ""
+    for sentence in re.split(r"[.!?]+", haystack):
+        tokens = re.findall(
+            r"[A-Za-z]+|\d{4}(?:-\d\d-\d\d)?|\d{1,4}\s*(?:BC|BCE|AD|CE)",
+            sentence, re.IGNORECASE)
+        lowered_tokens = [t.lower().replace(" ", "")
+                          for t in tokens]
+        year_at = {}
+        for i, tok in enumerate(tokens):
+            m = _ERA_YEAR_RE.fullmatch(tok.strip())
+            if m:
+                year_at[i] = _era_year_value(m.group(1), m.group(2))
+            elif re.fullmatch(r"\d{4}(?:-\d\d-\d\d)?", tok):
+                year_at[i] = tok[:4]
+        cue_at = [i for i, tok in enumerate(lowered_tokens)
+                  if tok in cues]
+        for i, year in year_at.items():
+            if any(abs(i - c) <= 8 for c in cue_at):
+                years.add(year)
+        if pos:
+            for m in _RANGE_RE.finditer(sentence):
+                years.add(m.group(1) if pos == "start"
+                          else m.group(2))
+            if pos == "start":
+                for m in re.finditer(
+                        r"\b(\d{4})\s*[–—-]\s*(?:present|now)\b",
+                        sentence, re.IGNORECASE):
+                    years.add(m.group(1))
+    return years
+
+
 def _has_date(shape_info: dict, text: str, predicate: str,
               value: str) -> bool:
     haystack = f"{text} {value}"
-    if shape_info.get("attribute") != "founding":
-        return bool(_date_values(haystack))
-    # A founding question asks for a founding year (see
-    # founding_years for what counts).
-    return bool(founding_years(text, predicate, value))
+    if shape_info.get("attribute") == "founding":
+        # A founding question asks for a founding year (see
+        # founding_years for what counts).
+        return bool(founding_years(text, predicate, value))
+    event = shape_info.get("event") or ""
+    if event:
+        # Structured event values bind by construction.
+        pred = _norm(predicate)
+        if value and any(cue in pred
+                         for cue in _event_cues(event)):
+            return bool(_date_values(value))
+        return bool(_event_years(haystack, event))
+    return bool(_date_values(haystack))
+
+
+def _place_span_ok(span: str, entity: set) -> bool:
+    tokens = _span_tokens(span)
+    stop = {"its", "the", "this", "that", "it", "a", "an",
+            "what", "who", "where", "which"}
+    return bool(tokens - entity) and not tokens <= stop
 
 
 def _has_place(shape_info: dict, text: str, subject: str,
                predicate: str, value: str) -> bool:
+    """Place role check (v1.5.4): a capitalized span is not
+    a place answer. Capital questions need the capital
+    role bound ("capital is X", "X is the capital");
+    location questions need a location link (located in X,
+    is in X, city of X). "France borders Belgium" and
+    "designed by Gustave Eiffel" name places/people without
+    answering where."""
     entity = set(shape_info.get("entity_tokens") or [])
     pred = _norm(predicate)
     if value and any(k in pred for k in
                      ("capital", "place", "location", "city",
                       "country", "region")):
         return True
-    for span in _capitalized_spans(text):
-        if _span_tokens(span) - entity:
-            return True
-    # Single capitalized token distinct from entity tokens
-    # (e.g. "capital Paris" mid-sentence).
-    for tok in re.findall(r"\b[A-Z][a-z]{2,}\b", text or ""):
-        if tok.lower() not in entity and tok.lower() not in (
-                "the", "this", "that"):
-            # Sentence-initial words are capitalized by grammar;
-            # require the token to also appear non-initially or
-            # follow a place-ish cue.
-            lowered = text.lower()
-            idx = lowered.find(tok.lower())
-            before = text[max(0, idx - 2):idx] if idx > 0 else ""
-            if idx > 0 and before.strip() not in (".", "!", "?", ""):
+    haystack = text or ""
+    if shape_info.get("attribute") == "capital":
+        patterns = (
+            rf"\bcapital(?:\s+city)?\s*(?:is|:|,)?\s*"
+            rf"({_SPAN_PATTERN})",
+            rf"\b({_SPAN_PATTERN})\s+(?:is|was)\s+(?:the\s+)?"
+            rf"(?:federal\s+)?capital\b",
+            rf"\bcapital\b[^.]{{0,60}}?\bis\s+"
+            rf"({_SPAN_PATTERN})",
+            # Negated assertions still assert a capital
+            # ("the capital is not Paris but Lyon"): the
+            # gate passes them so contest/disagreement
+            # machinery can judge them.
+            rf"\bcapital\b[^.]{{0,80}}?\bis\s+not\s+"
+            rf"(?:{_SPAN_PATTERN})\s+but\s+({_SPAN_PATTERN})",
+            rf"\bcapital\b[^.]{{0,80}}?\bis\s+not\s+"
+            rf"({_SPAN_PATTERN})",
+        )
+        for pattern in patterns:
+            for m in re.finditer(pattern, haystack):
+                if _place_span_ok(m.group(1), entity):
+                    return True
+        return False
+    patterns = (
+        rf"\b(?:located|situated|based|housed|displayed|"
+        rf"stands|hangs|lies|sits|found)\s+(?:in|at|near)\s+"
+        rf"({_SPAN_PATTERN})",
+        rf"\b(?:is|are|was|were)\s+(?:in|at|near)\s+"
+        rf"({_SPAN_PATTERN})",
+        rf"\bcity of\s+({_SPAN_PATTERN})",
+        rf"\b({_SPAN_PATTERN})\s+(?:is|was)\s+(?:the\s+)?"
+        rf"(?:capital|located|situated)\b",
+    )
+    for pattern in patterns:
+        for m in re.finditer(pattern, haystack):
+            if _place_span_ok(m.group(1), entity):
                 return True
-            if any(cue in lowered for cue in
-                   ("capital", "located", "city of", "in ")):
+    # Structured-ish prose rendering: "Eiffel Tower: Paris,
+    # France" — entity, colon, place span.
+    for sentence in re.split(r"[.!?]+", haystack):
+        if ":" not in sentence:
+            continue
+        head, _sep, tail = sentence.partition(":")
+        if entity and not (set(tokenize(head)) & entity):
+            continue
+        for m in re.finditer(rf"\b({_SPAN_PATTERN})", tail):
+            if _place_span_ok(m.group(1), entity):
                 return True
     return False
 
@@ -650,16 +1296,48 @@ def _has_formula(text: str, value: str) -> bool:
     return False
 
 
-def _has_definition(shape_info: dict, text: str) -> bool:
-    """A definition claim mentions the entity and carries
-    content beyond echoing the question."""
+def _has_definition(shape_info: dict, text: str,
+                    subject: str = "", predicate: str = "") -> bool:
+    """A definition claim defines the entity: a definitional
+    sentence (entity + definition cue in one sentence), or a
+    structured description/definition field for the entity.
+    Topical mention is not a definition — "frigate bird
+    appears on the national Flag of Kiribati" mentions a
+    national bird without defining "national bird" (found
+    live at the v1.5.4 gate)."""
     entity = set(shape_info.get("entity_tokens") or [])
     tokens = [t for t in tokenize(text or "")
               if t not in _GENERIC and len(t) >= 3]
     if entity and not (set(tokens) & entity):
         return False
     novel = [t for t in tokens if t not in entity]
-    return len(novel) >= 2
+    if len(novel) < 2:
+        return False
+    if is_definitional(shape_info, text):
+        return True
+    # Structured description field whose subject IS the
+    # entity (Wikidata "national bird: bird that is a
+    # symbol of a nation"). Exact subject match: a
+    # superset subject ("National Bird-Feeding Month:
+    # United States heritage month") describes a
+    # different entity that merely shares the words.
+    pred = _norm(predicate)
+    if pred in ("description", "definition") and entity:
+        subject_tokens = set(tokenize(subject or ""))
+        if entity == subject_tokens:
+            # A description opening with a year or naming a
+            # work's creator describes a work that shares
+            # the name ("National Bird: 2016 film by ..."),
+            # not the category the question asks about.
+            value_text = str(text or "").split(":", 1)[-1] \
+                .strip().lower()
+            if re.match(r"\d{4}\b", value_text):
+                return False
+            if re.search(r"\b(film|book|song|album|novel|"
+                         r"series|painting) by\b", value_text):
+                return False
+            return True
+    return False
 
 
 _MONTH_NUMBERS = {
@@ -762,7 +1440,8 @@ def claim_answers_shape(shape_info: dict, claim_text: str,
     if shape == "formula":
         return _has_formula(claim_text, value)
     if shape == "definition":
-        return _has_definition(shape_info, claim_text)
+        return _has_definition(shape_info, claim_text,
+                               subject, predicate)
     if shape == "dated_artifact":
         return _has_dated(shape_info, claim_text, value)
     return True
@@ -788,21 +1467,18 @@ def attribute_values(shape_info: dict, text: str) -> set:
     shape = shape_info.get("shape", "none")
     text = text or ""
     if shape == "date":
+        if shape_info.get("attribute") == "founding":
+            return founding_years(text)
+        event = shape_info.get("event") or ""
+        if event:
+            return _event_years(text, event)
         return _date_values(text)
     if shape == "quantity":
         attribute = shape_info.get("attribute", "")
         if attribute == "version":
             return _version_values(text)
-        values = set()
-        for raw in _NUMBER_RE.findall(text):
-            cleaned = raw.replace(",", "")
-            try:
-                number = float(cleaned)
-                values.add(str(int(number)) if number == int(number)
-                           else repr(number))
-            except ValueError:
-                values.add(cleaned)
-        return values
+        return {str(int(v)) if float(v).is_integer() else repr(v)
+                for v in quantity_values(shape_info, text)}
     if shape == "person":
         entity = set(shape_info.get("entity_tokens") or [])
         values = {" ".join(sorted(_span_tokens(s)))
@@ -855,7 +1531,9 @@ _ATTRIBUTION_VERBS = (
     "authored", "authors", "created", "creates", "discovered",
     "discovers", "painted", "composed", "directed", "patented",
     "co-founded", "cofounded", "co-authored", "coauthored",
-    "credited", "led", "won",
+    "credited", "led", "won", "owns", "owned", "hosts",
+    "hosted", "plays", "played", "sang", "sings", "performed",
+    "starred", "stars",
 )
 # Role verbs narrow to the question's role when it names one:
 # "who invented" attributes on "invented", not on every verb
@@ -877,6 +1555,12 @@ _ROLE_VERB_GROUPS = (
     (("won", "winner"), ("won",)),
     (("led", "leads", "leader"), ("led",)),
     (("patented",), ("patented",)),
+    (("owns", "owned", "owner"), ("owns", "owned")),
+    (("hosts", "hosted", "host"), ("hosts", "hosted")),
+    (("plays", "played", "actor", "actress"),
+     ("plays", "played", "starred", "stars")),
+    (("sang", "sings", "singer", "performed"),
+     ("sang", "sings", "performed")),
 )
 
 
@@ -890,13 +1574,53 @@ def _role_verbs(shape_info: dict) -> tuple:
     return _ATTRIBUTION_VERBS
 _PERSON_PREDICATES = ("author", "inventor", "founder", "creator",
                       "artist", "person", "writer", "composer",
-                      "director", "discoverer")
+                      "director", "discoverer", "owner", "host")
 _ATTRIBUTION_WINDOW = 70
+
+
+# Capitalized spans that are not persons: "Cold War, the
+# president was often called..." bound "Cold War" as a
+# person through the appositive office pattern (v1.5.4
+# live gate). A span carrying one of these tokens is a
+# place, event, institution, or abstraction — not a name.
+_NON_PERSON_SPAN_TOKENS = {
+    "war", "wars", "world", "states", "state", "republic",
+    "kingdom", "empire", "union", "party", "council",
+    "congress", "senate", "house", "court", "university",
+    "school", "church", "army", "navy", "ocean", "sea",
+    "river", "mountain", "city", "county", "district",
+    "era", "age", "century", "dynasty", "revolution",
+    "crisis", "depression", "recession", "pandemic",
+    "island", "islands", "peninsula", "continent", "desert",
+    "forest", "valley", "bay", "gulf", "cape", "lake",
+    "people", "nation", "national", "country", "government",
+    "office", "capital", "history", "nature", "day", "year",
+    "god", "lord", "president", "senator", "minister",
+    "secretary", "general", "major", "captain", "king",
+    "queen", "prince", "princess", "pope", "saint",
+    "commission", "military", "ministry", "department",
+    "agency", "bureau", "administration", "assembly",
+    "parliament", "institute", "institution", "foundation",
+    "museum", "library", "league",
+    "committee", "forces", "force", "services", "service",
+    # Not stoplisted: corporation/company/bank — owner
+    # questions legitimately answer with organizations
+    # ("Fox News is owned by Fox Corporation").
+}
 
 
 def _person_record(span: str, entity: set) -> dict | None:
     tokens = [t for t in tokenize(span) if t not in entity]
     if not tokens:
+        return None
+    if set(tokens) & _NON_PERSON_SPAN_TOKENS:
+        return None
+    # A lone demonym is a population, not a person:
+    # "elected ... by Iranians" bound "Iranians" as the
+    # office-holder through the byline pattern (v1.5.4
+    # live gate).
+    if len(tokens) == 1 and tokens[0].endswith(
+            ("ians", "eans", "icans", "ese")):
         return None
     return {"tokens": frozenset(tokens),
             "surname": tokens[-1],
@@ -961,6 +1685,10 @@ def attribution_persons(shape_info: dict, text: str,
     pred = _norm(predicate)
     if value and any(k in pred for k in _PERSON_PREDICATES):
         records.extend(_structured_persons(value, entity))
+    # Office-holder binding (v1.5.4): a person bound to the
+    # asked office by copula/title/appositive attributes
+    # the office role.
+    records.extend(_office_bound_persons(shape_info, text))
     haystack = text or ""
     lowered = haystack.lower()
     verb_positions = []
@@ -1079,33 +1807,36 @@ def quantity_values(shape_info: dict, text: str, value: str = "",
     lowered = haystack.lower()
     magnitudes = {"thousand": 1e3, "million": 1e6, "billion": 1e9,
                   "trillion": 1e12}
-    for m in _NUMBER_RE.finditer(haystack):
-        raw = m.group(0)
-        try:
-            number = float(raw.replace(",", ""))
-        except ValueError:
-            continue
-        if 1000 <= number <= 2099 and number == int(number) \
-                and "." not in raw:
+    # Counted-noun binding (v1.5.4): "how many moons" binds
+    # numbers to the moons noun, so a diameter figure is
+    # not a moons assertion.
+    nouns = _asked_quantity_nouns(shape_info)
+    if nouns and attribute not in ("exchange rate", "rate"):
+        context = context | nouns
+    for number, start, end, is_word in _quantity_candidates(haystack):
+        raw = haystack[start:end]
+        if not is_word and 1000 <= number <= 2099 \
+                and number == int(number) and "." not in raw:
             continue  # a year, not the quantity
-        tail = lowered[m.end():m.end() + 14].lstrip()
-        for word, scale in magnitudes.items():
-            if tail.startswith(word):
-                number *= scale
-                break
+        if not is_word:
+            tail = lowered[end:end + 14].lstrip()
+            for word, scale in magnitudes.items():
+                if tail.startswith(word):
+                    number *= scale
+                    break
         if context:
             # The context word must share the number's clause:
             # "26 states ... population of 214 million" does
             # not make 26 a population assertion.
-            lo = max(0, m.start() - 30)
-            hi = m.end() + 30
+            lo = max(0, start - 30)
+            hi = end + 30
             window = lowered[lo:hi]
             clause = window
             clause_start = 0
             for boundary in (".", ";"):
                 if boundary in window:
-                    before = window.rfind(boundary, 0, m.start() - lo)
-                    after = window.find(boundary, m.end() - lo)
+                    before = window.rfind(boundary, 0, start - lo)
+                    after = window.find(boundary, end - lo)
                     clause_start = before + 1
                     clause = window[clause_start:
                                     after if after >= 0 else len(window)]
@@ -1123,7 +1854,7 @@ def quantity_values(shape_info: dict, text: str, value: str = "",
                 # 1.5465") is not a rate.
                 if re.match(r"\s*(?:euro|eur|dollar|usd|pound|"
                             r"gbp|yen|jpy)\s*=",
-                            lowered[m.end():m.end() + 14]):
+                            lowered[end:end + 14]):
                     continue
                 word_labels = {"euro", "euros", "pound", "pounds",
                                "dollar", "dollars", "yen"}

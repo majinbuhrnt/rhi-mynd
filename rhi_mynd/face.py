@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """The face — RHI Mynd's local web app (v1.0.0, spec section 3).
 
 A stdlib-only HTTP server over a MyndSession: identity header,
@@ -12,11 +15,20 @@ No external assets; the page works fully offline.
 Posture (same rules as the rest of Mynd):
 
 - Loopback by default. The server binds 127.0.0.1 unless the
-  owner explicitly asks for LAN (`--lan`), which binds 0.0.0.0
-  and requires a generated token for API calls from
-  non-loopback clients (header `X-Mynd-Token` or `?token=`).
-  Loopback requests never need the token. The token is printed
-  once at startup and never ledgered.
+  owner explicitly asks for LAN (`--lan`), which binds 0.0.0.0.
+  A token is always generated. Every request must carry an
+  allowlisted `Host` (127.0.0.1/localhost on the bound port,
+  plus local interface names in LAN mode) — DNS-rebinding
+  hosts are refused. Mutating (POST) routes require the token
+  on loopback too, sent as the `X-Mynd-Token` header or the
+  `mynd_token` cookie (the page receives the token at render
+  and sends the header; a LAN page load may present
+  `?token=` once to exchange it for the cookie — query tokens
+  never authorize API calls). POSTs also require a same-origin
+  or absent `Origin` and `Content-Type: application/json`.
+  Read-only GET APIs are readable from loopback after the
+  Host check; non-loopback reads need the token/cookie. The
+  token is printed once at startup and never ledgered.
 - JSON-only APIs, request-size caps, no shell, no eval. Every
   action goes through MyndSession, so the Lattice gate and the
   ledger apply exactly as they do for the CLI/API: chat
@@ -48,6 +60,7 @@ import hashlib
 import json
 import os
 import secrets
+import socket
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -67,6 +80,7 @@ MAX_TEACH_CHARS = 20000
 MEMORY_LIST_LIMIT = 100
 MEMORY_PREVIEW_CHARS = 280
 TOKEN_HEADER = "X-Mynd-Token"
+TOKEN_COOKIE = "mynd_token"
 
 TRUST_TIERS = ("reference", "scholarly", "primary_data", "news", "community")
 PUBLISHER_TYPES = ("state", "corporate", "independent", "academic",
@@ -2162,15 +2176,15 @@ def _fill_identity_defaults(session, payload: dict) -> None:
 def evidence_summary(session=None) -> dict:
     """Counts by status from EVIDENCE_REGISTER.yaml, when findable.
 
-    The register ships at the repo root; an installed package may
-    not carry it, in which case this reports unavailable rather
-    than inventing numbers."""
-    candidates = []
-    pkg_dir = os.path.dirname(os.path.abspath(__file__))
-    candidates.append(os.path.join(pkg_dir, "..", "EVIDENCE_REGISTER.yaml"))
-    candidates.append(os.path.join(os.getcwd(), "EVIDENCE_REGISTER.yaml"))
-    if session is not None:
-        candidates.append(os.path.join(session.home, "EVIDENCE_REGISTER.yaml"))
+    Resolution (v1.5.4): the register is bundled as package data
+    (``rhi_mynd/EVIDENCE_REGISTER.yaml``, also carried into frozen
+    builds), so the panel works in the standalone app; the shared
+    loader in ``api`` owns the full search order (env override,
+    home, bundled, repo root, cwd)."""
+    from .api import evidence_register_path
+    found = evidence_register_path(
+        home=getattr(session, "home", None))
+    candidates = [found] if found else []
     path = next((p for p in candidates if os.path.isfile(p)), None)
     if path is None:
         return {"available": False,
@@ -2452,6 +2466,24 @@ def validate_catalog_add(payload) -> dict:
 # Grounded chat
 # ---------------------------------------------------------------------------
 
+def _safe_source(source):
+    """Citation source with an http/https scheme allowlist.
+
+    Sources render as text today, but a source string is never
+    allowed to carry a dangerous scheme (javascript:, data:,
+    file:) into the payload: non-http(s) URL sources are
+    dropped to None so the caller falls back to a plain
+    memory label. Scheme-less labels ("memory (text)", a
+    catalog id) pass through unchanged.
+    """
+    if not isinstance(source, str) or not source.strip():
+        return source
+    scheme = urlparse(source.strip()).scheme.lower()
+    if scheme and scheme not in ("http", "https"):
+        return None
+    return source
+
+
 def _citation(session, hit: dict) -> dict:
     frag = session.mind.memory.get(hit["hash"])
     corroboration = {"count": 0, "by": []}
@@ -2471,7 +2503,8 @@ def _citation(session, hit: dict) -> dict:
     return {
         "hash": hit["hash"],
         "text": hit["text"],
-        "source": source or (f"memory ({kind})" if kind else "memory"),
+        "source": _safe_source(source)
+                  or (f"memory ({kind})" if kind else "memory"),
         "tier": hit.get("tier", "memory"),
         "contested": bool(hit.get("contested")),
         "stale": bool(hit.get("stale")),
@@ -2678,6 +2711,34 @@ def chat_payload(session, question: str) -> dict:
                     catalog_note = f"catalog lookup failed: {exc}"
 
     claims = [_citation(session, hit) for hit in hits]
+    # Catalog claims are answer material even when memory
+    # retrieval misses them (v1.5.4 gate): a consult's
+    # claims were ingested, but ingest pulses can prune a
+    # fresh fragment and ACT-R retrieval can rank a
+    # namesake above the answering claim — the face then
+    # abstained over a catalog answer sitting in the
+    # consult result. Merge the consult's claims (deduped
+    # by hash) so the face gates the same claims the
+    # catalog composed.
+    if catalog_claims:
+        seen_hashes = {c.get("hash") for c in claims}
+        for claim in catalog_claims:
+            if claim.get("hash") in seen_hashes:
+                continue
+            seen_hashes.add(claim.get("hash"))
+            claims.append(_citation(session, {
+                "hash": claim.get("hash", ""),
+                "text": claim.get("text", ""),
+                "source": claim.get("url")
+                or claim.get("source_name"),
+                "tier": claim.get("tier", "claim"),
+                "contested": claim.get("corroboration")
+                == "contested",
+                "stale": False, "canon": False,
+                "subject": claim.get("subject", ""),
+                "predicate": claim.get("predicate", ""),
+                "value": claim.get("value", ""),
+            }))
     # Shape gate: claims carrying the asked-for attribute lead;
     # the rest are labeled related material, never the answer.
     passing, related = [], []
@@ -2688,6 +2749,31 @@ def chat_payload(session, question: str) -> dict:
             value=claim.get("value", ""))
         claim["answers_question"] = bool(ok)
         (passing if ok else related).append(claim)
+    # Lead with the bound answer (v1.5.4): incumbent-bound
+    # claims lead office-holder answers and definitional
+    # claims lead definitions, mirroring catalog ordering —
+    # a memory hit that merely passes the gate must not
+    # outrank the consult's bound claim by list position.
+    from .shape import incumbent_bound as _incumbent_bound
+    from .shape import is_definitional as _is_definitional
+    if shape_info.get("shape") == "person":
+        passing.sort(key=lambda c: not _incumbent_bound(
+            shape_info, c["text"]))
+    elif shape_info.get("shape") == "definition":
+        # Exact-subject definitions lead, then definitional
+        # sentences (mirrors catalog _order_claims; a list
+        # page defining its own scope must not lead over
+        # the definition itself).
+        _entity = set(shape_info.get("entity_tokens") or [])
+
+        def _def_rank(c):
+            _subject = set(tokenize(c.get("subject", "") or ""))
+            if _entity and _subject == _entity:
+                return 0
+            return 1 if _is_definitional(
+                shape_info, c["text"]) else 2
+
+        passing.sort(key=_def_rank)
     contradicted = crosscheck.get("outcome") == "contradicted"
     if not passing:
         # The catalog may already have queued this as a research
@@ -2783,8 +2869,14 @@ def chat_payload(session, question: str) -> dict:
     for ambiguity in catalog_ambiguities[:1]:
         labels = "; ".join(c["label"]
                            for c in ambiguity.get("candidates") or [])
-        lines.append(
-            f"Two different entities share this name: {labels}.")
+        if ambiguity.get("kind") == "office_unspecified":
+            lines.append(
+                "That depends on the country — the question "
+                "doesn't name one, and more than one office "
+                f"matches: {labels}.")
+        else:
+            lines.append(
+                f"Two different entities share this name: {labels}.")
     if catalog_disagreements and not contradicted:
         first = catalog_disagreements[0]
         sides = "; ".join(
@@ -2825,8 +2917,16 @@ def chat_payload(session, question: str) -> dict:
         uncertainty += (" Sources disagree on the asked attribute; "
                         "the disagreement leads the answer.")
     if catalog_ambiguities:
-        uncertainty += (" Two entities share this name; both are "
-                        "shown rather than silently choosing one.")
+        if catalog_ambiguities[0].get("kind") == \
+                "office_unspecified":
+            uncertainty += (" The question names no country; "
+                            "each matching office's incumbent "
+                            "is shown rather than silently "
+                            "choosing one.")
+        else:
+            uncertainty += (" Two entities share this name; "
+                            "both are shown rather than "
+                            "silently choosing one.")
     if crosscheck.get("outcome") == "corroborated":
         uncertainty += " Cross-checked against the catalog: sources agree."
     elif crosscheck.get("outcome") == "catalog_abstained":
@@ -3059,7 +3159,7 @@ def _fragment_view(frag) -> dict:
         "strength": round(float(frag.strength), 3),
         "first_seen_seq": frag.first_seen_seq,
         "last_seen_seq": frag.last_seen_seq,
-        "source": url,
+        "source": _safe_source(url),
         "domain": domain,
         "source_tier": prov.get("source_tier"),
         "corroborated_by": list(frag.corroborated_by or []),
@@ -3150,22 +3250,108 @@ def is_loopback(addr: str | None) -> bool:
     return (addr or "") in _LOOPBACK_ADDRS
 
 
+def _cookie_token(headers) -> str | None:
+    """The mynd_token cookie value, or None."""
+    if headers is None:
+        return None
+    raw = headers.get("Cookie") or ""
+    for part in str(raw).split(";"):
+        name, sep, value = part.strip().partition("=")
+        if sep and name == TOKEN_COOKIE and value:
+            return value
+    return None
+
+
+def _token_matches(token: str | None, presented) -> bool:
+    return bool(token) and bool(presented) and secrets.compare_digest(
+        str(presented), token)
+
+
 def authorized(token: str | None, client_addr: str | None,
-               headers, query: dict) -> bool:
-    """Token rule: no token configured -> open (loopback bind).
-    Token configured -> loopback clients exempt; others must
-    present the token via header or ?token=."""
+               headers, query: dict, method: str = "GET") -> bool:
+    """Token rule (v1.5.4 hardening).
+
+    A valid token presented as the `X-Mynd-Token` header or
+    the `mynd_token` cookie authorizes any method. Read-only
+    GETs are additionally readable from loopback (the Host
+    check still applies). Mutating POSTs require the token
+    everywhere, loopback included — a cross-origin simple
+    request cannot set the header, and the SameSite=Strict
+    cookie is not sent cross-site. Query-string tokens never
+    authorize API calls (`query` is accepted for signature
+    compatibility and ignored); the one-time `?token=` page
+    load exchanges into the cookie at GET /.
+    """
     if token is None:
-        return True
-    if is_loopback(client_addr):
-        return True
+        return True  # no token configured (direct/library use)
     presented = None
     if headers is not None:
-        presented = headers.get(TOKEN_HEADER)
-    if not presented and query:
-        values = query.get("token") or []
-        presented = values[0] if values else None
-    return bool(presented) and secrets.compare_digest(str(presented), token)
+        presented = headers.get(TOKEN_HEADER) or _cookie_token(headers)
+    if _token_matches(token, presented):
+        return True
+    if method == "GET" and is_loopback(client_addr):
+        return True
+    return False
+
+
+def _parse_host_header(host_header: str | None) -> tuple[str, str | None]:
+    """(hostname, port) from a Host header; port None if absent."""
+    host = (host_header or "").strip().lower()
+    if host.startswith("["):
+        end = host.find("]")
+        if end == -1:
+            return host, None
+        name = host[1:end]
+        rest = host[end + 1:]
+        return name, (rest[1:] if rest.startswith(":") else None)
+    if host.count(":") == 1:
+        name, port = host.split(":", 1)
+        return name, port
+    return host, None
+
+
+def _local_hostnames() -> set[str]:
+    """Names/IPs this machine answers to on the LAN."""
+    names = {"127.0.0.1", "localhost", "::1"}
+    try:
+        hostname = socket.gethostname()
+        names.add(hostname.lower())
+        for addr in socket.gethostbyname_ex(hostname)[2]:
+            names.add(addr.lower())
+    except OSError:
+        pass
+    return names
+
+
+def host_allowed(face: "FaceServer", host_header: str | None) -> bool:
+    """Host allowlist: loopback names on the bound port, plus
+    local interface names/IPs in LAN mode. Anything else —
+    the DNS-rebinding shape, an attacker hostname resolving
+    to 127.0.0.1 — is refused before routing."""
+    name, port = _parse_host_header(host_header)
+    if not name or port != str(face.bound_port):
+        return False
+    if name in ("127.0.0.1", "localhost", "::1"):
+        return True
+    if face.lan and name in face._lan_hostnames:
+        return True
+    return False
+
+
+def origin_allowed(headers, host_header: str | None) -> bool:
+    """POST Origin rule: absent (non-browser client; the token
+    still applies) or exactly same-origin http://<Host>."""
+    origin = headers.get("Origin") if headers is not None else None
+    if origin is None:
+        return True
+    parsed = urlparse(str(origin).strip())
+    return parsed.scheme == "http" \
+        and parsed.netloc.lower() == (host_header or "").strip().lower()
+
+
+def content_type_is_json(headers) -> bool:
+    ctype = (headers.get("Content-Type") or "") if headers is not None else ""
+    return str(ctype).split(";")[0].strip().lower() == "application/json"
 
 
 # ---------------------------------------------------------------------------
@@ -3175,9 +3361,11 @@ def authorized(token: str | None, client_addr: str | None,
 class FaceServer:
     """The face HTTP server over one MyndSession.
 
-    `lan=False` binds 127.0.0.1 with no token. `lan=True` binds
-    0.0.0.0 and generates a token (or uses the one given);
-    non-loopback API calls must present it. `port=0` picks an
+    A token is always generated (or the one given): mutating
+    routes require it on loopback too; the page receives it
+    at render and sends it as a header. `lan=False` binds
+    127.0.0.1; `lan=True` binds 0.0.0.0 and additionally
+    allowlists local interface Host names. `port=0` picks an
     ephemeral port (tests). Call start() then shutdown().
     """
 
@@ -3190,11 +3378,8 @@ class FaceServer:
         self.host = LAN_HOST if self.lan else host
         self.port = int(port)
         self.verbose = verbose
-        self.token = None
-        if self.lan:
-            self.token = token or secrets.token_urlsafe(24)
-        elif token:
-            self.token = token
+        self.token = token or secrets.token_urlsafe(24)
+        self._lan_hostnames = _local_hostnames() if self.lan else set()
         self._lock = threading.Lock()
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
@@ -3400,6 +3585,8 @@ def _parse_json_body(body: bytes | None) -> dict:
         raise FaceError(400, "a JSON body is required")
     try:
         payload = json.loads(body.decode("utf-8"))
+    except RecursionError as exc:
+        raise FaceError(400, "body JSON is nested too deeply") from exc
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise FaceError(400, f"body is not valid JSON: {exc}") from exc
     if not isinstance(payload, dict):
@@ -3411,6 +3598,7 @@ def _make_handler(face: FaceServer):
     class FaceHandler(BaseHTTPRequestHandler):
         server_version = "RhiMyndFace/1.0"
         sys_version = ""
+        timeout = 30  # socket timeout: slow clients cannot stall
 
         def log_message(self, fmt, *args):  # quiet unless verbose
             if face.verbose:
@@ -3418,11 +3606,15 @@ def _make_handler(face: FaceServer):
 
         # -- plumbing ---------------------------------------------------
 
-        def _send(self, status: int, body: bytes, content_type: str):
+        def _send(self, status: int, body: bytes, content_type: str,
+                  extra_headers: dict | None = None):
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
+            for key, value in (extra_headers or {}).items():
+                self.send_header(key, value)
             self.end_headers()
             self.wfile.write(body)
 
@@ -3433,13 +3625,29 @@ def _make_handler(face: FaceServer):
         def _fail(self, status: int, message: str):
             self._send_json(status, {"ok": False, "error": message})
 
-        def _check_auth(self, query: dict) -> bool:
-            client = self.client_address[0] if self.client_address else None
-            if authorized(face.token, client, self.headers, query):
+        def _check_host(self) -> bool:
+            if host_allowed(face, self.headers.get("Host")):
                 return True
-            self._fail(401, "token required: send X-Mynd-Token header "
-                            "or ?token= (printed at face startup)")
+            self._fail(403, "host not allowed")
             return False
+
+        def _check_auth(self, query: dict, method: str = "GET") -> bool:
+            client = self.client_address[0] if self.client_address else None
+            if authorized(face.token, client, self.headers, query,
+                          method=method):
+                return True
+            self._fail(401, "token required: send the X-Mynd-Token "
+                            "header (the face page does this "
+                            "automatically; LAN browsers open the "
+                            "?token= URL printed at startup once)")
+            return False
+
+        def _serve_page(self):
+            cookie = (f"{TOKEN_COOKIE}={face.token}; HttpOnly; "
+                      "SameSite=Strict; Path=/")
+            self._send(200, render_page(face.token).encode("utf-8"),
+                       "text/html; charset=utf-8",
+                       {"Set-Cookie": cookie})
 
         def _read_body(self) -> bytes | None:
             length = self.headers.get("Content-Length")
@@ -3463,10 +3671,27 @@ def _make_handler(face: FaceServer):
             path = parsed.path
             query = parse_qs(parsed.query)
             try:
+                if not self._check_host():
+                    return
                 if path == "/":
-                    token = (query.get("token") or [None])[0]
-                    self._send(200, render_page(token).encode("utf-8"),
-                               "text/html; charset=utf-8")
+                    # One-time cookie exchange: a LAN page load
+                    # presenting ?token= trades it for the
+                    # HttpOnly cookie; loopback loads and
+                    # cookie/header loads serve directly. The
+                    # page always embeds the server token for
+                    # its API header.
+                    query_token = (query.get("token") or [None])[0]
+                    client = (self.client_address[0]
+                              if self.client_address else None)
+                    if _token_matches(face.token, query_token) or \
+                            authorized(face.token, client,
+                                       self.headers, query,
+                                       method="GET"):
+                        self._serve_page()
+                        return
+                    self._fail(401, "token required: open the face "
+                                    "URL with ?token= printed at "
+                                    "startup")
                     return
                 if path == "/manifest.webmanifest":
                     self._send_json(200, manifest_payload())
@@ -3486,7 +3711,7 @@ def _make_handler(face: FaceServer):
                                "image/svg+xml; charset=utf-8")
                     return
                 if path.startswith("/api/"):
-                    if not self._check_auth(query):
+                    if not self._check_auth(query, method="GET"):
                         return
                     status, payload = face.handle_api("GET", path, query, None)
                     self._send_json(status, payload)
@@ -3502,10 +3727,20 @@ def _make_handler(face: FaceServer):
             path = parsed.path
             query = parse_qs(parsed.query)
             try:
+                if not self._check_host():
+                    return
                 if not path.startswith("/api/"):
                     self._fail(404, f"no such path: {path}")
                     return
-                if not self._check_auth(query):
+                if not origin_allowed(self.headers,
+                                      self.headers.get("Host")):
+                    self._fail(403, "cross-origin POST refused")
+                    return
+                if not content_type_is_json(self.headers):
+                    self._fail(415, "POST requires Content-Type: "
+                                    "application/json")
+                    return
+                if not self._check_auth(query, method="POST"):
                     return
                 body = self._read_body()
                 status, payload = face.handle_api("POST", path, query, body)

@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """S2 — Persistence store: the brain's home on disk.
 
 Framework: RHI Mynd Working Framework v0.3, section 2 (standalone
@@ -184,8 +187,9 @@ DEFAULT_CONFIG = {
     "preset": None,
     # Card catalog (v1.0): Mynd's map of where knowledge lives.
     # Off by default. Enabling it makes catalog domains the S4
-    # fetch allowlist (https, robots, rate limits, and the
-    # research daily budget still apply). Owner entries live in
+    # fetch allowlist (https, robots, and per-host rate-limit
+    # politeness apply; there is no daily fetch budget — v1.5.4).
+    # Owner entries live in
     # <home>/catalog/*.json. See docs/CATALOG.md.
     # Standalone-app background life (v1.5.2): while the app
     # or face server runs, a background tick pulses the mind

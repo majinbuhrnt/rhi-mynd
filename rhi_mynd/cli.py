@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """S1 — I/O shell: the command-line interface.
 
 Framework: RHI Mynd Working Framework v0.3, section 2 (Q16 order:
@@ -29,7 +32,7 @@ S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
     rhi tools               list gate-checked tools (built-ins + skills)
     rhi tool <name> [json]  run one tool with JSON args (prints JSON result)
     rhi learn "<topic>"     queue a topic for autonomous research (claims, corroboration)
-    rhi research [--run]    research goals/budgets/claim tiers (--run: pulse first)
+    rhi research [--run]    research goals/fetch caps/claim tiers (--run: pulse first)
     rhi ratify <id>         owner-ratify a claim fragment (canon-eligible)
     rhi reject <id>         owner-reject a claim fragment (archived, never deleted)
     rhi reason "<goal>"     grounded reasoning episode (propose -> gate -> act -> verify)
@@ -201,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     p_learn.add_argument("topic", help="what to learn about, in quotes")
     p_research = sub.add_parser(
         "research",
-        help="research organ status: goals, budgets, claim tiers")
+        help="research organ status: goals, fetch caps, claim tiers")
     p_research.add_argument("--run", action="store_true",
                             help="run a research pulse first")
     p_research.add_argument("--json", action="store_true",
@@ -495,9 +498,11 @@ def _cmd_catalog(args, input_fn=None) -> int:
             print(f"Entries: {status['enabled_entries']}/{status['entries']} enabled")
             print(f"By category: {status['by_category']}")
             print(f"By publisher type: {status['by_publisher_type']}")
-            budgets = status["budgets"]
-            print(f"Fetches today: {budgets['fetches_today']}/"
-                  f"{budgets['max_fetches_per_day']} (shared daily budget)")
+            budgets = status.get("budgets") or {}
+            print(f"Fetches today: {budgets.get('fetches_today', '?')} "
+                  f"(per-ask cap "
+                  f"{budgets.get('max_fetches_per_ask', '?')}, "
+                  "per-host politeness; no daily budget)")
             if status["proposals_pending"]:
                 print(f"Pending proposals: {status['proposals_pending']} "
                       "(see `mynd catalog proposals`)")
@@ -782,7 +787,7 @@ def _dispatch(args) -> int:
                     else "claim (uncorroborated)")
             print(f"  [{detail['hash'][:12]}] {mark}")
         if result["budget_exhausted"]:
-            print("Fetch budget exhausted; the goal stays open for the next pulse.")
+            print("Per-pulse fetch cap reached; the goal stays open for the next pulse.")
         if result["note"]:
             print(result["note"])
             print("Configure research.search_provider + world.http_allowlist "
@@ -815,11 +820,12 @@ def _dispatch(args) -> int:
                 })
             print(json.dumps(status, indent=2, default=str))
             return 0
-        budgets = status["budgets"]
+        budgets = status.get("budgets") or {}
         print(f"Research organ: {'enabled' if status['enabled'] else 'disabled'}; "
               f"provider: {status['provider']}")
-        print(f"Fetch budget: {budgets['fetches_today']}/{budgets['max_fetches_per_day']} "
-              f"today, max {budgets['max_fetches_per_pulse']} per pulse")
+        print(f"Fetches today: {budgets.get('fetches_today', '?')} "
+              f"(per-pulse cap {budgets.get('max_fetches_per_pulse', '?')}, "
+              "per-host politeness; no daily budget)")
         print(f"Trusted domains: {', '.join(status['trusted_domains']) or '(none)'}")
         claims = status["claims"]
         print(f"Claims: {claims['uncorroborated']} uncorroborated "

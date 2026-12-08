@@ -77,7 +77,7 @@ conversation, not with an abstention. Ask "who are you" and
 question ("what is the oldest tree in the world") and watch
 it answer from its sources with citations. On a fresh home
 the source catalog starts **on** (running the app is your
-consent to consult its seed sources, within fetch budgets);
+consent to consult its seed sources, within per-ask fetch caps; there is no daily fetch budget);
 the catalog panel's global toggle — or `mynd catalog off` —
 turns it off, and the choice persists. Homes created by
 older versions (before the catalog-on default) are migrated
@@ -114,6 +114,8 @@ network hiccups (a DNS failure or timeout), and quietly
 asks empty sources less often. Sports standings questions
 ("who has the best record in the NFL") read the actual
 standings table and name the leader — or the tie.
+
+**Upgrading to v1.5.4.** Back up your Mynd home folder before the first v1.5.4 run: on first load, v1.5.4 dedupes the open-goal backlog by topic (closing duplicates with a ledgered summary) and records any hand-edited soul commitments it finds — the backup is your undo. The face now requires its token for writes even on your own machine; the page handles this automatically, so nothing changes for you — but other web pages can no longer write to your Mynd. There is no daily fetch budget anymore: questions are never denied for budget; background research paces itself with backoff.
 
 Or start the terminal shell and type a few lines:
 
@@ -177,7 +179,7 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd tools` | List gate-checked tools and skills. |
 | `mynd tool <name> '<json>'` | Run one tool with JSON arguments (your invocation is the trigger). |
 | `mynd consolidate` | Sleep-time consolidation: canon review, rule refinement, fragment archiving, staleness flags for web-derived canons, and (v1.3, catalog enabled) sleep-time re-verification — canons past `research.canon_reverify_days` (default 30) are re-checked against the catalog, at most 3 per sleep; corroborated canons refresh, contradicted ones are flagged contested (never deleted; `mynd ratify` reaffirms), unresolved attempts back off. |
-| `mynd learn "<topic>"` | Queue a research topic; the research organ fetches (allowlisted hosts, robots.txt respected, budgeted) and ingests claims with provenance. Needs a search provider configured (see config `research`). |
+| `mynd learn "<topic>"` | Queue a research topic; the research organ fetches (allowlisted hosts, robots.txt respected, rate-limited) and ingests claims with provenance. Needs a search provider configured (see config `research`). |
 | `mynd research [--run] [--json]` | Show research goals, claims, promotions; `--run` executes one research pulse. Weak retrievals also become goals (weak-hit gaps); corroboration for existing claims is fetched before new topics; unpromoted claims get a 5-rebirth grace window awaiting corroboration. Since v1.4, SOAR impasses (moments the brain's planner cannot select an operator) also become research goals automatically, and close when a fetched claim resolves them. |
 | `mynd ratify <id>` / `mynd reject <id>` | Owner judgment on a claim: ratify promotes it toward canon; reject archives it (never deletes). |
 | `mynd reason "<goal>"` | Run a grounded reasoning episode: plan, gate-check each step, act, verify, ledger. |

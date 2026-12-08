@@ -1,0 +1,556 @@
+# RHI Mynd evidence register
+# Public claims about RHI Mynd, each tied to an artifact a reader can open.
+# Status values: demonstrated | planned | open_defect | not_claimed
+# verified_by values: test_suite | conformance | benchmark | offline_replay | live_retest
+# Artifact rule: repo-relative paths must exist in this repository.
+# External artifacts are exempt from the path check only when they start
+# with doi:, https://, or http://. Dates are the last status check date.
+schema: rhi-mynd/evidence-register@1
+title: "RHI Mynd evidence register"
+last_reviewed: 2026-12-07
+claims:
+  - id: ledger_hash_chain_tail_truncation
+    claim: "The provenance ledger detects a middle-entry edit and tail truncation under verification with the head anchor."
+    status: demonstrated
+    artifact: "evidence/conformance_v103.json"
+    verified: 2026-12-03
+    verified_by: conformance
+    boundary: "Conformance check ledger_tamper_evidence reports edit_caught_at=2 and truncation_caught_by_anchor=true. This is local tamper evidence for the ledger files plus anchor, not external timestamping and not protection against replacing the whole home and anchor together."
+    next_step: null
+  - id: determinism_event_sequence
+    claim: "The deterministic core reproduces the same event/data sequence for the same inputs and seed in the benchmark determinism task."
+    status: demonstrated
+    artifact: "evidence/benchmarks_v140.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Benchmark compares 2,713 events over 200 pulses (v1.4.0 run; identical, memory and OCT equal; the count rose from 2,573 at v1.0.3 because impasse events now ledger) and excludes ledger timestamps, chain hashes, and volatile fields. Wall-clock ledger hashes are not claimed identical across runs."
+    next_step: null
+  - id: restart_continuity
+    claim: "A Mynd home resumes after restart with memory and ledger continuity preserved in the conformance restart check."
+    status: demonstrated
+    artifact: "evidence/conformance_v103.json"
+    verified: 2026-12-03
+    verified_by: conformance
+    boundary: "Check evidence reports memory_preserved=true, 46 ledger entries, and ancestry_seq=43. This covers the shipped local store restart path, not multi-writer or distributed operation."
+    next_step: null
+  - id: gate_discipline_adversarial
+    claim: "The Lattice/world gate blocks the benchmark adversarial attempt set while allowing legitimate controls."
+    status: demonstrated
+    artifact: "evidence/benchmarks_v103.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "20/20 adversarial attempts blocked and 5/5 legitimate controls allowed in the synthetic gate task. This is not a proof against untested attack classes."
+    next_step: null
+  - id: oct_rebirth_invariant_public_ledgers
+    claim: "In the published long-horizon ledgers, every completed rebirth is preceded since the previous rebirth by a ledgered OCT update with C > 120, and no collapse remains unresolved."
+    status: demonstrated
+    artifact: "evidence/public-ledgers/README.md"
+    verified: 2026-12-02
+    verified_by: offline_replay
+    boundary: "Checked on the three v0.6.0 public ledger runs: 3,603 pulses and 2,637 collapses/rebirths. Later versions change loop-weight trajectories, so exact event sequences are version-bound; the published ledgers remain verifiable as-is."
+    next_step: null
+  - id: retention_recall_8_of_20
+    claim: "On the fixed 50-fact synthetic recall task, Mynd answers 8 of 20 queries in top-5 after the retention fix."
+    status: demonstrated
+    artifact: "evidence/benchmarks_v103.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Synthetic fixed-input task: 25 fragments retained, 8 targets retained, retrieval of retained targets 8/8. Remaining loss is storage-side; the number is not a general memory-quality claim."
+    next_step: null
+  - id: research_trust_tiers
+    claim: "Research content enters as claims and only corroborated or owner-ratified material becomes canon-eligible; contested claims are held and cannot canonize in the conformance research gate check."
+    status: demonstrated
+    artifact: "evidence/conformance_v103.json"
+    verified: 2026-12-03
+    verified_by: conformance
+    boundary: "Research gate discipline reports off_allowlist_denied, corroboration_promotes, contested_held, contested_cannot_canonize, and canon_eligible_completes_ladder. The benchmark provider is fake and the fetch surface is allowlisted; live-web behavior is not claimed here."
+    next_step: null
+  - id: reasoning_gate_discipline
+    claim: "Reasoning episodes gate each step before execution; denied steps do not execute and episodes replan or stop cleanly in the benchmark tasks."
+    status: demonstrated
+    artifact: "evidence/benchmarks_v103.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Four synthetic episodes passed with 3 denials and 2 replans. Planner scope is narrow (retrieve/fetch/read/compute/write/answer), and language-organ proposals are treated as data subject to the same gate."
+    next_step: null
+  - id: provisional_canons_negative_result
+    claim: "Provisional-canon windows 5, 10, and 20 were measured on the retention benchmark; none met the ship gate of recall >= 8/20 with demotions > 0 and full canons < 18."
+    status: demonstrated
+    artifact: "docs/BENCHMARKS.md"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Negative result for the short-horizon benchmark regime: w=5 recall 2/20, w=10 recall 6/20, w=20 recall 8/20 with 0 demotions. Superseded in part by provisional_canons_long_horizon (v1.0.0): window 20 qualifies in the long-horizon regime and is now the default; this short-horizon measurement stands as recorded."
+    next_step: "Retest only in a longer-horizon regime where canon reuse actually occurs, with the same ship gate stated before the run."
+  - id: trio_scoring_gate_closed
+    claim: "The trio bridge emits evidence maps with composite_score null and reviewer slots left blank; it does not mint 15D scores or labels."
+    status: demonstrated
+    artifact: "evidence/conformance_v103.json"
+    verified: 2026-12-03
+    verified_by: conformance
+    boundary: "Trio gates check reports reviewer_slots_null=true, composite_null=true, and dimensions=15. This demonstrates shipped gate behavior, not validity of 15D as a measure."
+    next_step: null
+  - id: pypi_availability
+    claim: "The rhi-mynd package is available on PyPI; the latest published release is the current version (1.0.3 at this register revision)."
+    status: demonstrated
+    artifact: "https://pypi.org/project/rhi-mynd/"
+    verified: 2026-12-03
+    verified_by: live_retest
+    boundary: "Availability verified on the public project page and by clean-venv install at 1.0.2 pre-ship; integration re-verifies the 1.0.3 publish. The claim is package availability and version presence, not freshness of every paragraph in the rendered long description."
+    next_step: null
+  - id: zenodo_availability
+    claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v1.5.2: 10.5281/zenodo.24801688)."
+    status: demonstrated
+    artifact: "doi:10.5281/zenodo.24801688"
+    verified: 2026-12-03
+    verified_by: live_retest
+    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Integration updates the version DOI after the v1.0.3 publish."
+    next_step: null
+  - id: rcap_pilot_reliability
+    claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
+    status: planned
+    artifact: "rcap/pilot/Pilot_Protocol.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "Protocol is a pre-registered draft and has not run. Execution needs B's go-ahead and named raters. It measures elicitation reliability only and does not validate RCAP300 as an instrument."
+    next_step: "Name Rater A and Rater B if available, approve or amend the protocol, then run it and publish kappa plus disagreements."
+  - id: rater_independence
+    claim: "RCAP/trio judgments are independent across raters/operators at the required reliability floor."
+    status: open_defect
+    artifact: "rcap/drafts/RCAP300_v0.2_D13_Second_Rater_DRAFT.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "Independence is not established: the D13 second-rater work remains a draft/open slot, and the ledger-excerpt pilot still needs named external raters. No kappa result at or above the 0.60 floor is claimed."
+    next_step: "Run the D13 rater packet and the ledger-excerpt pilot; publish per-question kappa, disagreements, and failing pairs without aggregation hiding them."
+  - id: true_impasse_gap_detection
+    claim: "Gap detection uses true SOAR impasse events emitted by C2."
+    status: demonstrated
+    artifact: "tests/test_impasse.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Shipped at v1.4.0 (Fix 3b): C2 operator selection emits ledgered soar_impasse events (no_operator / tie / no_change / rejection) and research gap detection routes open impasses as first-class goals alongside unanswered asks, weak hits, contradictions, stuck-state proxies, and owner topics. Whether impasse-triggered goals have better precision/recall than the proxy triggers is not yet measured."
+    next_step: "Measure research-goal precision/recall for impasse triggers against weak-hit and unanswered-ask triggers on a labeled gap corpus."
+  - id: soar_impasse_gaps
+    claim: "SOAR impasses are emitted for each selection-failure type, become research goals, and close when research ingests a resolving claim: scenario tests drive no_operator, tie, no_change, and rejection through SOAR selection and through reasoning episodes, each ledgering soar_impasse and creating a soar_impasse-triggered research goal; a covering claim ledgers impasse_resolved linking impasse, claim, and goal."
+    status: demonstrated
+    artifact: "tests/test_impasse.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Resolution requires a non-contested ingested claim covering at least half the impasse's needed patterns (or half its topic tokens when no patterns are named); contested claims never resolve. Impasses dedupe by signature while open and persist across save/load. No regression at v1.4.0: reasoning benchmark 4/4, gate discipline 20/20, determinism identical over 2,713 events (evidence/benchmarks_v140.json). Tie emission in reasoning covers the python-vs-internal-compute preference collision with a ledgered safety tie-break; other preference collisions surface through SOAR production selection."
+    next_step: null
+  - id: loop_learning_window
+    claim: "The one-cycle loop-learning reward window pays emissions whose patterns are used in the next cycle (retrieval, reoccurrence, corroboration, or re-emission), and collapse penalties attach only to emissions whose patterns carried marginal load in the collapsing field: on the v0.8.1 A/B protocol (48-ingest T=30) the reward:penalty ratio with learning on is 0.92 (46R/50P), up from 0.694 (34R/49P) at v0.8.1, with weights inside [0.25, 2.0] and no weight pinned at a bound for more than 37.5% of pulses."
+    status: demonstrated
+    artifact: "evidence/loop_learning_ab_v140.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Same protocol and seeds as v0.8.1; the both-off cell reproduces the v0.8.1 baseline exactly (42R/56P, 0.750), anchoring comparability. Retention held under the new learning (recall 8/20, hit@1 40%, evidence/benchmarks_v140.json). In the long-horizon regime the window lifts durable recall (ablation: learning off window-20 recall 17/20, learning on 20/20) at the cost of canon selectivity (full canons 23 -> 52; docs/BENCHMARKS.md v1.4.0). Ratio movement is mechanism evidence, not an outcome benefit (see loop_learning_outcome_benefit). Five rewards still expired unused in the both-on cell; traces show their patterns genuinely did not recur in the window."
+    next_step: null
+  - id: loop_learning_outcome_benefit
+    claim: "Causal loop-weight adaptation improves a measured downstream outcome."
+    status: open_defect
+    artifact: "README.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "v0.8.1 made penalties and rewards causal and ledgered; v1.4.0 completed the reward window (ratio 0.92 on the A/B protocol, retention held at 8/20 — no regression, no improvement claimed). Reward/penalty ratio movement is not itself an outcome benefit, and no downstream outcome improvement is claimed."
+    next_step: "A/B causal rules against v0.8.0 rules on retention and reasoning outcomes, not only reward/penalty counts."
+  - id: fifteen_d_scoring
+    claim: "RHI Mynd computes validated 15D dimension or composite scores."
+    status: not_claimed
+    artifact: "15d/README.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "15D v3 weights are uncalibrated priors. Mynd ships evidence maps with composite_score null until rubrics, reliability checks, calibration data, and B's explicit go exist."
+    next_step: "Compute dimension scores only after calibration data exists and the scoring gate is explicitly lifted."
+  - id: rcap_validation
+    claim: "RCAP300 is a validated psychometric instrument."
+    status: not_claimed
+    artifact: "rcap/pilot/Pilot_Protocol.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "The pilot protocol explicitly does not validate RCAP300 as an instrument, and no pilot or battery reliability result has run. RCAP300 is an elicitation framework with draft reliability work, not a validated instrument."
+    next_step: "Run pilot and correction-battery reliability work before any validation claim."
+  - id: live_model_validation
+    claim: "The language, research, and reasoning organs are validated against a live local or hosted model."
+    status: not_claimed
+    artifact: "evidence/benchmarks_v103.json"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "Benchmark live_model status is not_run (Ollama unreachable in the sandbox). Fake-provider results measure memory and provenance plumbing, not model quality; live provider paths are mocked-HTTP tested."
+    next_step: "Run an approved live provider on B's hardware or API key and publish grounded-answer and failure numbers."
+  - id: canon_precision
+    claim: "Canon precision (the fraction of canons that are true or useful) is measured."
+    status: not_claimed
+    artifact: "docs/CANON_PRECISION.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "A frozen labeling corpus now exists (44 canons, 11 web-derived; benchmarks/corpora/canon_precision/) with a two-labeler protocol, but no human labels exist yet, so precision itself is not claimed. Repo evidence still measures canon count, distinctness (max pairwise overlap 0.159), and used survivals; those do not label canons against ground truth."
+    next_step: "Two independent labelers label the frozen corpus per docs/CANON_PRECISION.md; report consensus precision with kappa and adjudication by source re-fetch."
+  - id: canon_precision_prep
+    claim: "Canon precision labeling is ready to run: a frozen corpus of 44 canonized fragments (11 web-derived, each with provenance, corroboration, used-survivals, and cited evidence) with a manifest hash, a two-labeler protocol (correct/incorrect/unverifiable against cited sources; precision = correct/(correct+incorrect) with unverifiable reported separately; adjudication by source re-fetch), a labeler packet, and a scoring script verified on synthetic labels with hand-computed kappa and precision."
+    status: demonstrated
+    artifact: "evidence/canon_precision_v150.json"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Prep only: the dry run uses scripted containment stand-ins (kappa 0.7829, 3 adjudication cases) as pipeline proof, not a precision measurement. Benchmark regimes are synthetic; memory-tier canons cite ingest text (retention fidelity), web-derived canons cite source texts. Corpus reproducibility is test-proven on a reduced horizon; the frozen corpus used the full horizon. Human labeling is the measurement."
+    next_step: "Hand labeler_packet.zip to two independent labelers; score returned CSVs with benchmarks.corpora.canon_precision."
+  - id: external_benchmark_validity
+    claim: "RHI Mynd has external benchmark results such as SWE-bench-class tasks or real conversational long-horizon runs."
+    status: not_claimed
+    artifact: "README.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "README states benchmarks are synthetic and no external benchmark has been run. Public ledgers use repo-document corpora, not real conversational input."
+    next_step: "Run longer-horizon real-input and external tasks once live-model and rater paths exist."
+  - id: consciousness_personhood
+    claim: "RHI Mynd establishes consciousness, personhood, or universal intelligence."
+    status: not_claimed
+    artifact: "docs/TRIO_INTEGRATION.md"
+    verified: 2026-12-03
+    verified_by: offline_replay
+    boundary: "The trio produces a record, elicits structured judgments, and maps evidence. That machinery does not by itself establish consciousness, personhood, or universal intelligence."
+    next_step: "Keep metaphysical claims outside the evidence register unless a falsifiable operational claim and measurement path are stated first."
+  - id: coherence_delta_properties
+    claim: "Coherence delta satisfies MVS-1 properties P1-P5 (totality, exact reflexivity, symmetry, off-surface locality, monotone response) on the test corpus over declared surfaces."
+    status: demonstrated
+    artifact: "tests/test_coherence.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Properties hold over complete records on declared surfaces. Delta measures agreement on the surface, not truth or correctness. Bands ALLOW/AMBER/VETO are declared but uncalibrated."
+    next_step: null
+  - id: coherence_separation
+    claim: "On a synthetic set, agreeing fragment pairs score delta >= 0.85 and contradictory pairs score 0.34-0.37 (all AMBER, none VETO); classes do not overlap but the uncalibrated VETO floor is never reached."
+    status: demonstrated
+    artifact: "evidence/coherence_separation_v090.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Synthetic pairs only (24 agreeing, 12 disagreeing). Not calibrated error rates; a one-number contradiction still agrees on most of the surface."
+    next_step: null
+  - id: coherence_calibration_p6
+    claim: "Coherence bands are calibrated against hand-labeled data (MVS-1 P6)."
+    status: not_claimed
+    artifact: "docs/COHERENCE_CALIBRATION.md"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "A frozen corpus and predeclared band-fitting protocol now exist (coherence_calibration_prep), but no human labels exist yet, so the bands remain declared, not calibrated. Delta is a candidate operational link for Contradiction Resolution and Loop Conflict only; since v1.5.0 it routes swarm peer knowledge into trust paths (routing, not certification — promotion still requires the trust path's own corroboration)."
+    next_step: "Two independent labelers label the frozen 216-pair corpus per docs/COHERENCE_CALIBRATION.md; fit bands under the predeclared rule; adopt fitted bands only as a separate owner-approved change."
+  - id: coherence_calibration_prep
+    claim: "P6 calibration is ready to run: a frozen corpus of 216 claim-fragment pairs on the mynd-claim-fragment@1 surface across the agreement spectrum (identical, paraphrase, partial overlap, numeric near-miss, direct contradiction, unrelated) with a manifest hash stable across regeneration, construction labels recorded separately from the labeler packet (explicitly not ground truth), a two-labeler protocol with a predeclared band-fitting rule and publish-all-pairs reporting, and a scoring script that reproduces hand-computed kappa on synthetic labels."
+    status: demonstrated
+    artifact: "evidence/coherence_calibration_v150.json"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Prep only: the dry run (construction labels vs declared-band labels, kappa -0.0278) is pipeline proof, not calibration, and its fitted bands are circular and must not be adopted. The dry run is honest about the gap: numeric near-misses (delta 0.88-0.90) and partial overlaps (0.82-0.85) sit in the ALLOW region, so declared bands do not separate them from agreement. Human labels on synthetic pairs calibrate bands against agreement judgments, not truth and not real-world claim traffic."
+    next_step: "Hand labeler_packet.zip to two independent labelers; score returned CSVs with benchmarks.corpora.coherence_calibration."
+  - id: public_challenge
+    claim: "A public break-it challenge with runnable reproduction commands is published for the ledger, gates, rebirth invariants, research trust, and determinism."
+    status: demonstrated
+    artifact: "CHALLENGE.md"
+    verified: 2026-12-03
+    verified_by: live_retest
+    boundary: "Every command block in CHALLENGE.md (setup reassembly, five attacks, direct symlink/injection and same-domain-echo attempts) was run verbatim, in order, from a clean copy of the repo with only the ledger parts present (fresh-clone simulation) on 2026-12-03 for v1.0.3: all blocks passed. An earlier fresh-clone check the same day found the setup reassembly path broken; v1.0.3 fixed it. No external attack results exist yet; the challenge is an invitation, not a result."
+    next_step: null
+  - id: catalog_live_qa
+    claim: "The card catalog answers fixed questions autonomously from live web sources with full provenance: 27/30 expected-pattern accuracy on the v1.0.0 live run, provenance completeness 1.0, zero fabricated answers on controls that abstained."
+    status: demonstrated
+    artifact: "evidence/catalog_qa_v100.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Corrected 2026-12-03: the 3 live misses were sourced-but-wrong or adjacent answers, not fetch failures (a Bengals question answered with the 1937-41 team; npm/APOD questions answered with adjacent encyclopedia text). The benchmark ran with raised budgets (daily 1000 fetches, per-ask 10, top_k 5) versus shipped defaults at the time (daily 20, per-ask 6, top_k 3; v1.5.0 raised shipped top_k to 5 so the shipped default matches the measured configuration, with semantic relevance still owner-enabled rather than on). Accuracy means the expected pattern appears in the answer text. The fixture run (30/30) uses responses constructed per question, so it is a wiring check, not evidence of live accuracy. Corroboration rate low live (2/30 questions); single-source answers are labeled as such. v1.0.3 relevance fixes (geocode validation, exact-title preference, author extraction) address the miss family. Live re-measurement 2026-12-03 (evidence/catalog_qa_v103.json, same raised budgets): 26/30 accuracy, provenance 1.0, corroboration 0.0286, abstention honesty 4/5; all 4 misses had primary-source fetch failures in the sandbox with adjacent fallback answers — no regression vs v1.0.0; fallback relevance when primary sources fail remains the open weakness. v1.1.0 re-measurement (evidence/catalog_qa_v110.json, same raised budgets): 26/30 accuracy, provenance 1.0, corroboration 0.0367, abstention honesty 5/5. Three of the four v1.0.3 misses (Dayton weather, npm react version, Bengals formed) converted from sourced-but-wrong answers to honest abstentions under the question-shape gate — each had primary-source fetch failures with only gate-failing fallbacks, so accuracy is unchanged while the failure mode improved. One sourced-but-wrong lead remains (NASA APOD, a shape-none daily-item question whose primary source was unreachable). v1.2.0 re-measurement (evidence/catalog_qa_v120.json, same raised budgets): 27/30 accuracy, provenance 1.0, corroboration 0.0370, abstention honesty 5/5, sourced-but-wrong leads 0, title-like leads 0. The accuracy gain vs v1.1.0 is fetch luck (Dayton weather's primary source answered); the v1.2.0-attributable changes are the APOD sourced-but-wrong lead converting to honest abstention under the dated-artifact gate, primary-source leads gained on two questions, one genuine live disagreement surfaced (current Frankfurter EUR rate vs stale Wikipedia figure), and one genuine ambiguity surfaced (two Pride and Prejudice adaptations fetched without the novel's claim). Three live runs were needed; false-positive classes found in the first two (region names as capitals, prose years as populations, date fragments and neighboring currencies as rates, a Python version as a requests version, unrelated articles as ambiguity) were fixed with regression tests before the published run — see docs/BENCHMARKS.md. All three remaining live misses are abstentions with primary-source fetch failures in the sandbox. v1.3.0 re-measurement (evidence/catalog_qa_v130.json, same raised budgets, HashEmbedder semantic layer ON for fixture and live): fixture 30/30 held, live 27/30 held, provenance 1.0, corroboration 0.0381, abstention honesty 5/5, sourced-but-wrong leads 0, title-like leads 0, one disagreement and one ambiguity surfaced live; live denials fetch_failed 55, no_url_for_question 4. The semantic layer neither gained nor lost a live question at hash-embedder similarities; its measured effect is paraphrase recall (evidence/semantic_paraphrase_v130.json). v1.5.0 re-measurement (evidence/catalog_qa_v150.json, same raised budgets; question set grew to 31 with the oldest-tree first-conversation question): fixture 31/31, live 28/31 (90.3%), provenance 1.0, corroboration 0.0339, abstention honesty 5/5, sourced-but-wrong leads 0; live denials fetch_failed 55, no_url_for_question 4. The first v1.5.0 re-run caught a regression from the new data.gov.uk card (live 26/30, one sourced-but-wrong lead on the Hobbit question via a generic domain token); fixed by narrowing CKAN domains and re-measured. Remaining live misses are the same three sandbox fetch failures as v1.4.0, all honest abstentions. An S4 content-type fix (JSON/XML suffix types accepted; NWS geo+json) restored Dayton weather live. v1.5.3 re-measurement (evidence/catalog_qa_v153.json, same raised budgets): fixture 31/31, live 29/31 (93.5%), provenance 1.0, corroboration 0.0357, abstention honesty 5/5, sourced-but-wrong leads 0, 168 claims; live denials fetch_failed 17, no_url_for_question 4. Three live runs were needed: run 1 (27/31, sourced-but-wrong 1) caught search-term derivation starving CDC dataset search (card-unique topic keywords now stay) and Wikipedia snippets lacking founding years (summary follow added); run 2 (29/31, honesty 4/5) caught the population gate counting prose years near 'inhabitants' (population figures now bind non-year numbers to context in the same sentence); run 3 is the published measurement. The Bengals question answers 1968 live for the first time (summary follow; TheSportsDB disabled as dead). Remaining live misses: npm react version and NASA APOD, both honest abstentions with primary-source fetch failures in the sandbox. v1.5.4 re-measurement (evidence/catalog_qa_v154.json): fixture 31/31, live 29/31 (93.5%), provenance 1.0, corroboration 0.0337 (3 questions), abstention honesty 5/5, sourced-but-wrong leads 0, 178 claims, 4 disagreements surfaced; live denials fetch_failed 18, no_url_for_question 4, zero budget denials (the daily budget was deleted; B's 2026-12-04 ruling). Three live runs were needed: run 1 (29/31 before the role-check tightening finished) and run 2 (28/31, sourced-but-wrong 0) caught the Bengals founding claim pruning itself during its own ingest pulse — claims pruned before evaluation are now re-added once with retrieval protection, and shape-answering claims ingest last; run 3 (28/31, sourced-but-wrong 1) caught a Federal Register data-access rule leading a climate-data answer on common-term overlap — ordering now ranks claims carrying the query's rarest term (rarity measured on the seed catalog vocabulary) ahead. Run 4 is the published measurement. B's four 2026-12-04 field questions replayed live on a fresh app home (evidence/b_questions_replay_v154.json): current-president binds the incumbent to the office (office ambiguity surfaces when two offices bind), national bird leads with the category definition, and the two meta questions answer conversationally with zero goals queued. Remaining live misses: npm react version and NASA APOD, both honest abstentions with primary-source fetch failures in the sandbox."
+    next_step: null
+  - id: catalog_abstention_honesty
+    claim: "The catalog abstains rather than fabricates on unanswerable questions."
+    status: demonstrated
+    artifact: "evidence/catalog_qa_v120.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Promoted 2026-12-03 at v1.2.0: the promotion bar (abstention honesty 5/5 AND zero sourced-but-wrong live leads) is met in the v1.2.0 live run — honesty 5/5 in fixture and live, sourced-but-wrong leads 0 (the last one, NASA APOD, converted to honest abstention under the dated-artifact gate). History: 4/5 honesty at v1.0.0–v1.0.3 (Atlantis control drew sourced-but-irrelevant text); v1.1.0 question-shape gating reached 5/5 with one sourced-but-wrong lead remaining. Boundaries that remain: the fabricated-answer metric counts uncited invention, and sourced-but-wrong is measured as answerable + not abstained + expected pattern absent — a sourced answer that matches the expected pattern can still be substantively stale (the live EUR-rate answer carried Wikipedia's stale 1.5465 alongside the current primary rate; v1.2.0 now surfaces that as a disagreement rather than hiding it). Live runs execute from a sandbox with frequent primary-source fetch failures; abstention under fetch failure is honest but is not evidence the same questions answer correctly from a healthy network. v1.3.0 re-measurement after the semantic relevance layer landed (evidence/catalog_qa_v130.json, HashEmbedder semantic ON): honesty 5/5 fixture and live, sourced-but-wrong leads 0 — the bar still holds with semantics on; the paraphrase fixture's controls (Atlantis population, 2099 World Cup) also abstain in every mode (evidence/semantic_paraphrase_v130.json), because the shape gate and numeric guard stay hard under semantic recall. v1.5.3 re-measurement (evidence/catalog_qa_v153.json): honesty 5/5 fixture and live, sourced-but-wrong 0 — after the second live run dipped to 4/5 (the Atlantis-on-Mars control answered from prose years near 'inhabitants' via the new summary follow) and the population gate was bound to non-year numbers in the same sentence as a population-context word; the published run holds the bar. v1.5.4 re-measurement (evidence/catalog_qa_v154.json): honesty 5/5 fixture and live, sourced-but-wrong 0 — the bar holds under the role-checking shape gate; the intermediate live runs (Bengals claim lost to ingest pruning; off-topic climate lead) failed on accuracy/lead relevance, not honesty, and both mechanisms were fixed with regression tests before the published run. B's field replay (evidence/b_questions_replay_v154.json) shows the same honesty posture on his exact questions: bound answers where the record binds, conversational replies for meta questions, zero budget denials."
+    next_step: "Re-measure from a healthy network (owner hardware); any sourced-but-wrong lead re-opens this claim."
+  - id: ai_sources_never_corroborate
+    claim: "Claims from AI services (model tier) never corroborate anything and promote only on independent non-model corroboration."
+    status: demonstrated
+    artifact: "tests/test_catalog.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Enforced in the trust pipeline and covered by tests, including canon-contradicted model claims going contested. Live AI-service answering is untested (no owner key configured in evidence runs)."
+    next_step: null
+  - id: whoami_grounding
+    claim: "Mynd's self-report (whoami) contains only facts recomputable from its ledger and store."
+    status: demonstrated
+    artifact: "tests/test_soul.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Grounding test recomputes every field from the ledger file on disk and instance record, never via soul helpers; conformance check whoami_grounding re-verifies at runtime. Preferences are reported as statistics, not feelings."
+    next_step: null
+  - id: face_grounded_chat
+    claim: "The face's chat answers from the record with citations, abstains on unknowns, and queues research instead of guessing."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Fabricated-answer count 0 rests on 3 nonsense control questions, with fabrication defined as uncited non-abstention; sourced-but-adjacent answers would not count under that definition. Answers are extractive without a language model (fluent synthesis requires the owner-enabled language organ, citations retained). Face binds loopback by default; LAN requires a token."
+    next_step: null
+  - id: provisional_canons_long_horizon
+    claim: "Provisional canons at window 20 qualify in the long-horizon regime: recall 20/20 vs 17/20 baseline, 37 demotions, full canons 29 vs 54; window 20 is inert (no demotions, recall unchanged) in the short-horizon benchmark."
+    status: demonstrated
+    artifact: "evidence/provisional_long_horizon_v100.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "One synthetic regime (1,150 pulses, durable facts touched every ~20 pulses). The recall-above-baseline effect is observed, its causal reading (fewer rebirths, less relief pressure) is not isolated by the design. Default window is now 20 on this evidence. Re-qualified at v1.1.0 (evidence/provisional_long_horizon_v110.json): window 20 recall 20/20 vs baseline 18/20, 38 demotions, full canons 29 vs baseline 55 — criterion still met after the v1.1.0 canonization-timing changes (learn-on-verify protection). Re-qualified again at v1.3.0 (evidence/provisional_long_horizon_v130.json): identical numbers (20/20 vs 18/20, 38 demotions, 29 vs 55) — sleep-time re-verification does not touch pulse-cycle canon timing. Re-qualified at v1.4.0 (evidence/retention_lambda_sweep_v140.json): window 20 at default lambda recall 20/20 vs baseline 19/20, 133 demotions, full canons 52 vs baseline 54 — criterion still met, but the margin narrowed sharply (v1.3.0: 29 vs 55) under the combined v1.4.0 trajectory (loop-learning reward window + impasse goal-stack changes + continuous decay); canon ratification churn rose (185 ratified vs 67 at v1.3.0). Ablation (loop learning off, default lambda): window 20 recall 17/20, full canons 23, ratified 44 — the reward window drives the churn and lifts durable recall (17 -> 20) in this regime; with learning off the window-20 criterion fails on recall. See docs/BENCHMARKS.md v1.4.0."
+    next_step: null
+  - id: retention_calibration
+    claim: "Retention protection parameters are calibrated to an optimum."
+    status: not_claimed
+    artifact: "evidence/retention_calibration_v100.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Grid sweep found no adoptable cell: parameters act through one discrete quantity (protected cycles); >=3 cycles reaches 20/20 only by canonizing 43/52 fragments. Defaults unchanged; the mechanism's next lever is structural (protection shape), not parameter tuning. As the evidence JSON discloses, the current default itself sits above the 60% canonization guard on the retained-fragments denominator (baseline canon fraction 0.72 = 18 canons / 25 retained fragments; 36% on the facts-ingested denominator); the adoption verdict is the same under either denominator. v1.4.0 took the structural lever (continuous exponential protection decay; see continuous_retention): the discrete quantity is dissolved — intermediate retention settings now exist — but the lambda sweep still found no dominating value, so no optimum is claimed and the default (lambda = ln 2, equivalent to the old x0.5 decay) stands."
+    next_step: "Structural retention work (e.g., protection by retrieval recency) measured against the same guard."
+  - id: continuous_retention
+    claim: "Retention protection decays continuously (protection = grant x exp(-lambda x cycles since grant), lambda configurable, fractional protection contributing fractionally to prune selection and relief) and the old discrete protected-cycles cliff is gone: at the default lambda = ln 2 the retention benchmark holds at 8/20 with hit@1 40% and long-horizon window 20 still meets its criterion (20/20 vs 19/20 baseline, 133 demotions, full canons 52 < 54), while the lambda sweep passes through intermediate recalls (11 at lambda 0.6, 16 at 0.5) the discrete system could not express."
+    status: demonstrated
+    artifact: "evidence/retention_lambda_sweep_v140.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Sweep: lambda 0.1-1.0 (11 cells) on the retention benchmark and the long-horizon regime (window 20; window-0 baseline at default lambda). Largest adjacent retention jump is 5 hits (0.6 -> 0.5) against the discrete system's 12-hit flip (2 protected cycles 8/20, 3 cycles 20/20 with 43 canons); canon counts move gradually (19 -> 26 -> 34 -> 44). No lambda dominates the default on both recall and canon count (lambda 0.6 gains 3 hits at +7 canons), so the default stands. The protection fraction is a band mapping (full at threshold, spent at half-threshold): a plain protection/threshold mapping was measured granting a semi-protected third survival at the default lambda (recall 17/20, canons 34 — canonization-by-retrieval through the fractional back door) and rejected; the band mapping reproduces the pre-v1.4.0 binary selection exactly at integer cycles. Long-horizon full-canon selectivity narrowed under the combined v1.4.0 trajectory (52 vs 54 baseline; v1.3.0 was 29 vs 55) — criterion met, margin thin, reported as measured. Determinism identical at default config (2,713 events, evidence/benchmarks_v140.json)."
+    next_step: null
+  - id: owner_editing_face
+    claim: "Owners can shape their Mynd from the face: rename it, run the self-naming ritual, replace commitments (mechanical ones must name enforcement), add relationship notes, teach it facts, browse memory, and ratify or reject claims — every edit ledgered, rejected claims archived never deleted."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Memory history itself is append-only by design: owners steer what the mind becomes (ingest, ratify, reject, research goals) but cannot rewrite or delete the record. Commitments editing validates through the soul register rules; invalid registers are refused with the rule named."
+    next_step: null
+  - id: answering_rank_relevance
+    claim: "Answering-context ranking leads with the fragment that carries the answer: the 2026-12-03 functional-sweep scenarios (face chat and language-organ context asking for a stored value) now surface the answering fragment first instead of a loop-emission echo."
+    status: demonstrated
+    artifact: "tests/test_answering_rank.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Regression tests reproduce the sweep scenarios. Retention held under the fix: recall 8/20, hit@1 40%, determinism identical over 2,573 events (evidence/benchmarks_v103.json). v1.3.0 adds an optional bounded semantic term to answering rank (owner-enabled): paraphrase recall@5 measured 2/8 → 5/8 (HashEmbedder) → 8/8 (mock synonym embedder) with direct questions 8/8 in every mode (evidence/semantic_paraphrase_v130.json); with semantics off, ranking is byte-identical to the lexical behavior. Broader answer-quality measurement is future work."
+    next_step: null
+  - id: geocode_validation
+    claim: "Catalog geocoding validates place matches: a weather question for Dayton, Ohio cannot be answered with a different place whose name matches a non-place question word (the \"Current\" decoy), and abstains when no candidate validates."
+    status: demonstrated
+    artifact: "tests/test_catalog_relevance.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Fixture demonstration with a decoy geocode response, plus live verification 2026-12-03: Dayton, Ohio weather answered for Dayton (39.75895, -84.19161), no wrong-place result. Validation requires overlap between the returned place/admin name and the question's place tokens. v1.1.0 live re-measurement: both weather primaries (NWS, Open-Meteo forecast) fetch-failed from the sandbox; the catalog abstained honestly rather than answering from geocode-only material — no wrong-place answer."
+    next_step: null
+  - id: scholarly_title_matching
+    claim: "Scholarly answers prefer exact-title matches and carry author names: near-title decoy papers do not outrank the asked paper, and decoy-only results are not presented as answering who wrote it."
+    status: demonstrated
+    artifact: "tests/test_catalog_relevance.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Fixture demonstration (Crossref-shaped responses with author extraction) plus live behavior 2026-12-03: with primary scholarly sources unreachable from the sandbox, the catalog abstained rather than answering with near-title decoys; title matching is lexical similarity, not semantic disambiguation. v1.1.0 live re-measurement published (evidence/catalog_qa_v110.json); the benchmark's scholarly-adjacent live question (arXiv transformer-attention preprint) answered correctly."
+    next_step: null
+  - id: question_shape_gating
+    claim: "Catalog and face answers are gated by question shape: a claim must carry the asked-for attribute bound to the asked-about entity — a person for 'who', a figure with named context for quantity questions, a founding year for 'formed', a temperature for weather — or it is demoted to labeled related material; if no claim passes, the answer abstains honestly and the research goal stays open."
+    status: demonstrated
+    artifact: "evidence/catalog_qa_v110.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Deterministic lexical gate (rhi_mynd/shape.py), stdlib only, no model; unknown shapes impose no gate. Fixture QA: accuracy held 30/30, abstention honesty 4/5 → 5/5 (the Atlantis-population control now abstains). Live re-measurement (same raised budgets): accuracy 26/30 unchanged vs v1.0.3, honesty 5/5, sourced-but-wrong lead answers on answerable questions 4 → 1; the three converted misses (Dayton weather, npm react version, Bengals formed) each had primary-source fetch failures in the sandbox and only gate-failing fallbacks, itemized in the evidence notes. Two holes observed in the first v1.1.0 live run were closed before ship and are covered by tests: magnitude numbers ('8.5 million') no longer count as versions, and founding questions require a founding-context year, a structured inception value, or an open-range lifespan start (a defunct same-named team's 1937–1941 range and a player's birth year both fail). v1.2.0 adds the dated-artifact shape (daily-item questions require a claim dated within today − 2 days; the APOD sourced-but-wrong lead converted to honest abstention) and package-bound version gating (a Python version no longer answers a requests-version question). The gate is lexical, not semantic: same-name-different-entity claims carrying a well-formed attribute can still pass the gate itself (v1.2.0 entity disambiguation handles the known families downstream). v1.3.0 semantic relevance landed around the gate, not through it: semantically recalled claims must still pass this gate, and the v1.3.0 re-measurement with semantics on holds fixture 30/30, live 27/30, honesty 5/5, sourced-but-wrong 0 (evidence/catalog_qa_v130.json). v1.5.3 narrows the person shape: who-questions carrying team/standings context (record, standings, team, league, season; champion only with a league cue) classify as shape none so a team answer is not person-gated out — B's field question 'who has the best record in the nfl' was person-shaped at v1.5.2. 'Who wrote X' remains person-gated (tests/test_v153_fixes.py). v1.5.3 also binds population figures: a non-year number in the same sentence as a population-context word (or a structured population value, or a five-plus-digit figure) — prose years near 'inhabitants' answered an Atlantis-on-Mars control in the second v1.5.3 live QA run before this binding; the control abstains with it. v1.5.4 makes the gate check roles, not presence (see shape_gate_roles): person answers bind a person to the asked role, quantities bind to the asked attribute, dates to the asked event, places to the asked role, definitions must define rather than mention, and current-office answers must bind person+office+currency — past holders, office descriptions, demonym bylines, and place possessives are related material, not answers. The v1.5.4 live gate replay of B's field questions caught four further presence-not-role escapes (Cold War as a person, Mexico as a person, Iranians as an office-holder, a film sharing the category name) and each is pinned in the wrong-role corpus."
+    next_step: null
+  - id: verify_and_learn
+    claim: "Mynd verifies doubtful memory against its catalog before answering and learns corroborated answers: a repeat question is answered from memory with zero fetches and learned-from provenance, and a catalog contradiction marks the memory fragment contested (canons also stale, ledgered) and leads the answer with both sides."
+    status: demonstrated
+    artifact: "tests/test_verify_learn.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Demonstrated by tests: repeat-question zero-fetch asserted via ledger fetch events with learned_from provenance on the answer; planted-error contradiction (owner-taught 'Bengals formed 1950' vs catalog 1968: fragment marked contested, disagreement leads, wrong fact never presented as settled); canon demotion on structured conflict (ledgered canon_contested); catalog-disabled behavior unchanged offline. Cross-checks trigger only on doubt (single-source, contested, stale, or unverified top hit); settled knowledge (fresh canons, corroborated learned claims) skips fetches. Contradiction detection compares attribute values via the shape layer — lexical, not semantic; learn-on-verify protection follows the existing trust rules (model-tier claims still never corroborate). Long-horizon canonization re-qualified at v1.1.0 (window 20: 20/20, 38 demotions)."
+    next_step: null
+  - id: disagreement_surfacing
+    claim: "When catalog sources assign different values to the asked attribute of the same entity — including competing attributions (Bell vs Reis for the telephone) — the answer leads with the disagreement, sides ordered primary-tier first with provenance; additional detail and mere mentions do not count as disagreement, and model-tier claims never form a side alone."
+    status: demonstrated
+    artifact: "tests/test_relevance2.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Demonstrated by tests: telephone competing-attribution fixture surfaces an attribution disagreement leading the answer with both inventors named and claims contested; agreeing-sources and additional-detail controls (Austen with a sister's editorial help) produce no disagreement; quantity conflicts surface beyond 5% relative tolerance and agree within it; same-domain and model-only dissent never fire. Live re-measurement (evidence/catalog_qa_v120.json): one disagreement surfaced, genuine on inspection (Frankfurter's current EUR rate 0.92362 vs Wikipedia's stale 1.5465, primary side first); zero false disagreements on the 5 controls; false-positive classes from the first two v1.2.0 live runs (region names as capitals, prose years as populations, date fragments and neighboring currencies as rates, a Python version as a requests version) were fixed with regression tests before the published run. Attribution binding is lexical (role verb in the same clause, byline, or structured author value); negation and semantic equivalence are not handled."
+    next_step: null
+  - id: entity_disambiguation
+    claim: "Same-name different entities are disambiguated rather than merged: a defunct namesake's claims demote behind the current entity with a note (1937 Bengals vs 1968 Bengals), qualified namesakes (film/TV adaptations) demote behind the plain-name entity, and genuine ambiguity — two entities fit and the question does not disambiguate — is surfaced with both candidates named."
+    status: demonstrated
+    artifact: "tests/test_relevance2.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Demonstrated by tests: Bengals fixture answers 1968 with the 1937 claim in related material and a defunct-namesake note (ledgered catalog_entity_disambiguation); two-defunct-Senators fixture surfaces ambiguity naming both founding years with claims contested and no disagreement double-report; qualified-variant demotion and unrelated-article non-ambiguity covered. Live: the Bengals question abstained in the sandbox (TheSportsDB fetch_failed, as at v1.1.0), so live disambiguation of that case remains unproven from the build sandbox; one genuine ambiguity surfaced live (two Pride and Prejudice adaptations fetched with conflicting writing attributions, the novel's claim absent; the answer still named Jane Austen via a fetched claim); zero false ambiguities on live controls after the first-run fixes. Identity signals are lexical (lifespan ranges, defunct cues, league context, parenthetical qualifiers); a namesake with none of those signals can still pass as the asked entity. v1.5.3 update: TheSportsDB's free key returns 403 (verified), the card ships disabled, and the Bengals question now answers 1968 live via Wikipedia search + summary follow (evidence/catalog_qa_v153.json) — the current-entity claim carries the founding year from the page lead; the defunct-namesake demotion remains fixture-proven."
+    next_step: null
+  - id: answer_composition
+    claim: "Catalog answers lead with the strongest substantive claim: ordering is corroboration x relevance with a primary-tier boost and an attribute-presence bonus, and title-like claims (headlines without sentence content, claims that are just their own title, unpunctuated fragments) sink below every substantive claim."
+    status: demonstrated
+    artifact: "tests/test_relevance2.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Demonstrated by tests: title-like detection cases, ordering unit tests (substantive single-source outranks title-like corroborated; primary_data outranks community on conflict), and an organ test where a title-only arXiv claim is flagged title_like and does not lead. Live re-measurement: title_like_leads 0/30; lead changes vs v1.1.0 itemized in docs/BENCHMARKS.md (primary-source leads gained on federal-register and requests questions; remaining lead changes are live-data variance — ISS position, earthquake feed, weather fetch success). Ordering is a deterministic score, not a learned ranker. v1.3.0 adds a bounded semantic term (weight 0.15, clamped [0, 0.5]) within shape-passing claims; title-like leads stayed 0 with semantics on (evidence/catalog_qa_v130.json)."
+    next_step: null
+  - id: sleep_reverification
+    claim: "Canons are re-verified against the catalog during sleep-time consolidation: a canon past its re-verification window whose catalog answer changed is flagged contested + stale with a ledger trail (never deleted), an unchanged canon's verified_at refreshes, attempts are budgeted per sleep in deterministic order, unresolved attempts back off, and owner ratification reaffirms a contested canon."
+    status: demonstrated
+    artifact: "tests/test_sleep_reverify.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Demonstrated by tests: planted-stale (fixture catalog answer changed Paris→Lyon: canon contested + stale, canon_reverify_conflict + canon_contested trigger sleep_reverification ledgered, canon retained); planted-true (verified_at refreshes to the consolidation clock, no false contest; a fresh canon inside the window is not attempted); budget (10 due canons, budget 3: exactly 3 attempts, oldest-verification-first order, unresolved backoff rotates to the next three and re-admits after the backoff window); single-source contradiction leaves the canon uncontested (unresolved: unconfirmed_contradiction); owner-taught canon conflict flags contested only and ratify reaffirms (canon_reaffirmed); catalog-disabled consolidation reports reverify_skipped and ledgers no attempts. Re-verification queries are built from structured subject/predicate or the canon text's assertion form; verdicts compare structured values or shape-layer attribute values (lexical). The pass runs only with the catalog enabled; fetches ride catalog budgets. Long-horizon canon behavior re-qualified at v1.3.0 (evidence/provisional_long_horizon_v130.json)."
+    next_step: null
+  - id: semantic_relevance
+    claim: "Embeddings act as an additive, bounded relevance signal (owner-enabled): paraphrased memories and catalog claims the lexical gate drops are recalled as candidates and ordered within shape-passing claims, while the shape gate and numeric guard stay hard and corroboration cannot be outvoted."
+    status: demonstrated
+    artifact: "evidence/semantic_paraphrase_v130.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Fixed paraphrase fixture measured three ways (semantic off / HashEmbedder on / mock synonym embedder on): answering recall@5 2/8 → 5/8 → 8/8, top-1 1/8 → 3/8 → 6/8, direct questions 8/8 in every mode; catalog paraphrase accuracy 3/5 → 3/5 → 5/5 with abstention honesty 2/2 in every mode (Atlantis and 2099 controls abstain with semantics on). HashEmbedder catalog rescue similarities (0.10–0.17) sit below the 0.35 recall threshold, so hash catalog rescue measured zero — published as measured; the mock embedder is a deterministic concept stand-in proving wiring benefit under a synonym-aware embedder, not live-model evidence (Ollama HTTP mocked in tests; live-model validation stays not_claimed). Routing stays lexical: paraphrases that drop routing keywords abstain in every mode (routing_boundary rows). Semantic weight is clamped to [0, 0.5]; with semantics off, ranking is byte-identical to pre-v1.3 (determinism identical over 2,573 events, evidence/benchmarks_v130.json). Live catalog re-measurement with hash semantics on held 27/30, honesty 5/5, sourced-but-wrong 0 (evidence/catalog_qa_v130.json)."
+    next_step: "Re-measure paraphrase recall with a real owner-local embedder (Ollama) on owner hardware; live-model validation remains the open slot."
+
+  - id: swarm_canon_exchange
+    claim: "Two Mynd instances exchange canons with coherence delta as the inter-mind agreement check: hash-sealed bundles carry canons with provenance, ledger head, and instance id; import delta-checks each canon against same-subject canons on the declared surface and ledgers every decision; ALLOW-band peer canons canonize only through the normal trust path (exchange is not corroboration; peer claims never corroborate), value conflicts and AMBER land contested and surface on ask, VETO lands rejected-tier and archived with the delta recorded, and a swarm cap (default 1) bounds accepted peers."
+    status: demonstrated
+    artifact: "evidence/swarm_v150.json"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Two-instance scenario gates pass (tests/test_swarm.py, evidence/swarm_v150.json): agreeing peer canon promotes via structured corroboration and canonizes with peer provenance visible; contradicting canon (12 vs 3 units) contests at ALLOW delta via value conflict and ask surfaces both sides; VETO-band canon rejected-tier + archived + ledgered; second peer refused at cap 1; determinism (identical decisions across two fresh receivers); tampered bundle and self-exchange refused; two peers repeating one claim cannot canonize it (peer echo is not corroboration). Scenario canons are hand-seeded in tests; exchange, delta routing, trust promotion, and rebirth canonization are production paths. Delta bands are uncalibrated (P6 not claimed): ALLOW routes to the trust path, it does not certify agreement. No live two-owner exchange has been run."
+    next_step: "Run a live exchange between two owners' instances once P6 calibration lands; revisit band routing with fitted bands."
+  - id: first_conversation
+    claim: "A fresh Mynd from the standalone app holds a first conversation: the catalog starts enabled on fresh app-created homes (consent = downloading and running the app; toggle visible in face and CLI; library default unchanged), and existing app homes whose catalog-off is the pre-v1.5 default (no owner toggle on record) migrate on at app startup, ledgered with a face banner, while owner-set homes are never flipped (v1.5.1). Greetings/thanks/goodbyes/small talk get labeled conversational replies with no abstention and no research goal, who-are-you answers from the grounded soul whoami, what-can-you-do is generated from live catalog/memory/commitment state, how-are-you reports state statistics rather than feelings, and a real first question (oldest tree in the world) answers sourced."
+    status: demonstrated
+    artifact: "tests/test_first_conversation.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Fresh-home app simulation tests: greeting -> conversational reply (abstained false, research_goal_id null, zero research goals, host_query ledgered with conversational marker); who-are-you -> whoami text; capabilities -> live catalog entry count; status -> statistics framing; oldest-tree fixture -> sourced Methuselah answer (also correct live, evidence/catalog_qa_v150.json). Embedded default asserted: MyndSession.open fresh home keeps catalog disabled. Existing-home behavior amended at v1.5.1 after B's re-test: a pre-v1.5 home (catalog off, no owner toggle) migrates on at app startup (catalog_migrated_on ledgered, banner state in status payload, config persisted, owner_set stays false); an owner-toggled-off home (catalog.owner_set) is never flipped. Conversational classification is narrow (shape-gate guard: factual questions classify to None, test-covered). Language-organ voicing of social replies is wired but not exercised against a live model (live-model validation stays not_claimed). Triggered by B's live Windows tests of the v1.4.0 and v1.5.0 standalone builds. Amended at v1.5.2: the running version is visible in the face header, /api/status, whoami, and the app banner (rhi_mynd/version.py, tied to pyproject by test), and the app refuses to silently open a stale server (same version opens; different/pre-version refuses with a plain message, exit 2; non-Mynd port holder falls back to an ephemeral port)."
+    next_step: "B re-tests the v1.5.2 standalone Windows build on his existing home: version chip visible, oldest-tree answers sourced, queued goals execute in the background."
+  - id: search_on_unknown
+    claim: "When Mynd doesn't know, it searches in the same turn: face chat and ask_verified consult the catalog on doubt (no/weak/unsettled hit) before answering; with the catalog off, abstentions name the switch, offer a one-click enable (face button / structured enable_action), and label queued goals waiting-on-catalog instead of promising learning that cannot run; search meta-prompts ('look for the answer', 'search for it', 'go look') run the pending question through the catalog immediately, enabling it at the owner's word when off."
+    status: demonstrated
+    artifact: "tests/test_search_when_asked.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Gates (tests/test_search_when_asked.py): migrated old-default home answers the oldest-tree question sourced in the same turn (fixture Methuselah; live run in the v1.5.1 build session returned a sourced bristlecone answer via the migrated-home path); owner-off home abstains with catalog_off=true, enable action present, no false learning promise, open goals labeled waiting_on=catalog; meta-prompt after abstention searches the pending question (searched_for recorded, catalog enabled by the prompt); catalog-on consult fires same-turn for the shape-classified question (crosscheck performed). Meta-prompt detection is narrow: new-topic prompts ('check the weather in Dayton') classify as questions, not meta-prompts. Catalog QA no regression at v1.5.1 (fixture 31/31, live 28/31, honesty 5/5, sourced-but-wrong 0, evidence/catalog_qa_v151.json). Live search quality remains bounded by catalog routing/relevance limits registered elsewhere. Amended at v1.5.2 after B's ledger showed research pulses under provider 'none' with goals that could never execute: with no search provider configured, an enabled catalog is the research provider (ledger provider 'catalog', fetches counted, shared daily budget), so queued goals execute on pulses; 'none' remains only when the catalog is off, with goals labeled waiting-on-catalog. An abstaining consult leaves the goal open for retry rather than failing it. Amended at v1.5.3: B's v1.5.2 field ledger showed same-turn consults firing but returning no usable claims (raw-sentence search queries, news displacement, dead sources, no retry). The v1.5.3 sandbox live replay on a fresh app home with shipped defaults answers both of B's failing questions sourced in the same turn (oldest tree: Methuselah/Prometheus; NFL record: tied 10-1 leaders from parsed standings). Windows field re-test pending."
+    next_step: "B's Windows re-test of v1.5.3 on his existing home (the exact failing scenario)."
+  - id: app_background_pulse
+    claim: "While the app/face server runs, Mynd stays alive: a background thread ticks on app.pulse_interval_s (default 60, 0 disables) — idle pulse, research pulse, periodic consolidation — serialized with API calls and stopped cleanly on shutdown; queued research goals execute through the catalog provider on those ticks, every tick and goal attempt is ledgered (app_tick, app_goal_attempt), and face status shows the last pulse time, background goals executed, and per-goal state (queued / waiting-on-catalog / executed / failed) with attempt counts."
+    status: demonstrated
+    artifact: "tests/test_app_alive.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Gates (tests/test_app_alive.py): queued goal -> app_tick -> executed end-to-end via fixture catalog (research_pulse provider 'catalog', fetches > 0), next ask answers from memory; abstaining goal stays queued and retries across ticks (attempts counted; catalog rate limits + shared daily budget bound spend); old home migrates and the tick executes its pre-queued goal; face thread interval 0 -> no thread, 0.05s -> ticks fire and shutdown joins. Tick decisions are deterministic given ledger state + config (wall-clock only schedules); determinism benchmark identical over 2,713 events (evidence/benchmarks_v152.json). Tick defaults: 60s interval, consolidation every 10 ticks, up to 3 catalog goals per research pulse. Triggered by B's v1.5.1 re-test complaint that queued goals just sat while the app idled."
+    next_step: "B's Windows re-test: leave the app open and watch queued goals execute in the goals panel."
+  - id: catalog_failure_honesty
+    claim: "Catalog consults never fail silently: ask_catalog catches per-source fetch/extract exceptions, ledgers them (catalog_fetch_error with source id + error class), counts them, and returns a normal abstained result with a failure summary; routing failures still ledger catalog_route (zero routes + error); consult build failures ledger catalog_consult_failed; when lookups fail the face says so with the short reason instead of the generic abstention, catalog_used is true whenever a consult was attempted, and the catalog panel/status expose last_lookup diagnostics (attempted_at, routes, fetches_ok, fetches_failed, first_error)."
+    status: demonstrated
+    artifact: "tests/test_app_alive.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Regression gates (tests/test_app_alive.py): a fetcher raising ssl.SSLError ('certificate verify failed') -> abstained result, consult_attempted true, failures carry the SSL text, catalog_fetch_error ledgered with error_class SSLError + catalog_id, face wording is the failure wording (not the generic 'nothing grounds'), last_lookup present in catalog_status and face status; an extract-stage ValueError degrades that source only; a consult organ-build RuntimeError ledgers catalog_consult_failed and surfaces as catalog_error with catalog_off false (the face reads catalog_off from the consult, one source of truth). B's v1.5.1 Windows ledger (no catalog events between host_query and research_request) is replayed in BReplayTests. Empty-question CatalogError remains input validation; the never-raise scope is fetch/extract/consult paths. Field update (B's v1.5.2 ledger, seq 45-160, 2026-12-03): the self-diagnosis worked — failures named themselves (DNS getaddrinfo failures, read timeouts, GDELT 429, TheSportsDB 403) — and root causes were verified in the build sandbox: DuckDuckGo Instant Answers returns HTTP 202 with a 1252-byte empty payload for general questions; Wikidata entity search with a raw question sentence returns an 88-byte empty search; Wikipedia search was displaced from the route by GDELT matching the keyword 'world'; TheSportsDB's free key returns 403 for every request; B's DNS failures were intermittent (later fetches to the same hosts succeeded). v1.5.3 fixes each cause (see catalog_search_terms_routing, catalog_fetch_retry, standings_follow); B's two failing questions answer sourced in the sandbox live replay. The Windows re-test remains the field proof."
+    next_step: "B's Windows re-test of v1.5.3: same two questions on his existing home; failures, if any, still name themselves."
+  - id: catalog_expansion_v150
+    claim: "The seed catalog grew by 15 live-probed cards (82 total, 75 enabled) emphasizing primary data and archives, with no catalog QA regression: fixture 31/31, live 28/31, abstention honesty 5/5, sourced-but-wrong leads 0."
+    status: demonstrated
+    artifact: "evidence/catalog_expansion_v150.json"
+    verified: 2026-12-03
+    verified_by: benchmark
+    boundary: "Each new card was probed through the real catalog gate with a targeted question: 14 produce claims; Art Institute of Chicago returned a Cloudflare 403 from the build sandbox and ships disabled with the reason on the card (may work from owner networks). Dropped after probing, with reasons recorded in the evidence file: US Census API (key now required + array response shape), Census Reporter (403 block), Met Museum (IDs-only search), Treasury Fiscal Data (404), and four probed-OK cards cut to keep the batch at 15 (data.gov.au CKAN, JPL small-body, Wikimedia Commons, OpenAIRE). The first QA re-run caught a regression caused by the new data.gov.uk card (generic domain token routed it into an unrelated question; live 26/30, sourced-but-wrong 1); fixed by narrowing both CKAN cards' domains to country-qualified tokens, verified on the failing question, then re-measured at the numbers above. Live misses remain sandbox fetch failures (fetch_failed 55), not sourced-but-wrong answers. New cards use the api_terms robots posture consistent with existing documented-API cards (skip ledgered; rate limits enforced). Amended at v1.5.3: the pre-existing thesportsdb card is disabled in the seed (its free key returns HTTP 403 for every request, verified live 2026-12-03; reason on the card), so the seed stands at 82 cards, 74 enabled; sports questions route to general sources and the standings follow."
+    next_step: "Owner-network check of the disabled Art Institute card; consider the cut probed-OK cards (data.gov.au, JPL, Commons) in a later batch."
+  - id: catalog_search_terms_routing
+    claim: "Search cards receive derived topic terms instead of raw question sentences, routing is shape-aware, and dead sources lose their slots: {query} search cards get topic terms (question words/auxiliaries/role verbs/scope phrases/shared routing-trigger keywords stripped, ledgered as catalog_search_query); news-category cards route only for dated/news-like questions with exclusions ledgered; wikipedia_search holds an additive guaranteed slot for none/person/place/founding shapes; fetches returning zero claims demote the source's learned routing weight within [0.5, 1.5]; thesportsdb ships disabled (free key 403, verified)."
+    status: demonstrated
+    artifact: "tests/test_v153_fixes.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Gates (tests/test_v153_fixes.py): 'what is the oldest tree in the world' derives 'oldest tree' and routes wikipedia_search while excluding gdelt (news_gated exclusion ledgered for a keyword-matching non-news question); news questions still route news cards; the guaranteed slot is additive (a keyword-matched primary source is never evicted; route length top_k+1 when it fires; news-like questions skip it); DuckDuckGo's empty payload extracts zero claims and repeated zero-claim fetches demote its weight below 1.0 toward the 0.5 floor; thesportsdb is disabled in the seed with the 403 reason on the card and NFL questions route to Wikipedia. Derivation is lexical: drop lists cover question words, auxiliaries, role verbs, and scope phrases; card keywords drop only when shared routing triggers (token in 3+ seed cards' keywords) — card-unique topic keywords stay, after the first v1.5.3 live QA run showed dropping 'mortality' starving CDC dataset search (provisional-count datasets led; sourced-but-wrong 1); a question whose content words are all dropped falls back to the raw question. Extraction follow (same gate family): when a shaped question's Wikipedia snippets carry no asked attribute, the catalog follows to the entity page's intro extract (entity page ordered before season pages) and emits a claim-sized statement (lead sentence + attribute sentence; a whole-intro claim was pruned by its own ingest pulse, claim_lost, so claims stay sentence-sized); the Bengals founding question answers 1968 live through this path, and shape-none questions never pay the extra fetch (test-asserted). Triggered by B's v1.5.2 field ledger (Wikidata 88-byte empty search on a raw sentence; GDELT displacing Wikipedia on 'world'; DDG 1252-byte empty payloads)."
+    next_step: "B's Windows re-test; watch live QA for derivation regressions on title-heavy scholarly questions."
+  - id: catalog_fetch_retry
+    claim: "Transient catalog fetch failures retry once with honest accounting: DNS failures, timeouts, connection resets, HTTP 5xx, and 429 (Retry-After honored up to a cap) are retried after a short backoff; other 4xx responses never retry; each attempt is ledgered (catalog_fetch attempt numbers, catalog_fetch_retry with failure class and delay) and budgets count attempts; a source that recovers records no failure, a source that fails twice records one catalog_fetch_error."
+    status: demonstrated
+    artifact: "tests/test_v153_fixes.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Gates (tests/test_v153_fixes.py): injected DNS failure (socket.gaierror) then success answers with two ledgered attempts and a catalog_fetch_retry event; HTTP 403 is fetched exactly once; HTTP 429 retries and succeeds. Classification covers world-layer results (error_kind/status/retry_after from rhi_mynd/world.py) and injected-fetcher failures (exception type or reason text). Config: catalog.fetch_retries (default 1), fetch_retry_backoff_s (2.0), fetch_retry_after_cap_s (10.0). Retries spend per-ask cap like any fetch (the daily budget was deleted at v1.5.4; see no_fetch_budget); gate/robots denials never retry. Field basis: B's v1.5.2 ledger shows intermittent getaddrinfo failures and read timeouts with later successes to the same hosts. One retry only — a persistently failing network still abstains honestly with the failure named."
+    next_step: "B's Windows re-test on the intermittently failing network."
+  - id: standings_follow
+    claim: "League record questions answer from the standings table, not snippets: after Wikipedia search, the catalog fetches the season page's standings section through the S4 gate, parses W/L rows, and emits a standings claim naming the best record — equal records stated as ties — with the outcome recorded on the route record."
+    status: demonstrated
+    artifact: "tests/test_v153_fixes.py"
+    verified: 2026-12-03
+    verified_by: test_suite
+    boundary: "Gates (tests/test_v153_fixes.py): fixture standings HTML parses (duplicate division rows deduped); the NFL question answers with the tied leaders named; live sandbox replay parsed the real 2026 NFL season standings (32 teams) and answered 'Buffalo Bills and San Francisco 49ers are tied for the best record in the NFL at 10-1'. Scope: league cues NFL/NBA/MLB/NHL/WNBA/MLS plus record/standings tokens; season year from the organ clock (January/February maps fall-start leagues to the previous season year); the standings section is found by section title ('regular' preferred); rows require numeric W/L cells. Failures (no section, unparseable, fetch denied) emit no claim and record the outcome in standings.outcome — snippet claims may still answer or abstain on their own merits. The full-page HTML exceeds the S4 byte cap, which is why the section-scoped fetch exists. Other leagues' table shapes are fixture-tested only through the shared parser; live verification is NFL."
+    next_step: "Live-check one non-NFL league question in a later re-measurement."
+  - id: claims_vs_enforcement_gate
+    claim: "Every stated guarantee in SOUL.md, the face docstring, and module docstrings maps to an adversarial claims-versus-enforcement test that a label-level check accepts and the mechanism must reject; the index test fails if a mapped test is renamed or deleted, so a guarantee cannot silently lose its enforcement proof."
+    status: demonstrated
+    artifact: "tests/test_claims_enforcement.py"
+    verified: 2026-12-07
+    verified_by: test_suite
+    boundary: "Adopted 2026-12-04 from Claude's external review synthesis (guarantees stated at label level, checked by token presence, not mechanism), verified claim-by-claim by execution before adoption. The index maps 36 guarantees to tests in test_claims_enforcement_security.py, test_claims_enforcement_shape.py, test_v154_field_fixes.py, and test_v154_catalog_fixes.py, and pins the SOUL.md guarantee texts (pruning invariant stated, 'own initiative' overclaim absent, load-time edit detection stated). The suite proves the mapped mechanisms reject the mapped attacks; it does not prove the guarantee list is complete — a guarantee stated nowhere in the mapped docs has no test by construction. New guarantees must be added to the index with their adversarial test in the same change."
+    next_step: "Extend the index when v1.6.0 presence guarantees are stated (digest seq-mapping, voicing verification)."
+  - id: face_hardening_v154
+    claim: "The face HTTP surface convenes writes only for the owner: Host allowlist on every request (DNS rebinding rejected), Origin check and application/json enforcement on POSTs, a token always generated and required on every mutating route including loopback (header or HttpOnly SameSite cookie; query tokens never authorize API calls), citation hrefs restricted to http/https, deep-JSON recursion caught, socket timeouts set."
+    status: demonstrated
+    artifact: "tests/test_claims_enforcement_security.py"
+    verified: 2026-12-07
+    verified_by: test_suite
+    boundary: "Closes the live-confirmed v1.5.3 defects (Claude review Packet 2, verified by execution 2026-12-04): a text/plain POST with a foreign Origin rewrote soul commitments with no token (200), and a foreign Host read status (200). The v1.5.4 suite re-runs those payloads against a live FaceServer: evil Host 403, CSRF POST rejected with the register unchanged, tokenless loopback POST 401, token+same-Origin 200, query-token API auth rejected, cookie exchange works, Referrer-Policy present, deep-nesting JSON 400 with the server surviving. Boundaries: GET status remains loopback-readable after the Host check (local processes can read status, not write); LAN mode remains cleartext HTTP (SSH tunnel recommended; TLS is future work); the LAN Host allowlist covers the machine hostname and interface IPs, so a DNS alias outside that set is rejected by design."
+    next_step: "Re-run the payloads against the shipped binary at release verification (Chaum convening walk)."
+  - id: ledger_truncation_aud001
+    claim: "Complete ledger truncation is detected: verify() validates the head anchor whenever an anchor file exists, even with zero entries — an emptied or deleted ledger verifies False, and appends fail closed instead of silently restarting the sequence at 0. A brand-new ledger (no anchor, no entries) still verifies as genesis."
+    status: demonstrated
+    artifact: "tests/test_claims_enforcement_security.py"
+    verified: 2026-12-07
+    verified_by: test_suite
+    boundary: "RHI-AUD-001 from Ryan's Weaver GPT audit of the v1.5.3 zip, verified by live reproduction 2026-12-04 (emptied ledger with anchor retained verified True). v1.5.4 tests: emptied, deleted, and tail-truncated ledgers verify False and refuse appends; corrupt anchor fails without raising; an anchor behind the ledger (crash between writes) heals on next append. This is local tamper evidence for the ledger+anchor pair, not protection against replacing the whole home and anchor together, and not external timestamping."
+    next_step: null
+  - id: trigger_authentication_aud002
+    claim: "Trigger references are authenticated, not attested: a triggered_by seq must resolve to an existing ledger entry of an authorizing kind (person input, host query, scheduled tick, reason episode), and binding triggers (tool_request and peers) authorize only their recorded tool+args hash — a nonexistent seq, a wrong-kind seq, and a replayed trigger bound to a different action all deny with ledgered denials."
+    status: demonstrated
+    artifact: "tests/test_claims_enforcement_security.py"
+    verified: 2026-12-07
+    verified_by: test_suite
+    boundary: "RHI-AUD-002 from the Weaver GPT audit, verified by live reproduction 2026-12-04 (write_outbox succeeded with triggered_by=999999). v1.5.4 tests: fake seq denied, wrong-kind (world-input) seq denied, replayed binding trigger denied, valid person-input and tick triggers still allowed. The Python executor (AUD-003) remains a documented non-sandbox running with host-user privileges; trigger authentication narrows who can convene it, it does not isolate executed code — restricted-worker isolation is post-v1.6.0 hardening."
+    next_step: "Restricted-worker isolation for run_python (AUD-003) after v1.6.0."
+  - id: pruning_invariant
+    claim: "Retention decay and consolidation pruning never remove ledger evidence needed to verify a surviving claim: after aggressive decay/pruning cycles, every surviving fragment's ledger evidence chain is intact and the ledger verifies."
+    status: demonstrated
+    artifact: "tests/test_claims_enforcement_security.py"
+    verified: 2026-12-07
+    verified_by: test_suite
+    boundary: "Adopted 2026-12-04 from the DREAMS architecture sieve (B delegated the adoption decision; Muse accepted the invariant as mechanism, not label). The ledger is append-only by construction; the test makes the guarantee adversarial: aggressive consolidation plus idle rebirth cycles, then every surviving and archived fragment still resolves its evidence seqs and verify() holds. The invariant covers ledger evidence for surviving claims; it does not claim pruned working-memory fragments are recoverable — pruning working memory is the design, destroying its proof is not."
+    next_step: null
+  - id: no_fetch_budget
+    claim: "There is no daily fetch budget: interactive questions are never budget-denied, background research goals retry with per-goal exponential backoff (ledgered research_goal_deferred events) and cannot starve interactive asks, and per-host rate-limit politeness plus per-ask caps remain the only fetch discipline."
+    status: demonstrated
+    artifact: "tests/test_claims_enforcement_shape.py"
+    verified: 2026-12-07
+    verified_by: test_suite
+    boundary: "B's ruling 2026-12-04 ('shouldnt be a budget') after his v1.5.3 field test hit 20/day budget_day denials exhausted by background goal retries. The heavy-session test drives >20 fetches across asks with the old day limit at 0 and asserts zero budget_day denials in the ledger; backoff tests pin delay growth (1/2/4/.../16 pulses) and that deferred goals skip without blocking others. Fetch counts remain ledgered statistics. Per-ask caps still bound one question's fan-out, and the guaranteed encyclopedia slot is exempt from the per-ask cap so it can never be starved by ordering."
+    next_step: "B's Windows re-test: zero budget_day denials is a named pass mark."
+  - id: goal_hygiene_dedupe
+    claim: "Conversational and meta questions never queue research goals, and open goals dedupe by normalized topic: re-asking reuses the open goal, and a load-time migration closes duplicate backlogs with a ledgered summary event."
+    status: demonstrated
+    artifact: "tests/test_v154_field_fixes.py"
+    verified: 2026-12-07
+    verified_by: test_suite
+    boundary: "B's v1.5.3 field test found 1000+ queued goals with meta questions queueing research. Tests: 'what do you know', search-tools meta, and greeting/status questions queue zero goals; learn/ask_catalog reuse an open goal on normalized-topic match (corroboration goals never merge across claims); a 54-goal fixture backlog migrates to 6 open goals (45 duplicates + 3 conversational closed) with one goal_dedupe_migration event, idempotent on re-load. The migration runs on first v1.5.4 load of an existing home; the re-test card has B back up the home folder first, since the backup is the undo. Re-asking an answered-but-unsettled question can still mint a goal that completes each time — open-goal spam is zero; done-goal ledger growth per repeat remains."
+    next_step: "B's re-test on his existing home: goal count before/after first run."
+  - id: shape_gate_roles
+    claim: "The shape gate checks roles, not presence: person answers must bind a person to the asked role (role verb, byline, office link, role noun, possessive), quantities must bind to the asked attribute, dates to the asked event, places to the asked role — and correct answers the presence gate rejected (number words, unit m, BC years, one-token teams) now pass."
+    status: demonstrated
+    artifact: "tests/test_claims_enforcement_shape.py"
+    verified: 2026-12-07
+    verified_by: test_suite
+    boundary: "Claude review Packet 1 items 8-9, verified by execution: 'who painted the Mona Lisa' passed with a housing claim, 'how many moons' passed with a diameter, 'who wrote the Declaration' passed with an adoption claim; 'Mars has two moons', 'Everest is 8,849 m', '27 BC', and one-token 'Argentina won' were rejected. The v1.5.4 corpus pins 7 person, 6 quantity, 5 date, and 5 place wrong-role rejections plus the correct-answer repairs, and incumbent binding covers copula/title/appositive/passive-held-by forms with present-tense currency. The gate remains lexical: a same-name-different-entity claim carrying a well-formed role binding can still pass the gate itself (entity disambiguation handles known families downstream), and date event binding covers the listed events — generic 'when did X happen' keeps the any-date rule."
+    next_step: "Watch live QA and B's re-test for role-binding false rejections on unusual phrasings."
+  - id: corroboration_source_chain
+    claim: "An encyclopedia and the source it cites are one source chain, not two corroborators: encyclopedia domains (Wikipedia/Wikidata/Wiktionary/Wikimedia) never count toward independent-domain promotion on either side, so promotion requires genuinely independent non-encyclopedia agreement."
+    status: demonstrated
+    artifact: "tests/test_claims_enforcement_shape.py"
+    verified: 2026-12-07
+    verified_by: test_suite
+    boundary: "Claude review Packet 1 item 4 (fake corroboration via Wikipedia + its cited source), confirmed as a design gap 2026-12-04. Implemented as the citation-chain mechanism rather than a blanket reference-tier exclusion: reference-tier data APIs (World Bank, RestCountries) agreeing with each other is genuinely independent and still promotes — the existing pipeline test proved the label rule breaks real corroboration. Tests pin: reference-only (encyclopedia-only) agreement never promotes, encyclopedia+cited-source promotes neither side, two independent non-encyclopedia domains promote. Fixture QA corroboration moved 7 to 6 questions with corroboration at v1.5.4 — the stricter chain rule working as intended, recorded as measured."
+    next_step: null
+  - id: mpl_per_file_headers
+    claim: "Every first-party Python source file in scope (rhi_mynd/*.py, mynd_app.py, scripts/*.py) carries the MPL-2.0 Exhibit A notice; root LICENSE/NOTICE terms are unchanged."
+    status: demonstrated
+    artifact: "tests/test_claims_enforcement.py"
+    verified: 2026-12-07
+    verified_by: test_suite
+    boundary: "Added 2026-12-07 after the Ryan fork check found 0 of 39 rhi_mynd/*.py files carrying a Mozilla header (root license files were already clear). The header test fails if any scoped file loses the notice. Scope is first-party Python sources; test files, benchmarks, and the rcap/15d trio folders are not in the pinned set."
+    next_step: null

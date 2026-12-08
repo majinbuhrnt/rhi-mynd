@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Tools — gate-checked actions the host/user can invoke by name.
 
 Framework: RHI Mynd Working Framework v0.3, section 6 (Wicker +
@@ -89,22 +92,114 @@ def args_hash(args) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+# Ledger event kinds that can authorize a tool call when named
+# by seq (RHI-AUD-002). A trigger seq must resolve to an
+# existing entry of one of these kinds; anything else — a
+# nonexistent seq, a fetch/claim/gate record, world-derived
+# input — is not an authorizing trigger and denies.
+#
+# - ``input``: a person interacting (owner/host kinds only;
+#   world/research/language/loop inputs are data, not people).
+# - ``host_query``: the host asked the face a question.
+# - ``tick``: the scheduler heartbeat (user-authorized shell).
+# - ``reason_episode_start``: a reasoning episode the owner or
+#   host started; its steps act under that episode's trigger.
+# - Binding kinds (``tool_request``, ``mcp_request``,
+#   ``mcp_serve_request``, ``world_request``): the entry names
+#   the action it authorizes; replaying it against a different
+#   tool or different arguments denies.
+_PERSON_INPUT_KINDS = ("text", "user", "user-file", "file",
+                       "sample", "host")
+_BINDING_TRIGGER_KINDS = ("tool_request", "mcp_request",
+                          "mcp_serve_request", "world_request")
+_WORLD_ACTION_TO_TOOL = {
+    "read_file": "read_file",
+    "fetch_url": "http_get",
+    "write_outbox": "write_outbox",
+}
+
+
+def _entry_at(ledger, seq: int) -> dict | None:
+    for entry in ledger.entries():
+        if entry.get("seq") == seq:
+            return entry
+    return None
+
+
+def _trigger_authorizes(entry: dict, tool: str | None,
+                        requested_args_hash: str | None) -> bool:
+    """Does this ledger entry authorize the requested action?"""
+    kind = entry.get("event")
+    data = entry.get("data") or {}
+    if kind == "input":
+        input_kind = str(data.get("kind", ""))
+        return (input_kind in _PERSON_INPUT_KINDS
+                or input_kind.startswith("host:"))
+    if kind in ("host_query", "tick", "reason_episode_start"):
+        return True
+    if kind in _BINDING_TRIGGER_KINDS:
+        if kind == "world_request":
+            entry_tool = _WORLD_ACTION_TO_TOOL.get(
+                str(data.get("action", "")))
+            if entry_tool is None or tool is None \
+                    or entry_tool != tool:
+                return False
+            # Target binding where the request recorded one:
+            # the args hash cannot be recomputed from a target
+            # alone, so world requests bind by action+tool and
+            # the S4 gate re-checks the target itself.
+            return True
+        entry_tool = data.get("tool")
+        if tool is not None and entry_tool != tool:
+            return False  # replay against a different tool
+        entry_args_hash = data.get("args_hash")
+        if entry_args_hash is not None:
+            # A bound trigger authorizes only its recorded
+            # arguments; an unbound request cannot spend it.
+            return requested_args_hash is not None \
+                and entry_args_hash == requested_args_hash
+        return True
+    return False
+
+
 def resolve_triggered_by(ledger, triggered_by, event: str,
-                         data: dict) -> int | None:
+                         data: dict, tool: str | None = None,
+                         requested_args_hash: str | None = None
+                         ) -> int | None:
     """Normalize a ``triggered_by`` argument to a ledger seq or None.
 
     - ``True``: the caller is initiating now; ledger ``event`` with
       ``data`` and return its sequence number (the trigger record).
-    - ``int`` >= 0: an existing ledger sequence number; returned
-      as-is (the caller attests it names the triggering input).
+    - ``int`` >= 0: must resolve to an existing ledger entry of
+      an authorizing kind (person input, host query, scheduler
+      tick, reasoning episode, or a binding request naming this
+      tool+arguments). Nonexistent or wrong-kind seqs deny
+      (RHI-AUD-002) — the caller no longer attests; the ledger
+      decides.
     - anything else (``None``, ``False``, negative, wrong type):
       no trigger — the gate must deny.
+
+    ``tool`` / ``requested_args_hash`` name the action being
+    authorized for binding checks; when omitted they fall back
+    to ``data``'s ``tool`` / ``args_hash`` (the MCP client call
+    site records the tool there).
     """
     if triggered_by is True:
         entry = ledger.append(event, data)
         return int(entry["seq"])
     if isinstance(triggered_by, int) and not isinstance(triggered_by, bool):
-        return triggered_by if triggered_by >= 0 else None
+        if triggered_by < 0:
+            return None
+        entry = _entry_at(ledger, triggered_by)
+        if entry is None:
+            return None
+        if tool is None:
+            tool = data.get("tool") if isinstance(data, dict) else None
+        if requested_args_hash is None and isinstance(data, dict):
+            requested_args_hash = data.get("args_hash")
+        if not _trigger_authorizes(entry, tool, requested_args_hash):
+            return None
+        return triggered_by
     return None
 
 
@@ -614,8 +709,9 @@ class ToolRegistry:
             return {"ok": False, "reason": reason, "tool": name}
 
         seq = resolve_triggered_by(ledger, triggered_by, "tool_request", {
-            "tool": name, "source": source, "origin": "tool_call",
-        })
+            "tool": name, "args_hash": args_hash(args),
+            "source": source, "origin": "tool_call",
+        }, tool=name, requested_args_hash=args_hash(args))
         if seq is None:
             reason = "capability is not initiative: no triggering input"
             ledger.append("gate_decision", {

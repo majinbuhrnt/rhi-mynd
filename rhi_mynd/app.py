@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Standalone app entry point (double-click builds).
 
 Running this module starts Mynd's face on loopback and opens
@@ -24,7 +27,24 @@ import sys
 from .face import probe_mynd
 from .version import __version__
 
-__all__ = ["main", "probe_mynd"]
+__all__ = ["main", "probe_mynd", "load_evidence_register"]
+
+
+def load_evidence_register(session=None) -> dict:
+    """Evidence-register summary for the frozen app (v1.5.4).
+
+    Delegates to api.load_evidence_register, which resolves
+    env/home overrides first, then the package-bundled
+    rhi_mynd/EVIDENCE_REGISTER.yaml (shipped via pyproject
+    package-data and the PyInstaller --add-data flag in
+    .github/workflows/build.yml), then the repo root. The
+    face panel can call this (or session.evidence_register())
+    instead of searching beside the package."""
+    from .api import load_evidence_register as _load
+
+    home = getattr(session, "home", None) if session is not None \
+        else None
+    return _load(home=home)
 
 
 def main(argv: list[str] | None = None) -> int:

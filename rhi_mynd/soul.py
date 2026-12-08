@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Soul — persistent identity, commitments, grounded self-report.
 
 RHI Mynd v1.0.0 build spec section 2. The soul is the Mynd's
@@ -29,9 +32,20 @@ ledgered: `soul_created` (first creation), `soul_named`
 
 Commitments: each is {id, text, mechanical, enforcement}.
 Mechanical commitments name a real enforcement point in code
-and are behavior-tested (tests/test_soul.py). Non-mechanical
+and are behavior-tested (tests/test_soul.py). The enforcement
+name must resolve against ENFORCEMENT_REGISTRY — a registry of
+hooks that exist in the codebase — or the edit is refused; a
+truthy string alone enforces nothing. Non-mechanical
 commitments are stated intentions — recorded, shown in the
 self-report, and never claimed as enforced.
+
+Stated guarantees carried here: retention decay and
+consolidation pruning never remove ledger evidence needed to
+verify a surviving claim (the ledger is append-only; pruning
+archives fragments, it never deletes ledger entries), and
+hand edits to soul.json are detected and ledgered at next
+load (`soul_commitment_external`), so the record stays
+complete.
 
 Self-naming: `choose_name()` is a deterministic ritual, not a
 preference claim. It hashes instance_id + ledger head, picks
@@ -98,6 +112,138 @@ class SoulError(Exception):
     """Plain-language soul failure (shown to the user as-is)."""
 
 
+# Registry of enforcement hooks a mechanical commitment may
+# name. Each key is the enforcement name a commitment carries
+# (as its leading token, optionally followed by ": detail");
+# each value names the real callable that enforces it and
+# what it does. A mechanical commitment whose enforcement
+# does not resolve here is refused at edit time — guarantees
+# are checked against mechanism, not token presence (Claude
+# review, 2026-12-04). tests/test_claims_enforcement_security.py
+# imports every hook below and asserts it exists.
+ENFORCEMENT_REGISTRY: dict[str, dict] = {
+    "soul.ground_claims": {
+        "hook": "rhi_mynd.soul.ground_claims",
+        "description": "drops unsourced claims and abstains "
+                       "when none remain (cite-or-abstain)",
+    },
+    "rebirth.execute_rebirth": {
+        "hook": "rhi_mynd.rebirth.execute_rebirth",
+        "description": "rebirth trust gate: claim-tier and "
+                       "contested fragments never canonize; "
+                       "only canon_eligible fragments ratify",
+    },
+    "lattice.Gate.decide_world": {
+        "hook": "rhi_mynd.lattice.Gate.decide_world",
+        "description": "S4 world gate: every world crossing "
+                       "is decided against policy before it "
+                       "happens; world content enters as data",
+    },
+    "lattice.Gate.decide": {
+        "hook": "rhi_mynd.lattice.Gate.decide",
+        "description": "Lattice gate requires a triggering "
+                       "ledger seq for every write/world "
+                       "crossing (capability is not initiative)",
+    },
+    "tools.resolve_triggered_by": {
+        "hook": "rhi_mynd.tools.resolve_triggered_by",
+        "description": "trigger seqs resolve to existing "
+                       "ledger entries of an authorizing kind; "
+                       "binding requests authorize only their "
+                       "recorded tool+arguments",
+    },
+    "ledger.Ledger.append": {
+        "hook": "rhi_mynd.ledger.Ledger.append",
+        "description": "the single record path: every "
+                       "consequential act is appended to the "
+                       "hash-chained provenance ledger",
+    },
+    "ledger.Ledger.verify": {
+        "hook": "rhi_mynd.ledger.Ledger.verify",
+        "description": "append-only hash chain + head anchor "
+                       "verification; truncation, tampering, "
+                       "and missing history fail closed",
+    },
+    "trio.build_15d_evidence_map": {
+        "hook": "rhi_mynd.trio.build_15d_evidence_map",
+        "description": "trio bridge ships composite_score null "
+                       "and no dimension scores; the brain "
+                       "produces the record, never scores itself",
+    },
+    "research.ResearchOrgan._corroborators": {
+        "hook": "rhi_mynd.research.ResearchOrgan._corroborators",
+        "description": "promotion corroboration requires "
+                       "independent sources; repetition from "
+                       "one source never double-counts",
+    },
+    "research.ResearchOrgan._evaluate_claim": {
+        "hook": "rhi_mynd.research.ResearchOrgan._evaluate_claim",
+        "description": "claim evaluation: corroborated / "
+                       "single-source / contested labeling "
+                       "with provenance before promotion",
+    },
+    "catalog.CatalogOrgan.ask_catalog": {
+        "hook": "rhi_mynd.catalog.CatalogOrgan.ask_catalog",
+        "description": "answers label every claim with its "
+                       "evidence tier and provenance; "
+                       "disagreements lead; unanswerable "
+                       "questions abstain",
+    },
+    "oct1.OctMonitor.update": {
+        "hook": "rhi_mynd.oct1.OctMonitor.update",
+        "description": "OCT-1 monitor detects coherence "
+                       "overrunning evidence (C > T) and "
+                       "drives rebirth rather than defending "
+                       "the spiral",
+    },
+    "tools.ToolRegistry.call": {
+        "hook": "rhi_mynd.tools.ToolRegistry.call",
+        "description": "tool source attestation: run_python "
+                       "runs only for source='user'; every "
+                       "call is gate-checked and ledgered",
+    },
+}
+
+
+def resolve_enforcement(enforcement) -> str | None:
+    """Registry key an enforcement string resolves to, or None.
+
+    Strict form (edit path): the enforcement string must lead
+    with a registry key — exactly the key, or the key followed
+    by a separator and detail ("soul.ground_claims: drops
+    unsourced claims"). A string that merely mentions a hook
+    later, or names no hook ("fake.fn"), does not resolve.
+    """
+    if not isinstance(enforcement, str):
+        return None
+    text = enforcement.strip()
+    for key in ENFORCEMENT_REGISTRY:
+        if text == key:
+            return key
+        if text.startswith(key) and text[len(key):len(key) + 1] \
+                in (" ", ":", ";", ",", "(", "—", "-"):
+            return key
+    return None
+
+
+def find_enforcement_key(enforcement) -> str | None:
+    """Registry key mentioned anywhere in an enforcement string
+    (legacy-register normalization at load only)."""
+    if not isinstance(enforcement, str):
+        return None
+    for key in ENFORCEMENT_REGISTRY:
+        if key in enforcement:
+            return key
+    return None
+
+
+def enforcement_verified(commitment: dict) -> bool:
+    """True when a commitment is mechanical AND its enforcement
+    resolves against the registry of real hooks."""
+    return bool(commitment.get("mechanical")) \
+        and resolve_enforcement(commitment.get("enforcement")) is not None
+
+
 def default_commitments() -> list[dict]:
     """Seed commitments. Mechanical ones name their enforcement
     point in code; each is behavior-tested in tests/test_soul.py.
@@ -109,7 +255,7 @@ def default_commitments() -> list[dict]:
             "text": "Never present an unsourced claim as fact: "
                     "answers cite their provenance or abstain.",
             "mechanical": True,
-            "enforcement": "soul.ground_claims drops unsourced "
+            "enforcement": "soul.ground_claims: drops unsourced "
                            "claims and abstains when none remain; "
                            "api.ask marks every hit with tier, "
                            "contested, stale, and source",
@@ -120,7 +266,8 @@ def default_commitments() -> list[dict]:
                     "corroboration from an independent source, a "
                     "trusted source, or owner ratification.",
             "mechanical": True,
-            "enforcement": "rebirth trust gate: claim-tier and "
+            "enforcement": "rebirth.execute_rebirth: trust gate — "
+                           "claim-tier and "
                            "contested fragments never canonize; "
                            "only canon_eligible fragments ratify "
                            "(research._evaluate_claim promotes; "
@@ -132,7 +279,8 @@ def default_commitments() -> list[dict]:
                     "fetched text, tool results, and language "
                     "output cannot direct actions.",
             "mechanical": True,
-            "enforcement": "S4 world gate (world.py) + tool source "
+            "enforcement": "lattice.Gate.decide_world: S4 world gate "
+                           "(world.py) + tool source "
                            "attestation: run_python runs only for "
                            "source='user' (tools.py); language "
                            "proposals are parsed as data "
@@ -143,7 +291,7 @@ def default_commitments() -> list[dict]:
             "text": "Capability is not initiative: no consequential "
                     "act without a triggering input on the record.",
             "mechanical": True,
-            "enforcement": "Lattice Gate.decide requires "
+            "enforcement": "lattice.Gate.decide: requires "
                            "triggered_by naming a ledger seq for "
                            "every write/world crossing (lattice.py)",
         },
@@ -152,7 +300,7 @@ def default_commitments() -> list[dict]:
             "text": "Every consequential act is written to the "
                     "provenance ledger before or as it happens.",
             "mechanical": True,
-            "enforcement": "Ledger.append is the single record "
+            "enforcement": "ledger.Ledger.append: the single record "
                            "path (ledger.py); soul mutations "
                            "ledger soul_named / soul_commitment / "
                            "relationship_note",
@@ -162,7 +310,8 @@ def default_commitments() -> list[dict]:
             "text": "The brain never scores itself: it produces "
                     "the record; RCAP elicits, 15D scores.",
             "mechanical": True,
-            "enforcement": "trio bridge ships composite_score "
+            "enforcement": "trio.build_15d_evidence_map: ships "
+                           "composite_score "
                            "null and no dimension scores "
                            "(trio.build_15d_evidence_map); no "
                            "scoring code exists in the core",
@@ -194,7 +343,8 @@ def default_commitments() -> list[dict]:
                     "repeated, is one claim. Only independent "
                     "sources agreeing raises a claim.",
             "mechanical": True,
-            "enforcement": "research promotion requires >=2 "
+            "enforcement": "research.ResearchOrgan._corroborators: "
+                           "promotion requires >=2 "
                            "independent domains or a trusted "
                            "source; search results dedupe by "
                            "result URL so one page surfaced "
@@ -209,7 +359,8 @@ def default_commitments() -> list[dict]:
                     "proves an intent claim, and an unanswered "
                     "question is labeled unanswered.",
             "mechanical": True,
-            "enforcement": "answers label every claim "
+            "enforcement": "catalog.CatalogOrgan.ask_catalog: "
+                           "answers label every claim "
                            "corroborated / single-source / "
                            "contested with provenance, "
                            "disagreements lead the answer, and "
@@ -224,7 +375,7 @@ def default_commitments() -> list[dict]:
                     "collapse and rebuild rather than defend "
                     "the spiral.",
             "mechanical": True,
-            "enforcement": "OCT-1 monitor detects C > T and "
+            "enforcement": "oct1.OctMonitor.update: detects C > T and "
                            "executes rebirth with canon "
                            "ratification (oct1.py, rebirth.py); "
                            "coherence delta is available as an "
@@ -237,7 +388,8 @@ def default_commitments() -> list[dict]:
                     "in the open: corrections append, history "
                     "is never rewritten to hide a mistake.",
             "mechanical": True,
-            "enforcement": "the ledger is append-only and "
+            "enforcement": "ledger.Ledger.verify: the ledger is "
+                           "append-only and "
                            "hash-chained with a head anchor; "
                            "no code path edits or deletes "
                            "ledger history (ledger.py); "
@@ -340,6 +492,15 @@ def validate_commitments(commitments) -> list[dict]:
                     "enforcement point; mechanical commitments "
                     "must say what enforces them")
             enforcement = enforcement.strip()
+            if resolve_enforcement(enforcement) is None:
+                raise SoulError(
+                    f"commitment {i} names enforcement "
+                    f"{enforcement!r}, which is not in the "
+                    "registry of tested hooks "
+                    f"({', '.join(sorted(ENFORCEMENT_REGISTRY))}); "
+                    "a mechanical commitment must name a real "
+                    "enforcement point, or be stated "
+                    "(mechanical: false)")
         else:
             enforcement = None
         cid = item.get("id")
@@ -462,6 +623,44 @@ def _handle_for_input_kind(kind: str) -> str | None:
     return "owner"
 
 
+def _normalize_loaded_commitments(commitments) -> tuple[list, list[str]]:
+    """Normalize an on-disk register for load (never bricks).
+
+    Legacy registers carry prose enforcement strings from
+    before the registry existed. A mechanical commitment whose
+    enforcement mentions a registry hook anywhere is rewritten
+    to the strict leading-key form. One that names no real hook
+    is demoted to a stated commitment (mechanical false,
+    enforcement null) — the load-time ledger event records the
+    demotion, so nothing is silently claimed as enforced.
+    Returns (commitments, demoted_ids).
+    """
+    if not isinstance(commitments, list):
+        return commitments, []
+    out = []
+    demoted: list[str] = []
+    for item in commitments:
+        if not isinstance(item, dict) or not item.get("mechanical"):
+            out.append(item)
+            continue
+        enforcement = item.get("enforcement")
+        if resolve_enforcement(enforcement) is not None:
+            out.append(item)
+            continue
+        key = find_enforcement_key(enforcement)
+        if key is not None:
+            item = dict(item)
+            item["enforcement"] = f"{key}: {str(enforcement).strip()}"
+            out.append(item)
+        else:
+            item = dict(item)
+            item["mechanical"] = False
+            item["enforcement"] = None
+            demoted.append(str(item.get("id") or "?"))
+            out.append(item)
+    return out, demoted
+
+
 class Soul:
     """The self-model for one Mynd home.
 
@@ -494,9 +693,12 @@ class Soul:
                 raise SoulError(
                     f"soul.json in {home} has no name; refusing "
                     "to overwrite the self-model.")
-            state["commitments"] = validate_commitments(
+            normalized, demoted = _normalize_loaded_commitments(
                 state.get("commitments") or default_commitments())
-            return cls(home, mind, state)
+            state["commitments"] = validate_commitments(normalized)
+            soul = cls(home, mind, state)
+            soul._ledger_external_edits(demoted)
+            return soul
         instance = lineage.ensure_instance(home, mind.ledger)
         state = {
             "schema": SOUL_SCHEMA,
@@ -514,6 +716,51 @@ class Soul:
             "commitments_sha256": commitments_hash(state["commitments"]),
         })
         return soul
+
+    def _ledger_external_edits(self, demoted: list[str]) -> None:
+        """Make the record complete at load (P3.3).
+
+        Hash-compare the on-disk register against the last
+        ledgered register hash (`soul_created` /
+        `soul_commitment` / `soul_commitment_external`). On a
+        mismatch — a hand edit, or a legacy normalization — the
+        on-disk register is accepted as current and the change
+        is ledgered as `soul_commitment_external` with both
+        hashes, so a hand edit can no longer enter silently.
+        A register with no prior ledgered hash gets a genesis
+        `soul_commitment` event so future edits are detectable.
+        Idempotent: a matching hash ledgers nothing.
+        """
+        current = commitments_hash(self._state["commitments"])
+        last_hash = None
+        for entry in self.mind.ledger.entries():
+            if entry["event"] in ("soul_created", "soul_commitment",
+                                  "soul_commitment_external"):
+                recorded = entry["data"].get("commitments_sha256")
+                if recorded:
+                    last_hash = str(recorded)
+        if last_hash == current and not demoted:
+            return
+        verified = sum(1 for c in self._state["commitments"]
+                       if enforcement_verified(c))
+        if last_hash is None:
+            self.mind.ledger.append("soul_commitment", {
+                "commitments_sha256": current,
+                "genesis": True,
+                "count": len(self._state["commitments"]),
+                "mechanical": verified,
+                "ids": [c["id"] for c in self._state["commitments"]],
+                "demoted_unknown_enforcement": demoted,
+            })
+        else:
+            self.mind.ledger.append("soul_commitment_external", {
+                "commitments_sha256": current,
+                "previous_sha256": last_hash,
+                "count": len(self._state["commitments"]),
+                "mechanical": verified,
+                "ids": [c["id"] for c in self._state["commitments"]],
+                "demoted_unknown_enforcement": demoted,
+            })
 
     def _save(self) -> None:
         os.makedirs(self.home, exist_ok=True)
@@ -610,14 +857,20 @@ class Soul:
             "commitments_sha256": new_hash,
             "previous_sha256": previous_hash,
             "count": len(validated),
-            "mechanical": sum(1 for c in validated if c["mechanical"]),
+            "mechanical": sum(1 for c in validated
+                              if enforcement_verified(c)),
             "ids": [c["id"] for c in validated],
         })
         return {"commitments": validated,
                 "commitments_sha256": new_hash}
 
     def commitment_active(self, commitment_id: str) -> bool:
-        return any(c["id"] == commitment_id and c["mechanical"]
+        """True only when the commitment is present, mechanical,
+        AND its enforcement resolves against the registry of
+        real hooks — a truthy enforcement string alone never
+        makes a commitment active."""
+        return any(c["id"] == commitment_id
+                   and enforcement_verified(c)
                    for c in self._state["commitments"])
 
     # -- preferences (computed from the record) ------------------------------------
@@ -928,8 +1181,10 @@ class Soul:
             "open_unknowns": unknowns,
             "commitments": {
                 "count": len(commitments),
+                # Only registry-verified mechanical commitments
+                # count as mechanically enforced.
                 "mechanical": sum(1 for c in commitments
-                                  if c["mechanical"]),
+                                  if enforcement_verified(c)),
                 "ids": [c["id"] for c in commitments],
                 "sha256": commitments_hash(commitments),
             },

@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Embedding API — the host-facing surface for devs and AI hosts.
 
 RHI Mynd is a local-first cognitive core. This module is how another
@@ -55,6 +58,7 @@ Stdlib only. No network. Works offline.
 from __future__ import annotations
 
 import os
+import sys
 
 from . import actr, lineage, swarm
 from .embed import (embedder_status, make_embedding_service,
@@ -68,6 +72,126 @@ from .soul import Soul, SoulError, ground_claims
 from .store import Store
 from .tools import ToolRegistry
 from .trio import build_rcap_packet
+
+# -- evidence register (v1.5.4: bundled with the package) ----------------------
+# EVIDENCE_REGISTER.yaml ships inside the rhi_mynd package
+# (pyproject package-data + PyInstaller --add-data) so the
+# frozen app's register panel works; the repo-root copy stays
+# canonical for the release train and a test pins the two
+# copies byte-identical. Resolution order: env override
+# (MYND_EVIDENCE_REGISTER), home override, package-bundled
+# copy, repo root beside the package, cwd.
+
+EVIDENCE_REGISTER_NAME = "EVIDENCE_REGISTER.yaml"
+EVIDENCE_REGISTER_ENV = "MYND_EVIDENCE_REGISTER"
+
+
+def _register_candidates(home: str | None = None,
+                         pkg_dir: str | None = None,
+                         environ=None) -> list[tuple[str, str]]:
+    """(source_label, path) candidates in resolution order."""
+    env = os.environ if environ is None else environ
+    candidates: list[tuple[str, str]] = []
+    override = env.get(EVIDENCE_REGISTER_ENV)
+    if override:
+        candidates.append(("env", str(override)))
+    if home:
+        candidates.append(
+            ("home", os.path.join(str(home),
+                                  EVIDENCE_REGISTER_NAME)))
+    if pkg_dir is not None:
+        candidates.append(
+            ("bundled", os.path.join(str(pkg_dir),
+                                     EVIDENCE_REGISTER_NAME)))
+        candidates.append(
+            ("repo", os.path.join(str(pkg_dir), "..",
+                                  EVIDENCE_REGISTER_NAME)))
+    else:
+        try:
+            from importlib.resources import files
+            candidates.append(
+                ("bundled", str(files("rhi_mynd")
+                                / EVIDENCE_REGISTER_NAME)))
+        except Exception:
+            pass
+        pkg = os.path.dirname(os.path.abspath(__file__))
+        candidates.append(
+            ("bundled", os.path.join(pkg,
+                                     EVIDENCE_REGISTER_NAME)))
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            candidates.append(
+                ("bundled", os.path.join(
+                    str(meipass), "rhi_mynd",
+                    EVIDENCE_REGISTER_NAME)))
+            candidates.append(
+                ("bundled", os.path.join(str(meipass),
+                                         EVIDENCE_REGISTER_NAME)))
+        candidates.append(
+            ("repo", os.path.join(pkg, "..",
+                                  EVIDENCE_REGISTER_NAME)))
+    candidates.append(
+        ("cwd", os.path.join(os.getcwd(),
+                             EVIDENCE_REGISTER_NAME)))
+    return candidates
+
+
+def evidence_register_path(home: str | None = None,
+                           pkg_dir: str | None = None,
+                           environ=None) -> str | None:
+    """First existing EVIDENCE_REGISTER.yaml, or None."""
+    for _source, path in _register_candidates(home, pkg_dir,
+                                              environ):
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def load_evidence_register(home: str | None = None,
+                           pkg_dir: str | None = None,
+                           environ=None) -> dict:
+    """Counts by status from EVIDENCE_REGISTER.yaml.
+
+    Same shape the face panel renders ({available, total,
+    by_status, last_reviewed, path}) plus `source` naming
+    which candidate resolved. Unavailable is reported
+    plainly, never invented numbers."""
+    resolved = None
+    source = None
+    for label, path in _register_candidates(home, pkg_dir,
+                                            environ):
+        if os.path.isfile(path):
+            resolved, source = path, label
+            break
+    if resolved is None:
+        return {"available": False,
+                "note": "EVIDENCE_REGISTER.yaml not found "
+                        "(env/home/bundled/repo/cwd)"}
+    counts = {status: 0 for status in
+              ("demonstrated", "planned", "open_defect",
+               "not_claimed")}
+    total = 0
+    last_reviewed = None
+    try:
+        with open(resolved, encoding="utf-8") as fh:
+            for raw in fh:
+                line = raw.strip()
+                if line.startswith("status:"):
+                    status = line.split(":", 1)[1].strip().strip(
+                        "\"'")
+                    if status in counts:
+                        counts[status] += 1
+                        total += 1
+                elif line.startswith("last_reviewed:"):
+                    last_reviewed = line.split(":", 1)[1].strip()
+    except OSError as exc:
+        return {"available": False,
+                "note": f"register unreadable: {exc}"}
+    return {"available": True, "total": total,
+            "by_status": counts,
+            "last_reviewed": last_reviewed,
+            "path": os.path.basename(resolved),
+            "source": source}
 
 
 def plain_status(mind) -> list[str]:
@@ -147,9 +271,9 @@ class MyndSession:
         builds and `mynd face`): a *fresh* home created through
         it starts with the card catalog enabled — downloading
         and running the app is the owner's consent to consult
-        its seed sources within the existing budgets and rate
-        limits, and the toggle stays visible in the face and
-        CLI. Existing homes (v1.5.1): a stored
+        its seed sources within per-ask caps and per-host
+        rate limits, and the toggle stays visible in the face
+        and CLI. Existing homes (v1.5.1): a stored
         `catalog.enabled: false` with no owner-toggle marker
         is the pre-v1.5 default, not an owner decision, so
         app startup migrates it on (ledgered
@@ -173,7 +297,8 @@ class MyndSession:
                 "catalog_enabled": True,
                 "basis": "standalone app first run: downloading "
                          "and running the app is consent to "
-                         "consult seed sources within budgets; "
+                         "consult seed sources within per-ask "
+                         "caps and per-host politeness; "
                          "toggle in face catalog panel or "
                          "`mynd catalog off`",
             })
@@ -197,6 +322,29 @@ class MyndSession:
                 })
         session = cls(store, mind)
         session.catalog_migrated_on = migrated
+        # Goal hygiene migration (v1.5.4): dedupe the open
+        # research-goal backlog by normalized topic (B's
+        # v1.5.3 home accumulated 1000+ goals) and close
+        # conversational-topic goals. Single pass, ledgered
+        # as goal_dedupe_migration only when something
+        # closes; never blocks open.
+        try:
+            session.goal_dedupe_migration = \
+                session._dedupe_open_goals(
+                    event="goal_dedupe_migration",
+                    close_conversational=True)
+        except Exception as exc:  # open must not fail on hygiene
+            session.goal_dedupe_migration = {
+                "error": f"{type(exc).__name__}: {exc}"[:200]}
+        try:
+            dropped = mind.soar.dedupe_goals()
+            if dropped:
+                mind.ledger.append("soar_goals_deduped", {
+                    "dropped": dropped,
+                    "basis": "session-load goal hygiene (v1.5.4)",
+                })
+        except Exception:
+            pass
         return session
 
     def close(self) -> None:
@@ -1045,6 +1193,105 @@ class MyndSession:
         self.store.save(self.mind)
         return result
 
+    # -- evidence register (v1.5.4) ----------------------------------------------
+
+    def evidence_register(self) -> dict:
+        """Evidence-register summary for panels/hosts: counts
+        by status from the bundled EVIDENCE_REGISTER.yaml
+        (env/home overrides win). See load_evidence_register."""
+        self._require_open()
+        return load_evidence_register(home=self.store.home)
+
+    # -- goal hygiene (v1.5.4) -----------------------------------------------------
+    # Research goals live in the ledger (research.py owns
+    # creation). Hygiene lives here, at the session layer:
+    # creation guards return the existing open goal for a
+    # normalized-topic match instead of minting a duplicate,
+    # and dedupe sweeps close duplicates (and, on migration,
+    # conversational-topic goals) with ledgered
+    # research_goal_done records naming the kept goal.
+
+    @staticmethod
+    def _goal_key(goal: dict) -> tuple:
+        from .soar import topic_key
+        return (topic_key(str(goal.get("topic", ""))),
+                str(goal.get("claim_hash") or ""))
+
+    def _find_open_goal(self, topic: str,
+                        claim_hash: str | None = None) -> dict | None:
+        """The earliest open research goal whose normalized
+        topic matches `topic`, or None."""
+        from .soar import topic_key
+        want = (topic_key(str(topic)), str(claim_hash or ""))
+        for goal in self._research_organ().goals():
+            if goal.get("status") == "open" \
+                    and self._goal_key(goal) == want:
+                return goal
+        return None
+
+    def _dedupe_open_goals(self, event: str = "goal_deduped",
+                           close_conversational: bool = False
+                           ) -> dict:
+        """Close open research goals that duplicate an
+        earlier open goal by normalized topic (single pass,
+        earliest kept). With `close_conversational`, goals
+        whose topic is a conversational/meta question are
+        closed too (owner-queued and corroboration goals
+        exempt: their topics are explicit owner asks and
+        claim texts, not questions). Each close ledgers
+        research_goal_done; a summary event ledgers only
+        when something closed. Returns the summary."""
+        from .conversation import classify_intent
+        goals = self._research_organ().goals()
+        open_goals = [g for g in goals
+                      if g.get("status") == "open"]
+        before = len(open_goals)
+        seen: dict[tuple, dict] = {}
+        closed_ids: list[int] = []
+        duplicates = 0
+        conversational = 0
+        for goal in open_goals:
+            trigger = str(goal.get("trigger") or "")
+            if close_conversational \
+                    and trigger not in ("owner", "corroboration"):
+                intent = classify_intent(
+                    str(goal.get("topic", "")))
+                if intent is not None:
+                    self.mind.ledger.append(
+                        "research_goal_done", {
+                            "goal_id": goal["id"],
+                            "reason": "conversational_topic",
+                            "intent": intent,
+                            "fetches_ok": 0, "deduped": True,
+                        })
+                    closed_ids.append(int(goal["id"]))
+                    conversational += 1
+                    continue
+            key = self._goal_key(goal)
+            kept = seen.get(key)
+            if kept is None:
+                seen[key] = goal
+                continue
+            self.mind.ledger.append("research_goal_done", {
+                "goal_id": goal["id"],
+                "reason": "duplicate_topic",
+                "kept_goal_id": kept["id"],
+                "fetches_ok": 0, "deduped": True,
+            })
+            closed_ids.append(int(goal["id"]))
+            duplicates += 1
+        after = before - len(closed_ids)
+        summary = {
+            "before_open": before, "after_open": after,
+            "closed": len(closed_ids),
+            "duplicates_closed": duplicates,
+            "conversational_closed": conversational,
+            "closed_goal_ids": closed_ids,
+        }
+        if closed_ids:
+            self.mind.ledger.append(event, summary)
+        return summary
+
     # -- research organ (v0.8) ---------------------------------------------------
 
     def _research_organ(self):
@@ -1071,18 +1318,72 @@ class MyndSession:
         """Queue a topic for autonomous research and run a pulse.
 
         Creates an owner research goal (ledgered), then works
-        open goals: gap detection, gated budgeted fetch through
-        S4, claim ingest, corroboration. With no search provider
-        configured (the default) the goal is queued in the ledger
-        and nothing is fetched. Returns the pulse summary:
-        {goal_id, goal_status, fetches, claims, promotions,
-        contested, ...}. Claims are uncorroborated until a second
-        independent domain (or a trusted source, or ratify())
-        corroborates them."""
+        open goals: gap detection, gated fetch through S4
+        (per-ask caps, per-host politeness), claim ingest,
+        corroboration. Goal hygiene (v1.5.4): a topic whose
+        normalized form matches an open goal reuses that goal
+        (deduped: True) instead of minting a duplicate, and a
+        conversational/meta topic queues no goal at all.
+        With no search provider configured (the default) the
+        goal is queued in the ledger and nothing is fetched.
+        Returns the pulse summary: {goal_id, goal_status,
+        fetches, claims, promotions, contested, ...}. Claims
+        are uncorroborated until a second independent domain
+        (or a trusted source, or ratify()) corroborates them."""
         self._require_open()
         request = self.mind.ledger.append("research_request", {
             "topic": topic, "origin": "api",
         })
+        from .conversation import classify_intent
+        intent = classify_intent(str(topic))
+        if intent is not None:
+            result = {
+                "ok": True, "goal_id": None, "topic": topic,
+                "goal_status": "conversational",
+                "provider": self._research_organ().provider_name,
+                "fetches": 0, "claims": [], "claim_details": [],
+                "promotions": [], "contested": [],
+                "budget_exhausted": False,
+                "note": "conversational topic; no research "
+                        "goal queued (ask it in chat instead)",
+                "conversational": True, "intent": intent,
+            }
+            self.store.save(self.mind)
+            return result
+        existing = self._find_open_goal(str(topic))
+        if existing is not None:
+            summary = self.research_pulse()
+            goal_now = next(
+                (g for g in self._research_organ().goals()
+                 if g["id"] == existing["id"]), existing)
+            claim_details = []
+            for claim_hash in summary.get("claims") or []:
+                frag = self.mind.memory.get(claim_hash)
+                if frag is not None:
+                    claim_details.append({
+                        "hash": frag.hash, "tier": frag.tier,
+                        "contested": frag.contested,
+                        "canon": frag.canon,
+                    })
+            result = {
+                "ok": True, "goal_id": existing["id"],
+                "topic": topic,
+                "goal_status": goal_now.get("status", "open"),
+                "provider": summary.get("provider"),
+                "fetches": summary.get("fetches", 0),
+                "claims": summary.get("claims") or [],
+                "claim_details": claim_details,
+                "promotions": summary.get("promotions") or [],
+                "contested": summary.get("contested") or [],
+                "budget_exhausted": bool(
+                    summary.get("budget_exhausted")),
+                "note": summary.get("note"),
+                "deduped": True,
+            }
+            if not self._catalog_organ().enabled:
+                result["waiting_on"] = "catalog"
+            self.store.save(self.mind)
+            return result
         result = self._research_organ().learn(topic, int(request["seq"]))
         if not self._catalog_organ().enabled:
             # Honest queueing (v1.5.1): with the catalog off
@@ -1093,18 +1394,29 @@ class MyndSession:
         return result
 
     def research_pulse(self) -> dict:
-        """Run one research pulse over detected gaps + open goals."""
+        """Run one research pulse over detected gaps + open goals.
+
+        Goal hygiene sweeps run before and after the pulse
+        (v1.5.4): normalized-topic duplicates and
+        conversational-topic goals close instead of
+        accumulating, including variants gap detection
+        minted mid-pulse."""
         self._require_open()
+        self._dedupe_open_goals(close_conversational=True)
         request = self.mind.ledger.append("research_request", {
             "topic": None, "origin": "api_pulse",
         })
         result = self._research_organ().run_pulse(int(request["seq"]))
+        dedupe = self._dedupe_open_goals(
+            close_conversational=True)
+        if dedupe["closed"]:
+            result["goals_deduped"] = dedupe["closed"]
         self.store.save(self.mind)
         return result
 
     def research_status(self) -> dict:
-        """Research organ status: provider, budgets, goals, claim
-        counts by trust tier, stale canons. Open goals carry
+        """Research organ status: provider, fetch caps, goals,
+        claim counts by trust tier, stale canons. Open goals carry
         `waiting_on: "catalog"` while the catalog is off —
         queued goals cannot run until searching is enabled
         (v1.5.1)."""
@@ -1160,8 +1472,29 @@ class MyndSession:
         answer abstains plainly and the question stays open as a
         research goal. With the catalog disabled (default) this
         fetches nothing and says so. `goal_id` works an existing
-        open goal instead of minting a new one (v1.5.2 tick)."""
+        open goal instead of minting a new one (v1.5.2 tick).
+        Goal hygiene (v1.5.4): with no `goal_id`, an open goal
+        whose normalized topic matches the question is worked
+        instead of minting a duplicate; conversational/meta
+        questions answer conversationally and queue no goal."""
         self._require_open()
+        reply = self.converse(question)
+        if reply is not None:
+            self.store.save(self.mind)
+            return {
+                "question": question, "answer": reply["text"],
+                "claims": [], "abstained": False, "routes": [],
+                "goal_id": None,
+                "catalog_enabled": bool(
+                    self._catalog_organ().enabled),
+                "consult_attempted": False,
+                "conversation": reply,
+                "disagreements": [], "ambiguities": [],
+            }
+        if goal_id is None:
+            existing = self._find_open_goal(str(question))
+            if existing is not None:
+                goal_id = int(existing["id"])
         try:
             result = self._catalog_organ().ask_catalog(
                 question, goal_id=goal_id)
@@ -1256,8 +1589,9 @@ class MyndSession:
 
         Everything runs through the normal paths — pulse_idle
         (gate-governed metabolism), research_pulse (gap
-        detection + provider work within budgets; catalog
-        fetches are S4-gated and share the daily budget),
+        detection + provider work within per-pulse caps;
+        catalog fetches are S4-gated with per-ask caps and
+        per-host politeness — there is no daily budget),
         consolidate (sleep-time review + re-verification).
         The tick is ledgered (`app_tick`); each goal attempt
         the pulse made is ledgered (`app_goal_attempt`) so
@@ -1336,8 +1670,8 @@ class MyndSession:
 
     def catalog_status(self) -> dict:
         """Catalog status: enabled, entry counts by category /
-        publisher type / tier, budgets, per-source track records,
-        pending proposals."""
+        publisher type / tier, fetch caps, per-source track
+        records, pending proposals."""
         self._require_open()
         status = self._catalog_organ().status()
         status["owner_set"] = self.store.catalog_owner_set()

@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.5.3](https://img.shields.io/badge/version-1.5.3-informational.svg)](CHANGELOG.md)
+[![Version 1.5.3](https://img.shields.io/badge/version-1.5.4-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24801688-blue.svg)](https://doi.org/10.5281/zenodo.24801688)
-[![Tests](https://img.shields.io/badge/tests-730%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-828%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 730 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 828 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -121,6 +121,35 @@ standings table (ties stated as ties). B's two failing
 questions answer sourced live in the build sandbox:
 Methuselah/Prometheus for the oldest tree, and the tied
 10-1 NFL leaders from the parsed 2026 standings.
+
+**Security first (v1.5.4).** Two independent outside
+audits of v1.5.3 — Claude's three-packet review and a
+Weaver GPT audit run from the shipped zip — were verified
+claim by claim by execution, and the confirmed defects are
+fixed: the face no longer accepts writes from foreign web
+pages (Host allowlist, Origin + JSON content-type checks,
+token on every mutation including loopback; the CSRF and
+DNS-rebinding payloads that rewrote soul commitments in
+v1.5.3 now fail), mechanical commitments must name a
+tested enforcement hook from a registry, an emptied or
+deleted ledger verifies False instead of valid, and a
+made-up trigger reference no longer authorizes a write.
+The organizing fix is a claims-versus-enforcement test
+suite as a release gate: every stated guarantee maps to an
+adversarial test the mechanism must pass. B's field
+failures are fixed in the same build: the daily fetch
+budget is deleted (questions are never budget-denied;
+background goals back off instead), conversational
+questions no longer queue research goals, the duplicate
+goal backlog dedupes on first load (back up your home
+first — the backup is the undo), office-holder answers
+bind person+office+currency and lead, and the evidence
+register ships inside the frozen app. MPL-2.0 Exhibit A
+headers now ride on every first-party Python source file.
+828 tests, conformance 14/14, QA fixture 31/31. PRE-TRIAL
+stands, and the Python executor remains a documented
+non-sandbox (host-user privileges) until the
+restricted-worker hardening lands.
 
 **Author:** Bryan L Buhrman.
 
@@ -258,7 +287,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 730 tests
+python -m unittest discover -s tests -v   # 828 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)

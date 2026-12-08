@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """C5 — Loop engine: 5 core loops + sub-loops, weighted pulse, jitter.
 
 Framework: RHI Mynd Working Framework v0.2, section 2 (C5). Sources:

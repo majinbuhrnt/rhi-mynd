@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Card catalog — Mynd's map of where knowledge lives (v1.0).
 
 The catalog is a registry of knowledge sources Mynd can consult
@@ -32,8 +35,10 @@ does not pre-decide it.
 Fetching goes through the S4 world interface only. When the
 owner enables the catalog (`catalog.enabled`, default off),
 catalog domains form the fetch allowlist; https, robots.txt,
-per-source rate limits, and research budgets are all enforced,
-and every denial is ledgered. Extraction is deterministic:
+per-source rate limits, and the per-ask fetch cap are all
+enforced, and every denial is ledgered. There is no daily
+fetch budget (B, 2026-12-04): counts are ledgered statistics,
+never denials. Extraction is deterministic:
 JSON-path specs for structured APIs, extractive sentence
 selection for RSS/text, CSV row claims for grapher data. No
 LLM is involved at any step.
@@ -73,8 +78,11 @@ from .shape import (
     attribution_persons,
     claim_date_stale,
     founding_years,
+    incumbent_bound,
+    is_definitional,
     lifespan_kind,
     numbers_agree,
+    office_tokens,
     persons_match,
     quantity_values as shape_quantity_values,
 )
@@ -179,6 +187,45 @@ _SEARCH_SCOPE_PHRASES = (
 _SEARCH_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._'-]*")
 
 
+def _protected_search_tokens(tokens: list) -> set:
+    """Indices of tokens forming capitalized entity spans
+    (v1.5.4): a capitalized span survives derivation even
+    when its words look like stopwords ("Today show",
+    "The Who"). A span is a run of capitalized tokens not
+    starting the question (or starting it with a second
+    capitalized token), plus one trailing lowercase token
+    when the span's head is itself a drop word ("Today"
+    + "show")."""
+    protected: set = set()
+
+    def capitalized(tok: str) -> bool:
+        return bool(tok) and tok[0].isupper()
+
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        starts_span = capitalized(tok) and (
+            i > 0
+            or (i + 1 < len(tokens) and capitalized(tokens[i + 1])))
+        if not starts_span:
+            i += 1
+            continue
+        j = i
+        while j < len(tokens) and capitalized(tokens[j]):
+            protected.add(j)
+            j += 1
+        # "Today show": the entity continues into a
+        # lowercase tail word when the head word alone
+        # would be dropped as a stopword.
+        if j < len(tokens) and tokens[i].lower() in _SEARCH_DROP:
+            tail = tokens[j].lower()
+            if tail.isalpha() and len(tail) >= 2:
+                protected.add(j)
+                j += 1
+        i = j
+    return protected
+
+
 def search_query(question: str, drop_keywords=()) -> str:
     """Derive search topic terms from a question.
 
@@ -187,22 +234,34 @@ def search_query(question: str, drop_keywords=()) -> str:
     from Wikipedia's top results live), then question/
     auxiliary/role words and the card's own routing
     keywords drop; remaining content tokens keep order and
-    casing, deduped, capped at 12. Falls back to the raw
-    question when nothing survives."""
+    casing, deduped, capped at 12. Capitalized entity
+    spans are protected from the drop (v1.5.4): "Today
+    show" and "The Who" are entities, not stopwords.
+    Falls back to the raw question when nothing survives."""
     text = str(question or "")
-    lowered = text.lower()
+    tokens = _SEARCH_WORD_RE.findall(text)
+    protected = _protected_search_tokens(tokens)
+    # Scope-phrase token sequences drop unless protected.
+    scope_drop: set = set()
+    lowered_tokens = [t.lower() for t in tokens]
     for phrase in _SEARCH_SCOPE_PHRASES:
-        lowered = lowered.replace(phrase, " ")
+        phrase_tokens = phrase.split()
+        span = len(phrase_tokens)
+        for i in range(len(tokens) - span + 1):
+            if lowered_tokens[i:i + span] == phrase_tokens:
+                scope_drop.update(range(i, i + span))
     drop = set(_SEARCH_DROP)
     for keyword in drop_keywords or ():
         drop |= set(tokenize(keyword))
-    # Tokenize the scope-stripped text but keep original
-    # casing for named entities.
     kept: list[str] = []
     seen: set = set()
-    for tok in _SEARCH_WORD_RE.findall(lowered):
+    for i, tok in enumerate(tokens):
         low = tok.lower()
-        if low in drop or low in seen:
+        if i in scope_drop and i not in protected:
+            continue
+        if low in seen:
+            continue
+        if low in drop and i not in protected:
             continue
         if len(low) < 2 and not any(ch.isdigit() for ch in low):
             continue
@@ -212,11 +271,7 @@ def search_query(question: str, drop_keywords=()) -> str:
             break
     if not kept:
         return " ".join(text.split())
-    # Restore casing for tokens that were capitalized in the
-    # original question (named entities search better cased
-    # on some APIs; harmless elsewhere).
-    original = {t.lower(): t for t in _SEARCH_WORD_RE.findall(text)}
-    return " ".join(original.get(t.lower(), t) for t in kept)
+    return " ".join(kept)
 
 
 _SEED_KEYWORD_DF: dict | None = None
@@ -1576,13 +1631,110 @@ def _extract_ai_chat(entry, spec, text, question, url) -> ExtractResult:
 
 _NEWS_TERMS = {"today", "latest", "news", "breaking",
                "headline", "headlines", "tonight", "yesterday"}
-_GUARANTEED_SHAPES = {"none", "person", "place"}
+_GUARANTEED_SHAPES = {"none", "person", "place",
+                      "definition", "quantity"}
+
+
+def _stem(token: str) -> str:
+    """Light stemming for news-intent matching: strip
+    possessives and common verb suffixes."""
+    tok = token.lower().rstrip("'")
+    if tok.endswith("'s"):
+        tok = tok[:-2]
+    for suffix in ("ing", "edly", "ed", "s", "es"):
+        if tok.endswith(suffix) and len(tok) > len(suffix) + 2:
+            return tok[:-len(suffix)]
+    return tok
+
+
+def _news_stems(question: str) -> set:
+    return {_stem(t) for t in tokenize(question)}
+
+
+def _asks_date_or_time(question: str) -> bool:
+    q = " ".join(str(question or "").lower().split())
+    return bool(re.search(
+        r"\btoday'?s date\b|\bwhat (?:day|date|time) is\b"
+        r"|\bdate today\b|\bwhat time is it\b", q))
+
+
+def _asks_etymology(question: str) -> bool:
+    q = " ".join(str(question or "").lower().split())
+    return bool(re.search(
+        r"\bword\b[^.]{0,40}\b(?:come from|origin|mean)"
+        r"|\betymology\b|\borigin of the word\b"
+        r"|\bwhere does the word\b", q))
+
+
+def _news_unlock(question: str, shape_info: dict) -> bool:
+    """News sources may route (v1.5.4 split): dated items
+    and current-events intent — happening/updates/right
+    now/last night/event-state/rate-action patterns with
+    light stemming. Etymology and date-asking questions
+    never unlock news on a stray "headline"/"today"."""
+    if _asks_date_or_time(question) or _asks_etymology(question):
+        return False
+    if shape_info.get("shape") == "dated_artifact":
+        return True
+    q = " ".join(str(question or "").lower().split())
+    tokens = set(tokenize(question))
+    stems = _news_stems(question)
+    phrases = ("right now", "going on", "last night",
+               "what happened", "updates on", "any updates",
+               "breaking news", "latest news", "rate cut",
+               "cut rates", "raised rates", "rate hike")
+    if any(p in q for p in phrases):
+        return True
+    if stems & {"happen", "update", "break"}:
+        return True
+    if tokens & {"latest", "tonight", "yesterday",
+                 "headline", "headlines"}:
+        return True
+    if "today" in tokens:
+        return True
+    if "news" in tokens and not _news_proper_noun(question):
+        return True
+    # Event-state: "is the port strike over", "has the
+    # shutdown ended".
+    if tokens & {"over", "ended", "finished"} and tokens & {
+            "is", "has", "did", "was"}:
+        return True
+    # Policy/rate actions: "did the Fed cut rates".
+    if tokens & {"cut", "raise", "raised", "hike", "hiked",
+                 "lower", "lowered"} and tokens & {
+            "rate", "rates", "interest"}:
+        return True
+    return False
+
+
+def _news_proper_noun(question: str) -> bool:
+    """ "Fox News" is a proper noun, not a news request:
+    "News" capitalized after another capitalized word."""
+    tokens = _SEARCH_WORD_RE.findall(str(question or ""))
+    for i, tok in enumerate(tokens):
+        if tok == "News" and i > 0 and tokens[i - 1][:1].isupper():
+            return True
+    return False
+
+
+def _withhold_guarantee(question: str, shape_info: dict) -> bool:
+    """The encyclopedia guarantee yields only to genuine
+    current-events intent (v1.5.4 split): dated items and
+    strong news phrasing. A stray news-adjacent token
+    (etymology "headline", "today's date") never revokes
+    the guaranteed reference slot."""
+    if _asks_date_or_time(question) or _asks_etymology(question):
+        return False
+    if shape_info.get("shape") == "dated_artifact":
+        return True
+    return _news_unlock(question, shape_info)
 
 
 def _news_eligible(question: str, shape_info: dict) -> bool:
-    if shape_info.get("shape") == "dated_artifact":
-        return True
-    return bool(set(tokenize(question)) & _NEWS_TERMS)
+    """Compatibility alias: news routing eligibility is
+    the unlock test. Guarantee withholding uses
+    _withhold_guarantee."""
+    return _news_unlock(question, shape_info)
 
 
 def route_score(entry: CatalogEntry, question: str, weight: float,
@@ -1596,7 +1748,10 @@ def route_score(entry: CatalogEntry, question: str, weight: float,
             keyword_hits.append(keyword)
     domain_hits = []
     for domain in entry.domains:
-        if set(tokenize(domain)) & q_tokens:
+        # Full domain-token subset (v1.5.4): a single shared
+        # token ("world", "computer") never fires a domain.
+        domain_tokens = set(tokenize(domain))
+        if domain_tokens and domain_tokens <= q_tokens:
             domain_hits.append(domain)
     base = 2.0 * len(keyword_hits) + 1.0 * len(domain_hits)
     if entry.general:
@@ -1608,7 +1763,7 @@ def route_score(entry: CatalogEntry, question: str, weight: float,
     eligible = True
     reason = ""
     if entry.category == "news" \
-            and not _news_eligible(question, shape_info):
+            and not _news_unlock(question, shape_info):
         eligible = False
         reason = "news_gated: not a dated/news-like question"
     return {"catalog_id": entry.id, "score": score,
@@ -1629,17 +1784,20 @@ def route(question: str, entries: list, weights: dict, top_k: int,
     top = scored[:top_k]
     # Guaranteed reference-search slot: wikipedia_search (or
     # the first general reference search entry) cannot be
-    # displaced on none/person/place/founding questions. The
-    # slot is additive: guaranteeing the encyclopedia must
-    # never evict a keyword-matched primary source (the
-    # per-ask fetch budget still bounds total fetches).
-    # News-like questions skip the guarantee: their route
-    # belongs to news sources.
+    # displaced on guaranteed-shape questions (none/person/
+    # place/definition/quantity/founding). The slot is
+    # additive: guaranteeing the encyclopedia must never
+    # evict a keyword-matched primary source. Genuine
+    # current-events questions skip the guarantee: their
+    # route belongs to news sources. The guaranteed slot
+    # fetches FIRST (v1.5.4) and is exempt from the per-ask
+    # fetch cap, so retries among other sources can never
+    # starve it.
     shape = shape_info.get("shape", "none")
     founding = shape == "date" \
         and shape_info.get("attribute") == "founding"
     if top_k >= 1 and (shape in _GUARANTEED_SHAPES or founding) \
-            and not _news_eligible(question, shape_info):
+            and not _withhold_guarantee(question, shape_info):
         guarantee = None
         for s in scored:
             if s["catalog_id"] == "wikipedia_search":
@@ -1654,14 +1812,20 @@ def route(question: str, entries: list, weights: dict, top_k: int,
                         and "{query}" in entry.url_template:
                     guarantee = s
                     break
-        if guarantee is not None and guarantee not in top:
-            guarantee = dict(guarantee)
-            guarantee["guaranteed"] = True
-            guarantee["reason"] = (
+        if guarantee is not None:
+            marked = dict(guarantee)
+            marked["guaranteed"] = True
+            marked["reason"] = (
                 "shape_guaranteed_reference: encyclopedia "
                 "search slot for this question shape")
-            top = top + [guarantee]
-            top.sort(key=lambda s: (-s["score"], s["catalog_id"]))
+            top = [marked if s["catalog_id"] == marked["catalog_id"]
+                   else s for s in top]
+            if all(s["catalog_id"] != marked["catalog_id"]
+                   for s in top):
+                top = top + [marked]
+            top.sort(key=lambda s: (
+                0 if s.get("guaranteed") else 1,
+                -s["score"], s["catalog_id"]))
     return top
 
 
@@ -1753,6 +1917,13 @@ def claim_relevant(claim_text: str, question: str) -> bool:
 # or named as ambiguous, and answers lead with the strongest
 # substantive claim instead of a title fragment.
 
+# Encyclopedia domains (v1.5.4 source-chain rule, mirrors
+# research._ENCYCLOPEDIA_DOMAINS): agreement with an
+# encyclopedia claim is one source chain, not independent
+# corroboration.
+_ENCYCLOPEDIA_DOMAINS = {"wikipedia.org", "wikidata.org",
+                         "wiktionary.org", "wikimedia.org"}
+
 TIER_RANK = {"primary_data": 0, "reference": 1, "scholarly": 1,
              "news": 2, "community": 3, "model": 4}
 _PROSE_PREDICATES = {"statement", "headline", "search result",
@@ -1795,6 +1966,34 @@ def _title_like(claim: dict) -> bool:
     return False
 
 
+_SEED_TERM_DF: dict | None = None
+
+
+def _seed_term_df() -> dict:
+    """Document frequency of terms across seed catalog
+    entry text (name, domains, keywords): the catalog's
+    own vocabulary, used as the rarity reference for
+    query-term relevance in _order_claims."""
+    global _SEED_TERM_DF
+    if _SEED_TERM_DF is None:
+        df: dict = {}
+        try:
+            entries = load_seed_entries()
+        except Exception:
+            entries = []
+        for entry in entries:
+            text = " ".join([
+                str(getattr(entry, "name", "") or ""),
+                " ".join(getattr(entry, "domains", []) or []),
+                " ".join(getattr(entry, "keywords", []) or []),
+                str(getattr(entry, "category", "") or ""),
+            ])
+            for tok in set(tokenize(text)):
+                df[tok] = df.get(tok, 0) + 1
+        _SEED_TERM_DF = df
+    return _SEED_TERM_DF
+
+
 def _order_claims(composed: list, question: str,
                   shape_info: dict | None = None,
                   semantic_sims: dict | None = None,
@@ -1815,6 +2014,25 @@ def _order_claims(composed: list, question: str,
     Shape gating happens before ordering and is untouched."""
     q_specific = {t for t in _content_tokens(question)
                   if t not in _GENERIC_TOKENS and len(t) >= 3}
+    # Rarest-term relevance (v1.5.4 live gate): the query
+    # term rarest across the seed catalog's own vocabulary
+    # is the discriminating topic term ("climate" in
+    # "government dataset climate data" — no seed entry
+    # description carries it, while "data" is everywhere).
+    # A lead missing the rarest term is off-topic even
+    # when it overlaps common terms, so claims carrying a
+    # rarest term rank ahead. Rarity is measured on the
+    # catalog corpus, not the composed set, where common
+    # terms can tie by accident.
+    _seed_df = _seed_term_df()
+    _rarest: set = set()
+    if q_specific:
+        _min_df = min(_seed_df.get(t, 0) for t in q_specific)
+        _rarest = {t for t in q_specific
+                   if _seed_df.get(t, 0) == _min_df}
+        if not any(set(tokenize(c["text"])) & _rarest
+                   for c in composed):
+            _rarest = set()
     status_weight = {"corroborated": 2.0, "single_source": 1.0,
                      "contested": 0.0}
     tier_weight = {0: 0.5, 1: 0.35, 2: 0.15, 3: 0.05, 4: 0.0}
@@ -1826,6 +2044,8 @@ def _order_claims(composed: list, question: str,
         value = (status_weight.get(claim["corroboration"], 0.0)
                  + 0.3 * overlap + 0.02 * min(novel, 5)
                  + tier_weight.get(TIER_RANK.get(claim["tier"], 3), 0.0))
+        if _rarest and (tokens & _rarest):
+            value += 0.75
         # Structured field renderings (a capital, a figure, a
         # formula from a data API) are denser answers than
         # prose that discusses the topic.
@@ -1835,6 +2055,31 @@ def _order_claims(composed: list, question: str,
         if shape_info is not None and _shape_assignment(
                 shape_info, claim):
             value += 0.75
+        # Incumbent binding (v1.5.4): a claim binding
+        # person + office + currency ("the 47th and
+        # current president") is the answer to an
+        # office-holder question and leads, ahead of
+        # generic office descriptions.
+        if shape_info is not None \
+                and shape_info.get("shape") == "person" \
+                and incumbent_bound(shape_info, claim["text"]):
+            value += 1.5
+        # Definition summary (v1.5.4): a definition answer
+        # leads with its one-sentence definition ("X is a
+        # measure of ..."), ahead of topical discussion.
+        # An exact-subject definition outranks a list or
+        # index page defining its own scope ("List of
+        # national birds" led over the definition of
+        # national bird, v1.5.4 live gate).
+        if shape_info is not None \
+                and shape_info.get("shape") == "definition":
+            _entity = set(shape_info.get("entity_tokens") or [])
+            _subject = set(tokenize(
+                claim.get("subject", "") or ""))
+            if _entity and _subject == _entity:
+                value += 2.0
+            elif is_definitional(shape_info, claim["text"]):
+                value += 1.0
         if semantic_weight and semantic_sims:
             value += semantic_weight * max(
                 0.0, semantic_sims.get(claim["hash"], 0.0))
@@ -1876,7 +2121,7 @@ def _shape_assignment(shape_info: dict, claim: dict):
         if shape_info.get("attribute") == "founding":
             return founding_years(text, predicate, value)
         return {v for v in shape_attribute_values(shape_info, text)
-                if re.fullmatch(r"\d{4}(-\d\d-\d\d)?", v)}
+                if re.fullmatch(r"-?\d{1,4}(-\d\d-\d\d)?", v)}
     if shape == "quantity":
         return shape_quantity_values(shape_info, text, value,
                                      predicate, subject)
@@ -1916,6 +2161,10 @@ def _place_assignment(shape_info: dict, claim: dict) -> set:
             # Appositive form: "Its capital, largest city and
             # main cultural centre is Paris."
             rf"\bcapital\b[^.]{{0,60}}?\bis\s+({span_re})",
+            # Negated form asserts the but-value: "the
+            # capital is not Paris but Lyon" assigns Lyon.
+            rf"\bcapital\b[^.]{{0,80}}?\bis\s+not\s+"
+            rf"(?:{span_re})\s+but\s+({span_re})",
         )
         for pattern in patterns:
             for m in re.finditer(pattern, text):
@@ -2372,15 +2621,24 @@ class CatalogOrgan:
 
     def _admit_fetch(self, entry: CatalogEntry, url: str,
                      triggered_by: int | None, ask_state: dict) -> str | None:
-        """Budget + rate-limit admission shared by GET fetches and
-        ai_service POSTs. Returns a denial reason or None."""
-        if ask_state["fetches"] >= int(self.config.get("max_fetches_per_ask", 6)):
+        """Per-ask cap + rate-limit admission shared by GET
+        fetches and ai_service POSTs. Returns a denial
+        reason or None.
+
+        There is NO daily fetch budget (B, 2026-12-04:
+        "shouldnt be a budget"): interactive questions are
+        never denied for a day count. Fetch counts stay
+        ledgered (fetches_today is a statistic, not a
+        gate); background pacing lives in the research
+        pulse's per-pulse cap and per-goal backoff. The
+        guaranteed reference slot is exempt from the
+        per-ask cap (v1.5.4): it fetches first and retries
+        elsewhere cannot starve it."""
+        is_guaranteed = entry.id == ask_state.get("guaranteed_id")
+        if not is_guaranteed and ask_state["fetches"] >= int(
+                self.config.get("max_fetches_per_ask", 6)):
             self._deny(entry, url, "budget_ask", triggered_by)
             return "budget_ask"
-        day_limit = int(self.research.config.get("max_fetches_per_day", 20))
-        if self._fetches_today() >= day_limit:
-            self._deny(entry, url, "budget_day", triggered_by)
-            return "budget_day"
         last = self._last_fetch.get(entry.id)
         # Hops of one logical query (dependency, follow) share the
         # entry's rate-limit slot: the limit spaces separate
@@ -2438,9 +2696,10 @@ class CatalogOrgan:
         transient failures (v1.5.3). Returns
         (text|None, denial_reason|None).
 
-        Each attempt is admitted separately (per-ask and
-        daily budgets count attempts honestly) and ledgered
-        as its own catalog_fetch with an attempt number.
+        Each attempt is admitted separately (the per-ask
+        cap counts attempts honestly; there is no daily
+        budget) and ledgered as its own catalog_fetch with
+        an attempt number.
         Retry-After on 429 is respected up to the configured
         cap; other transients wait the configured backoff.
         Never raises (v1.5.2): fetch-layer exceptions are
@@ -2933,6 +3192,23 @@ class CatalogOrgan:
             record["standings"] = standings_info
             if standings_claims:
                 claims = standings_claims + claims
+        # Ingest shape-answering claims last (v1.5.4 live
+        # gate): every ingest runs a pulse that can prune,
+        # so the claims that answer the question should
+        # face the fewest subsequent pulses before
+        # evaluation. Stable within each group.
+        try:
+            _shape = classify_shape(question)
+            if _shape.get("shape") != "none":
+                claims = sorted(
+                    claims,
+                    key=lambda c: claim_answers_shape(
+                        _shape, c.get("text", ""),
+                        subject=c.get("subject", ""),
+                        predicate=c.get("predicate", ""),
+                        value=c.get("value", "")))
+        except Exception:
+            pass
         ingested = self._ingest_claims(claims, entry, url, goal_id)
         record["claims"] = len(ingested)
         return ingested, record, text
@@ -2965,11 +3241,32 @@ class CatalogOrgan:
                 "shape": shape_info.get("shape")}
 
         def _answers(claim):
-            return claim_answers_shape(
-                shape_info, claim.get("text", ""),
-                subject=claim.get("subject", ""),
-                predicate=claim.get("predicate", ""),
-                value=claim.get("value", ""))
+            if not claim_answers_shape(
+                    shape_info, claim.get("text", ""),
+                    subject=claim.get("subject", ""),
+                    predicate=claim.get("predicate", ""),
+                    value=claim.get("value", "")):
+                return False
+            # Definition summary follow (v1.5.4): a topical
+            # snippet is not a definition. The follow runs
+            # until a definitional sentence is in hand, so
+            # the answer can lead with the summary.
+            if shape_info.get("shape") == "definition":
+                return is_definitional(
+                    shape_info, claim.get("text", ""))
+            # Office-holder currency (v1.5.4 gate): a
+            # "current president" question is not answered
+            # by an office description that happens to bind
+            # a person somewhere. The follow runs until a
+            # claim binds person + office + currency.
+            if shape_info.get("shape") == "person" \
+                    and office_tokens(shape_info):
+                q_low = str(shape_info.get(
+                    "question", "")).lower()
+                if "current" in q_low or "incumbent" in q_low:
+                    return incumbent_bound(
+                        shape_info, claim.get("text", ""))
+            return True
 
         if any(_answers(c) for c in extracted.claims):
             info["outcome"] = "snippet_answers"
@@ -2995,8 +3292,39 @@ class CatalogOrgan:
             return (-overlap, len(title), title)
 
         titles.sort(key=_title_key)
+        # Office-holder questions (v1.5.4 gate): the office
+        # page ("President of the United States") carries
+        # the incumbent sentence; the bare office word
+        # ("President") and parenthetical namesakes
+        # ("President (band)") do not. Rank office-of-place
+        # titles first in search order, skip parenthetical
+        # titles while office titles exist, and try up to
+        # three so the incumbent page is reached.
+        max_titles = 2
+        offices = office_tokens(shape_info)
+        if shape_info.get("shape") == "person" and offices:
+            def _office_rank(title):
+                low = title.lower()
+                for office in offices:
+                    if low.startswith(office + " of "):
+                        return 0
+                if low in offices:
+                    return 1
+                if "(" in title:
+                    return 3
+                return 2
+            search_order = {t: i for i, t in enumerate(
+                [c.get("subject", "")
+                 for c in extracted.claims])}
+            titles.sort(key=lambda t: (
+                _office_rank(t),
+                search_order.get(t, len(search_order))))
+            if any(_office_rank(t) == 0 for t in titles):
+                titles = [t for t in titles
+                          if _office_rank(t) < 3]
+            max_titles = 3
         claims = []
-        for title in titles[:2]:
+        for title in titles[:max_titles]:
             # Full intro extract, not the REST summary: the
             # summary truncates to the first sentences and
             # drops the founding sentence this follow exists
@@ -3035,12 +3363,43 @@ class CatalogOrgan:
                 if claim_answers_shape(
                     shape_info, f"{title}: {s}", subject=title,
                     predicate="summary", value=s)]
+            # Office+currency: the incumbent-binding
+            # sentence is the answer; an earlier sentence
+            # that merely passes the person gate (a
+            # historical aside) must not be chosen over it.
+            if shape_info.get("shape") == "person" \
+                    and office_tokens(shape_info):
+                answering.sort(key=lambda s: not incumbent_bound(
+                    shape_info, f"{title}: {s}"))
+            if shape_info.get("shape") == "definition":
+                answering.sort(key=lambda s: not is_definitional(
+                    shape_info, s))
             chosen = []
-            if sentences:
-                chosen.append(sentences[0])
-            for sentence in answering[:1]:
-                if sentence not in chosen:
-                    chosen.append(sentence)
+            if shape_info.get("shape") == "definition" and answering:
+                # The summary is the strongest definitional
+                # sentence (most novel content), not a weak
+                # opener ("X is a scientific concept").
+                entity = set(shape_info.get("entity_tokens") or [])
+                definitional = [s for s in answering
+                                if is_definitional(shape_info, s)]
+                pool = definitional or answering
+                best = max(pool, key=lambda s: (
+                    len({t for t in tokenize(s)
+                         if t not in entity and len(t) >= 3}),
+                    -pool.index(s)))
+                chosen = [best]
+            else:
+                # The answering sentence alone (the claim
+                # text carries the page title as its prefix,
+                # binding the entity): lead+answering pairs
+                # are longer, and a longer claim can be
+                # pruned by its own ingest pulse before it
+                # ever answers (claim_lost, found at the
+                # v1.5.4 gate on the US president follow).
+                if answering:
+                    chosen = answering[:1]
+                elif sentences:
+                    chosen = sentences[:1]
             if not chosen:
                 chosen = sentences[:2]
             claim_text = f"{title}: " + " ".join(chosen)
@@ -3050,7 +3409,18 @@ class CatalogOrgan:
             info["outcome"] = "parsed"
             info["title"] = title
             if _answers(claim):
-                break
+                # Office+currency questions fetch every
+                # office title even after the first binds:
+                # with no country named, several incumbents
+                # may bind, and the ambiguity must be
+                # surfaced, not settled by fetch order.
+                q_low = str(shape_info.get(
+                    "question", "")).lower()
+                if not (shape_info.get("shape") == "person"
+                        and office_tokens(shape_info)
+                        and ("current" in q_low
+                             or "incumbent" in q_low)):
+                    break
         if claims and info["outcome"] == "not_attempted":
             info["outcome"] = "parsed"
         if not claims and info["outcome"] == "not_attempted":
@@ -3334,6 +3704,12 @@ class CatalogOrgan:
                 "shape": shape_info["shape"],
                 "triggered_by": triggered_by,
             })
+        # Guaranteed slot first (route() orders it first):
+        # mark it so _admit_fetch exempts it from the
+        # per-ask cap.
+        ask_state["guaranteed_id"] = next(
+            (r["catalog_id"] for r in routes if r.get("guaranteed")),
+            None)
         all_claims: list = []
         route_records = []
         for route_row in routes:
@@ -3490,9 +3866,15 @@ class CatalogOrgan:
             for ambiguity in ambiguities[:1]:
                 labels = "; ".join(
                     c["label"] for c in ambiguity["candidates"])
-                parts.append(
-                    "Two different entities share this name: "
-                    f"{labels}.")
+                if ambiguity.get("kind") == "office_unspecified":
+                    parts.append(
+                        "That depends on the country — the "
+                        "question doesn't name one, and more "
+                        f"than one office matches: {labels}.")
+                else:
+                    parts.append(
+                        "Two different entities share this "
+                        f"name: {labels}.")
             for disagreement in disagreements[:1]:
                 sides = "; ".join(
                     f"{s['value']} ({s['source_name']})"
@@ -3571,6 +3953,109 @@ class CatalogOrgan:
                 ambiguity_attributes, contested_hashes)
             return (kept, demoted, ambiguities, entity_notes,
                     ambiguity_attributes, contested_hashes)
+        # Office ambiguity (v1.5.4 gate): "who is the
+        # current president" names no country. Incumbent-
+        # bound claims for different offices (President of
+        # the United States, President of Ireland, ...) are
+        # each true of their own office — leading with
+        # whichever fetched first would be sourced-but-
+        # wrong for the asker's country. Surface the
+        # ambiguity with every bound incumbent named; when
+        # the question does name the place, prefer that
+        # office and demote the others to related material.
+        if shape == "person" and office_tokens(shape_info):
+            bound = [c for c in claims
+                     if incumbent_bound(shape_info,
+                                        c.get("text", ""))]
+            by_subject: dict = {}
+            for claim in bound:
+                by_subject.setdefault(
+                    claim.get("subject") or "", []).append(claim)
+            if len(by_subject) >= 2:
+                q_tokens = set(tokenize(question or ""))
+                office_words = set()
+                for office in office_tokens(shape_info):
+                    office_words |= set(tokenize(office))
+                matched = []
+                for subject in by_subject:
+                    distinguishing = (
+                        set(tokenize(subject))
+                        - office_words
+                        - {"the", "of", "and"})
+                    if distinguishing and \
+                            distinguishing <= q_tokens:
+                        matched.append(subject)
+                if len(matched) == 1:
+                    keep_subject = matched[0]
+                    kept = []
+                    for claim in claims:
+                        if claim in bound and \
+                                claim.get("subject") != keep_subject:
+                            demoted.append((
+                                claim,
+                                "a different office than the "
+                                f"one asked about "
+                                f"({claim.get('subject')})"))
+                        else:
+                            kept.append(claim)
+                    self.mind.ledger.append(
+                        "catalog_entity_disambiguation", {
+                            "question": question,
+                            "action": "prefer_named_office",
+                            "kept_subject": keep_subject,
+                            "demoted_subjects": sorted(
+                                s for s in by_subject
+                                if s != keep_subject),
+                            "triggered_by": triggered_by,
+                        })
+                    return (kept, demoted, ambiguities,
+                            entity_notes, ambiguity_attributes,
+                            contested_hashes)
+                candidates = []
+                for subject, supporters in by_subject.items():
+                    persons = []
+                    for claim in supporters:
+                        for record in attribution_persons(
+                                shape_info,
+                                claim.get("text", ""),
+                                claim.get("subject", ""),
+                                claim.get("predicate", ""),
+                                claim.get("value", "")):
+                            if record["display"] not in persons:
+                                persons.append(record["display"])
+                    label = subject
+                    if persons:
+                        label = f"{subject}: {persons[0]}"
+                    candidates.append({
+                        "label": label,
+                        "sources": sorted(
+                            {c["source_name"]
+                             for c in supporters}),
+                        "catalog_ids": sorted(
+                            {c["catalog_id"]
+                             for c in supporters}),
+                    })
+                ambiguities.append({
+                    "entity": " ".join(
+                        sorted(office_tokens(shape_info))),
+                    "attribute": shape_info.get("attribute")
+                    or shape,
+                    "kind": "office_unspecified",
+                    "candidates": candidates,
+                })
+                ambiguity_attributes.add(
+                    shape_info.get("attribute") or shape)
+                self.mind.ledger.append("catalog_ambiguity", {
+                    "question": question,
+                    "entity": ambiguities[-1]["entity"],
+                    "attribute": ambiguities[-1]["attribute"],
+                    "kind": "office_unspecified",
+                    "candidates": candidates,
+                    "triggered_by": triggered_by,
+                })
+                return (claims, demoted, ambiguities,
+                        entity_notes, ambiguity_attributes,
+                        contested_hashes)
         # General path: same-name entities distinguished only
         # by a parenthetical qualifier ("Pride & Prejudice
         # (2005 film)" vs the unqualified book; "Mercury
@@ -3827,10 +4312,22 @@ class CatalogOrgan:
             domains = {registrable_domain(c["url"]) for c in group}
             # AI agreement never corroborates: corroboration at
             # answer level needs two independent NON-model domains.
+            # Source-chain rule (v1.5.4): an encyclopedia
+            # claim and the source it cites are one chain —
+            # agreement between them is not corroboration.
+            # Corroboration needs two independent
+            # non-encyclopedia, non-model domains.
             non_model_domains = {
                 registrable_domain(c["url"]) for c in group
                 if c.get("tier") != "model"}
-            corroborated = len(non_model_domains) >= 2 and len(clusters) == 1
+            independent_domains = {
+                registrable_domain(c["url"]) for c in group
+                if c.get("tier") != "model"
+                and registrable_domain(c["url"])
+                not in _ENCYCLOPEDIA_DOMAINS}
+            corroborated = len(non_model_domains) >= 2 \
+                and len(independent_domains) >= 2 \
+                and len(clusters) == 1
             # Prose predicates (summary/statement/headline)
             # carry sentences as values: different sentences
             # about one subject are different wording, not a

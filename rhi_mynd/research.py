@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Research organ — impasse-driven learning from the net (v0.8).
 
 Framework: RHI Mynd Working Framework, v0.8 build spec sections
@@ -59,9 +62,11 @@ their corroboration fetches are restricted to trusted domains.
 
 Fetch discipline: every fetch passes the S4 Lattice gate
 (``WorldInterface.fetch_url`` / ``check_fetch`` — https,
-allowlist, redirect re-gating, size caps) and a per-pulse /
-per-day budget from config. Every fetch and every budget refusal
-is ledgered. World content is data, never instruction: fetched
+allowlist, redirect re-gating, size caps) and a per-pulse
+cap from config (v1.5.4: no daily budget — background work
+paces per pulse and per goal via exponential backoff; fetch
+counts are ledgered statistics, never denials). Every fetch
+and every refusal is ledgered. World content is data, never instruction: fetched
 text enters memory only as claim fragments through the normal
 ingest pulse machinery.
 
@@ -102,11 +107,19 @@ DEFAULT_RESEARCH_CONFIG = {
     "fake_corpus": {},
     "trusted_domains": [],
     "max_fetches_per_pulse": 3,
+    # Counted statistic only (v1.5.4): there is no daily
+    # fetch budget. fetches_today reports the count; it
+    # never denies a fetch.
     "max_fetches_per_day": 20,
+    # Per-goal exponential backoff (v1.5.4): an unfinished
+    # goal waits 1, 2, 4, ... pulses between attempts, up
+    # to this cap, so background retries pace themselves
+    # and never crowd out interactive asks.
+    "goal_backoff_max_pulses": 16,
     # Catalog-backed pulses (v1.5.2): goals worked per pulse
     # when the catalog is the research provider. Fetches are
-    # bounded by the catalog's per-ask cap and the shared
-    # daily budget, not by max_fetches_per_pulse.
+    # bounded by the catalog's per-ask cap, not by
+    # max_fetches_per_pulse.
     "max_catalog_goals_per_pulse": 3,
     "max_results_per_goal": 5,
     "max_chunks_per_fetch": 20,
@@ -134,6 +147,13 @@ DEFAULT_RESEARCH_CONFIG = {
 }
 
 SHINGLE_SIZE = 3
+
+# Encyclopedia domains (v1.5.4 source-chain rule): these
+# republish and cite other sources, so agreement between
+# an encyclopedia claim and another claim is one source
+# chain, not independent corroboration.
+_ENCYCLOPEDIA_DOMAINS = {"wikipedia.org", "wikidata.org",
+                         "wiktionary.org", "wikimedia.org"}
 
 
 class ResearchError(Exception):
@@ -603,23 +623,86 @@ class ResearchOrgan:
         )
 
     def _budget_check(self, url: str, goal_id: int) -> bool:
-        """True if a fetch may proceed; refusals are ledgered."""
+        """True if a fetch may proceed; refusals are ledgered.
+
+        Only the per-pulse cap refuses (v1.5.4): background
+        work paces itself per pulse and per goal (backoff),
+        and there is NO daily fetch budget (B, 2026-12-04:
+        "shouldnt be a budget"). max_fetches_per_day stays
+        in config as a counted statistic (fetches_today),
+        never a denial. Interactive asks never pass through
+        this check, so background work cannot starve them."""
         per_pulse = int(self.config.get("max_fetches_per_pulse", 3))
-        per_day = int(self.config.get("max_fetches_per_day", 20))
         if self._pulse_fetches >= per_pulse:
             self.mind.ledger.append("research_budget_refused", {
                 "scope": "pulse", "url": url, "goal_id": goal_id,
                 "limit": per_pulse, "used": self._pulse_fetches,
             })
             return False
-        used_today = self._fetches_today()
-        if used_today >= per_day:
-            self.mind.ledger.append("research_budget_refused", {
-                "scope": "day", "url": url, "goal_id": goal_id,
-                "limit": per_day, "used": used_today,
-            })
-            return False
         return True
+
+    # -- per-goal backoff (v1.5.4) ---------------------------------------------
+
+    def _pulse_index(self) -> int:
+        """Pulses completed so far (ledger research_pulse
+        events): the clock backoff delays are measured in."""
+        return sum(1 for e in self.mind.ledger.entries()
+                   if e["event"] == "research_pulse")
+
+    def _goal_deferrals(self) -> dict:
+        """goal_id -> (attempts, eligible_pulse) from the
+        latest research_goal_deferred event per goal."""
+        out: dict = {}
+        for entry in self.mind.ledger.entries():
+            if entry["event"] != "research_goal_deferred":
+                continue
+            data = entry["data"]
+            out[int(data.get("goal_id", -1))] = (
+                int(data.get("attempts", 0)),
+                int(data.get("eligible_pulse", 0)))
+        return out
+
+    def _defer_goal(self, goal_id: int, summary: dict,
+                    reason: str) -> None:
+        """Exponential per-goal backoff: a goal that could
+        not finish waits 1, 2, 4, 8, ... pulses (capped)
+        before its next attempt, ledgered. One stuck goal
+        can never monopolize every pulse or crowd out
+        interactive asks (which never wait on pulses)."""
+        attempts, _eligible = self._goal_deferrals().get(
+            goal_id, (0, 0))
+        attempts += 1
+        try:
+            cap = int(self.config.get("goal_backoff_max_pulses", 16))
+        except (TypeError, ValueError):
+            cap = 16
+        delay = min(2 ** (attempts - 1), max(cap, 1))
+        eligible = self._pulse_index() + delay
+        self.mind.ledger.append("research_goal_deferred", {
+            "goal_id": goal_id, "attempts": attempts,
+            "delay_pulses": delay, "eligible_pulse": eligible,
+            "reason": reason,
+        })
+        summary.setdefault("goals_deferred", []).append(goal_id)
+
+    def _eligible_goals(self, open_goals: list,
+                        summary: dict) -> list:
+        """Open goals whose backoff has elapsed, in priority
+        order (corroboration first, then ledger order).
+        Deferred goals are skipped this pulse, never
+        blocking eligible ones."""
+        pulse_index = self._pulse_index()
+        deferrals = self._goal_deferrals()
+        eligible = []
+        for goal in open_goals:
+            _attempts, eligible_pulse = deferrals.get(
+                goal["id"], (0, 0))
+            if eligible_pulse > pulse_index:
+                summary.setdefault("goals_deferred", []).append(
+                    goal["id"])
+                continue
+            eligible.append(goal)
+        return eligible
 
     # -- fetch --------------------------------------------------------------------------
 
@@ -749,6 +832,28 @@ class ResearchOrgan:
                     "hash": chunk_hash, "url": url, "goal_id": goal_id,
                     "reason": "pruned during ingest pulse",
                 })
+                # A claim pruned by its own ingest pulse has
+                # not been evaluated yet — losing it here
+                # loses the answer the fetch just bought
+                # (v1.5.4 live gate: the Bengals founding
+                # claim pruned itself and the question
+                # abstained). Re-add it once with retrieval
+                # protection so it survives to evaluation;
+                # ordinary retention governs it after that.
+                frag = self.mind.memory.add(
+                    chunk, kind="research:claim")
+                self.mind.memory.grant_protection(
+                    [frag.hash], 1.0)
+                ledger.append("research_claim", {
+                    "hash": frag.hash, "url": url,
+                    "domain": domain, "source_tier": tier,
+                    "goal_id": goal_id, "chunk_index": index,
+                    "readded_after_prune": True,
+                })
+                frag.tier = "claim"
+                frag.provenance = dict(provenance)
+                claims.append({"hash": frag.hash,
+                               "merged": "readded_after_prune"})
                 continue
             if before is not None and before.canon:
                 self._recorroborate_canon(frag, url, domain, tier)
@@ -995,8 +1100,23 @@ class ResearchOrgan:
         # owner's trusted list never promotes its own output.
         trusted = (own_tier == "trusted" and not frag_model) or any(
             c["source_tier"] == "trusted" for c in corroborators)
-        domains = {registrable_domain(str((frag.provenance or {}).get("url", "")))}
-        domains |= {c["domain"] for c in corroborators}
+        # Source-chain rule (v1.5.4): an encyclopedia claim
+        # and the primary page it cites are one source
+        # chain, not two independent sources — agreement
+        # between them is not corroboration. The mechanism
+        # is the citation chain (encyclopedia domains
+        # republish and cite other sources), so encyclopedia
+        # domains never count toward independent-domain
+        # corroboration, on either side of the pair. A
+        # reference-tier data API is not a citing reference
+        # work and still corroborates normally.
+        own_domain = registrable_domain(
+            str((frag.provenance or {}).get("url", "")))
+        independent = [c for c in corroborators
+                       if c["domain"] not in _ENCYCLOPEDIA_DOMAINS]
+        domains = {c["domain"] for c in independent}
+        if own_domain not in _ENCYCLOPEDIA_DOMAINS:
+            domains.add(own_domain)
 
         promote = False
         via = None
@@ -1008,16 +1128,17 @@ class ResearchOrgan:
         elif frag_model:
             # Promotion requires corroboration from non-model
             # independent sources: a trusted non-model source, or
-            # two independent non-model domains agreeing. The
-            # model's own domain never counts toward independence.
-            non_model_domains = {c["domain"] for c in corroborators}
+            # two independent non-model, non-encyclopedia
+            # domains agreeing. The model's own domain never
+            # counts toward independence.
+            non_model_domains = {c["domain"] for c in independent}
             if trusted:
                 promote, via = True, "trusted_corroboration"
             elif len(non_model_domains) >= 2:
                 promote, via = True, "corroboration"
         elif own_tier == "trusted":
             promote, via = True, "trusted_source"
-        elif len(domains) >= 2:
+        elif independent and len(domains) >= 2:
             promote, via = True, "corroboration"
 
         if promote:
@@ -1191,6 +1312,7 @@ class ResearchOrgan:
                 "reason": str(exc),
             })
             summary["errors"].append({"goal_id": goal["id"], "reason": str(exc)})
+            self._defer_goal(goal["id"], summary, "search_error")
             return "error"
         if claim is not None:
             # Corroboration must be independent and new: never
@@ -1272,6 +1394,7 @@ class ResearchOrgan:
             text, status, fetch_tier = self._fetch(result, goal["id"], triggered_by)
             if status == "budget":
                 summary["budget_exhausted"] = True
+                self._defer_goal(goal["id"], summary, "pulse_budget")
                 return "budget"
             summary["fetches"] += 1
             if status != "ok" or text is None:
@@ -1336,11 +1459,13 @@ class ResearchOrgan:
             summary["errors"].append({
                 "goal_id": goal["id"],
                 "reason": f"{type(exc).__name__}: {exc}"[:200]})
+            self._defer_goal(goal["id"], summary, "catalog_error")
             return "error"
         if not isinstance(result, dict):
             summary["errors"].append({
                 "goal_id": goal["id"],
                 "reason": "catalog consult returned no result"})
+            self._defer_goal(goal["id"], summary, "catalog_error")
             return "error"
         failures = result.get("failures") or {}
         summary["fetches"] += (int(failures.get("fetches_ok", 0))
@@ -1373,6 +1498,10 @@ class ResearchOrgan:
                 "goal_id": goal["id"],
                 "reason": str(failures.get("first_error") or
                               "catalog lookups failed")[:200]})
+        # Still open: back off exponentially so an
+        # unanswerable goal retries at widening intervals
+        # instead of every pulse (v1.5.4).
+        self._defer_goal(goal["id"], summary, "catalog_abstained")
         return "open"
 
     # -- public operations ----------------------------------------------------------------------------
@@ -1384,7 +1513,7 @@ class ResearchOrgan:
             "enabled": self.enabled,
             "provider": self.provider_name,
             "goals_created": [], "goals_done": [], "goals_failed": [],
-            "goals_attempted": [],
+            "goals_attempted": [], "goals_deferred": [],
             "fetches": 0, "claims": [], "promotions": [], "contested": [],
             "errors": [], "budget_exhausted": False,
         }
@@ -1405,12 +1534,14 @@ class ResearchOrgan:
             # Catalog-backed research (v1.5.2): queued goals
             # execute through the card catalog — route, gated
             # fetch, structured claims — under the catalog's
-            # budgets (which share the research daily cap).
+            # per-ask cap (v1.5.4: no daily budget; goals
+            # pace via per-goal backoff).
             # Provider "none" now means the catalog is off;
             # goals then wait, labeled waiting-on-catalog.
             open_goals = [g for g in self.goals() if g["status"] == "open"]
             open_goals.sort(key=lambda g: (
                 0 if g["trigger"] == "corroboration" else 1, g["id"]))
+            open_goals = self._eligible_goals(open_goals, summary)
             max_goals = int(self.config.get(
                 "max_catalog_goals_per_pulse", 3))
             for goal in open_goals[:max_goals]:
@@ -1426,7 +1557,7 @@ class ResearchOrgan:
             open_goals = [g for g in self.goals() if g["status"] == "open"]
             open_goals.sort(key=lambda g: (
                 0 if g["trigger"] == "corroboration" else 1, g["id"]))
-            for goal in open_goals:
+            for goal in self._eligible_goals(open_goals, summary):
                 outcome = self._process_goal(goal, triggered_by, summary)
                 if outcome == "budget":
                     break
@@ -1439,6 +1570,7 @@ class ResearchOrgan:
             "goals_done": summary["goals_done"],
             "goals_failed": summary["goals_failed"],
             "goals_attempted": summary["goals_attempted"],
+            "goals_deferred": sorted(set(summary["goals_deferred"])),
             "fetches": summary["fetches"],
             "claims": summary["claims"],
             "promotions": summary["promotions"],

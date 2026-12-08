@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """RHI Mynd core assembly — Stage C (C9 orchestrator).
 
 Wires the full Stage C brain into one pulse cycle:
@@ -612,6 +615,10 @@ class RhiMynd:
             for g in snapshot.get("goals", [])
         ]
         mind.soar._next_goal_id = int(snapshot.get("next_goal_id", 1))
+        # Goal hygiene (v1.5.4): a restored snapshot must not
+        # resurrect duplicate active goals (normalized
+        # kind+target; earliest kept).
+        mind.soar.dedupe_goals()
         # Restore open impasses (v1.4.0). Pre-v1.4.0 savepoints
         # lack the field: reconstruct from the ledger instead, so
         # an impasse open at save time is not re-emitted.

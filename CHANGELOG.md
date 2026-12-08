@@ -1,5 +1,112 @@
 # Changelog
 
+## 1.5.4 — 2026-12-07
+
+- Security-first release answering two independent outside
+  audits of v1.5.3 (Claude's three-packet review and Ryan's
+  Weaver GPT audit, both verified claim-by-claim by execution
+  on 2026-12-04). The organizing fix: guarantees were stated
+  at label level and checked by token presence, not
+  mechanism. A claims-versus-enforcement test suite is now a
+  release gate — every stated guarantee maps to an
+  adversarial test the label-level check accepts and the
+  mechanism must reject.
+  - **Face hardening (live-confirmed CSRF + DNS rebinding).**
+    Host allowlist on every request; Origin check on POSTs;
+    `Content-Type: application/json` enforced (415); a token
+    is always generated and required on every mutating route
+    including loopback (header or HttpOnly SameSite cookie;
+    query tokens never authorize API calls); GET status
+    stays loopback-readable after the Host check;
+    Referrer-Policy no-referrer; citation href scheme
+    allowlist (http/https only); deep-JSON RecursionError
+    caught; socket timeouts.
+  - **Commitments registry.** Mechanical commitments must
+    name an enforcement hook from a registry of real,
+    tested callables; unknown names are rejected at edit
+    and demoted (ledgered) if hand-edited into the register.
+    Capability lines are state-gated: no unconditional
+    cite-or-abstain/swarm claims. Soul load hash-compares
+    the register against the last ledgered hash and appends
+    `soul_commitment_external` on mismatch — hand edits are
+    detected and ledgered, making the ledger-completeness
+    guarantee true by mechanism.
+  - **Ledger integrity (RHI-AUD-001).** `verify()` checks
+    the head anchor whenever an anchor exists, even with
+    zero entries: an emptied or deleted ledger now verifies
+    False and appends fail closed instead of silently
+    restarting. Brand-new ledgers still verify as genesis.
+  - **Trigger authentication (RHI-AUD-002).** A
+    `triggered_by` seq must resolve to an existing ledger
+    entry of an authorizing kind; binding triggers
+    (`tool_request` etc.) authorize only their recorded
+    tool+args hash, so replay against a different action
+    denies. A made-up seq (999999) no longer writes.
+  - **Pruning invariant** (adopted from the DREAMS sieve):
+    retention decay and consolidation pruning never remove
+    ledger evidence needed to verify a surviving claim —
+    stated in SOUL.md and pinned by an adversarial test.
+  - **No fetch budget** (B's ruling): the daily fetch
+    budget denial is deleted. Interactive questions are
+    never budget-denied; background goal retries back off
+    exponentially per goal and cannot starve interactive
+    asks; per-host politeness and per-ask caps remain, and
+    counts stay ledgered.
+  - **Goal hygiene.** Conversational and meta questions
+    ("what do you know", search-tools questions) never
+    queue research goals. Open goals dedupe by normalized
+    topic; a load-time migration closes the duplicate
+    backlog (B's field install had 1000+) with a ledgered
+    summary. Back up the Mynd home before first run — the
+    backup is the undo.
+  - **Shape gate checks roles, not presence.** Person
+    answers must bind a person to the asked role (role
+    verb, byline, office link, role noun); quantities must
+    bind to the asked attribute (a diameter does not answer
+    a moons question); dates bind to the asked event;
+    places bind to the asked role. Correct answers the old
+    gate rejected now pass: number words ("two moons"),
+    unit `m`, BC years, one-token teams. The
+    adjacent-wrong-claim corpus is a regression suite.
+  - **Routing repairs.** News unlock is split from
+    guarantee withholding (the five false negatives route
+    to news; headline-etymology and today's-date keep the
+    guarantee); the guaranteed encyclopedia slot fetches
+    first, is exempt from the per-ask cap, and covers
+    definition+quantity; domain routing requires the full
+    domain-token subset; search derivation preserves
+    capitalized entities ("Today show", "The Who");
+    encyclopedia source chains no longer corroborate for
+    promotion (an encyclopedia plus its cited source is
+    one chain).
+  - **Answers bind and lead.** Office-holder questions
+    bind person+office+currency (including passive "the
+    presidency is held by …") and the bound claim leads;
+    definition questions lead with a definitional summary
+    sentence.
+  - **Conversation classifier.** "Hi, how are you?" and
+    greetings with names answer conversationally;
+    "Goodnight Moon is a children's book" is a teach, not
+    a goodbye; longer thanks count; non-ASCII greetings
+    are conversation, not garbage goals.
+    Conscious/sentient/alive questions get a dedicated
+    mechanism-grounded reply; "I don't have feelings to
+    report" is replaced with mechanism phrasing.
+  - **Register bundled.** `EVIDENCE_REGISTER.yaml` ships
+    as package data and inside the frozen app, so the
+    evidence panel works in the standalone build.
+  - **MPL-2.0 per-file headers.** Short Exhibit A notices
+    on all first-party Python sources (`rhi_mynd/*.py`,
+    `mynd_app.py`, `scripts/*.py`); root LICENSE/NOTICE
+    terms unchanged. Pinned by test.
+  - Gates: 828 tests green; conformance 14/14; QA fixture
+    31/31 and live 29/31, abstention honesty 5/5, zero
+    sourced-but-wrong leads, zero budget denials. B's four
+    field questions replayed live in the sandbox (see
+    evidence). PRE-TRIAL stands; the Python
+    executor remains a documented non-sandbox (AUD-003),
+    with restricted-worker isolation post-v1.6.0 work.
+
 ## 1.5.3 — 2026-12-03
 
 - From B's v1.5.2 Windows ledger (seq 45–160): the

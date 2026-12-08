@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """C2 — SOAR: production rules, goal stack, contradiction checks.
 
 Framework: RHI Mynd Working Framework v0.2, section 2 (C2). Working
@@ -31,10 +34,56 @@ gate (triggered_by required — capability is not initiative).
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from .memory import SymbolicMemory
 from .oct1 import OctState
+
+# -- topic normalization (v1.5.4 goal hygiene) --------------------------------
+# Research goals dedupe by normalized topic: lowercase, accents
+# folded, punctuation stripped, stopwords removed, token-set key
+# (order-insensitive). "What is the national bird?" and "national
+# bird" are the same goal; B's v1.5.3 field test accumulated
+# 1000+ open goals partly because dedup compared raw strings.
+
+_TOPIC_STOPWORDS = frozenset({
+    "the", "a", "an", "and", "or", "of", "to", "in", "is", "it",
+    "that", "this", "with", "for", "on", "are", "was", "were",
+    "be", "by", "at", "as", "from", "not", "but", "what", "when",
+    "where", "who", "how", "why", "which", "whose", "whom", "can",
+    "do", "does", "did", "i", "you", "we", "they", "he", "she",
+    "my", "your", "its", "me", "us", "them", "so", "if", "then",
+    "than", "into", "about", "over", "under", "again", "once",
+    "all", "any", "please", "tell",
+})
+
+
+def normalize_topic(topic: str) -> str:
+    """Normalized topic string: lowercase, accent-folded,
+    punctuation stripped, whitespace collapsed."""
+    text = unicodedata.normalize("NFKD", str(topic or ""))
+    text = "".join(ch for ch in text
+                   if not unicodedata.combining(ch))
+    text = text.lower().replace("’", "'")
+    text = re.sub(r"[^a-z0-9' ]+", " ", text)
+    return " ".join(text.split())
+
+
+def topic_key(topic: str) -> tuple:
+    """Dedupe key for a goal topic: sorted content-token tuple.
+
+    Stopwords carry no topic signal, so they are removed; when
+    removal empties the topic (e.g. "what is it"), the full
+    normalized token tuple is the key so distinct empties do
+    not collapse into one another."""
+    tokens = normalize_topic(topic).split()
+    content = sorted({tok for tok in tokens
+                      if tok not in _TOPIC_STOPWORDS})
+    if content:
+        return tuple(content)
+    return tuple(sorted(set(tokens)))
 
 
 @dataclass
@@ -171,6 +220,30 @@ class Soar:
         self._next_goal_id += 1
         self.goals.append(goal)
         return goal
+
+    def dedupe_goals(self) -> list[dict]:
+        """Drop active SOAR goals duplicating an earlier active
+        goal by (kind, normalized target) (v1.5.4). Keeps the
+        earliest goal; later duplicates are marked dropped.
+        Returns the dropped records [{goal_id, kind, target,
+        kept_goal_id}]. Single pass."""
+        seen: dict[tuple, Goal] = {}
+        dropped: list[dict] = []
+        for goal in self.goals:
+            if goal.status != "active":
+                continue
+            key = (goal.kind,
+                   topic_key(goal.target) if goal.target else ())
+            kept = seen.get(key)
+            if kept is None:
+                seen[key] = goal
+                continue
+            goal.status = "dropped"
+            dropped.append({
+                "goal_id": goal.id, "kind": goal.kind,
+                "target": goal.target, "kept_goal_id": kept.id,
+            })
+        return dropped
 
     def _resolve_target(self, target, wm: WorkingMemory):
         if target == "$top_token":
@@ -457,7 +530,13 @@ class Soar:
         if action["type"] == "push_goal":
             # A duplicate subgoal cannot be created: the goal
             # already exists, so the operator changes nothing.
-            if any(g.kind == action["kind"] and g.target == action["target"]
+            # Comparison is by normalized target (v1.5.4), so
+            # case/punctuation variants of one target dedupe.
+            new_key = topic_key(action["target"]) \
+                if action["target"] else ()
+            if any(g.kind == action["kind"]
+                   and (topic_key(g.target) if g.target else ())
+                   == new_key
                    and g.status == "active" for g in self.goals):
                 return False
             goal = self._push_goal(action["kind"], action["target"],

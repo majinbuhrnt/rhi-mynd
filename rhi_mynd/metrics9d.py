@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """9D emergence metrics — full set (trio seam, Stage C).
 
 Framework: RHI Mynd Working Framework v0.2, section 3. Doc 18's 9D

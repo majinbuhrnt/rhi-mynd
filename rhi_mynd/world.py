@@ -1,3 +1,6 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """S4 — World interface: narrow, gated crossings to the outside.
 
 Framework: RHI Mynd Working Framework v0.3, section 2 (S4, built last
