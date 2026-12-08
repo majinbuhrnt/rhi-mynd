@@ -33,7 +33,7 @@ jobs:
         run: |
           SEP=":"
           if [ "$RUNNER_OS" = "Windows" ]; then SEP=";"; fi
-          pyinstaller --onefile --name mynd --add-data "rhi_mynd/catalog_seed.json${SEP}rhi_mynd" -y mynd_app.py
+          pyinstaller --onefile --name mynd --add-data "rhi_mynd/catalog_seed.json${SEP}rhi_mynd" --add-data "rhi_mynd/EVIDENCE_REGISTER.yaml${SEP}rhi_mynd" -y mynd_app.py
           mkdir -p out
           if [ "$RUNNER_OS" = "Windows" ]; then cp dist/mynd.exe "out/${{ matrix.asset }}"; else cp dist/mynd "out/${{ matrix.asset }}"; fi
           cp LICENSE NOTICE out/
