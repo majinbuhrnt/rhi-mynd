@@ -114,7 +114,12 @@ class TestTools(unittest.TestCase):
         self.assertEqual(self._events("tool_run"), [])
 
     def test_triggered_by_int_seq_accepted(self):
-        entry = self.session.mind.ledger.append("probe", {})
+        # v1.5.4 (RHI-AUD-002): the seq must name an existing
+        # entry of an authorizing kind — a person input here.
+        # (Previously any int was caller-attested; a "probe"
+        # entry no longer authorizes anything.)
+        entry = self.session.mind.ledger.append(
+            "input", {"kind": "text", "text": "run it"})
         result = self.session.call_tool(
             "run_python", {"code": "print(7)"},
             triggered_by=int(entry["seq"]))

@@ -21,14 +21,25 @@ from rhi_mynd.face import (MAX_BODY_BYTES, FaceServer, authorized,
                            render_page)
 
 
-def _request(url, method="GET", payload=None, headers=None, raw=None):
+# v1.5.4: mutating routes require the face token on loopback
+# too. The harness attaches the current server's token like
+# the page's JS does; auth=False exercises the unauthenticated
+# path explicitly.
+_FACE_TOKEN = None
+
+
+def _request(url, method="GET", payload=None, headers=None, raw=None,
+             auth=True):
     data = raw
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, method=method)
     if data is not None:
         req.add_header("Content-Type", "application/json")
-    for key, value in (headers or {}).items():
+    hdrs = dict(headers or {})
+    if auth and _FACE_TOKEN and "X-Mynd-Token" not in hdrs:
+        hdrs["X-Mynd-Token"] = _FACE_TOKEN
+    for key, value in hdrs.items():
         req.add_header(key, value)
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -45,13 +56,17 @@ def _json(url, **kwargs):
 
 class FaceTestBase(unittest.TestCase):
     def setUp(self):
+        global _FACE_TOKEN
         self._tmp = tempfile.TemporaryDirectory()
         self.home = os.path.join(self._tmp.name, "brain")
         self.session = MyndSession.open(self.home)
         self.server = self.session.face_server(port=0)
+        _FACE_TOKEN = self.server.token
         self.base = self.server.url.rstrip("/")
 
     def tearDown(self):
+        global _FACE_TOKEN
+        _FACE_TOKEN = None
         self.server.shutdown()
         self.session.close()
         self._tmp.cleanup()
@@ -66,7 +81,9 @@ class TestEndpoints(FaceTestBase):
                     "catalog", "face"):
             self.assertIn(key, data)
         self.assertFalse(data["face"]["lan"])
-        self.assertFalse(data["face"]["token_required"])
+        # v1.5.4: a token is always generated (mutations need it
+        # on loopback too).
+        self.assertTrue(data["face"]["token_required"])
 
     def test_whoami_grounded_in_records(self):
         self.session.ingest("Patterns repeat in tides and seasons.")
@@ -233,21 +250,39 @@ class TestChatGrounding(FaceTestBase):
 
 
 class TestTokenAndCaps(FaceTestBase):
-    def test_loopback_needs_no_token(self):
-        status, _ = _json(self.base + "/api/status")
+    def test_loopback_get_needs_no_token_but_post_does(self):
+        # v1.5.4: reads stay loopback-readable; mutations
+        # require the token everywhere.
+        status, _ = _json(self.base + "/api/status", auth=False)
         self.assertEqual(status, 200)
+        status, _ = _json(self.base + "/api/chat", method="POST",
+                          payload={"question": "hello?"}, auth=False)
+        self.assertEqual(status, 401)
 
     def test_authorized_predicate(self):
         class Headers(dict):
             def get(self, key, default=None):
                 return super().get(key, default)
 
-        # No token configured: open.
+        # No token configured: open (library/direct use only;
+        # FaceServer always configures one).
         self.assertTrue(authorized(None, "192.168.1.50", Headers(), {}))
-        # Token configured: loopback exempt.
+        # GET from loopback: readable without the token.
         self.assertTrue(authorized("sekrit", "127.0.0.1", Headers(), {}))
         self.assertTrue(authorized("sekrit", "::1", Headers(), {}))
-        # Non-loopback without token: refused.
+        # POST from loopback without the token: refused.
+        self.assertFalse(authorized("sekrit", "127.0.0.1", Headers(), {},
+                                    method="POST"))
+        # POST from loopback with header token: allowed.
+        self.assertTrue(authorized(
+            "sekrit", "127.0.0.1",
+            Headers({"X-Mynd-Token": "sekrit"}), {}, method="POST"))
+        # Cookie token authorizes POSTs too.
+        self.assertTrue(authorized(
+            "sekrit", "192.168.1.50",
+            Headers({"Cookie": "mynd_token=sekrit"}), {},
+            method="POST"))
+        # Non-loopback GET without token: refused.
         self.assertFalse(authorized("sekrit", "192.168.1.50", Headers(), {}))
         # Non-loopback with header token: allowed.
         self.assertTrue(authorized(
@@ -257,9 +292,12 @@ class TestTokenAndCaps(FaceTestBase):
         self.assertFalse(authorized(
             "sekrit", "192.168.1.50",
             Headers({"X-Mynd-Token": "wrong"}), {}))
-        # Non-loopback with query token: allowed.
-        self.assertTrue(authorized(
+        # Query-string tokens never authorize API calls.
+        self.assertFalse(authorized(
             "sekrit", "192.168.1.50", Headers(), {"token": ["sekrit"]}))
+        self.assertFalse(authorized(
+            "sekrit", "127.0.0.1", Headers(), {"token": ["sekrit"]},
+            method="POST"))
 
     def test_lan_mode_generates_token_and_loopback_still_works(self):
         server = FaceServer(self.session, port=0, lan=True)
@@ -267,10 +305,19 @@ class TestTokenAndCaps(FaceTestBase):
         try:
             self.assertTrue(server.token)
             base = server.url.rstrip("/")
-            status, data = _json(base + "/api/status")
-            self.assertEqual(status, 200)  # loopback exempt
+            status, data = _json(base + "/api/status", auth=False)
+            self.assertEqual(status, 200)  # loopback read
             self.assertTrue(data["face"]["token_required"])
             status, _ = _json(base + "/api/status",
+                              headers={"X-Mynd-Token": server.token})
+            self.assertEqual(status, 200)
+            # LAN mutations require the token even from loopback.
+            status, _ = _json(base + "/api/chat", method="POST",
+                              payload={"question": "hello?"},
+                              auth=False)
+            self.assertEqual(status, 401)
+            status, _ = _json(base + "/api/chat", method="POST",
+                              payload={"question": "hello?"},
                               headers={"X-Mynd-Token": server.token})
             self.assertEqual(status, 200)
         finally:
@@ -350,14 +397,18 @@ class StubCatalogSession:
 
 class TestCatalogManagement(unittest.TestCase):
     def setUp(self):
+        global _FACE_TOKEN
         self._tmp = tempfile.TemporaryDirectory()
         self.home = os.path.join(self._tmp.name, "brain")
         self.real = MyndSession.open(self.home)
         self.stub = StubCatalogSession(self.real)
         self.server = FaceServer(self.stub, port=0).start()
+        _FACE_TOKEN = self.server.token
         self.base = self.server.url.rstrip("/")
 
     def tearDown(self):
+        global _FACE_TOKEN
+        _FACE_TOKEN = None
         self.server.shutdown()
         self.real.close()
         self._tmp.cleanup()
@@ -746,16 +797,23 @@ class TestMemoryEditing(FaceTestBase):
         self.assertFalse(self.session.mind.memory.get(frag.hash).archived)
 
     def test_new_posts_share_auth_and_caps(self):
-        # LAN server: loopback stays exempt, routes exist (200, not 404).
+        # LAN server: mutations require the token even from
+        # loopback (v1.5.4); with it, routes exist (200, not 404).
         server = FaceServer(self.session, port=0, lan=True)
         server.start()
         try:
             base = server.url.rstrip("/")
             status, data = _json(base + "/api/soul/name", method="POST",
-                                 payload={"name": "Lantern"})
+                                 payload={"name": "Lantern"},
+                                 auth=False)
+            self.assertEqual(status, 401)
+            status, data = _json(base + "/api/soul/name", method="POST",
+                                 payload={"name": "Lantern"},
+                                 headers={"X-Mynd-Token": server.token})
             self.assertEqual(status, 200)
             status, data = _json(base + "/api/memory/teach", method="POST",
-                                 payload={"text": "LAN teaching works."})
+                                 payload={"text": "LAN teaching works."},
+                                 headers={"X-Mynd-Token": server.token})
             self.assertEqual(status, 200)
         finally:
             server.shutdown()

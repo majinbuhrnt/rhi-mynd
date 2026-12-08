@@ -199,7 +199,13 @@ class RoutingTest(unittest.TestCase):
         self.assertEqual(first, second)
         boosted = route("capital of France", self.entries,
                         {"cia_factbook": 1.5}, 3)
-        self.assertEqual(boosted[0]["catalog_id"], "cia_factbook")
+        # v1.5.4: the guaranteed reference slot fetches
+        # first; weights order the remaining slots.
+        self.assertTrue(boosted[0].get("guaranteed"))
+        non_guaranteed = [r for r in boosted
+                          if not r.get("guaranteed")]
+        self.assertEqual(non_guaranteed[0]["catalog_id"],
+                         "cia_factbook")
 
     def test_disabled_entries_do_not_route(self):
         for entry in self.entries:
@@ -375,15 +381,23 @@ class OrganAskTest(CatalogTestBase):
         result = organ.ask_catalog("what is the capital of France?")
         self.assertFalse(result["abstained"])
 
-    def test_daily_budget_denied(self):
+    def test_daily_budget_not_denied(self):
+        # v1.5.4 (B: "shouldnt be a budget"): the daily
+        # fetch count is a statistic, never a denial. Even
+        # with the old day limit at zero, interactive asks
+        # fetch and answer.
         organ = self.make_organ(
             {"api.restcountries.com": FRANCE_RC},
             research_config={"max_fetches_per_day": 0})
         result = organ.ask_catalog("what is the capital of France?")
-        self.assertTrue(result["abstained"])
+        self.assertFalse(result["abstained"])
         denials = [r for r in result["routes"]
                    if r.get("denial") == "budget_day"]
-        self.assertTrue(denials)
+        self.assertEqual(denials, [])
+        day_denials = [e for e in self.mind.ledger.entries()
+                       if e["event"] == "catalog_fetch_denied"
+                       and e["data"].get("reason") == "budget_day"]
+        self.assertEqual(day_denials, [])
 
     def test_stats_learning_bounds(self):
         organ = self.make_organ({

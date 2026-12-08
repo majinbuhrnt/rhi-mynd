@@ -166,7 +166,10 @@ class TestBudgetsAndGate(ResearchSessionTest):
         goal = session.research_status()["goals"][0]
         self.assertEqual(goal["status"], "done")
 
-    def test_per_day_budget(self):
+    def test_daily_budget_not_enforced(self):
+        # v1.5.4: no daily fetch budget. The day count is
+        # a ledgered statistic; only the per-pulse cap
+        # paces background work.
         corpus = {
             "https://a.example/sky": "sky alpha report one",
             "https://b.example/sky": "sky bravo report two",
@@ -176,11 +179,12 @@ class TestBudgetsAndGate(ResearchSessionTest):
             research_over={"max_fetches_per_pulse": 5,
                            "max_fetches_per_day": 1})
         result = session.learn("sky report")
-        self.assertTrue(result["budget_exhausted"])
-        refusals = self._events("research_budget_refused")
-        self.assertEqual(refusals[0]["data"]["scope"], "day")
+        self.assertFalse(result["budget_exhausted"])
+        refusals = [e for e in self._events("research_budget_refused")
+                    if e["data"].get("scope") == "day"]
+        self.assertEqual(refusals, [])
         self.assertEqual(
-            session.research_status()["budgets"]["fetches_today"], 1)
+            session.research_status()["budgets"]["fetches_today"], 2)
 
     def test_off_allowlist_fetch_denied(self):
         session = self.open_session(
