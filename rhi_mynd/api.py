@@ -249,6 +249,19 @@ class MyndSession:
         self.catalog_migrated_on = False
         self._last_unanswered_question: str | None = None
         self._search_prompt_active = False
+        # Presence I (v1.6.0): thread turns per handle
+        # (rebuilt from thread_turn ledger events), the
+        # session-open digest cache, and pending
+        # elicitations awaiting an owner teaching.
+        self._thread_turns: dict[str, list[dict]] = {}
+        self._digest_cache: dict | None = None
+        self._digest_since_seq: int = -1
+        self._pending_elicitations: dict[str, dict] = {}
+        try:
+            self._rebuild_threads()
+            self._digest_since_seq = self._session_boundary_seq()
+        except Exception:
+            pass
         # Language organ + embedding service (items 1+5), configured
         # from the store config at open. Both resolve the ledger
         # through a getter so a savepoint restore (which swaps
@@ -668,7 +681,583 @@ class MyndSession:
         result["catalog_enabled_by_prompt"] = enabled_now
         return result
 
-    def ask_verified(self, question: str, k: int = 5) -> dict:
+    # -- Presence I (v1.6.0) -----------------------------------------------------
+
+    def _rebuild_threads(self) -> None:
+        """Thread turns from the ledger (last turns per handle)."""
+        self._thread_turns = {}
+        for e in self.mind.ledger.entries():
+            if e["event"] != "thread_turn":
+                continue
+            data = e.get("data") or {}
+            handle = str(data.get("handle") or "host")
+            turn = {
+                "handle": handle, "seq": int(e["seq"]),
+                "original": data.get("original", ""),
+                "resolved": data.get("resolved", ""),
+                "shape": data.get("shape", "none"),
+                "attribute": data.get("attribute", ""),
+                "entity_tokens": data.get("entity_tokens") or [],
+                "context_entity": data.get("context_entity") or {},
+                "answered_entity": data.get("answered_entity") or {},
+                "answered_entities": data.get("answered_entities") or [],
+                "abstained": bool(data.get("abstained")),
+                "claim_hashes": data.get("claim_hashes") or [],
+            }
+            self._thread_turns.setdefault(handle, []).append(turn)
+        for handle in self._thread_turns:
+            self._thread_turns[handle] = \
+                self._thread_turns[handle][-10:]
+
+    def _session_boundary_seq(self) -> int:
+        """Seq the session-open digest runs from: the last
+        presence_session_open, else the previous session's
+        start/resume boundary, else genesis (-1)."""
+        entries = self.mind.ledger.entries()
+        boundaries = [int(e["seq"]) for e in entries
+                      if e["event"] in ("session_start",
+                                        "session_resumed")]
+        opens = [int(e["seq"]) for e in entries
+                 if e["event"] == "presence_session_open"]
+        if opens:
+            return opens[-1]
+        if len(boundaries) >= 2:
+            return boundaries[-2]
+        return -1
+
+    def digest(self, since_seq: int | None = None) -> dict:
+        """The "since we last spoke" digest (pure ledger
+        recomputation; every sentence seq-mapped)."""
+        from .presence import build_digest
+        self._require_open()
+        since = self._digest_since_seq if since_seq is None \
+            else int(since_seq)
+        return build_digest(self.mind.ledger.entries(), since)
+
+    def open_digest(self) -> dict:
+        """Session-open digest: computed once per session,
+        ledgered as `presence_session_open`, followed by a
+        self snapshot so the next session can diff."""
+        from .presence import build_digest, sha256_text
+        self._require_open()
+        if self._digest_cache is not None:
+            return self._digest_cache
+        digest = build_digest(self.mind.ledger.entries(),
+                              self._digest_since_seq)
+        entry = self.mind.ledger.append("presence_session_open", {
+            "since_seq": digest["since_seq"],
+            "head_seq": digest["head_seq"],
+            "sentence_count": len(digest["sentences"]),
+            "digest_hash": sha256_text(digest["text"]),
+            "counts": digest["counts"],
+        })
+        digest["open_seq"] = int(entry["seq"])
+        try:
+            self._soul().snapshot_self()
+        except Exception:
+            pass
+        self._digest_cache = digest
+        return digest
+
+    def changes_since(self, since_seq: int | None = None) -> dict:
+        """Pull channel: digest + all visible-learning items."""
+        from .presence import learning_since
+        self._require_open()
+        since = self._digest_since_seq if since_seq is None \
+            else int(since_seq)
+        fragment_texts = {f.hash: f.text for f in
+                          self.mind.memory.fragments(
+                              include_archived=True)}
+        return {
+            "digest": self.digest(since),
+            "learning": learning_since(
+                self.mind.ledger.entries(), since,
+                topic_tokens=None,
+                fragment_texts=fragment_texts),
+        }
+
+    def teach(self, text: str, handle: str = "owner",
+              answers_question: str | None = None) -> dict:
+        """Owner teaching: enters as an owner-stated claim.
+
+        Ingested through the normal pulse machinery with
+        the handle as provenance (ledgered `owner_teaching`);
+        held at memory tier — canon still needs the normal
+        selection/corroboration path.
+        """
+        self._require_open()
+        text = str(text or "").strip()
+        if not text:
+            raise ValueError("a teaching needs text")
+        source = "owner" if handle == "owner" else f"host:{handle}"
+        self.ingest(text, source=source)
+        frag = self.mind.memory.get(content_hash(text))
+        # Provenance traces to the ledger input event, not
+        # the memory-internal pulse seq.
+        taught_seq = None
+        for e in reversed(self.mind.ledger.entries()):
+            if e["event"] == "input" and str(
+                    (e.get("data") or {}).get("text") or "") == text:
+                taught_seq = int(e["seq"])
+                break
+        if frag is not None:
+            prov = dict(frag.provenance or {})
+            prov.update({"owner_stated": True, "handle": handle,
+                         "taught_seq": taught_seq,
+                         "answers_question": answers_question})
+            frag.provenance = prov
+        entry = self.mind.ledger.append("owner_teaching", {
+            "handle": handle, "text": text,
+            "hash": frag.hash if frag else content_hash(text),
+            "taught_seq": taught_seq,
+            "answers_question": answers_question,
+        })
+        self._pending_elicitations.pop(handle, None)
+        if answers_question:
+            self._pending_elicitations.pop("host", None)
+        self.store.save(self.mind)
+        return {"hash": frag.hash if frag else content_hash(text),
+                "taught_seq": taught_seq,
+                "ledger_seq": int(entry["seq"]),
+                "handle": handle,
+                "tier": frag.tier if frag else "memory",
+                "provenance": {"owner_stated": True,
+                               "handle": handle,
+                               "taught_seq": taught_seq}}
+
+    def promise_teaching(self, topic: str,
+                         handle: str = "owner") -> dict:
+        """Prospective memory: record a promised teaching."""
+        self._require_open()
+        result = self._soul().promise_teaching(topic, handle)
+        self.store.save(self.mind)
+        return result
+
+    def recall(self, question: str, k: int = 5) -> list[dict]:
+        """Recall with provenance: each hit traces to the
+        ledger input that taught it (seq + handle) and any
+        correction history on its hash."""
+        from .soul import _handle_for_input_kind
+        self._require_open()
+        hits = self.ask(question, k=k)
+        if not hits:
+            # Recall scan: explicit memory recall falls back
+            # to a token-overlap scan so a taught fact stays
+            # recallable with provenance even when ACT-R
+            # activation decayed below the answering floor.
+            cues = {t for t in tokenize(question) if len(t) > 2}
+            scored = []
+            for frag in self.mind.memory.fragments():
+                if frag.archived:
+                    continue
+                overlap = len(cues & set(frag.tokens))
+                if overlap >= 2:
+                    scored.append((overlap, frag))
+            scored.sort(key=lambda x: (-x[0], x[1].hash))
+            hits = [{
+                "text": f.text, "strength": f.strength,
+                "hash": f.hash, "activation": 0.0,
+                "canon": f.canon, "tier": f.tier,
+                "contested": f.contested, "stale": f.stale,
+                "source": (f.provenance or {}).get("url")
+                if f.provenance else None,
+                "learned_from": list(
+                    (f.provenance or {}).get("learned_from") or []),
+                "learned_at": (f.provenance or {}).get("learned_at"),
+                "subject": "", "predicate": "", "value": "",
+                "recall_scan": True,
+            } for _overlap, f in scored[:k]]
+        inputs = {}
+        input_by_hash = {}
+        for e in self.mind.ledger.entries():
+            if e["event"] == "input":
+                inputs[int(e["seq"])] = str(
+                    (e.get("data") or {}).get("kind", ""))
+                text = str((e.get("data") or {}).get("text") or "")
+                if text:
+                    input_by_hash.setdefault(
+                        content_hash(text), int(e["seq"]))
+        errors = {}
+        try:
+            for corr in self._soul().error_memory():
+                if corr.get("hash"):
+                    errors.setdefault(corr["hash"], []).append(corr)
+        except Exception:
+            errors = {}
+        out = []
+        for hit in hits:
+            frag = self.mind.memory.get(hit["hash"])
+            taught_seq = None
+            if frag is not None:
+                taught_seq = (frag.provenance or {}).get("taught_seq")
+                if taught_seq is None:
+                    taught_seq = input_by_hash.get(frag.hash)
+            kind = inputs.get(taught_seq, "") \
+                if taught_seq is not None else ""
+            hit = dict(hit)
+            hit["provenance"] = {
+                "taught_seq": taught_seq,
+                "taught_by": _handle_for_input_kind(kind)
+                if kind else None,
+                "input_kind": kind or None,
+                "owner_stated": bool(
+                    (frag.provenance or {}).get("owner_stated"))
+                if frag is not None else False,
+                "source": hit.get("source"),
+                "learned_from": hit.get("learned_from"),
+            }
+            hit["correction_history"] = errors.get(hit["hash"], [])
+            out.append(hit)
+        return out
+
+    def correct_claim(self, old_ref: str, new_text: str,
+                      handle: str = "owner",
+                      question: str = "") -> dict:
+        """Owner correction: new text enters as an
+        owner-stated claim; the old fragment is marked
+        contested and the correction is ledgered
+        (`claim_correction` + `claim_contested`), so a
+        re-ask surfaces the correction history."""
+        self._require_open()
+        frag = self.mind.memory.get(str(old_ref)) \
+            or self.mind.memory.get(content_hash(str(old_ref)))
+        if frag is None:
+            matches = [f for f in self.mind.memory.fragments(
+                include_archived=True)
+                if f.hash.startswith(str(old_ref))]
+            frag = matches[0] if len(matches) == 1 else None
+        if frag is None:
+            raise ValueError(
+                f"no fragment matches {old_ref!r}")
+        old_hash = frag.hash
+        taught = self.teach(new_text, handle=handle,
+                            answers_question=question or None)
+        frag.contested = True
+        entry = self.mind.ledger.append("claim_correction", {
+            "old_hash": old_hash, "new_hash": taught["hash"],
+            "question": question, "handle": handle,
+            "trigger": "owner_correction",
+        })
+        self.mind.ledger.append("claim_contested", {
+            "hash": old_hash, "trigger": "owner_correction",
+            "question": question,
+        })
+        self.store.save(self.mind)
+        return {"old_hash": old_hash, "new_hash": taught["hash"],
+                "seq": int(entry["seq"]), "handle": handle}
+
+    def voice_answer(self, question: str, claims: list[dict],
+                     model_fn=None, model_id: str | None = None) -> dict:
+        """Verified voicing of grounded claims (Claude Q4).
+
+        Claims are passed to the model as quoted data. The
+        output must pass presence.verify_voicing or the
+        unvoiced rendering is returned and `voice_rejected`
+        is ledgered with model id + prompt/output hashes.
+        With no model configured, returns the unvoiced
+        rendering (voicing needs a local model).
+        """
+        from .presence import (build_voice_prompt, sha256_text,
+                               unvoiced_rendering, verify_voicing)
+        self._require_open()
+        claims = [dict(c) for c in claims or []]
+        unvoiced = unvoiced_rendering(claims)
+        if not claims:
+            return {"text": unvoiced, "voiced": False,
+                    "reason": "no_claims", "verification": None}
+        prompt = build_voice_prompt(question, claims)
+        voiced_text = None
+        used_model = model_id
+        if model_fn is not None:
+            generate = getattr(model_fn, "generate", None)
+            if callable(generate):
+                voiced_text = generate(prompt, claims)
+                used_model = used_model or getattr(
+                    model_fn, "model_id", "stub")
+            else:
+                voiced_text = model_fn(prompt, claims)
+                used_model = used_model or "callable"
+        elif self._language_config.is_enabled:
+            spoken = self._organ.voice_claims(prompt, claims)
+            voiced_text = spoken["text"]
+            used_model = spoken["model"]
+        else:
+            return {"text": unvoiced, "voiced": False,
+                    "reason": "language_disabled",
+                    "verification": None}
+        verification = verify_voicing(claims, voiced_text)
+        record = {
+            "model": used_model,
+            "prompt_hash": sha256_text(prompt),
+            "output_hash": sha256_text(voiced_text),
+            "claim_hashes": [str(c.get("hash") or "")
+                             for c in claims],
+        }
+        if verification["ok"]:
+            self.mind.ledger.append("voice_accepted", record)
+            return {"text": voiced_text, "voiced": True,
+                    "model": used_model,
+                    "verification": verification}
+        record["failures"] = verification["failures"]
+        self.mind.ledger.append("voice_rejected", record)
+        return {"text": unvoiced, "voiced": False,
+                "reason": "verification_failed",
+                "model": used_model,
+                "verification": verification}
+
+    def ask_verified(self, question: str, k: int = 5,
+                     handle: str = "host") -> dict:
+        """Presence-wrapped ask_verified (v1.6.0).
+
+        Thread resolution first (pronoun/elliptical/
+        attribute-only/ordinal follow-ups; ambiguity asks,
+        never guesses; the rewrite rides back in
+        result["thread"] and both forms are ledgered),
+        then the v1.1 verify-and-learn path, then visible
+        learning + elicitation + verified voicing attach.
+        Every factual turn is ledgered as `thread_turn`.
+        """
+        from .conversation import classify_intent, is_search_prompt
+        from .presence import (build_elicitation, learning_since,
+                               make_turn, resolve_followup)
+        from .shape import claim_answers_shape
+        from .shape import classify as classify_shape
+        self._require_open()
+        question = str(question or "")
+        if self._search_prompt_active:
+            result = self._ask_verified_impl(question, k=k)
+            return self._finish_turn(question, question, result,
+                                     handle, None)
+        if is_search_prompt(question):
+            # The impl runs the pending question through
+            # ask_verified (flag active), which records the
+            # thread turn for the searched question.
+            return self._ask_verified_impl(question, k=k)
+        turns = self._thread_turns.get(handle, [])
+        # Conversational intents own their inputs; thread
+        # resolution never rewrites a greeting/thanks/etc.
+        outcome = {"kind": "none"} \
+            if classify_intent(question) is not None \
+            else resolve_followup(question, turns)
+        # Elicitation capture: a statement answering the
+        # pending open unknown enters as an owner-stated
+        # claim. Narrow by design: thread follow-ups are
+        # never captured (outcome must be none), and the
+        # input must read as a statement (verb present,
+        # >= 4 tokens, no interrogative, overlaps the
+        # pending question's entity tokens).
+        pending = self._pending_elicitations.get(handle) \
+            or self._pending_elicitations.get("host")
+        if pending and outcome["kind"] == "none" \
+                and classify_intent(question) is None \
+                and not is_search_prompt(question):
+            shape_info = classify_shape(pending["question"])
+            entity_tokens = set(shape_info.get("entity_tokens") or [])
+            tokens = set(tokenize(question))
+            interrogatives = {"what", "who", "when", "where",
+                              "why", "how", "which"}
+            statement_verbs = {"is", "are", "was", "were",
+                               "has", "have", "wrote",
+                               "painted", "founded", "means",
+                               "stands", "lives", "died"}
+            if entity_tokens and tokens & entity_tokens \
+                    and not tokens & interrogatives \
+                    and tokens & statement_verbs \
+                    and len(tokens) >= 4:
+                taught = self.teach(
+                    question, handle="owner",
+                    answers_question=pending["question"])
+                reply = {
+                    "intent": "taught",
+                    "text": (
+                        "Recorded as an owner-stated claim "
+                        f"(ledger seq {taught['ledger_seq']}, "
+                        f"taught at seq {taught['taught_seq']}): "
+                        f"I think: {question.strip()} "
+                        "(owner-stated, held below canon until "
+                        "corroborated or ratified)."),
+                    "kind": "conversation", "grounded": True,
+                    "claims": [],
+                }
+                result = {"hits": self.recall(pending["question"]),
+                          "shape": classify_shape(question),
+                          "crosscheck": {"performed": False,
+                                         "outcome": "taught",
+                                         "memory_hash": taught["hash"],
+                                         "catalog_claims": 0},
+                          "catalog": None, "conversation": reply,
+                          "taught": taught}
+                return self._finish_turn(
+                    pending["question"], pending["question"],
+                    result, handle, None, taught=True)
+        thread_info = None
+        effective = question
+        if outcome["kind"] == "ambiguous":
+            self.mind.ledger.append("thread_ambiguity", {
+                "handle": handle, "original": question,
+                "trigger": outcome.get("trigger"),
+                "candidates": outcome.get("candidates"),
+            })
+            options = "; ".join(
+                f"\"{c['resolved']}\""
+                for c in outcome.get("candidates") or [])
+            reply = {
+                "intent": "thread_clarification",
+                "text": (f"Reading that as a follow-up, it "
+                         f"could mean: {options}. Which did "
+                         f"you mean? I won't guess."),
+                "kind": "conversation", "grounded": True,
+                "claims": [],
+            }
+            return {"hits": [], "shape": classify_shape(question),
+                    "crosscheck": {"performed": False,
+                                   "outcome": "thread_ambiguous",
+                                   "memory_hash": None,
+                                   "catalog_claims": 0},
+                    "catalog": None, "conversation": reply,
+                    "thread": {"kind": "ambiguous",
+                               "original": question,
+                               "trigger": outcome.get("trigger"),
+                               "candidates": outcome.get("candidates")}}
+        if outcome["kind"] == "resolved":
+            effective = outcome["resolved"]
+            self.mind.ledger.append("thread_resolution", {
+                "handle": handle, "original": question,
+                "resolved": effective,
+                "trigger": outcome.get("trigger"),
+                "referent": outcome.get("referent"),
+                "source_seq": outcome.get("source_seq"),
+            })
+            thread_info = {
+                "kind": "resolved", "original": question,
+                "resolved": effective,
+                "rewrite": f"Reading that as: {effective}",
+                "trigger": outcome.get("trigger"),
+                "referent": outcome.get("referent"),
+                "source_seq": outcome.get("source_seq"),
+            }
+        result = self._ask_verified_impl(effective, k=k)
+        return self._finish_turn(question, effective, result,
+                                 handle, thread_info)
+
+    def _finish_turn(self, original: str, effective: str,
+                     result: dict, handle: str,
+                     thread_info: dict | None,
+                     taught: bool = False) -> dict:
+        """Record the thread turn; attach learning,
+        corrections, elicitation, and verified voicing."""
+        from .presence import (build_elicitation, learning_since,
+                               make_turn)
+        from .shape import claim_answers_shape
+        from .shape import classify as classify_shape
+        if thread_info is not None:
+            result["thread"] = thread_info
+        if result.get("conversation") and not taught:
+            return result
+        shape_info = result.get("shape") or classify_shape(effective)
+        hits = result.get("hits") or []
+        catalog = result.get("catalog") or {}
+        catalog_claims = catalog.get("claims") or []
+        answered = taught or bool(catalog_claims) and not catalog.get(
+            "abstained")
+        if not answered:
+            # Answered = a hit carries the asked attribute
+            # (the face's passing gate), settled or not;
+            # abstention is the absence of such a hit.
+            answered = any(
+                claim_answers_shape(
+                    shape_info, h["text"],
+                    subject=h.get("subject", ""),
+                    predicate=h.get("predicate", ""),
+                    value=h.get("value", ""))
+                for h in hits)
+        abstained = not answered
+        previous_turns = self._thread_turns.get(handle, [])
+        previous_seq = previous_turns[-1]["seq"] \
+            if previous_turns and previous_turns[-1].get("seq") \
+            is not None else self._digest_since_seq
+        turn = make_turn(effective, handle=handle, hits=hits,
+                         catalog_claims=catalog_claims,
+                         abstained=abstained, resolved=effective)
+        if taught and result.get("taught"):
+            # The taught claim is the answer material; weak
+            # recall hits must not pose as the answer's
+            # claim hashes (hash-diff corrections read them).
+            turn["claim_hashes"] = [result["taught"]["hash"]]
+        entry = self.mind.ledger.append("thread_turn", {
+            "handle": handle, "original": original,
+            "resolved": effective, "shape": turn["shape"],
+            "attribute": turn["attribute"],
+            "entity_tokens": turn["entity_tokens"],
+            "context_entity": turn["context_entity"],
+            "answered_entity": turn["answered_entity"],
+            "answered_entities": turn["answered_entities"],
+            "abstained": abstained,
+            "claim_hashes": turn["claim_hashes"],
+        })
+        turn["seq"] = int(entry["seq"])
+        self._thread_turns.setdefault(handle, []).append(turn)
+        self._thread_turns[handle] = \
+            self._thread_turns[handle][-10:]
+        # Visible learning on thread topics since last turn.
+        topic_tokens = set(turn["entity_tokens"]) | set(
+            turn["context_entity"].get("tokens") or [])
+        fragment_texts = {f.hash: f.text for f in
+                          self.mind.memory.fragments(
+                              include_archived=True)}
+        result["learning"] = learning_since(
+            self.mind.ledger.entries(), int(previous_seq),
+            topic_tokens=topic_tokens or None,
+            fragment_texts=fragment_texts)
+        # Correction history for the answering hits.
+        try:
+            errors = {c["hash"]: c
+                      for c in self._soul().error_memory()
+                      if c.get("hash")}
+        except Exception:
+            errors = {}
+        result["corrections"] = [
+            errors[h["hash"]] for h in hits
+            if h.get("hash") in errors]
+        if abstained:
+            goal_id = catalog.get("goal_id")
+            elicitation = build_elicitation(
+                effective, goal_id=goal_id, goal_seq=goal_id)
+            result["elicitation"] = elicitation
+            self._pending_elicitations[handle] = elicitation
+        elif self._pending_elicitations.get(handle, {}).get(
+                "question") == effective:
+            self._pending_elicitations.pop(handle, None)
+        # Verified voicing when a local model is configured.
+        if not abstained and self._language_config.is_enabled:
+            claims = []
+            for hit in hits:
+                if claim_answers_shape(
+                        shape_info, hit["text"],
+                        subject=hit.get("subject", ""),
+                        predicate=hit.get("predicate", ""),
+                        value=hit.get("value", "")):
+                    frag = self.mind.memory.get(hit["hash"])
+                    claims.append({
+                        "text": hit["text"], "hash": hit["hash"],
+                        "tier": hit.get("tier"),
+                        "canon": bool(hit.get("canon")),
+                        "contested": bool(hit.get("contested")),
+                        "corroborated": bool(
+                            frag.corroborated_by) if frag else False,
+                        "source": hit.get("source"),
+                    })
+            if claims:
+                try:
+                    result["voice"] = self.voice_answer(
+                        effective, claims)
+                except Exception as exc:
+                    result["voice"] = {
+                        "text": None, "voiced": False,
+                        "reason": f"voice_error: {exc}"[:200]}
+        return result
+
+    def _ask_verified_impl(self, question: str, k: int = 5) -> dict:
         """Ask memory, verifying doubtful hits against the
         catalog before answering (v1.1 verify-and-learn).
 

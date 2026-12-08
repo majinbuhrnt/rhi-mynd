@@ -2,7 +2,7 @@
 
 RHI Mynd v1.0.0, build spec section 2. The soul is Mynd's
 self-model: a name, an origin, commitments it can be held to,
-preferences computed from its own record, relationships built
+preferences computed from its own record, interlocutor records built
 from its interaction history, and a `whoami()` self-report
 composed only from records.
 
@@ -43,7 +43,7 @@ itself.
 `<home>/soul.json` (schema `rhi-mynd/soul@1`) holds the
 owner-editable state: name, name basis, avatar seed, and
 commitments. Writes are atomic (temp file + replace, the
-store pattern). Origin, preferences, and relationships are
+store pattern). Origin, preferences, and interlocutor records are
 derived from the ledger and lineage files at read time, so
 they can never go stale against the record.
 
@@ -165,7 +165,13 @@ and ledgered immediately as `soul_commitment_external`
 not deferred to the next API edit. A hand-edited mechanical
 commitment naming no registry hook is demoted to a stated
 commitment at load, and the demotion is recorded in that
-event.
+event. Since v1.6.0 the demotion is also persisted:
+`soul.json` is written back with the demoted register, so
+the same external edit is ledgered exactly once across
+reloads (in v1.5.4 the file kept the fake hook and every
+load re-ledgered the edit). The ledger entry remains the
+record of the edit; hand edits stay tamper-evident, not
+tamper-proof — the file holder is owner-equivalent.
 
 `mynd soul commitments` lists the register with enforcement
 points. `session.commitment_active(id)` reports whether a
@@ -201,13 +207,33 @@ anyone can recompute them from the ledger file:
   `research_goal_failed` events with status open.
   **weak_hit_topics** — distinct queries in `weak_hit`
   events, with counts.
-- **relationships** — handles with interaction counts;
-  interactions are person `input` events (owner/host kinds),
-  `host_query` events (handle `host`), and
-  `mcp_serve_request` events (handle `mcp:<client>`). Input
-  kinds `host:<name>` map to handle `<name>`; owner notes
-  normalize the same way, so a note about `host:bryan` lands
-  on the `bryan` record.
+- **interlocutors** (v1.6.0 rename of relationships —
+  handles are caller-supplied, so the record is interaction
+  history, not a verified relationship; `relationships`
+  remains as a compatibility alias) — handles with
+  interaction counts; interactions are person `input`
+  events (owner/host kinds), `host_query` events (handle
+  `host`), and `mcp_serve_request` events (handle
+  `mcp:<client>`). Input kinds `host:<name>` map to handle
+  `<name>`; owner notes normalize the same way, so a note
+  about `host:bryan` lands on the `bryan` record. Each
+  record carries last-seen and per-question outcomes
+  (asked/answered/abstained with seqs) from `thread_turn`
+  events; handles known only through thread turns get
+  their own record.
+- **memory_depth** (v1.6.0) — error memory (corrections
+  from contest/demotion/rejection/owner-correction events
+  and claim-hash diffs, each with its seq), prospective
+  memory (open goals + promised teachings from
+  `teaching_promised` events, fulfilled by a later
+  teaching covering the topic), and the rebirth narrative
+  (founding + per-rebirth canon counts, seq-mapped).
+  Self-diff snapshots (`self_snapshot`) hash a self
+  summary so later change is measurable. Every memory
+  claim traces to ledger seqs — commitment
+  `memory_traces_to_ledger`, enforced by
+  `presence.build_digest` / `Soul.interlocutors` and
+  tested in `tests/test_v160_presence.py`.
 - **origin.lineage_depth** — 0 for a founding instance, 1
   when a parent is recorded in this home. Deeper ancestry
   lives in ancestors' homes; the report claims only the

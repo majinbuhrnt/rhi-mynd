@@ -47,7 +47,7 @@ import unicodedata
 
 INTENTS = ("greeting", "thanks", "goodbye", "identity",
            "capabilities", "status", "smalltalk",
-           "consciousness", "search_prompt")
+           "consciousness", "search_prompt", "changes")
 
 # Search meta-prompts (v1.5.1): "so shouldn't you look for
 # the answer?" refers to the pending question; it is an
@@ -231,10 +231,26 @@ def _is_consciousness_question(norm: str) -> bool:
     return False
 
 
+_CHANGES_EXACT = {
+    "what changed", "what has changed",
+    "what changed since we last spoke",
+    "what has changed since we last spoke",
+    "since we last spoke", "what changed since last time",
+    "what have you learned since we last spoke",
+    "what did you learn since we last spoke",
+    "whats new", "what's new", "any updates",
+    "what changed since yesterday", "what changed today",
+}
+
+
 def _exact_self_intent(norm: str) -> str | None:
     """Identity/capabilities/status/meta intents about the
     mind itself. Checked before the factual-question guard:
     these are wh-questions the grounded path must not own."""
+    if norm in _CHANGES_EXACT or (
+            norm.startswith("what changed")
+            and len(norm.split()) <= 8):
+        return "changes"
     if norm in _IDENTITY_EXACT:
         return "identity"
     if norm in _CAPABILITIES_EXACT:
@@ -442,11 +458,54 @@ def _greeting(session) -> str:
     # ledger entry must not change the next greeting.
     opening = "Hello again" if _interaction_count(session) >= 2 \
         else "Hello"
-    return (f"{opening} — I'm {name}, a local mind that keeps a "
+    text = (f"{opening} — I'm {name}, a local mind that keeps a "
             "verified record of what it learns. Ask me a "
             "question and I'll answer from my sources with "
             "receipts, or teach me something and I'll remember "
             "it. \"What can you do?\" gets the tour.")
+    # Presence I: the session-open digest rides the greeting
+    # when the record changed since we last spoke. Every
+    # digest sentence carries its ledger seqs.
+    open_digest = getattr(session, "open_digest", None)
+    if callable(open_digest):
+        try:
+            digest = open_digest()
+        except Exception:
+            digest = None
+        if digest and digest.get("sentences"):
+            lines = []
+            for sentence in digest["sentences"]:
+                seqs = ", ".join(str(s) for s in sentence["seqs"])
+                lines.append(f"{sentence['text']} [seq {seqs}]")
+            text += "\nSince we last spoke: " + " ".join(lines)
+    return text
+
+
+def _changes(session) -> str:
+    """Pull channel for visible learning (v1.6.0): the
+    digest plus every learning item since the session
+    boundary, each with its ledger seqs."""
+    changes_since = getattr(session, "changes_since", None)
+    if not callable(changes_since):
+        return ("I can't recompute changes from this "
+                "session surface; `mynd digest` shows the "
+                "ledger-derived digest.")
+    result = changes_since()
+    digest = result.get("digest") or {}
+    lines = []
+    for sentence in digest.get("sentences") or []:
+        seqs = ", ".join(str(s) for s in sentence["seqs"])
+        lines.append(f"- {sentence['text']} [seq {seqs}]")
+    for item in result.get("learning") or []:
+        seqs = ", ".join(str(s) for s in item.get("seqs") or [])
+        lines.append(f"- {item['text']} [seq {seqs}]")
+    if not lines:
+        return (f"Nothing changed in the record since seq "
+                f"{digest.get('since_seq')} — no abstention "
+                f"closed, no correction, no gate activity, "
+                f"and no open goal moved. "
+                f"[seq {digest.get('head_seq')}]")
+    return "What changed since we last spoke:\n" + "\n".join(lines)
 
 
 def _thanks(session) -> str:
@@ -610,6 +669,13 @@ def _capabilities(session) -> str:
             "peer knowledge arrives as claims and only my own "
             "trust rules can canonize it.")
     lines.append(
+        "- Follow a conversation: ask a follow-up (\"and "
+        "the vice president?\", \"what about Japan?\") and "
+        "I'll show my reading of it before answering — "
+        "ambiguous follow-ups get a question back, never "
+        "a guess. \"What changed since we last spoke?\" "
+        "recomputes my digest from the ledger, with seqs.")
+    lines.append(
         "- Show my work: every act is in a hash-chained "
         "ledger you can audit (`mynd verify`). Wrong is "
         "allowed; unchecked isn't.")
@@ -694,6 +760,7 @@ _BUILDERS = {
     "status": _status,
     "smalltalk": _smalltalk,
     "consciousness": _consciousness,
+    "changes": _changes,
 }
 
 
@@ -713,6 +780,7 @@ def conversational_reply(session, text: str) -> dict | None:
         "intent": intent,
         "text": reply_text,
         "kind": "conversation",
-        "grounded": intent in ("identity", "consciousness"),
+        "grounded": intent in ("identity", "consciousness",
+                               "changes"),
         "claims": [],
     }

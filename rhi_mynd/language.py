@@ -364,6 +364,23 @@ class LanguageOrgan:
             "response_hash": response_hash,
         }
 
+    def voice_claims(self, prompt: str, claims: list[dict]) -> dict:
+        """Voice grounded claims (v1.6.0).
+
+        `prompt` is the voicing prompt built by
+        presence.build_voice_prompt — claims ride as quoted
+        data blocks. The call ledgers model id + prompt/
+        response hashes (never raw text); verification of
+        the output against the claims is the caller's gate
+        (presence.verify_voicing, fail-closed).
+        """
+        return self.speak(
+            prompt,
+            context_texts=[str(c.get("text") or "")
+                           for c in claims or []],
+            context_hashes=[str(c.get("hash") or "")
+                            for c in claims or []])
+
 
 def detect_ollama(base_url: str = DEFAULT_OLLAMA_BASE_URL,
                   timeout_s: float = 0.5) -> list[str] | None:

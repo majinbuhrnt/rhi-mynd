@@ -287,7 +287,7 @@ SERVER_TOOLS: list[dict] = [
             "Grounded self-report (soul layer): name, origin, "
             "age in pulses/days, canons, rebirths, claim "
             "promotions/contests, trusted sources, goals, open "
-            "unknowns, commitments, relationships — every field "
+            "unknowns, commitments, interlocutors — every field "
             "computed from the ledger/memory record, plus the "
             "rendered text. Read-only."
         ),
@@ -338,13 +338,33 @@ class McpServer:
 
     # -- entry point -----------------------------------------------------------
 
+    def _deny(self, msg_id, code: int, message: str,
+              reason: str, method=None, data=None):
+        """Ledger one refused MCP request (`mcp_denied`), then
+        return the JSON-RPC error. Pre-init and protocol
+        denials used to return before any ledger entry
+        (Chaum convening scoring 2026-12-08); a refused
+        convening now leaves the same record as an allowed
+        call. Reason is a class; no params or secret material
+        is recorded."""
+        try:
+            self.session.mind.ledger.append("mcp_denied", {
+                "method": method if isinstance(method, str) else None,
+                "reason": reason, "code": int(code),
+                "initialized": bool(self.initialized),
+            })
+        except Exception:
+            pass
+        return _error(msg_id, code, message, data=data)
+
     def handle_message(self, msg) -> dict | None:
         """Handle one JSON-RPC message. Returns a response or None
         (notifications get no response)."""
         self.messages += 1
         if not isinstance(msg, dict):
-            return _error(None, ERR_INVALID_REQUEST,
-                          "invalid request: message must be an object")
+            return self._deny(None, ERR_INVALID_REQUEST,
+                              "invalid request: message must be "
+                              "an object", "invalid_message")
         is_notification = "id" not in msg
         msg_id = msg.get("id")
         try:
@@ -365,22 +385,26 @@ class McpServer:
         if msg.get("jsonrpc") != "2.0":
             if is_notification:
                 return None
-            return _error(msg_id, ERR_INVALID_REQUEST,
-                          "invalid request: jsonrpc must be '2.0'")
+            return self._deny(msg_id, ERR_INVALID_REQUEST,
+                              "invalid request: jsonrpc must be "
+                              "'2.0'", "invalid_jsonrpc",
+                              msg.get("method"))
         method = msg.get("method")
         if not isinstance(method, str) or not method:
             if is_notification:
                 return None
-            return _error(msg_id, ERR_INVALID_REQUEST,
-                          "invalid request: method must be a string")
+            return self._deny(msg_id, ERR_INVALID_REQUEST,
+                              "invalid request: method must be "
+                              "a string", "invalid_method")
         params = msg.get("params", {})
         if params is None:
             params = {}
         if not isinstance(params, dict):
             if is_notification:
                 return None
-            return _error(msg_id, ERR_INVALID_PARAMS,
-                          "invalid params: params must be an object")
+            return self._deny(msg_id, ERR_INVALID_PARAMS,
+                              "invalid params: params must be "
+                              "an object", "invalid_params", method)
 
         if is_notification:
             # notifications/initialized and any other notification:
@@ -392,8 +416,10 @@ class McpServer:
         if method == "ping":
             return _result(msg_id, {})
         if not self.initialized:
-            return _error(msg_id, ERR_INVALID_REQUEST,
-                          "server not initialized: send initialize first")
+            return self._deny(msg_id, ERR_INVALID_REQUEST,
+                              "server not initialized: send "
+                              "initialize first", "not_initialized",
+                              method)
         if method == "tools/list":
             return _result(msg_id, {"tools": _public_tools()})
         if method == "tools/call":
@@ -402,19 +428,24 @@ class McpServer:
             return _result(msg_id, {"resources": [dict(r) for r in SERVER_RESOURCES]})
         if method == "resources/read":
             return self._resources_read(msg_id, params)
-        return _error(msg_id, ERR_METHOD_NOT_FOUND,
-                      f"method not found: {method}")
+        return self._deny(msg_id, ERR_METHOD_NOT_FOUND,
+                          f"method not found: {method}",
+                          "method_not_found", method)
 
     # -- methods -----------------------------------------------------------------
 
     def _initialize(self, msg_id, params: dict):
         if self.initialized:
-            return _error(msg_id, ERR_INVALID_REQUEST,
-                          "already initialized on this connection")
+            return self._deny(msg_id, ERR_INVALID_REQUEST,
+                              "already initialized on this "
+                              "connection", "already_initialized",
+                              "initialize")
         client_version = params.get("protocolVersion")
         if not isinstance(client_version, str) or not client_version:
-            return _error(msg_id, ERR_INVALID_PARAMS,
-                          "invalid params: protocolVersion (string) is required")
+            return self._deny(msg_id, ERR_INVALID_PARAMS,
+                              "invalid params: protocolVersion "
+                              "(string) is required",
+                              "invalid_params", "initialize")
         negotiated = (client_version
                       if client_version in SUPPORTED_PROTOCOL_VERSIONS
                       else DEFAULT_PROTOCOL_VERSION)
@@ -440,14 +471,18 @@ class McpServer:
     def _tools_call(self, msg_id, params: dict):
         name = params.get("name")
         if not isinstance(name, str) or not name:
-            return _error(msg_id, ERR_INVALID_PARAMS,
-                          "invalid params: tools/call requires a string 'name'")
+            return self._deny(msg_id, ERR_INVALID_PARAMS,
+                              "invalid params: tools/call requires "
+                              "a string 'name'", "invalid_params",
+                              "tools/call")
         arguments = params.get("arguments", {})
         if arguments is None:
             arguments = {}
         if not isinstance(arguments, dict):
-            return _error(msg_id, ERR_INVALID_PARAMS,
-                          "invalid params: 'arguments' must be an object")
+            return self._deny(msg_id, ERR_INVALID_PARAMS,
+                              "invalid params: 'arguments' must "
+                              "be an object", "invalid_params",
+                              "tools/call")
         tool = next((t for t in SERVER_TOOLS if t["name"] == name), None)
         ledger = self.session.mind.ledger
         if tool is None:
@@ -556,8 +591,10 @@ class McpServer:
     def _resources_read(self, msg_id, params: dict):
         uri = params.get("uri")
         if not isinstance(uri, str) or not uri:
-            return _error(msg_id, ERR_INVALID_PARAMS,
-                          "invalid params: resources/read requires a string 'uri'")
+            return self._deny(msg_id, ERR_INVALID_PARAMS,
+                              "invalid params: resources/read "
+                              "requires a string 'uri'",
+                              "invalid_params", "resources/read")
         session = self.session
         if uri == "mynd://status":
             payload = session.status()
@@ -568,8 +605,10 @@ class McpServer:
             payload = {"seq": head["seq"], "hash": head["hash"],
                        "entries": head["seq"] + 1}
         else:
-            return _error(msg_id, ERR_RESOURCE_NOT_FOUND,
-                          f"resource not found: {uri}", data={"uri": uri})
+            return self._deny(msg_id, ERR_RESOURCE_NOT_FOUND,
+                              f"resource not found: {uri}",
+                              "resource_not_found", "resources/read",
+                              data={"uri": uri})
         session.mind.ledger.append("mcp_resource_read", {"uri": uri})
         return _result(msg_id, {"contents": [{
             "uri": uri,
@@ -616,14 +655,18 @@ def serve_stdio(session, stdin=None, stdout=None, stderr=None) -> int:
             try:
                 msg = json.loads(line)
             except json.JSONDecodeError as exc:
-                response = _error(None, ERR_PARSE, f"parse error: {exc}")
+                response = server._deny(None, ERR_PARSE,
+                                        f"parse error: {exc}",
+                                        "parse_error")
                 stdout.write(json.dumps(response) + "\n")
                 stdout.flush()
                 continue
             if isinstance(msg, list):
                 if not msg:
-                    response = _error(None, ERR_INVALID_REQUEST,
-                                      "invalid request: empty batch")
+                    response = server._deny(
+                        None, ERR_INVALID_REQUEST,
+                        "invalid request: empty batch",
+                        "empty_batch")
                     stdout.write(json.dumps(response) + "\n")
                     stdout.flush()
                     continue

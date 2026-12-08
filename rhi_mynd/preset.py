@@ -100,6 +100,9 @@ def preset_summary(preset: dict) -> list[str]:
         f"Research learning: on, up to {research.get('max_fetches_per_pulse')} "
         f"fetches per pulse and {research.get('max_fetches_per_day')} per day, "
         "allowlisted hosts only.",
+        "Grounded answers may be voiced by this model only after "
+        "verification against the claims (v1.6.0); a voicing that "
+        "fails is rejected, ledgered, and never shown.",
         "Everything stays local and ledgered; edit config.json any "
         "time to change or undo this.",
     ]

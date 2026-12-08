@@ -28,7 +28,15 @@ Posture (same rules as the rest of Mynd):
   or absent `Origin` and `Content-Type: application/json`.
   Read-only GET APIs are readable from loopback after the
   Host check; non-loopback reads need the token/cookie. The
-  token is printed once at startup and never ledgered.
+  token is printed once at startup and never ledgered. Every
+  refused request (401/403/415, unknown routes, malformed
+  bodies) is ledgered as `face_denied` — route (path only,
+  never the query string), status, and reason class, no
+  token or secret material — before the error status is
+  returned, so a refused convening attempt at the network
+  edge leaves the same record as an allowed act (v1.6.0
+  custody fix; Chaum convening scoring 2026-12-08 found
+  0/9 denials ledgered in v1.5.4).
 - JSON-only APIs, request-size caps, no shell, no eval. Every
   action goes through MyndSession, so the Lattice gate and the
   ledger apply exactly as they do for the CLI/API: chat
@@ -2591,6 +2599,12 @@ def chat_payload(session, question: str) -> dict:
     catalog_failures = None
     verified_catalog_off = None
     searched_for = None
+    # Presence I (v1.6.0) fields from ask_verified.
+    presence_thread = None
+    presence_learning: list = []
+    presence_corrections: list = []
+    presence_elicitation = None
+    presence_voice = None
     ask_verified = getattr(session, "ask_verified", None)
     if callable(ask_verified):
         try:
@@ -2612,6 +2626,11 @@ def chat_payload(session, question: str) -> dict:
                         "crosscheck": {"performed": True,
                                        "outcome": "catalog_error"},
                         "catalog": None, "catalog_off": False}
+        presence_thread = verified.get("thread")
+        presence_learning = verified.get("learning") or []
+        presence_corrections = verified.get("corrections") or []
+        presence_elicitation = verified.get("elicitation")
+        presence_voice = verified.get("voice")
         # Conversational turn (v1.5): labeled conversation,
         # not a grounded answer; no claims, no research goal.
         conversation = verified.get("conversation")
@@ -2659,6 +2678,11 @@ def chat_payload(session, question: str) -> dict:
                                "attribute": shape_info["attribute"],
                                "passed": 0, "failed": 0},
                 "crosscheck": verified.get("crosscheck") or crosscheck,
+                "thread": presence_thread,
+                "learning": presence_learning,
+                "corrections": presence_corrections,
+                "elicitation": presence_elicitation,
+                "taught": verified.get("taught"),
             }
         hits = verified.get("hits") or []
         # Single source of truth (v1.5.2): the consult's own
@@ -2775,6 +2799,20 @@ def chat_payload(session, question: str) -> dict:
 
         passing.sort(key=_def_rank)
     contradicted = crosscheck.get("outcome") == "contradicted"
+    # Presence I prefixes: thread rewrite shown, visible
+    # learning on thread topics, correction history. Every
+    # line carries its ledger seqs.
+    presence_prefix: list[str] = []
+    if presence_thread and presence_thread.get("rewrite"):
+        presence_prefix.append(presence_thread["rewrite"])
+    for item in presence_learning:
+        seqs = ", ".join(str(s) for s in item.get("seqs") or [])
+        presence_prefix.append(
+            f"Learning update: {item['text']} [seq {seqs}]")
+    for corr in presence_corrections:
+        presence_prefix.append(
+            f"Correction on the record: an earlier answer "
+            f"was {corr.get('kind')} [seq {corr.get('seq')}].")
     if not passing:
         # The catalog may already have queued this as a research
         # goal; reuse it instead of double-queueing via learn().
@@ -2832,6 +2870,10 @@ def chat_payload(session, question: str) -> dict:
                        "an answer to that. I've queued it as a research "
                        "goal; ask me again after I've had a chance to "
                        "learn.")
+        if presence_elicitation:
+            answer += "\n" + presence_elicitation["text"]
+        if presence_prefix:
+            answer = "\n".join(presence_prefix) + "\n" + answer
         return {
             "ok": True,
             "question": question,
@@ -2854,6 +2896,10 @@ def chat_payload(session, question: str) -> dict:
                            "attribute": shape_info["attribute"],
                            "passed": 0, "failed": len(related)},
             "crosscheck": crosscheck,
+            "thread": presence_thread,
+            "learning": presence_learning,
+            "corrections": presence_corrections,
+            "elicitation": presence_elicitation,
         }
 
     lines = []
@@ -2894,24 +2940,75 @@ def chat_payload(session, question: str) -> dict:
         lines.append(f"Related (does not answer the {label}):")
         for claim in related:
             lines.append(f"- {claim['text']}")
-    answer = "From my record:\n" + "\n".join(lines)
+    # Epistemic lead (v1.6.0): the verb is bound to the lead
+    # claim's tier — know = canon, think = claim.
+    from .presence import claim_epistemic_verb
+    lead = passing[0]
+    lead_verb = claim_epistemic_verb({
+        "canon": lead.get("canon"), "tier": lead.get("tier"),
+        "contested": lead.get("contested"),
+        "corroborated": (lead.get("corroboration") or {}).get(
+            "count", 0) > 0})
+    if lead.get("contested"):
+        epistemic_lead = ("I think this, but sources contest "
+                          "it (contested):")
+    elif lead_verb == "know":
+        epistemic_lead = "I know this from canon:"
+    elif (lead.get("corroboration") or {}).get("count", 0) > 0 \
+            or lead.get("tier") == "canon_eligible":
+        epistemic_lead = ("I think this on the current "
+                          "record (corroborated claim):")
+    else:
+        epistemic_lead = ("I think this on the current "
+                          "record (uncorroborated claim):")
+    answer = epistemic_lead + "\nFrom my record:\n" + "\n".join(lines)
     voice = "extractive"
-    try:
-        language = session.language_config().get("language", {})
-    except Exception:
-        language = {}
-    if language.get("enabled") and not contradicted \
-            and not catalog_disagreements \
-            and not catalog_ambiguities:
-        try:
-            spoken = session.speak(
-                question, context=[c["hash"] for c in passing])
-            if spoken.get("text"):
-                answer = spoken["text"]
-                voice = "language"
-        except Exception as exc:
+    # Verified voicing (v1.6.0): ask_verified already ran
+    # the Q4 verification when a local model is configured.
+    # Only a verified voicing replaces the extractive text;
+    # a rejected voicing is named, never shown.
+    if presence_voice is not None:
+        if presence_voice.get("voiced") and not contradicted \
+                and not catalog_disagreements \
+                and not catalog_ambiguities:
+            answer = presence_voice["text"]
+            voice = "language"
+        elif presence_voice.get("reason") == "verification_failed":
             catalog_note = (catalog_note or "") + \
-                f" language organ unavailable ({exc}); extractive answer shown."
+                " voiced answer failed verification and was" \
+                " not shown; extractive answer shown."
+    else:
+        try:
+            language = session.language_config().get("language", {})
+        except Exception:
+            language = {}
+        if language.get("enabled") and not contradicted \
+                and not catalog_disagreements \
+                and not catalog_ambiguities \
+                and callable(getattr(session, "voice_answer", None)):
+            try:
+                voiced = session.voice_answer(
+                    question,
+                    [{"text": c["text"], "hash": c["hash"],
+                      "tier": c.get("tier"),
+                      "canon": c.get("canon"),
+                      "contested": c.get("contested"),
+                      "corroborated": (c.get("corroboration")
+                                       or {}).get("count", 0) > 0}
+                     for c in passing])
+                if voiced.get("voiced"):
+                    answer = voiced["text"]
+                    voice = "language"
+                elif voiced.get("reason") == "verification_failed":
+                    catalog_note = (catalog_note or "") + \
+                        " voiced answer failed verification" \
+                        " and was not shown; extractive" \
+                        " answer shown."
+            except Exception as exc:
+                catalog_note = (catalog_note or "") + \
+                    f" language organ unavailable ({exc}); extractive answer shown."
+    if presence_prefix:
+        answer = "\n".join(presence_prefix) + "\n" + answer
     uncertainty = _uncertainty(passing + related)
     if catalog_disagreements:
         uncertainty += (" Sources disagree on the asked attribute; "
@@ -2952,6 +3049,12 @@ def chat_payload(session, question: str) -> dict:
         "crosscheck": crosscheck,
         "disagreements": catalog_disagreements,
         "ambiguities": catalog_ambiguities,
+        "thread": presence_thread,
+        "learning": presence_learning,
+        "corrections": presence_corrections,
+        "elicitation": presence_elicitation,
+        "voice_verification": (presence_voice or {}).get(
+            "verification") if presence_voice else None,
     }
 
 
@@ -3062,7 +3165,7 @@ def goals_payload(session) -> dict:
 def soul_payload(session) -> dict:
     """The full self-model for the soul panel: name + basis,
     origin, avatar, commitments (mechanical ones carry their
-    enforcement), relationships, and a preferences summary
+    enforcement), interlocutors, memory depth, and a preferences summary
     (record statistics, computed live by the soul)."""
     soul_fn = getattr(session, "soul", None)
     if not callable(soul_fn):
@@ -3095,7 +3198,10 @@ def soul_payload(session) -> dict:
         "origin": model.get("origin") or {},
         "commitments": model.get("commitments") or [],
         "commitments_sha256": model.get("commitments_sha256"),
+        "interlocutors": model.get("interlocutors")
+        or model.get("relationships") or [],
         "relationships": model.get("relationships") or [],
+        "memory_depth": model.get("memory_depth") or {},
         "preferences": {
             "top_topics": prefs.get("top_topics") or [],
             "trusted_sources": (prefs.get("trusted_sources") or [])[:5],
@@ -3487,6 +3593,31 @@ class FaceServer:
         except Exception:
             pass  # provenance is best-effort; serving is the job
 
+    def ledger_denial(self, method: str, path: str, status: int,
+                      reason: str) -> None:
+        """Ledger one refused face request (`face_denied`).
+
+        Route is the path only — the query string is never
+        recorded, because a query string can carry a token.
+        Reason is a class (`host_not_allowed`,
+        `token_required`, `cross_origin_post`,
+        `content_type_not_json`, `page_token_required`,
+        `no_such_path`, `bad_request`, `body_too_large`,
+        `refused_request`), never header or body material.
+        Called before the error status is returned. If the
+        ledger itself cannot append, the denial still stands
+        (the request is refused either way); the append
+        failure surfaces through the ledger's own fail-closed
+        paths at next open."""
+        try:
+            with self._lock:
+                self.session.mind.ledger.append("face_denied", {
+                    "method": method, "route": path,
+                    "status": int(status), "reason": reason,
+                })
+        except Exception:
+            pass
+
     # -- request handling (called by the handler under no lock) ----------
 
     def handle_api(self, method: str, path: str, query: dict,
@@ -3625,21 +3756,33 @@ def _make_handler(face: FaceServer):
         def _fail(self, status: int, message: str):
             self._send_json(status, {"ok": False, "error": message})
 
-        def _check_host(self) -> bool:
+        def _deny(self, method: str, path: str, status: int,
+                  reason: str, message: str):
+            """Ledger the refusal, then return the error.
+
+            Every denied payload leaves exactly one
+            `face_denied` entry (v1.6.0 custody fix)."""
+            face.ledger_denial(method, path, status, reason)
+            self._fail(status, message)
+
+        def _check_host(self, method: str, path: str) -> bool:
             if host_allowed(face, self.headers.get("Host")):
                 return True
-            self._fail(403, "host not allowed")
+            self._deny(method, path, 403, "host_not_allowed",
+                       "host not allowed")
             return False
 
-        def _check_auth(self, query: dict, method: str = "GET") -> bool:
+        def _check_auth(self, query: dict, method: str,
+                        path: str) -> bool:
             client = self.client_address[0] if self.client_address else None
             if authorized(face.token, client, self.headers, query,
                           method=method):
                 return True
-            self._fail(401, "token required: send the X-Mynd-Token "
-                            "header (the face page does this "
-                            "automatically; LAN browsers open the "
-                            "?token= URL printed at startup once)")
+            self._deny(method, path, 401, "token_required",
+                       "token required: send the X-Mynd-Token "
+                       "header (the face page does this "
+                       "automatically; LAN browsers open the "
+                       "?token= URL printed at startup once)")
             return False
 
         def _serve_page(self):
@@ -3671,7 +3814,7 @@ def _make_handler(face: FaceServer):
             path = parsed.path
             query = parse_qs(parsed.query)
             try:
-                if not self._check_host():
+                if not self._check_host("GET", path):
                     return
                 if path == "/":
                     # One-time cookie exchange: a LAN page load
@@ -3689,9 +3832,11 @@ def _make_handler(face: FaceServer):
                                        method="GET"):
                         self._serve_page()
                         return
-                    self._fail(401, "token required: open the face "
-                                    "URL with ?token= printed at "
-                                    "startup")
+                    self._deny("GET", path, 401,
+                               "page_token_required",
+                               "token required: open the face "
+                               "URL with ?token= printed at "
+                               "startup")
                     return
                 if path == "/manifest.webmanifest":
                     self._send_json(200, manifest_payload())
@@ -3711,42 +3856,61 @@ def _make_handler(face: FaceServer):
                                "image/svg+xml; charset=utf-8")
                     return
                 if path.startswith("/api/"):
-                    if not self._check_auth(query, method="GET"):
+                    if not self._check_auth(query, "GET", path):
                         return
                     status, payload = face.handle_api("GET", path, query, None)
                     self._send_json(status, payload)
                     return
-                self._fail(404, f"no such path: {path}")
+                self._deny("GET", path, 404, "no_such_path",
+                           f"no such path: {path}")
             except FaceError as exc:
-                self._fail(exc.status, exc.message)
+                self._deny_face_error("GET", path, exc)
             except Exception as exc:  # never leak a stack to the page
                 self._fail(500, f"face error: {exc}")
+
+        def _deny_face_error(self, method: str, path: str,
+                             exc: FaceError):
+            """A dispatch-level refusal (400/404/413/501) is a
+            refused convening too: ledger it as `face_denied`
+            with a reason class, then return the error."""
+            reason = {400: "bad_request",
+                      404: "no_such_endpoint",
+                      413: "body_too_large",
+                      501: "module_not_present"}.get(
+                          exc.status, "refused_request")
+            self._deny(method, path, exc.status, reason,
+                       exc.message)
 
         def do_POST(self):
             parsed = urlparse(self.path)
             path = parsed.path
             query = parse_qs(parsed.query)
             try:
-                if not self._check_host():
+                if not self._check_host("POST", path):
                     return
                 if not path.startswith("/api/"):
-                    self._fail(404, f"no such path: {path}")
+                    self._deny("POST", path, 404, "no_such_path",
+                               f"no such path: {path}")
                     return
                 if not origin_allowed(self.headers,
                                       self.headers.get("Host")):
-                    self._fail(403, "cross-origin POST refused")
+                    self._deny("POST", path, 403,
+                               "cross_origin_post",
+                               "cross-origin POST refused")
                     return
                 if not content_type_is_json(self.headers):
-                    self._fail(415, "POST requires Content-Type: "
-                                    "application/json")
+                    self._deny("POST", path, 415,
+                               "content_type_not_json",
+                               "POST requires Content-Type: "
+                               "application/json")
                     return
-                if not self._check_auth(query, method="POST"):
+                if not self._check_auth(query, "POST", path):
                     return
                 body = self._read_body()
                 status, payload = face.handle_api("POST", path, query, body)
                 self._send_json(status, payload)
             except FaceError as exc:
-                self._fail(exc.status, exc.message)
+                self._deny_face_error("POST", path, exc)
             except Exception as exc:
                 self._fail(500, f"face error: {exc}")
 
@@ -4057,7 +4221,7 @@ ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); }
         <button type="button" id="commitments-save">Save commitments</button>
         <span class="dirty-note" id="commitments-dirty"></span>
       </div>
-      <h2 style="margin-top:16px">Relationships</h2>
+      <h2 style="margin-top:16px">Interlocutors</h2>
       <div id="soul-relationships"><p class="small">Loading…</p></div>
       <div class="inline-form">
         <input type="text" id="rel-handle" autocomplete="off" placeholder="Handle (e.g. bryan)">
@@ -4540,7 +4704,7 @@ function renderSoul(soul) {
   if (!commitmentsDirty) {
     renderCommitments(soul.commitments);
   }
-  renderRelationships(soul.relationships);
+  renderRelationships(soul.interlocutors || soul.relationships);
   renderPreferences(soul.preferences);
 }
 function renderRelationships(relationships) {
@@ -4548,7 +4712,7 @@ function renderRelationships(relationships) {
   box.textContent = "";
   if (!relationships || !relationships.length) {
     box.appendChild(el("p", "small",
-      "No one in the record yet — relationships derive from " +
+      "No one in the record yet — interlocutor records derive from " +
       "ledger interactions and owner notes, never invented."));
     return;
   }

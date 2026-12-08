@@ -38,7 +38,7 @@ S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
     rhi reason "<goal>"     grounded reasoning episode (propose -> gate -> act -> verify)
     rhi start --detect      guided first run + local Ollama (local-mind) pairing offer
     rhi face [--lan]        local web face: identity, grounded chat, live panels
-    rhi soul                show the self-model (name, origin, commitments, relationships)
+    rhi soul                show the self-model (name, origin, commitments, interlocutors)
     rhi soul name "<name>"  owner-set the Mynd's name (ledgered)
     rhi soul name --choose  deterministic self-naming ritual (ledgered, recomputable)
     rhi soul commitments    list commitments (mechanical ones name their enforcement)
@@ -194,6 +194,9 @@ def main(argv: list[str] | None = None) -> int:
                          help="probe for a local Ollama server and offer the local-mind preset")
     p_start.add_argument("--ollama-url", default="http://localhost:11434",
                          help="Ollama base URL for --detect (default http://localhost:11434)")
+    p_start.add_argument("--pair", action="store_true",
+                         help="with --detect, pair a local Ollama model in one "
+                              "command (no prompt): `mynd start --detect --pair`")
     p_reason = sub.add_parser(
         "reason",
         help="run a grounded reasoning episode toward a goal (propose -> gate -> act -> verify)")
@@ -223,6 +226,19 @@ def main(argv: list[str] | None = None) -> int:
     p_ask.add_argument("question", help="the question, in quotes")
     p_ask.add_argument("--json", action="store_true",
                        help="print the full result as JSON")
+    p_digest = sub.add_parser(
+        "digest",
+        help="since-we-last-spoke digest, recomputed from the ledger (seq-mapped)")
+    p_digest.add_argument("--json", action="store_true",
+                          help="print the digest as JSON")
+    p_teach = sub.add_parser(
+        "teach",
+        help="teach Mynd a fact: enters as an owner-stated claim with provenance")
+    p_teach.add_argument("text", help="the fact to teach, in quotes")
+    p_promise = sub.add_parser(
+        "promise",
+        help="record a promised teaching (prospective memory; resurfaces at session open)")
+    p_promise.add_argument("topic", help="the topic you promise to teach, in quotes")
     p_catalog = sub.add_parser(
         "catalog",
         help="card catalog: sources Mynd can consult (list/add/remove/enable)")
@@ -356,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
     p_face.add_argument("--no-open", action="store_true",
                         help="do not open the face in the default browser")
     p_soul = sub.add_parser(
-        "soul", help="the self-model: name, origin, commitments, relationships")
+        "soul", help="the self-model: name, origin, commitments, interlocutors")
     p_soul.add_argument("--json", action="store_true",
                         help="print the self-model as JSON")
     soul_sub = p_soul.add_subparsers(dest="soul_command")
@@ -673,6 +689,30 @@ def _offer_local_mind(store, mind, args, input_fn, detect_fn) -> None:
     print(f"Found a local Ollama server at {args.ollama_url} with models:")
     for i, name in enumerate(models, 1):
         print(f"  {i}. {name}")
+    if getattr(args, "pair", False):
+        # One-command path (v1.6.0): --detect --pair pairs
+        # without a prompt, preferring small instruct models.
+        preferred = ("llama3.2:3b", "qwen2.5:3b", "llama3.2", "qwen2.5")
+        model = models[0]
+        for pref in preferred:
+            match = next((m for m in models
+                          if m == pref or m.startswith(pref + ":")), None)
+            if match:
+                model = match
+                break
+        preset = local_mind_preset(model, args.ollama_url, models)
+        apply_preset(store, preset)
+        mind.ledger.append("preset_applied", {
+            "preset": preset["preset"], "model": model,
+            "base_url": args.ollama_url, "via": "start --detect --pair",
+        })
+        print("Local mind paired (one-command --pair):")
+        for line in preset_summary(preset):
+            print(f"  {line}")
+        print("Grounded answers will be voiced by this model only "
+              "after verification; unverified voicings are "
+              "rejected and ledgered.\n")
+        return
     if not interactive:
         print("Run `mynd start --detect` in a terminal to pair one of "
               "these as your Mynd's local mind. Defaults kept for now.\n")
@@ -873,6 +913,42 @@ def _dispatch(args) -> int:
                   "search. Run `mynd catalog on` to turn it on.")
         return 0
 
+    if args.command == "digest":
+        with MyndSession.open(args.home) as session:
+            digest = session.open_digest()
+        if args.json:
+            print(json.dumps(digest, indent=2, default=str))
+            return 0
+        if not digest["sentences"]:
+            print(f"Nothing changed in the record since seq "
+                  f"{digest['since_seq']} (head seq "
+                  f"{digest['head_seq']}).")
+            return 0
+        print("Since we last spoke:")
+        for sentence in digest["sentences"]:
+            seqs = ", ".join(str(s) for s in sentence["seqs"])
+            print(f"  {sentence['text']} [seq {seqs}]")
+        return 0
+
+    if args.command == "teach":
+        with MyndSession.open(args.home) as session:
+            result = session.teach(args.text)
+        print(f"Recorded as an owner-stated claim "
+              f"[{result['hash'][:12]}] (taught at ledger seq "
+              f"{result['taught_seq']}, teaching ledgered at "
+              f"seq {result['ledger_seq']}). Held below canon "
+              f"until corroborated or ratified.")
+        return 0
+
+    if args.command == "promise":
+        with MyndSession.open(args.home) as session:
+            result = session.promise_teaching(args.topic)
+        print(f"Promised teaching recorded at ledger seq "
+              f"{result['seq']}: {result['topic']!r}. It will "
+              f"resurface in the session-open digest until "
+              f"taught.")
+        return 0
+
     if args.command == "catalog":
         return _cmd_catalog(args)
 
@@ -965,15 +1041,28 @@ def _dispatch(args) -> int:
             print("Trusted sources: " + ", ".join(
                 f"{s['domain']} ({s['corroborated']} corroborated)"
                 for s in prefs["trusted_sources"][:5]))
-        if model["relationships"]:
-            print("Relationships:")
-            for r in model["relationships"]:
+        interlocutors = model.get("interlocutors") \
+            or model.get("relationships") or []
+        if interlocutors:
+            print("Interlocutors (interaction records; handles "
+                  "are caller-supplied):")
+            for r in interlocutors:
                 topics = ", ".join(t["topic"] for t in r["topics"]) or "—"
+                counts = r.get("outcome_counts") or {}
                 print(f"  {r['handle']}: {r['interaction_count']} "
                       f"interaction(s), topics: {topics}, "
-                      f"notes: {len(r['notes'])}")
+                      f"notes: {len(r['notes'])}, questions: "
+                      f"{counts.get('answered', 0)} answered / "
+                      f"{counts.get('abstained', 0)} abstained")
         else:
-            print("Relationships: none recorded yet.")
+            print("Interlocutors: none recorded yet.")
+        depth = model.get("memory_depth") or {}
+        if depth:
+            pending = (depth.get("prospective") or {}).get(
+                "pending_teachings") or []
+            print(f"Memory depth: {depth.get('error_count', 0)} "
+                  f"correction(s) in error memory; "
+                  f"{len(pending)} promised teaching(s) pending.")
         print("Run `mynd whoami` for the grounded self-report.")
         return 0
 

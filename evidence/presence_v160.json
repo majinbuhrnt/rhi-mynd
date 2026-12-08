@@ -1,0 +1,146 @@
+{
+  "schema": "rhi-mynd/presence@1",
+  "version": "1.6.0",
+  "ran_at": "2026-12-08T09:33:17.343277+00:00",
+  "pre_trial": true,
+  "notes": "Presence I gates executed in throwaway homes. The thread corpus is authored with the feature (spec conformance, not external dialogue validity). Voicing uses the deterministic stub model; live-model validation needs B's hardware and is not claimed. Honest ceiling: raw language depth depends on the optional local model; the deterministic core's depth is record depth.",
+  "thread_corpus": {
+    "cases": 14,
+    "precision": 1.0,
+    "recall": 1.0,
+    "ambiguous_correct": 2,
+    "ambiguous_total": 2,
+    "none_correct": 3,
+    "none_total": 3
+  },
+  "multi_turn_replay": {
+    "first_answered": true,
+    "followup_resolved": true,
+    "followup_answered": true,
+    "rewrite_shown": true,
+    "thread_resolution_seq": 40
+  },
+  "memory_depth": {
+    "cross_session_recall": {
+      "recalled": true,
+      "taught_by": "owner",
+      "provenance_seq_is_input": true,
+      "correction_history_on_recall": true
+    },
+    "digest": {
+      "counts": {
+        "abstentions_answered": 0,
+        "corrections": 2,
+        "pending_teachings": 1,
+        "open_goals": 0,
+        "gate_allowed": 6,
+        "gate_blocked": 4,
+        "voice_rejected": 0,
+        "face_denied": 0,
+        "mcp_denied": 0
+      },
+      "all_sentences_seq_mapped": true,
+      "prospective_resurfaced": true,
+      "sentence_kinds": [
+        "correction",
+        "correction",
+        "conduct",
+        "prospective_teaching"
+      ]
+    },
+    "interlocutor_separation": {
+      "alice_outcomes": [
+        "who is the president of the United States"
+      ],
+      "bob_outcomes": [
+        "what is the capital of France?"
+      ],
+      "separate": true
+    }
+  },
+  "voicing": {
+    "stub_voicing_ok": true,
+    "stub_model": "stub-voice-v1",
+    "mutation": {
+      "applicable": 10,
+      "caught": 10,
+      "catch_rate": 1.0,
+      "per_mutation": [
+        {
+          "mutation": "drop_number",
+          "caught": true
+        },
+        {
+          "mutation": "change_number",
+          "caught": true
+        },
+        {
+          "mutation": "drop_negation",
+          "caught": true
+        },
+        {
+          "mutation": "add_negation",
+          "caught": true
+        },
+        {
+          "mutation": "swap_entity",
+          "caught": true
+        },
+        {
+          "mutation": "add_claim",
+          "caught": true
+        },
+        {
+          "mutation": "drop_claim",
+          "caught": true
+        },
+        {
+          "mutation": "flip_tier",
+          "caught": true
+        },
+        {
+          "mutation": "change_relation",
+          "caught": true
+        },
+        {
+          "mutation": "drop_quantifier",
+          "caught": true
+        }
+      ]
+    },
+    "voiced_qa_ungrounded_claims": 0,
+    "hallucination_rejected": true,
+    "rejection_ledgered": true,
+    "live_model_validation": "not run \u2014 needs B's hardware with a local Ollama model; stub results are plumbing evidence only"
+  },
+  "epistemic_lint_ok": true,
+  "custody_fixes": {
+    "face_denied_payloads": 9,
+    "face_denials_ledgered": 9,
+    "face_denial_statuses": [
+      403,
+      403,
+      403,
+      403,
+      415,
+      401,
+      401,
+      401,
+      401
+    ],
+    "face_denial_token_leaked": false,
+    "mcp_preinit_error_code": -32600,
+    "mcp_preinit_ledgered": true,
+    "soul_external_entries_after_3_loads": [
+      1,
+      1,
+      1
+    ],
+    "soul_demotion_active_flags": [
+      false,
+      false,
+      false
+    ],
+    "soul_fake_hook_on_disk": false
+  }
+}

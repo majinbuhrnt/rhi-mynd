@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.5.3](https://img.shields.io/badge/version-1.5.4-informational.svg)](CHANGELOG.md)
+[![Version 1.6.0](https://img.shields.io/badge/version-1.6.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24969283-blue.svg)](https://doi.org/10.5281/zenodo.24969283)
-[![Tests](https://img.shields.io/badge/tests-828%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-851%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 828 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 851 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -151,11 +151,70 @@ stands, and the Python executor remains a documented
 non-sandbox (host-user privileges) until the
 restricted-worker hardening lands.
 
+**Presence I (v1.6.0): conversation + voice, memory depth
+first.** Mynd now follows a conversation thread: follow-ups
+("and the vice president?", "what about Japan?", "how many
+moons does it have?") resolve against the last three turns
+with type-agreement filtering, the rewrite is shown
+("Reading that as: ...") and both forms are ledgered, and
+an ambiguous follow-up gets a question back — never a
+guess. At session open a "since we last spoke" digest
+recomputes from the ledger: abstentions now answered,
+answers since corrected (claim-hash diffs), commitments
+conduct (gate allowed/blocked counts), still-open goals,
+and promised teachings — every sentence carrying its
+ledger seqs. Corrections, abstention closures, and
+canon/contested transitions on thread topics surface as
+they happen; "what changed since we last spoke?" pulls
+the rest. When Mynd abstains it elicits from its open
+unknowns, and your answer enters as an owner-stated claim
+with your handle as provenance (`mynd teach`). Epistemic
+verbs are bound to tiers — know = canon, think = claim,
+don't know = abstained — and lint-tested. With a local
+model paired (`mynd start --detect --pair`, one command),
+grounded answers may be voiced only after verification:
+atom coverage (number words, negations, quantifiers),
+no-new-lemmas subset, relation preservation and negation
+parity, tier markers, round-trip extraction back to the
+claim hashes, omission and style checks; a failed voicing
+is rejected, ledgered (`voice_rejected`), and never shown.
+Memory depth is ledger-backed, not simulated: episodic
+interlocutor records with per-question outcomes (the old
+"relationships", renamed — handles are caller-supplied),
+error memory that surfaces a claim's correction history
+on re-ask, prospective memory for promised teachings,
+self-diff snapshots, and a rebirth narrative from lineage
+data. Every memory claim traces to ledger seqs. Two
+custody defects found by scoring shipped v1.5.4 against
+Chaum's convening test are fixed here: face and MCP
+denials are now ledgered (`face_denied`/`mcp_denied`,
+route + reason class, no secret material — v1.5.4
+ledgered 0/9), and a hand-edited fake enforcement hook's
+demotion persists to `soul.json` so the edit ledgers
+exactly once. Gates:
+thread precision/recall 1.0/1.0 on the authored
+conversation corpus (14 cases; spec conformance, not
+external dialogue validity), voicing mutation catch
+10/10, zero ungrounded claims in stub-voiced QA, digest
+sentences all seq-mapped and recomputed by test,
+cross-session recall with provenance, conformance 14/14,
+QA fixture 31/31, honesty 5/5, sourced-but-wrong 0, 851
+tests. Honest ceiling: raw language depth depends on the
+optional local model — live-model voicing validation
+still needs a hardware run and is not claimed. The
+deterministic core's depth is record depth: what it
+knows, how it knows it, what changed. No parity with
+frontier-model fluency is claimed. Evidence:
+`evidence/presence_v160.json`; design:
+[docs/PRESENCE.md](docs/PRESENCE.md). PRE-TRIAL stands.
+
 **Author:** Bryan L Buhrman.
 
 **Zenodo:** RHI Mynd v1.5.4, DOI
 [10.5281/zenodo.24969283](https://doi.org/10.5281/zenodo.24969283)
-(all versions: 10.5281/zenodo.24762731).
+(all versions: 10.5281/zenodo.24762731). v1.6.0 ships
+GitHub + PyPI first; its Zenodo version follows in the
+same batch and this line updates to the new DOI.
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
 — 15D v3, RCAP300, RHI Mynd Working Framework, and the trio overview.
@@ -285,7 +344,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 828 tests
+python -m unittest discover -s tests -v   # 851 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)

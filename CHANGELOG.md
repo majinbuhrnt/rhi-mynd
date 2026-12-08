@@ -1,5 +1,90 @@
 # Changelog
 
+## 1.6.0 — 2026-12-08
+
+- Presence I: conversation + voice, memory depth first
+  (B's steer: depth and memory within minimal means,
+  legit and valid work only). PRE-TRIAL stands; no
+  release codename. Face redesign deferred by B.
+  - **Thread context.** Last 3 turns per interlocutor
+    handle (entity set, asked attribute, answered entity
+    typed by shape, abstained flag, claim hashes).
+    Pronoun/elliptical/attribute-only/ordinal follow-ups
+    resolve with type-agreement filtering; ambiguity asks,
+    never guesses. The rewrite is shown ("Reading that
+    as: ...") and both forms are ledgered
+    (`thread_resolution`, `thread_turn`,
+    `thread_ambiguity`). Precision/recall 1.0/1.0 on the
+    authored 14-case conversation corpus (spec
+    conformance, stated as such).
+  - **"Since we last spoke" digest.** Pure ledger
+    recomputation: abstentions now answered, answers
+    since corrected (claim-hash diffs + contest events),
+    commitments conduct (gate allowed/blocked), promised
+    teachings, still-open goals — every sentence
+    seq-mapped; a test recomputes it from the ledger
+    file. Rides the session-open greeting; `mynd digest`;
+    "what changed since we last spoke?" pulls it.
+  - **Visible learning + elicitation.** Corrections,
+    abstention closures, and canon/contested transitions
+    on thread topics surface with seqs; abstentions
+    elicit from open unknowns and owner answers enter as
+    owner-stated claims (`mynd teach`, `mynd promise`).
+    Epistemic verbs bound to tiers (know = canon,
+    think = claim, don't know = abstained), lint-tested.
+  - **Verified voicing.** With a local model paired
+    (`mynd start --detect --pair`, one command), grounded
+    answers voice only after Q4 verification: atom
+    coverage incl. number words/negations/quantifiers,
+    no-new-lemmas subset, relation preservation +
+    negation parity + tier markers, round-trip extraction
+    to claim hashes, omission, style lint. Failure closes
+    to the unvoiced rendering with a ledgered
+    `voice_rejected` (model id + prompt/output hashes);
+    claims pass as quoted data. Mutation catch 10/10;
+    zero ungrounded claims in stub-voiced QA. Live-model
+    validation still needs B's hardware — not claimed.
+  - **Soul memory depth.** Relationships renamed
+    interlocutors (handles are caller-supplied; the
+    record is interaction history). Episodic records
+    with last-seen + per-question outcomes, error memory
+    surfacing correction history on re-ask, prospective
+    memory (promised teachings resurface at session
+    open), self-diff snapshots, rebirth narrative from
+    lineage data. Two new mechanical commitments
+    (`memory_traces_to_ledger`, `voicing_fail_closed`)
+    with registry hooks, mapped in the
+    claims-versus-enforcement suite.
+  - **Honest ceiling, stated in README/register:** raw
+    language depth depends on the optional local model;
+    the deterministic core's depth is record depth. No
+    frontier-fluency parity claimed.
+  - **Custody fixes from the Chaum scoring of shipped
+    v1.5.4** (convening failed its strict pass mark on
+    auditability of refusals): every face denial
+    (401/403/415, unknown routes, malformed bodies) now
+    appends a `face_denied` ledger entry — route path,
+    status, reason class, no token material — before
+    returning the error (was 0/9 ledgered); MCP pre-init
+    and protocol denials ledger `mcp_denied` the same
+    way. A hand-edited fake enforcement hook's demotion
+    is now persisted to `soul.json`, so the same
+    external edit ledgers exactly once across reloads
+    (was re-ledgered per load). The digest conduct
+    record counts face/MCP refusals. Regression tests
+    in the claims-versus-enforcement suite; register
+    claims `face_denials_ledgered`,
+    `soul_demotion_persisted`.
+  - Gates: 851 tests (828 + 19 presence + 4 custody),
+    conformance 14/14, QA fixture 31/31, abstention
+    honesty 5/5, sourced-but-wrong 0,
+    claims-vs-enforcement green, MPL header check
+    green. Evidence:
+    `evidence/presence_v160.json`,
+    `evidence/conformance_v160.json`,
+    `evidence/catalog_qa_v160.json`,
+    `evidence/benchmarks_v160.json`.
+
 ## 1.5.4 — 2026-12-07
 
 - Security-first release answering two independent outside

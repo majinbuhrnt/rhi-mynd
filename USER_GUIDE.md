@@ -183,7 +183,10 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd research [--run] [--json]` | Show research goals, claims, promotions; `--run` executes one research pulse. Weak retrievals also become goals (weak-hit gaps); corroboration for existing claims is fetched before new topics; unpromoted claims get a 5-rebirth grace window awaiting corroboration. Since v1.4, SOAR impasses (moments the brain's planner cannot select an operator) also become research goals automatically, and close when a fetched claim resolves them. |
 | `mynd ratify <id>` / `mynd reject <id>` | Owner judgment on a claim: ratify promotes it toward canon; reject archives it (never deletes). |
 | `mynd reason "<goal>"` | Run a grounded reasoning episode: plan, gate-check each step, act, verify, ledger. |
-| `mynd start --detect` | Detect a local Ollama and offer the local-mind preset (language + embeddings local, research enabled). |
+| `mynd start --detect` | Detect a local Ollama and offer the local-mind preset (language + embeddings local, research enabled). Add `--pair` to pair in one command with no prompt: `mynd start --detect --pair`. |
+| `mynd digest` | The since-we-last-spoke digest, recomputed from the ledger: abstentions now answered, corrections, gate conduct, promised teachings, open goals — every line with its ledger seqs. `--json` for the structured form. |
+| `mynd teach "<fact>"` | Teach Mynd a fact. It enters as an owner-stated claim with your handle as provenance, held below canon until corroborated or ratified. |
+| `mynd promise "<topic>"` | Record a promised teaching. It resurfaces in the session-open digest until taught. |
 | `mynd lineage` | Show this instance's identity, parent, and children. |
 | `mynd lineage export <file>` | Export a hash-sealed lineage bundle (canons + provenance). |
 | `mynd lineage import <file>` | Import inherited canons from a bundle (tamper-checked). |
@@ -193,6 +196,30 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 
 Inside `mynd run`, use `/help`, `/status`, `/canons`, `/goals`,
 `/metrics`, `/idle [n]`, `/save`, and `/quit`.
+
+## Presence: follow-ups, digest, teaching (v1.6.0)
+
+Mynd follows a conversation thread. After an answer, ask a
+follow-up — "and the vice president?", "what about Japan?",
+"how many moons does it have?" — and Mynd shows its reading
+("Reading that as: ...") before answering. If a follow-up
+could mean two things, Mynd asks which you meant instead of
+guessing. When you return, the greeting carries a
+since-we-last-spoke digest (or ask "what changed since we
+last spoke?"): questions that got answered, answers that
+were corrected, what the gate allowed or blocked, promised
+teachings, and still-open goals — every line with ledger
+seqs you can audit. When Mynd abstains, it says what open
+unknown it is carrying and invites a teaching: reply with
+the fact (or run `mynd teach "..."`) and it enters as an
+owner-stated claim. Answers bind their verbs to evidence:
+"I know" means canon, "I think" means claim, "I don't know"
+means abstained. With a local model paired, answers may be
+voiced in the model's words only after verification against
+the claims; a voicing that fails is rejected and never
+shown. Honest ceiling: language fluency depends on your
+local model; Mynd's own depth is its record — what it
+knows, how it knows it, what changed. PRE-TRIAL.
 
 ## Ask it things: the catalog, the face, and its soul (v1.0)
 

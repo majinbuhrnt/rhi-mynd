@@ -53,6 +53,17 @@ GUARANTEES = {
     "soul_hand_edits_ledgered_at_load": (
         "tests.test_claims_enforcement_security",
         "test_hand_edit_detected_and_ledgered_at_load"),
+    # Custody fixes (Chaum convening scoring 2026-12-08):
+    # refusals are ledgered, demotions persist.
+    "face_denials_ledgered": (
+        "tests.test_claims_enforcement_security",
+        "test_nine_denied_payloads_each_ledgered_once"),
+    "mcp_preinit_denials_ledgered": (
+        "tests.test_claims_enforcement_security",
+        "test_preinit_and_protocol_denials_ledgered"),
+    "soul_demotion_persisted": (
+        "tests.test_claims_enforcement_security",
+        "test_demoted_fake_enforcement_persisted_single_entry"),
     "capabilities_count_only_verified": (
         "tests.test_v154_field_fixes",
         "test_unverified_commitment_not_counted"),
@@ -143,6 +154,25 @@ GUARANTEES = {
     "consciousness_reply_grounded": (
         "tests.test_v154_field_fixes",
         "test_consciousness_grounded_mechanism_reply"),
+    # Presence I (v1.6.0): memory depth with receipts.
+    "memory_traces_to_ledger": (
+        "tests.test_v160_presence",
+        "test_digest_recomputes_from_ledger"),
+    "cross_session_recall_provenance": (
+        "tests.test_v160_presence",
+        "test_cross_session_recall_with_provenance"),
+    "error_memory_on_reask": (
+        "tests.test_v160_presence",
+        "test_error_memory_surfaces_on_reask"),
+    "thread_ambiguity_asks_never_guesses": (
+        "tests.test_v160_presence",
+        "test_ambiguous_followup_asks_never_guesses"),
+    "voicing_fail_closed": (
+        "tests.test_v160_presence",
+        "test_voicing_rejects_hallucination_and_ledgers"),
+    "epistemic_verbs_bound_to_tiers": (
+        "tests.test_v160_presence",
+        "test_epistemic_lint_binds_verbs_to_tiers"),
 }
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

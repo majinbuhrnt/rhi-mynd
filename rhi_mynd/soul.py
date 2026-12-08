@@ -202,6 +202,25 @@ ENFORCEMENT_REGISTRY: dict[str, dict] = {
                        "runs only for source='user'; every "
                        "call is gate-checked and ledgered",
     },
+    "presence.build_digest": {
+        "hook": "rhi_mynd.presence.build_digest",
+        "description": "the since-we-last-spoke digest is a "
+                       "pure function of ledger entries; "
+                       "every sentence carries its seqs",
+    },
+    "presence.verify_voicing": {
+        "hook": "rhi_mynd.presence.verify_voicing",
+        "description": "voiced answers pass atom/lemma/"
+                       "relation/round-trip verification or "
+                       "fail closed to the unvoiced rendering",
+    },
+    "soul.Soul.interlocutors": {
+        "hook": "rhi_mynd.soul.Soul.interlocutors",
+        "description": "interlocutor records derive from "
+                       "ledger interactions only, with "
+                       "per-question outcomes from thread "
+                       "turns; never invented people",
+    },
 }
 
 
@@ -433,6 +452,36 @@ def default_commitments() -> list[dict]:
                     "agency.",
             "mechanical": False,
             "enforcement": None,
+        },
+        # Presence I (v1.6.0): memory depth with receipts.
+        {
+            "id": "memory_traces_to_ledger",
+            "text": "Every memory claim traces to ledger "
+                    "seqs: digests, recall provenance, error "
+                    "memory, and interlocutor records are "
+                    "recomputed from the ledger, never "
+                    "simulated recall or invented continuity.",
+            "mechanical": True,
+            "enforcement": "presence.build_digest: digest "
+                           "sentences carry ledger seqs and "
+                           "recompute from entries; "
+                           "soul.Soul.interlocutors derives "
+                           "records from ledger interactions "
+                           "only (presence.py, soul.py)",
+        },
+        {
+            "id": "voicing_fail_closed",
+            "text": "A voiced answer that fails verification "
+                    "is never shown: voicing fails closed to "
+                    "the unvoiced rendering and the rejection "
+                    "is ledgered.",
+            "mechanical": True,
+            "enforcement": "presence.verify_voicing: atom "
+                           "coverage, lemma subset, relation "
+                           "and negation parity, tier markers, "
+                           "round-trip extraction, omission, "
+                           "and style checks gate every voiced "
+                           "answer (presence.py, api.py)",
         },
     ]
 
@@ -693,11 +742,26 @@ class Soul:
                 raise SoulError(
                     f"soul.json in {home} has no name; refusing "
                     "to overwrite the self-model.")
+            raw_commitments = (state.get("commitments")
+                               or default_commitments())
             normalized, demoted = _normalize_loaded_commitments(
-                state.get("commitments") or default_commitments())
+                raw_commitments)
             state["commitments"] = validate_commitments(normalized)
             soul = cls(home, mind, state)
             soul._ledger_external_edits(demoted)
+            # Persist load-time normalization (v1.6.0 custody
+            # fix): a demoted fake enforcement used to live
+            # only in memory while soul.json kept the fake
+            # hook, so every reload re-demoted and re-ledgered
+            # the same edit (Chaum scoring 2026-12-08: counts
+            # 3, 4, 5...). Writing the demoted register back
+            # makes the demotion stable on disk; the ledger
+            # entry above remains the record of the edit.
+            if json.dumps(state["commitments"], sort_keys=True,
+                          default=str) != json.dumps(
+                              raw_commitments, sort_keys=True,
+                              default=str):
+                soul._save()
             return soul
         instance = lineage.ensure_instance(home, mind.ledger)
         state = {
@@ -739,7 +803,14 @@ class Soul:
                 recorded = entry["data"].get("commitments_sha256")
                 if recorded:
                     last_hash = str(recorded)
-        if last_hash == current and not demoted:
+        if last_hash == current:
+            # This exact register (demotions included) is
+            # already the last ledgered one: the same external
+            # edit is ledgered once, not per load. The
+            # demotion is also persisted to soul.json at load
+            # (see Soul.load), so `demoted` is normally empty
+            # here; this guard keeps the record single-entry
+            # even if that write-back could not happen.
             return
         verified = sum(1 for c in self._state["commitments"]
                        if enforcement_verified(c))
@@ -931,9 +1002,14 @@ class Soul:
             },
         }
 
-    # -- relationships (built from the ledger, never invented) ---------------------
+    # -- interlocutors (built from the ledger, never invented) -------------------
+    # v1.6.0 rename: "relationships" overstated what the
+    # record holds — handles are caller-supplied, so these
+    # are interlocutor records (interaction history), not
+    # verified relationships. `relationships()` remains as
+    # a compatibility alias.
 
-    def relationships(self) -> list[dict]:
+    def _base_interlocutors(self) -> list[dict]:
         """Per-person records derived from ledger interactions.
 
         Counted interactions: `input` events from a person
@@ -1026,6 +1102,358 @@ class Soul:
         return {"handle": handle, "note": note,
                 "seq": int(entry["seq"]), "record": record}
 
+    def interlocutors(self) -> list[dict]:
+        """Episodic interlocutor records (v1.6.0).
+
+        Base interaction records enriched with last-seen
+        and per-question outcomes from `thread_turn`
+        ledger events (asked / answered / abstained, with
+        seqs). Handles are caller-supplied; the record
+        claims interaction history only, never a verified
+        relationship.
+        """
+        entries = self.mind.ledger.entries()
+        outcomes: dict[str, list[dict]] = {}
+        for e in entries:
+            if e["event"] != "thread_turn":
+                continue
+            data = e.get("data") or {}
+            handle = _normalize_handle(str(data.get("handle") or "host"))
+            outcomes.setdefault(handle, []).append({
+                "seq": int(e["seq"]),
+                "question": str(data.get("resolved")
+                                or data.get("original") or ""),
+                "abstained": bool(data.get("abstained")),
+                "claim_hashes": list(data.get("claim_hashes") or []),
+            })
+        out = []
+        seen_handles = set()
+        for rec in self._base_interlocutors():
+            handle = rec["handle"]
+            seen_handles.add(handle)
+            mine = outcomes.get(handle, [])
+            rec = dict(rec)
+            rec["last_seen"] = (
+                {"seq": rec["last_seq"], "ts": rec["last_ts"]}
+                if rec["last_seq"] is not None else None)
+            rec["outcomes"] = mine[-10:]
+            rec["outcome_counts"] = {
+                "asked": len(mine),
+                "answered": sum(1 for o in mine
+                                if not o["abstained"]),
+                "abstained": sum(1 for o in mine
+                                 if o["abstained"]),
+            }
+            out.append(rec)
+        # Handles known only through thread turns (API
+        # callers passing a handle) get their own record —
+        # per-interlocutor outcomes stay separate.
+        for handle in sorted(set(outcomes) - seen_handles):
+            mine = outcomes[handle]
+            seqs = [o["seq"] for o in mine]
+            out.append({
+                "handle": handle,
+                "interaction_count": len(mine),
+                "topics": _top_topics(
+                    [o["question"] for o in mine], k=5),
+                "first_seq": min(seqs), "last_seq": max(seqs),
+                "first_ts": None, "last_ts": None,
+                "notes": [], "basis": "thread_turns",
+                "last_seen": {"seq": max(seqs), "ts": None},
+                "outcomes": mine[-10:],
+                "outcome_counts": {
+                    "asked": len(mine),
+                    "answered": sum(1 for o in mine
+                                    if not o["abstained"]),
+                    "abstained": sum(1 for o in mine
+                                     if o["abstained"]),
+                },
+            })
+        return sorted(out, key=lambda r: r["handle"])
+
+    def relationships(self) -> list[dict]:
+        """Compatibility alias for interlocutors() (v1.6.0
+        rename; the record is interaction history)."""
+        return self.interlocutors()
+
+    # -- memory depth (v1.6.0): errors, prospective, self-diff ---------------------
+
+    def error_memory(self) -> list[dict]:
+        """Corrections on the record, newest last.
+
+        Derived from contest/demotion/rejection/correction
+        events plus claim-hash diffs between repeated
+        questions (presence._corrections). Each entry
+        carries its seq; fragment text is attached when the
+        fragment is still in memory.
+        """
+        from .presence import _corrections
+        entries = self.mind.ledger.entries()
+        out = []
+        for corr in _corrections(entries, -1):
+            item = dict(corr)
+            frag = self.mind.memory.get(corr["hash"]) \
+                if corr.get("hash") else None
+            item["text"] = frag.text if frag is not None else ""
+            out.append(item)
+        return out
+
+    def promise_teaching(self, topic: str,
+                         handle: str = "owner") -> dict:
+        """Record a promised teaching (prospective memory).
+
+        Ledgered `teaching_promised`; it resurfaces at the
+        next session open (digest/prospective memory) until
+        a teaching on the topic lands.
+        """
+        if not isinstance(topic, str) or not topic.strip():
+            raise SoulError("a promised teaching needs a topic")
+        topic = topic.strip()
+        entry = self.mind.ledger.append("teaching_promised", {
+            "topic": topic, "handle": _normalize_handle(handle),
+        })
+        return {"topic": topic, "seq": int(entry["seq"]),
+                "handle": _normalize_handle(handle)}
+
+    def prospective_memory(self) -> dict:
+        """Open goals + promised teachings still pending.
+
+        A promise is fulfilled by an explicit
+        `teaching_fulfilled` event naming its seq, or by a
+        later owner teaching / input whose tokens cover the
+        promised topic's distinctive tokens.
+        """
+        entries = self.mind.ledger.entries()
+        fulfilled: dict[int, int] = {}
+        teachings: list[tuple[int, set]] = []
+        for e in entries:
+            data = e.get("data") or {}
+            if e["event"] == "teaching_fulfilled":
+                fulfilled[int(data.get("promise_seq", -1))] = int(e["seq"])
+            elif e["event"] in ("owner_teaching", "input"):
+                text = str(data.get("text") or "")
+                if text:
+                    teachings.append(
+                        (int(e["seq"]), set(tokenize(text))))
+        promised = []
+        for e in entries:
+            if e["event"] != "teaching_promised":
+                continue
+            data = e.get("data") or {}
+            seq = int(e["seq"])
+            topic = str(data.get("topic") or "")
+            topic_tokens = {t for t in tokenize(topic)
+                            if len(t) > 2}
+            done_seq = fulfilled.get(seq)
+            if done_seq is None and topic_tokens:
+                for tseq, ttoks in teachings:
+                    if tseq > seq and topic_tokens <= ttoks:
+                        done_seq = tseq
+                        break
+            promised.append({
+                "topic": topic, "seq": seq,
+                "handle": str(data.get("handle") or "owner"),
+                "fulfilled": done_seq is not None,
+                "fulfilled_seq": done_seq,
+            })
+        unknowns = self.open_unknowns()
+        return {
+            "open_goals": unknowns["research_goals_open"],
+            "promised_teachings": promised,
+            "pending_teachings": [
+                p for p in promised if not p["fulfilled"]],
+        }
+
+    def _self_summary(self) -> dict:
+        canons = self.mind.canons()
+        unknowns = self.open_unknowns()
+        return {
+            "name": self._state["name"],
+            "commitments_sha256": commitments_hash(
+                self._state["commitments"]),
+            "canon_hashes": sorted(c["hash"] for c in canons),
+            "fragments": len(self.mind.memory),
+            "open_goal_topics": sorted(
+                g["topic"] for g in unknowns["research_goals_open"]),
+            "error_count": len(self.error_memory()),
+            "interlocutor_handles": sorted(
+                r["handle"] for r in self._base_interlocutors()),
+            "ledger_head_seq": int(
+                self.mind.ledger.head().get("seq", -1)),
+        }
+
+    def snapshot_self(self) -> dict:
+        """Ledger a self-diff snapshot (`self_snapshot`)."""
+        summary = self._self_summary()
+        canonical = json.dumps(summary, sort_keys=True,
+                               separators=(",", ":"))
+        snap_hash = hashlib.sha256(
+            canonical.encode("utf-8")).hexdigest()
+        entry = self.mind.ledger.append("self_snapshot", {
+            "snapshot_hash": snap_hash, "summary": summary,
+        })
+        return {"snapshot_hash": snap_hash,
+                "seq": int(entry["seq"]), "summary": summary}
+
+    def self_diff(self) -> dict:
+        """Changes since the last self snapshot, seq-mapped.
+
+        With no snapshot, the diff runs from the founding
+        entry and says so.
+        """
+        entries = self.mind.ledger.entries()
+        last_snap = None
+        for e in entries:
+            if e["event"] == "self_snapshot":
+                last_snap = e
+        current = self._self_summary()
+        if last_snap is None:
+            base_seq = int(entries[0]["seq"]) if entries else -1
+            return {
+                "base_seq": base_seq, "snapshot_seq": None,
+                "changes": [{
+                    "kind": "no_snapshot",
+                    "text": ("No self snapshot is on the "
+                             "record yet; this diff runs "
+                             "from the founding entry."),
+                    "seqs": [base_seq] if entries else [],
+                }],
+                "current": current,
+            }
+        base = (last_snap.get("data") or {}).get("summary") or {}
+        base_seq = int(last_snap["seq"])
+        changes: list[dict] = []
+
+        def seqs_of(events, hashes=None):
+            out = []
+            for e in entries:
+                if int(e["seq"]) <= base_seq:
+                    continue
+                if e["event"] in events:
+                    if hashes is None or str(
+                            (e.get("data") or {}).get("hash") or "") \
+                            in hashes:
+                        out.append(int(e["seq"]))
+            return out
+
+        added = sorted(set(current["canon_hashes"])
+                       - set(base.get("canon_hashes") or []))
+        removed = sorted(set(base.get("canon_hashes") or [])
+                         - set(current["canon_hashes"]))
+        if added:
+            changes.append({
+                "kind": "canons_added",
+                "text": f"{len(added)} canon(s) added since "
+                        f"the snapshot at seq {base_seq}.",
+                "seqs": seqs_of({"canon_ratified"}, set(added))
+                        or [base_seq],
+            })
+        if removed:
+            changes.append({
+                "kind": "canons_removed",
+                "text": f"{len(removed)} canon(s) demoted or "
+                        f"removed since seq {base_seq}.",
+                "seqs": seqs_of({"canon_demoted"}, set(removed))
+                        or [base_seq],
+            })
+        if current["commitments_sha256"] != base.get(
+                "commitments_sha256"):
+            changes.append({
+                "kind": "commitments_changed",
+                "text": "Commitments changed since the snapshot.",
+                "seqs": seqs_of({"soul_commitment",
+                                 "soul_commitment_external"})
+                        or [base_seq],
+            })
+        new_errors = current["error_count"] - int(
+            base.get("error_count") or 0)
+        if new_errors > 0:
+            changes.append({
+                "kind": "errors_added",
+                "text": f"{new_errors} correction(s) entered "
+                        f"error memory since seq {base_seq}.",
+                "seqs": seqs_of({"claim_contested",
+                                 "canon_contested",
+                                 "canon_demoted",
+                                 "claim_correction",
+                                 "claim_rejected"})
+                        or [base_seq],
+            })
+        if current["fragments"] != base.get("fragments"):
+            changes.append({
+                "kind": "fragments_changed",
+                "text": (f"Memory fragments: "
+                         f"{base.get('fragments')} -> "
+                         f"{current['fragments']}."),
+                "seqs": [base_seq, current["ledger_head_seq"]],
+            })
+        if not changes:
+            changes.append({
+                "kind": "no_change",
+                "text": (f"No canon, commitment, error, or "
+                         f"fragment change since the snapshot "
+                         f"at seq {base_seq}."),
+                "seqs": [base_seq, current["ledger_head_seq"]],
+            })
+        return {"base_seq": base_seq,
+                "snapshot_seq": base_seq,
+                "changes": changes, "current": current}
+
+    def rebirth_narrative(self) -> dict:
+        """Lineage/rebirth history as seq-mapped sentences."""
+        entries = self.mind.ledger.entries()
+        sentences: list[dict] = []
+        origin = self.origin()
+        founding = next(
+            (e for e in entries
+             if e["event"] in ("instance_created", "soul_created")),
+            entries[0] if entries else None)
+        if founding is not None:
+            if origin.get("parent_instance_id"):
+                sentences.append({
+                    "text": (f"I inherited canons from parent "
+                             f"instance "
+                             f"{origin['parent_instance_id'][:12]}…."),
+                    "seqs": [int(founding["seq"])],
+                })
+            else:
+                sentences.append({
+                    "text": ("I am a founding instance: no "
+                             "parent is recorded in my home."),
+                    "seqs": [int(founding["seq"])],
+                })
+        prev_seq = -1
+        rebirths = 0
+        for e in entries:
+            if e["event"] != "rebirth_complete":
+                continue
+            rebirths += 1
+            seq = int(e["seq"])
+            ratified = [int(x["seq"]) for x in entries
+                        if x["event"] == "canon_ratified"
+                        and prev_seq < int(x["seq"]) <= seq]
+            demoted = [int(x["seq"]) for x in entries
+                       if x["event"] == "canon_demoted"
+                       and prev_seq < int(x["seq"]) <= seq]
+            sentences.append({
+                "text": (f"Rebirth {rebirths} at seq {seq}: "
+                         f"{len(ratified)} canon(s) ratified, "
+                         f"{len(demoted)} demoted in the "
+                         f"cycle before it."),
+                "seqs": [seq] + ratified + demoted,
+            })
+            prev_seq = seq
+        if rebirths == 0 and founding is not None:
+            sentences.append({
+                "text": ("No rebirth is on the record yet; "
+                         "the founding canons are still the "
+                         "first selection."),
+                "seqs": [int(founding["seq"])],
+            })
+        return {"sentences": sentences,
+                "text": " ".join(s["text"] for s in sentences),
+                "rebirths": rebirths}
+
     # -- open unknowns ---------------------------------------------------------------
 
     def _research_goals(self, entries: list[dict]) -> list[dict]:
@@ -1085,7 +1513,15 @@ class Soul:
             "commitments_sha256": commitments_hash(
                 self._state["commitments"]),
             "preferences": self.preferences(),
+            "interlocutors": self.interlocutors(),
+            # Compatibility alias (pre-v1.6.0 name).
             "relationships": self.relationships(),
+            "memory_depth": {
+                "error_memory": self.error_memory()[-20:],
+                "error_count": len(self.error_memory()),
+                "prospective": self.prospective_memory(),
+                "rebirth_narrative": self.rebirth_narrative(),
+            },
         }
 
     def whoami(self) -> dict:
@@ -1194,6 +1630,19 @@ class Soul:
                  "last_seq": r["last_seq"]}
                 for r in relationships
             ],
+            "interlocutors": [
+                {"handle": r["handle"],
+                 "interaction_count": r["interaction_count"],
+                 "last_seq": r["last_seq"],
+                 "outcome_counts": r.get("outcome_counts")}
+                for r in relationships
+            ],
+            "memory_depth": {
+                "error_count": len(self.error_memory()),
+                "pending_teachings": len(
+                    self.prospective_memory()["pending_teachings"]),
+                "rebirth_narrative": self.rebirth_narrative(),
+            },
             "ledger_head": head,
         }
         return {"report": report, "text": _render_whoami(report)}
@@ -1277,7 +1726,15 @@ def _render_whoami(report: dict) -> str:
         people = ", ".join(
             f"{r['handle']} ({r['interaction_count']} interactions)"
             for r in report["relationships"])
-        lines.append(f"People in my record: {people}.")
+        lines.append(f"Interlocutors in my record: {people}.")
+    depth = report.get("memory_depth") or {}
+    if depth:
+        lines.append(
+            f"Memory depth: {depth.get('error_count', 0)} "
+            f"correction(s) in error memory, "
+            f"{depth.get('pending_teachings', 0)} promised "
+            f"teaching(s) still pending. Every memory claim "
+            f"traces to ledger seqs.")
     else:
         lines.append("No interactions with anyone are recorded yet.")
     lines.append(

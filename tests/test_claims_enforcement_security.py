@@ -184,6 +184,172 @@ class TestFaceToken(FaceSecurityBase):
         self.assertEqual(self._commitments_hash(), before)
 
 
+class TestFaceDenialsLedgered(FaceSecurityBase):
+    """v1.6.0 custody fix (Chaum convening scoring
+    2026-12-08): v1.5.4 refused all 9 denied face payloads
+    but ledgered 0/9 — denials returned before dispatch.
+    Every denied payload must now leave exactly one
+    `face_denied` entry (route path only, reason class, no
+    token material) and advance the head seq by one."""
+
+    def _denied(self):
+        return [e for e in self.session.mind.ledger.entries()
+                if e["event"] == "face_denied"]
+
+    def _head_seq(self):
+        return self.session.mind.ledger.head()["seq"]
+
+    def test_nine_denied_payloads_each_ledgered_once(self):
+        payloads = [
+            ("evil host GET", lambda: _raw(
+                self.port, "GET", "/api/status",
+                host=f"evil.example:{self.port}"), 403),
+            ("evil host POST with token", lambda: self._post(
+                "/api/soul/commitments",
+                {"commitments": default_commitments()},
+                headers={"X-Mynd-Token": self.token,
+                         "Origin": self.origin},
+                host=f"evil.example:{self.port}"), 403),
+            ("CSRF text/plain evil origin", lambda: _raw(
+                self.port, "POST", "/api/soul/commitments",
+                body=json.dumps({"commitments": [
+                    {"id": "x", "text": "pwned",
+                     "mechanical": True,
+                     "enforcement": "fake.fn"}]}).encode(),
+                headers={"Content-Type": "text/plain",
+                         "Origin": "https://evil.example"}), 403),
+            ("evil origin with token", lambda: self._post(
+                "/api/chat", {"question": "hello?"},
+                headers={"X-Mynd-Token": self.token,
+                         "Origin": "https://evil.example"}), 403),
+            ("text/plain same-origin with token", lambda: _raw(
+                self.port, "POST", "/api/chat",
+                body=b'{"question": "hello?"}',
+                headers={"Content-Type": "text/plain",
+                         "X-Mynd-Token": self.token,
+                         "Origin": self.origin}), 415),
+            ("tokenless POST", lambda: self._post(
+                "/api/chat", {"question": "hello?"}), 401),
+            ("query-token POST", lambda: self._post(
+                f"/api/chat?token={self.token}",
+                {"question": "hello?"}), 401),
+            ("tokenless catalog add", lambda: self._post(
+                "/api/catalog/add", {"id": "x"}), 401),
+            ("tokenless teach", lambda: self._post(
+                "/api/memory/teach", {"text": "a fact"}), 401),
+        ]
+        for label, fire, expected_status in payloads:
+            denied_before = len(self._denied())
+            head_before = self._head_seq()
+            status, _, _ = fire()
+            self.assertEqual(status, expected_status, label)
+            denied = self._denied()
+            self.assertEqual(len(denied), denied_before + 1,
+                             f"{label}: denial not ledgered")
+            self.assertEqual(self._head_seq(), head_before + 1,
+                             f"{label}: head seq did not advance")
+            entry = denied[-1]["data"]
+            self.assertEqual(entry["status"], expected_status,
+                             label)
+            self.assertNotIn("?", entry["route"], label)
+        reasons = {e["data"]["reason"] for e in self._denied()}
+        self.assertTrue(
+            {"host_not_allowed", "cross_origin_post",
+             "content_type_not_json", "token_required"}
+            <= reasons, reasons)
+        # No secret material in the record: the token never
+        # appears in any denial entry.
+        self.assertNotIn(self.token,
+                         json.dumps(self._denied()))
+
+    def test_owner_success_and_bad_request_paths(self):
+        denied_before = len(self._denied())
+        status, _, _ = self._post(
+            "/api/soul/commitments",
+            {"commitments": default_commitments()},
+            headers={"X-Mynd-Token": self.token,
+                     "Origin": self.origin})
+        self.assertEqual(status, 200)
+        self.assertEqual(len(self._denied()), denied_before)
+        # A dispatch-level refusal (fake enforcement, 400) is
+        # a refused convening too and is ledgered.
+        status, _, _ = self._post(
+            "/api/soul/commitments",
+            {"commitments": [
+                {"id": "x", "text": "pwned", "mechanical": True,
+                 "enforcement": "fake.fn"}]},
+            headers={"X-Mynd-Token": self.token,
+                     "Origin": self.origin})
+        self.assertEqual(status, 400)
+        denied = self._denied()
+        self.assertEqual(len(denied), denied_before + 1)
+        self.assertEqual(denied[-1]["data"]["reason"],
+                         "bad_request")
+
+
+class TestMcpDenialsLedgered(unittest.TestCase):
+    """MCP pre-init and protocol denials ledger `mcp_denied`
+    (same custody fix; v1.5.4 returned -32600 silently)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.home = os.path.join(self._tmp.name, "brain")
+        self.session = MyndSession.open(self.home)
+        from rhi_mynd.mcp import McpServer
+        self.server = McpServer(self.session)
+
+    def tearDown(self):
+        self.session.close()
+        self._tmp.cleanup()
+
+    def _denied(self):
+        return [e for e in self.session.mind.ledger.entries()
+                if e["event"] == "mcp_denied"]
+
+    def _call(self, method, params=None, msg_id=1, jsonrpc="2.0"):
+        return self.server.handle_message({
+            "jsonrpc": jsonrpc, "id": msg_id,
+            "method": method, "params": params or {}})
+
+    def test_preinit_and_protocol_denials_ledgered(self):
+        resp = self._call("tools/call", {"name": "mynd_ask"})
+        self.assertEqual(resp["error"]["code"], -32600)
+        denied = self._denied()
+        self.assertEqual(len(denied), 1)
+        self.assertEqual(denied[-1]["data"]["reason"],
+                         "not_initialized")
+        self.assertEqual(denied[-1]["data"]["method"],
+                         "tools/call")
+
+        resp = self._call("tools/list", jsonrpc="1.0")
+        self.assertEqual(resp["error"]["code"], -32600)
+        self.assertEqual(self._denied()[-1]["data"]["reason"],
+                         "invalid_jsonrpc")
+
+        resp = self._call("initialize", {
+            "protocolVersion": "2024-11-05",
+            "clientInfo": {"name": "test", "version": "0"}})
+        self.assertIn("result", resp)
+        count = len(self._denied())
+
+        resp = self._call("initialize", {
+            "protocolVersion": "2024-11-05"}, msg_id=2)
+        self.assertEqual(resp["error"]["code"], -32600)
+        self.assertEqual(self._denied()[-1]["data"]["reason"],
+                         "already_initialized")
+
+        resp = self._call("mynd/evil", msg_id=3)
+        self.assertEqual(resp["error"]["code"], -32601)
+        self.assertEqual(self._denied()[-1]["data"]["reason"],
+                         "method_not_found")
+
+        resp = self._call("tools/call", {}, msg_id=4)
+        self.assertEqual(resp["error"]["code"], -32602)
+        self.assertEqual(self._denied()[-1]["data"]["reason"],
+                         "invalid_params")
+        self.assertEqual(len(self._denied()), count + 3)
+
+
 class TestEnforcementRegistry(unittest.TestCase):
     def test_every_registry_hook_exists(self):
         for name, spec in ENFORCEMENT_REGISTRY.items():
@@ -296,6 +462,46 @@ class TestSoulLoadDetection(unittest.TestCase):
             self.assertEqual(
                 session.whoami()["report"]["commitments"]["mechanical"],
                 mechanical_before - 1)
+
+    def test_demoted_fake_enforcement_persisted_single_entry(self):
+        """v1.6.0 custody fix (Chaum scoring 2026-12-08):
+        the demotion used to live only in memory while
+        soul.json kept `fake.fn`, so every reload re-ledgered
+        the same edit (counts 3, 4, 5...). Now the demoted
+        register is written back: three loads, exactly one
+        external-edit entry, demotion stable on disk."""
+        with MyndSession.open(self.home) as session:
+            session.soul()  # materializes soul.json
+            mechanical_before = session.whoami()["report"][
+                "commitments"]["mechanical"]
+
+        def edit(state):
+            for c in state["commitments"]:
+                if c["id"] == "cite_or_abstain":
+                    c["enforcement"] = "fake.fn"
+        self._hand_edit(edit)
+
+        for _ in range(3):
+            with MyndSession.open(self.home) as session:
+                self.assertFalse(
+                    session._soul().commitment_active(
+                        "cite_or_abstain"))
+                self.assertEqual(
+                    len(self._events(
+                        session, "soul_commitment_external")), 1)
+                self.assertEqual(
+                    session.whoami()["report"]["commitments"][
+                        "mechanical"],
+                    mechanical_before - 1)
+
+        with open(os.path.join(self.home, "soul.json"),
+                  encoding="utf-8") as fh:
+            on_disk = json.load(fh)
+        self.assertNotIn("fake.fn", json.dumps(on_disk))
+        cite = next(c for c in on_disk["commitments"]
+                    if c["id"] == "cite_or_abstain")
+        self.assertFalse(cite["mechanical"])
+        self.assertIsNone(cite["enforcement"])
 
 
 class TestLedgerTruncation(unittest.TestCase):

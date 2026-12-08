@@ -7,7 +7,7 @@
 # with doi:, https://, or http://. Dates are the last status check date.
 schema: rhi-mynd/evidence-register@1
 title: "RHI Mynd evidence register"
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-08
 claims:
   - id: ledger_hash_chain_tail_truncation
     claim: "The provenance ledger detects a middle-entry edit and tail truncation under verification with the head anchor."
@@ -98,12 +98,12 @@ claims:
     boundary: "Availability verified on the public project page and by clean-venv install at 1.0.2 pre-ship; integration re-verifies the 1.0.3 publish. The claim is package availability and version presence, not freshness of every paragraph in the rendered long description."
     next_step: null
   - id: zenodo_availability
-    claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v1.5.4: 10.5281/zenodo.24969283)."
+    claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v1.5.4: 10.5281/zenodo.24969283; v1.6.0 DOI at its publish)."
     status: demonstrated
     artifact: "doi:10.5281/zenodo.24969283"
     verified: 2026-12-03
     verified_by: live_retest
-    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Version DOI updated to v1.5.4 at the 2026-12-08 publish; verified live on the Zenodo record (file md5 71ac6bc13e679d7b9d3c0836d531ae4b)."
+    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Integration updates the version DOI after the v1.0.3 publish."
     next_step: null
   - id: rcap_pilot_reliability
     claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
@@ -554,3 +554,75 @@ claims:
     verified_by: test_suite
     boundary: "Added 2026-12-07 after the Ryan fork check found 0 of 39 rhi_mynd/*.py files carrying a Mozilla header (root license files were already clear). The header test fails if any scoped file loses the notice. Scope is first-party Python sources; test files, benchmarks, and the rcap/15d trio folders are not in the pinned set."
     next_step: null
+  - id: thread_resolution_precision
+    claim: "Follow-up questions (pronoun/elliptical/attribute-only/ordinal) resolve against the last 3 thread turns with type-agreement filtering; ambiguous follow-ups ask instead of guessing, and the rewrite is shown and ledgered."
+    status: demonstrated
+    artifact: "evidence/presence_v160.json"
+    verified: 2026-12-08
+    verified_by: test_suite
+    boundary: "Precision/recall 1.0/1.0 on the authored 14-case conversation corpus (presence.THREAD_CORPUS), ambiguous 2/2, standalone 3/3. The corpus is authored with the feature: it measures spec conformance, not external dialogue validity. Real dialogue cases outside the corpus are unmeasured; the ambiguity path asks rather than guessing."
+    next_step: "Grow the corpus from B's field conversations and re-measure precision before claiming dialogue generality."
+  - id: digest_seq_mapped
+    claim: "The since-we-last-spoke digest recomputes from the ledger: abstentions now answered, corrections, commitments conduct counts, promised teachings, and open goals, with every sentence carrying its ledger seqs."
+    status: demonstrated
+    artifact: "evidence/presence_v160.json"
+    verified: 2026-12-08
+    verified_by: test_suite
+    boundary: "build_digest is a pure function of ledger entries; the gate test recomputes gate counts and open goals from the ledger file independently and asserts every sentence seq exists in the ledger. The digest reports record changes only; it is not a summary of the world."
+    next_step: null
+  - id: memory_depth_gates
+    claim: "Memory depth is ledger-backed: cross-session recall returns provenance tracing to the teaching input event, corrected claims surface correction history on re-ask, promised teachings resurface at session open, and per-interlocutor outcomes stay separate."
+    status: demonstrated
+    artifact: "evidence/presence_v160.json"
+    verified: 2026-12-08
+    verified_by: test_suite
+    boundary: "Gates run in throwaway homes with taught facts that survive normal selection; recall provenance seqs resolve to input ledger events. This demonstrates record depth (what it knows, how it knows it, what changed), not language fluency or human-like memory."
+    next_step: null
+  - id: voicing_verification
+    claim: "Voiced grounded answers pass atom coverage, lemma subset, relation/negation parity, tier markers, round-trip extraction to claim hashes, omission, and style checks, or fail closed to the unvoiced rendering with a ledgered rejection."
+    status: demonstrated
+    artifact: "evidence/presence_v160.json"
+    verified: 2026-12-08
+    verified_by: test_suite
+    boundary: "Mutation catch 10/10 on the QA claim set and zero ungrounded claims in stub-voiced QA. The stub model is a deterministic plumbing stand-in: live-model voicing quality is not measured here (see live_model_voicing_validation)."
+    next_step: "Run scripts/live_model_check.py plus a voicing pass on B's hardware with a local Ollama model."
+  - id: epistemic_verbs_bound
+    claim: "Rendered answers bind epistemic verbs to evidence tiers: know = canon, think = claim, don't know = abstained, enforced by a lint over rendered text."
+    status: demonstrated
+    artifact: "evidence/presence_v160.json"
+    verified: 2026-12-08
+    verified_by: test_suite
+    boundary: "Lint covers the face lead line, epistemic claim rendering, and voicing tier markers. It binds the verbs Mynd renders; it does not measure calibration of the underlying tiers."
+    next_step: null
+  - id: face_denials_ledgered
+    claim: "Every refused face request (401/403/415, unknown routes, malformed bodies) appends a face_denied ledger entry with route path, status, and reason class before the error status returns; no token or secret material is recorded. MCP pre-init and protocol denials likewise append mcp_denied."
+    status: demonstrated
+    artifact: "evidence/presence_v160.json"
+    verified: 2026-12-08
+    verified_by: test_suite
+    boundary: "Fixes the Chaum convening failure measured on shipped v1.5.4 (0/9 denied face payloads ledgered). The 9-payload set now ledgers 9/9 with head seq advancing per denial, covered by the claims-vs-enforcement suite. Reads remain loopback-readable by design (Host-checked); the owner boundary stays the OS account (AUD-003), and denial ledgering does not change that boundary."
+    next_step: "Re-run the Chaum convening pass mark against the shipped v1.6.0 artifact."
+  - id: soul_demotion_persisted
+    claim: "A hand-edited commitment naming no registry enforcement hook is demoted at load and the demotion is persisted to soul.json, so the same external edit is ledgered exactly once (soul_commitment_external) across reloads and the demotion is stable on disk."
+    status: demonstrated
+    artifact: "evidence/presence_v160.json"
+    verified: 2026-12-08
+    verified_by: test_suite
+    boundary: "Fixes the non-persisted demotion measured on shipped v1.5.4 (re-ledgered per load, counts 3, 4, 5...). Hand edits remain tamper-evident, not tamper-proof: the file holder is owner-equivalent (AUD-003)."
+    next_step: null
+  - id: live_model_voicing_validation
+    claim: "A real local model (Ollama) voices grounded answers that pass verification at a measured rate on B's hardware."
+    status: planned
+    artifact: "docs/PRESENCE.md"
+    verified: 2026-12-08
+    verified_by: offline_replay
+    boundary: "Not run: the build environment has no local model. Stub-model evidence demonstrates the verification gate, not model behavior. The one-command pairing path (mynd start --detect --pair) is tested with a fake detect function."
+    next_step: "B runs mynd start --detect --pair, then scripts/live_model_check.py; record acceptance/rejection rates per model."
+  - id: presence_fluency_parity
+    claim: "Mynd's conversational fluency matches frontier-model assistants."
+    status: not_claimed
+    artifact: "docs/PRESENCE.md"
+    verified: 2026-12-08
+    verified_by: offline_replay
+    boundary: "Explicitly not claimed. Raw language depth depends on the optional local model; the deterministic core's depth is record depth. PRE-TRIAL."
+    next_step: "None — parity is not a goal of the deterministic core; revisit only if a future release claims measured fluency with a named benchmark."
