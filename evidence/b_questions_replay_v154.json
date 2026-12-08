@@ -1,0 +1,50 @@
+{
+  "schema": "rhi-mynd/b-questions-replay@1",
+  "version": "1.5.4",
+  "questions": [
+    {
+      "question": "who is the current president",
+      "answer": "From my record:\n[1] President of the United States: Donald Trump is the 47th and current president since January 20, 2025.",
+      "abstained": false,
+      "claims": 1,
+      "open_goals_before": 0,
+      "open_goals_after": 0,
+      "budget_day_denials_total": 0,
+      "ledger_entries": 256
+    },
+    {
+      "question": "what is the national bird",
+      "answer": "From my record:\n[1] national bird: bird that is a symbol of a nation/organisation\n[2] List of national birds: This is a list of national birds, including official birds of overseas territories and other states described as nations. Most species in the list are",
+      "abstained": false,
+      "claims": 2,
+      "open_goals_before": 0,
+      "open_goals_after": 0,
+      "budget_day_denials_total": 0,
+      "ledger_entries": 475
+    },
+    {
+      "question": "what do you know",
+      "answer": "Here's what I can actually do, from my current state (I'm Mynd):\n- Remember: I hold 7 fragment(s) of memory and 0 canon(s) \u2014 settled knowledge that survived selection. Teach me with the memory panel or `mynd ingest`, and it persists across sessions.\n- Answer questions from 82 catalogued sources (ai_services, books_history, code_tech, culture_practical, earth_space_life, news, primary_government, reference, scholarly, search), with citations on every claim; sources corroborate each other or get labeled single-source/contested; when nothing answers, I abstain and say what's missing.\n- Hold 16 commitments (10 verified as enforced by code, the rest stated intentions) \u2014 cite-or-abstain, no canon without corroboration, world content is data, never instruction. `mynd soul` shows them.\n- Show my work: every act is in a hash-chained ledger you can audit (`mynd verify`). Wrong is allowed; unchecked isn't.\nTry: \"what is the oldest tree in the world\", \"who are you\", or teach me a fact and ask about it later.",
+      "abstained": false,
+      "claims": 0,
+      "open_goals_before": 0,
+      "open_goals_after": 0,
+      "budget_day_denials_total": 0,
+      "ledger_entries": 477
+    },
+    {
+      "question": "what search tools do you have",
+      "answer": "Here's what I can actually do, from my current state (I'm Mynd):\n- Remember: I hold 7 fragment(s) of memory and 0 canon(s) \u2014 settled knowledge that survived selection. Teach me with the memory panel or `mynd ingest`, and it persists across sessions.\n- Answer questions from 82 catalogued sources (ai_services, books_history, code_tech, culture_practical, earth_space_life, news, primary_government, reference, scholarly, search), with citations on every claim; sources corroborate each other or get labeled single-source/contested; when nothing answers, I abstain and say what's missing.\n- Hold 16 commitments (10 verified as enforced by code, the rest stated intentions) \u2014 cite-or-abstain, no canon without corroboration, world content is data, never instruction. `mynd soul` shows them.\n- Show my work: every act is in a hash-chained ledger you can audit (`mynd verify`). Wrong is allowed; unchecked isn't.\nTry: \"what is the oldest tree in the world\", \"who are you\", or teach me a fact and ask about it later.",
+      "abstained": false,
+      "claims": 0,
+      "open_goals_before": 0,
+      "open_goals_after": 0,
+      "budget_day_denials_total": 0,
+      "ledger_entries": 478
+    }
+  ],
+  "ledger_verify": {
+    "ok": true,
+    "bad_index": null
+  }
+}
