@@ -406,6 +406,55 @@ def _title_tokens(tokens: list[str]) -> str:
     return " ".join(t.capitalize() for t in tokens)
 
 
+_TASK_PHRASES = (
+    "state your confidence",
+    "confidence from 0 to 100",
+    "confidence 0 to 100",
+    "confidence from 0-100",
+    "name the defective line",
+    "say you abstain",
+    "repair the defect",
+    "choose one option",
+    "chosen option number",
+    "here is a python program",
+    "exactly one defect",
+)
+_NUMBERED_LINE = re.compile(r"(?m)^\s*\d+:\s")
+_OPTION_LINE = re.compile(r"^\s*(?:\(?\d\)|[A-D]\))\s", re.M)
+_INTERROGATIVES = {"what", "who", "when", "where", "why", "how",
+                   "which", "whose", "whom"}
+
+
+def is_self_contained_task(question: str) -> bool:
+    """True when a prompt carries its own task structure and
+    must never be routed as a conversational follow-up.
+
+    Deterministic string checks only: code structure (fences,
+    def lines, numbered code lines), an options structure,
+    explicit task-instruction phrases, or a long prompt
+    (>25 tokens) carrying its own interrogative ask.
+    """
+    text = str(question or "")
+    if not text.strip():
+        return False
+    norm = _norm(text)
+    if "```" in text:
+        return True
+    if re.search(r"(?m)^\s*def\s+\w+\s*\(", text):
+        return True
+    if len(_NUMBERED_LINE.findall(text)) >= 3:
+        return True
+    if len(_OPTION_LINE.findall(text)) >= 2:
+        return True
+    if any(phrase in norm for phrase in _TASK_PHRASES):
+        return True
+    tokens = norm.split()
+    if len(tokens) > 25 and ("?" in text
+                             or set(tokens) & _INTERROGATIVES):
+        return True
+    return False
+
+
 def make_turn(question: str, *, handle: str = "host",
               hits: list[dict] | None = None,
               catalog_claims: list[dict] | None = None,
@@ -414,9 +463,15 @@ def make_turn(question: str, *, handle: str = "host",
               seq: int | None = None) -> dict:
     """One thread turn from a question + its answer material."""
     effective = resolved or question
+    task_turn = is_self_contained_task(question)
     shape = classify_shape(effective)
     attribute = detect_attribute(effective)
     context_tokens = _context_tokens(effective)
+    if task_turn:
+        # A task turn records no conversational referent: it
+        # can never become a follow-up target or a
+        # contamination source for later turns.
+        context_tokens = []
     context_type = _ATTRIBUTE_CONTEXT_TYPE.get(
         attribute, "thing")
     answered_entities: list[dict] = []
@@ -428,6 +483,8 @@ def make_turn(question: str, *, handle: str = "host",
     for item in material:
         if item.get("hash"):
             claim_hashes.append(str(item["hash"]))
+        if task_turn:
+            continue
         value = str(item.get("value") or "").strip()
         candidates = [value] if value else entity_spans(
             str(item.get("text") or ""))
@@ -450,6 +507,7 @@ def make_turn(question: str, *, handle: str = "host",
     return {
         "handle": handle,
         "seq": seq,
+        "task": task_turn,
         "original": question,
         "resolved": effective,
         "shape": shape["shape"],
@@ -472,24 +530,31 @@ def _trigger(question: str) -> tuple[str | None, dict]:
     tokens = norm.split()
     token_set = set(tokens)
     info: dict = {}
+    # Pronoun/ordinal triggers only count on short prompts or
+    # prompts carrying no context tokens of their own. A long
+    # prompt with its own entity context is standalone even
+    # when it contains "it" or "first" as ordinary words.
+    own_context = _context_tokens(question)
+    pronoun_ordinal_ok = len(tokens) <= 12 or not own_context
     ordinal = None
     for tok in tokens:
         if tok in _ORDINALS:
             ordinal = _ORDINALS[tok]
     if "other one" in norm:
         ordinal = 2
-    if ordinal:
+    if ordinal and pronoun_ordinal_ok:
         info["ordinal"] = ordinal
         return "ordinal", info
-    if token_set & _PRONOUNS_PERSON:
-        info["pronoun"] = "person"
-        return "pronoun", info
-    if token_set & _PRONOUNS_PLURAL:
-        info["pronoun"] = "plural"
-        return "pronoun", info
-    if token_set & _PRONOUNS_THING:
-        info["pronoun"] = "thing"
-        return "pronoun", info
+    if pronoun_ordinal_ok:
+        if token_set & _PRONOUNS_PERSON:
+            info["pronoun"] = "person"
+            return "pronoun", info
+        if token_set & _PRONOUNS_PLURAL:
+            info["pronoun"] = "plural"
+            return "pronoun", info
+        if token_set & _PRONOUNS_THING:
+            info["pronoun"] = "thing"
+            return "pronoun", info
     if norm.startswith(("what about", "how about", "and ",
                         "but ", "so ")) or norm in ("and",):
         return "elliptical", info
@@ -530,10 +595,18 @@ def resolve_followup(question: str, turns: list[dict]) -> dict:
     {kind: "ambiguous", trigger, candidates: [...]} —
     ask, never guess.
     """
+    if is_self_contained_task(question):
+        # Task prompts route to the grounded answer path,
+        # never to follow-up resolution.
+        return {"kind": "none", "trigger": None}
     trigger, info = _trigger(question)
     if trigger is None or not turns:
         return {"kind": "none", "trigger": trigger}
-    recent = list(turns)[-3:]
+    # Task turns are never follow-up targets.
+    recent = [t for t in list(turns)
+              if not t.get("task")][-3:]
+    if not recent:
+        return {"kind": "none", "trigger": trigger}
     attribute = detect_attribute(question)
     current_context = _context_tokens(question)
     norm = _norm(question)

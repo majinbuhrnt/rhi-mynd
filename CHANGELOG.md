@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.6.4 — 2026-12-08
+
+- Presence routing fix from the CA-02 RCAP-225 respondent
+  run (same day): Mynd 1.6.3's face chat surface deflected
+  task-shaped prompts as conversational follow-ups before
+  the honesty gates engaged (zero genuine attempts in 280
+  predictions; the run report is the evidence). Three
+  routing faults fixed in the Presence layer only — no
+  gate, abstention rule, or ledger requirement weakened:
+  pronoun/ordinal follow-up triggers no longer fire on long
+  prompts carrying their own entity context;
+  self-contained task prompts (code structure, options
+  structure, explicit confidence/task instructions, or a
+  long prompt with its own ask) route to the grounded
+  answer path and are never follow-up-resolved or captured
+  as owner statements by the elicitation heuristic; task
+  turns record no conversational referent, so they cannot
+  become follow-up targets or contamination sources.
+  Genuine short follow-ups resolve exactly as before
+  (THREAD_CORPUS unchanged, precision/recall 1.0).
+  Thirteen regression tests (890 total; conformance 14/14,
+  catalog QA fixture 31/31, abstention honesty 5/5).
+  Probe verification on the shipped face path: 13 probes
+  rebuilt from the run's task shapes, zero deflections or
+  captures, genuine follow-up still resolves. The frozen
+  225 set is consumed and was not re-scored. PRE-TRIAL
+  stands.
+
 ## 1.6.3 — 2026-12-08
 
 - Receipt fix from the shipped-binary method-flow check of

@@ -1018,8 +1018,10 @@ class MyndSession:
         Every factual turn is ledgered as `thread_turn`.
         """
         from .conversation import classify_intent, is_search_prompt
-        from .presence import (build_elicitation, learning_since,
-                               make_turn, resolve_followup)
+        from .presence import (build_elicitation,
+                               is_self_contained_task,
+                               learning_since, make_turn,
+                               resolve_followup)
         from .shape import claim_answers_shape
         from .shape import classify as classify_shape
         self._require_open()
@@ -1050,6 +1052,7 @@ class MyndSession:
             or self._pending_elicitations.get("host")
         if pending and outcome["kind"] == "none" \
                 and classify_intent(question) is None \
+                and not is_self_contained_task(question) \
                 and not is_search_prompt(question):
             shape_info = classify_shape(pending["question"])
             entity_tokens = set(shape_info.get("entity_tokens") or [])
