@@ -6,7 +6,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 1.6.4](https://img.shields.io/badge/version-1.6.4-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24990137-blue.svg)](https://doi.org/10.5281/zenodo.24990137)
-[![Tests](https://img.shields.io/badge/tests-877%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-890%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 877 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 890 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -210,7 +210,7 @@ frontier-model fluency is claimed. Evidence:
 
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v1.6.3, DOI
+**Zenodo:** RHI Mynd v1.6.4, DOI
 [10.5281/zenodo.24990137](https://doi.org/10.5281/zenodo.24990137)
 (all versions: 10.5281/zenodo.24762731).
 
@@ -342,7 +342,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 851 tests
+python -m unittest discover -s tests -v   # 890 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
