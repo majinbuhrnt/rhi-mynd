@@ -1,0 +1,53 @@
+{
+ "schema": "rhi-mynd/retrieval-qa@1",
+ "version": "1.7.0",
+ "probes": [
+  {
+   "probe": "lexical_union_admits",
+   "ok": true
+  },
+  {
+   "probe": "protection_anchor_leads",
+   "ok": true
+  },
+  {
+   "probe": "exception_gate_fires_exception_query",
+   "ok": true
+  },
+  {
+   "probe": "exception_gate_silent_general_query_exception_surfaces_flagged",
+   "ok": true
+  },
+  {
+   "probe": "contradiction_gate",
+   "ok": true
+  },
+  {
+   "probe": "echo_gate_and_penalty",
+   "ok": true
+  },
+  {
+   "probe": "stale_gate",
+   "ok": true
+  },
+  {
+   "probe": "protection_floor_top3",
+   "ok": true
+  },
+  {
+   "probe": "archived_never_in_channels",
+   "ok": true
+  },
+  {
+   "probe": "deterministic_replay",
+   "ok": true
+  },
+  {
+   "probe": "organ_weights_forced_zero",
+   "ok": true
+  }
+ ],
+ "passed": 11,
+ "total": 11,
+ "note": "retrieval probes extending the QA fixture for phase 1; catalog QA fixture unchanged at 31/31 (v1.6.2 evidence, catalog path untouched)"
+}

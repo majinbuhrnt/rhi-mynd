@@ -60,7 +60,7 @@ from __future__ import annotations
 import os
 import sys
 
-from . import actr, lineage, swarm
+from . import actr, lineage, retrieval, swarm
 from .embed import (embedder_status, make_embedding_service,
                     semantic_config_from)
 from .language import LanguageOrgan, language_config_from, language_status
@@ -476,10 +476,23 @@ class MyndSession:
                         "query_text": query,
                         "weight": sem_cfg["weight"],
                         "recall_threshold": sem_cfg["recall_threshold"]}
-        hits = actr.answering_candidates(
-            self.mind.memory, self.mind.ledger, cues,
-            threshold=threshold, k=k, stale_factor=stale_factor,
-            semantic=semantic)
+        trace: dict = {}
+        # Hybrid retrieval phase 1 (spec 2026-12-11): lexical
+        # union + gate ranking + post-rank truth gates, dense/SR/
+        # rerank weights at 0. Config `hybrid_retrieval` enables;
+        # shipped default is decided by the phase-1 bar result.
+        hybrid = retrieval.hybrid_config_from(self.store.config())
+        if hybrid["enabled"]:
+            hits = retrieval.answering_candidates_hybrid(
+                self.mind.memory, self.mind.ledger, cues,
+                query_text=query,
+                threshold=threshold, k=k, stale_factor=stale_factor,
+                semantic=semantic, hybrid=hybrid, trace=trace)
+        else:
+            hits = actr.answering_candidates(
+                self.mind.memory, self.mind.ledger, cues,
+                threshold=threshold, k=k, stale_factor=stale_factor,
+                semantic=semantic, trace=trace)
         host_query_data = {
             "query": query,
             "cues": cues,
@@ -492,6 +505,34 @@ class MyndSession:
                 "recall_threshold": sem_cfg["recall_threshold"],
             }
         host_query = self.mind.ledger.append("host_query", host_query_data)
+        # Retrieval trace (phase 0, hybrid retrieval spec
+        # 2026-12-11): the candidate set, score components, and
+        # config digest behind this ranking, ledgered after the
+        # ranking it describes so tracing never changes the
+        # answer. occurrence_times ignores this event type, so
+        # base-level learning is unaffected. Config key
+        # `retrieval_trace` (default True) disables it.
+        if bool(self.store.config().get("retrieval_trace", True)):
+            import hashlib as _hashlib
+            sem_digest_cfg = None
+            if semantic is not None:
+                sem_digest_cfg = {
+                    "embedder_id": self._embed_service.active_id,
+                    "weight": sem_cfg["weight"],
+                    "recall_threshold": sem_cfg["recall_threshold"],
+                }
+            self.mind.ledger.append("retrieval_trace", {
+                "query_hash": _hashlib.sha256(
+                    query.encode("utf-8")).hexdigest(),
+                "host_query_seq": int(host_query["seq"]),
+                "config_digest": (
+                    retrieval.hybrid_config_digest(
+                        threshold, stale_factor, sem_digest_cfg, hybrid)
+                    if hybrid["enabled"] else
+                    actr.retrieval_config_digest(
+                        threshold, stale_factor, sem_digest_cfg)),
+                **trace,
+            })
         # Weak-hit gap (v0.8.1 Fix 3a): a best hit can clear the
         # activation threshold on rehearsal alone while matching
         # the query poorly — the blind spot that suppressed gap
@@ -519,8 +560,15 @@ class MyndSession:
                 })
         self.mind.grant_retrieval_protection(
             [f.hash for f, _ in hits], "host_query")
+        exception_hashes = {
+            c["hash"] for c in trace.get("candidates", [])
+            if c.get("exception_flag")}
+        low_confidence = bool(trace.get("low_confidence"))
         return [
             {
+                **({"exception": True} if f.hash in exception_hashes
+                   else {}),
+                **({"low_confidence": True} if low_confidence else {}),
                 "text": f.text,
                 "strength": f.strength,
                 "hash": f.hash,

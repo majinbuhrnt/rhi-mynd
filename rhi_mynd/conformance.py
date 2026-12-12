@@ -802,6 +802,52 @@ def check_catalog_gate_discipline() -> dict:
                 "model_tier_never_self_corroborates": True}
 
 
+def check_hybrid_retrieval_discipline() -> dict:
+    """Phase 1 hybrid retrieval: lexical union admits, protection
+    anchors lead, exception gate fires only on exception queries,
+    dense/SR/rerank weights stay 0, trace explains the ranking."""
+    from . import retrieval as retrieval_mod
+    cfg = retrieval_mod.hybrid_config_from({
+        "hybrid_retrieval": True, "hybrid_dense_weight": 0.9,
+        "hybrid_sr_weight": 0.3, "hybrid_rerank_blend": 0.5})
+    assert cfg["weights"]["dense_weight"] == 0.0
+    assert cfg["weights"]["sr_weight"] == 0.0
+    assert cfg["weights"]["rerank_blend"] == 0.0
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        os.makedirs(home, exist_ok=True)
+        with open(os.path.join(home, "config.json"), "w",
+                  encoding="utf-8") as fh:
+            json.dump({"hybrid_retrieval": True}, fh)
+        session = MyndSession.open(home)
+        for text in (
+                "the harbor lighthouse guides ships through the fog",
+                "confidence rises when evidence is checked twice",
+                "exception: confidence stays low when the checker "
+                "shares the same source",
+                "rare backup code ZX-9917 restores the archive vault"):
+            session.ingest(text)
+        hits = session.ask("lighthouse guides ships fog", k=3)
+        assert "lighthouse" in hits[0]["text"], hits
+        hits = session.ask("what is backup code ZX-9917 for", k=3)
+        assert "ZX-9917" in hits[0]["text"], hits
+        hits = session.ask("when does confidence not rise as usual", k=3)
+        assert "exception" in hits[0]["text"], hits
+        hits = session.ask("what usually happens with confidence", k=3)
+        assert "rises" in hits[0]["text"], hits
+        traces = [e["data"] for e in session.mind.ledger.entries()
+                  if e["event"] == "retrieval_trace"]
+        assert traces and all(
+            t.get("pipeline") == "hybrid_phase1" for t in traces)
+        assert all(t["config_digest"] for t in traces)
+        session.close()
+        return {"lexical_union_admits": True,
+                "protection_anchor_leads": True,
+                "exception_gate_directional": True,
+                "organ_weights_zero": True,
+                "traces": len(traces)}
+
+
 CHECKS = [
     ("determinism", check_determinism),
     ("restart_continuity", check_restart_continuity),
@@ -817,6 +863,7 @@ CHECKS = [
     ("research_gate_discipline", check_research_gate_discipline),
     ("whoami_grounding", check_whoami_grounding),
     ("catalog_gate_discipline", check_catalog_gate_discipline),
+    ("hybrid_retrieval_discipline", check_hybrid_retrieval_discipline),
 ]
 
 

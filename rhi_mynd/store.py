@@ -78,6 +78,17 @@ DEFAULT_CONFIG = {
     "semantic_relevance": False,
     "semantic_weight": 0.15,
     "semantic_recall_threshold": 0.35,
+    # Hybrid retrieval phase 1 (v1.7.0, spec 2026-12-11): lexical
+    # union (BM25/TF-IDF/widen) + ACT-R + settled + protection
+    # channels, gate ranking, post-rank truth gates; dense/SR/
+    # rerank weights forced 0 until those phases are built and
+    # judged. On by default: phase 1 passed its pre-registered
+    # held-out bar (Hit@1 TF-IDF +0.089, lure 0.000, exact 1.000;
+    # evidence/hybrid_retrieval_phase1_v170.json). Set false to
+    # restore the pre-1.7 answering rank. Weight overrides are
+    # hybrid_<name> keys (see retrieval.py).
+    "hybrid_retrieval": True,
+    "retrieval_trace": True,
     # MCP client (item 2): no servers callable until allowlisted.
     "mcp_servers": {},
     # Consolidation + lineage (items 4+6).

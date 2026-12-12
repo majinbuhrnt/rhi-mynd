@@ -272,6 +272,30 @@ ANSWER_CANON_WEIGHT = 0.10
 ANSWER_WIDEN_COVERAGE = 0.5
 
 
+def retrieval_config_digest(threshold: float, stale_factor: float,
+                            semantic: dict | None) -> str:
+    """Digest of the effective answering-rank configuration.
+
+    Phase 0 (hybrid retrieval spec 2026-12-11): every retrieval
+    trace carries this digest so a ranking can be replayed
+    against the exact weights that produced it. The digest covers
+    the ranking constants in this module plus the per-ask
+    threshold, stale factor, and semantic settings."""
+    import hashlib as _hashlib
+    import json as _json
+    payload = {
+        "threshold": threshold,
+        "stale_factor": stale_factor,
+        "novel_weight": ANSWER_NOVEL_WEIGHT,
+        "nonderived_weight": ANSWER_NONDERIVED_WEIGHT,
+        "canon_weight": ANSWER_CANON_WEIGHT,
+        "widen_coverage": ANSWER_WIDEN_COVERAGE,
+        "semantic": semantic,
+    }
+    canonical = _json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return _hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def novel_content_tokens(fragment: Fragment, cues: list[str]) -> set[str]:
     """Fragment tokens that say something the query did not.
 
@@ -347,7 +371,8 @@ def answering_candidates(
         memory: SymbolicMemory, ledger, cues: list[str],
         threshold: float = DEFAULT_THRESHOLD, k: int = 5,
         stale_factor: float = DEFAULT_STALE_FACTOR,
-        semantic: dict | None = None
+        semantic: dict | None = None,
+        trace: dict | None = None
 ) -> list[tuple[Fragment, float]]:
     """Top-k fragments for answering `cues`, relevance-ranked.
 
@@ -366,10 +391,25 @@ def answering_candidates(
     semantic term. Semantics never removes a lexical candidate
     and never promotes an echo past the novel-content term at
     default weight. Without `semantic`, behavior is
-    byte-identical to pre-v1.3."""
+    byte-identical to pre-v1.3.
+
+    With `trace` (phase 0, hybrid retrieval spec 2026-12-11), the
+    dict is filled with the candidate set, per-candidate score
+    components, admission reasons, and the final ordering, so the
+    caller can ledger a `retrieval_trace` event. Tracing never
+    changes ranking: the trace is written from the same computed
+    values the ranking used."""
     if not cues:
-        return retrieve(memory, ledger, cues, threshold=threshold, k=k,
+        hits = retrieve(memory, ledger, cues, threshold=threshold, k=k,
                         stale_factor=stale_factor)
+        if trace is not None:
+            trace.update({
+                "cues": [],
+                "fallback": "plain_actr_no_cues",
+                "candidates": [],
+                "final": [f.hash for f, _a in hits],
+            })
+        return hits
     times = occurrence_times(ledger)
     now = ledger.head()["seq"]
     fans = cue_fans(memory, cues)
@@ -384,17 +424,54 @@ def answering_candidates(
         for frag in memory.fragments():
             sims[frag.hash] = service.similarity(query_text, frag)
     candidates: list[tuple[Fragment, float]] = []
+    admitted: dict[str, str] = {}
     for frag in memory.fragments():
         a = activation(frag, times, now, cues, stale_factor=stale_factor,
                        fans=fans)
-        if a > threshold or exact_coverage(frag, cues) >= ANSWER_WIDEN_COVERAGE:
+        if a > threshold:
             candidates.append((frag, a))
+            admitted[frag.hash] = "actr"
+        elif exact_coverage(frag, cues) >= ANSWER_WIDEN_COVERAGE:
+            candidates.append((frag, a))
+            admitted[frag.hash] = "widen"
         elif recall_threshold is not None \
                 and sims.get(frag.hash, 0.0) >= recall_threshold:
             candidates.append((frag, a))
-    return rank_for_answering(candidates, cues, k,
-                              semantic_sims=sims,
-                              semantic_weight=weight)
+            admitted[frag.hash] = "semantic"
+    ranked = rank_for_answering(candidates, cues, k,
+                                semantic_sims=sims,
+                                semantic_weight=weight)
+    if trace is not None:
+        trace.update({
+            "cues": list(cues),
+            "threshold": threshold,
+            "stale_factor": stale_factor,
+            "semantic": (None if semantic is None else {
+                "weight": weight,
+                "recall_threshold": recall_threshold,
+            }),
+            "candidates": [
+                {
+                    "hash": frag.hash,
+                    "admitted_by": admitted.get(frag.hash, ""),
+                    "activation": round(a, 4),
+                    "exact_coverage": round(exact_coverage(frag, cues), 4),
+                    "match_quality": round(match_quality(frag, cues), 4),
+                    "semantic_similarity": round(sims.get(frag.hash, 0.0), 4),
+                    "answer_score": round(answer_score(
+                        frag, cues,
+                        semantic_similarity=sims.get(frag.hash, 0.0),
+                        semantic_weight=weight), 4),
+                    "novel_content": bool(novel_content_tokens(frag, cues)),
+                    "canon": bool(frag.canon),
+                    "derived": frag.kind.startswith("loop:"),
+                }
+                for frag, a in sorted(candidates,
+                                      key=lambda pair: pair[0].hash)
+            ],
+            "final": [f.hash for f, _a in ranked],
+        })
+    return ranked
 
 
 def activation_variance(memory: SymbolicMemory, ledger) -> float:

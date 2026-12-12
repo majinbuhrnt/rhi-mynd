@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.7.0 — 2026-12-11
+
+- Hybrid retrieval phase 1 (spec 2026-12-11): host-facing
+  answering rank is now a candidate union with provenance —
+  lexical channel (BM25 + TF-IDF + exact-coverage widening),
+  ACT-R channel, settled channel, and a protection channel for
+  exact rare anchors — ordered by bounded, ablatable gate terms
+  (lexical quality, novel content, exact anchor, standing,
+  echo/stale penalties), then deterministic post-rank truth
+  gates (exception/false-gist, contradiction, echo, stale,
+  protection floor). Dense, SR, and reranker weights are forced
+  to 0: those phases are not built, and an owner-enabled
+  semantic layer may admit candidates but earns no score term.
+  Every ask ledgers a retrieval_trace with channels, gate
+  components, gates fired, and the config digest.
+  Judged on the frozen corpus v2 (560 queries, synthetic;
+  mechanisms, not external validity), dev 30% tuning, held-out
+  70% touched once. Pre-registered bar PASS: held-out Hit@1
+  0.6148 vs TF-IDF 0.5255 (+0.0893, bar +0.03), false-gist lure
+  top1 0.000 (bar <= 0.10), exact Hit@1 1.000; Hit@5 0.9566
+  vs current-rank 0.6531; determinism replay identical.
+  Evidence: evidence/hybrid_retrieval_phase1_v170.json.
+  `hybrid_retrieval` is on by default; set it false in
+  config.json to restore the pre-1.7 answering rank. Weight
+  overrides are `hybrid_<name>` config keys.
+  912 tests; conformance 15/15 (new hybrid retrieval
+  discipline check); retrieval QA probes 11/11.
+  Trio currency: RCAP/15D records updated to reference v1.7.0;
+  no 15D scores or labels minted, RCAP constructs and rater
+  protocol unchanged. PRE-TRIAL stands.
+
 ## 1.6.4 — 2026-12-08
 
 - Presence routing fix from the CA-02 RCAP-225 respondent

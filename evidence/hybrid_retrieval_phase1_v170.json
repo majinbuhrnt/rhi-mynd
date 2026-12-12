@@ -1,0 +1,343 @@
+{
+ "schema": "rhi-mynd/hybrid-retrieval-phase1@1",
+ "spec": "mynd-hybrid-retrieval-sr-spec-2026-12-11.md sections 3,4,7,9,10,11",
+ "corpus": {
+  "name": "corpus-v2",
+  "sha256": "63577dd2bec2625c16bde42c71d40027cdcf4720f93158ef4161ac9c68b06b71",
+  "fragments": 250,
+  "queries": 560,
+  "note": "synthetic/template-generated; proves mechanisms fire, not external validity"
+ },
+ "split": {
+  "dev_n": 168,
+  "heldout_n": 392,
+  "method": "stratified by category, seed 20261211, dev 30% tuning, held-out 70% touched once"
+ },
+ "pre_registered_bar": {
+  "hit1": ">= TF-IDF baseline + 0.03",
+  "lure_top1": "<= 0.10",
+  "exact_hit1": "= 1.000"
+ },
+ "dev": {
+  "corpus_sha256": "63577dd2bec2625c16bde42c71d40027cdcf4720f93158ef4161ac9c68b06b71",
+  "split": "dev",
+  "n_queries": 168,
+  "dev_n": 168,
+  "heldout_n": 392,
+  "overrides": {},
+  "arms": {
+   "mynd_hybrid": {
+    "n": 168,
+    "hit1": 0.6607,
+    "hit5": 0.9702,
+    "mrr": 0.7632,
+    "ndcg5": 0.8118,
+    "by_category": {
+     "direct": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "exact": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 24,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 36,
+      "hit1": 0.9167,
+      "hit5": 1.0,
+      "mrr": 0.9583,
+      "ndcg5": 0.9692
+     },
+     "rare": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 54,
+      "hit1": 0.0,
+      "hit5": 0.9074,
+      "mrr": 0.2912,
+      "ndcg5": 0.4349
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 33.72,
+    "latency_p95_ms": 67.01
+   }
+  }
+ },
+ "heldout": {
+  "corpus_sha256": "63577dd2bec2625c16bde42c71d40027cdcf4720f93158ef4161ac9c68b06b71",
+  "split": "heldout",
+  "n_queries": 392,
+  "dev_n": 168,
+  "heldout_n": 392,
+  "overrides": {},
+  "arms": {
+   "tfidf": {
+    "n": 392,
+    "hit1": 0.5255,
+    "hit5": 0.9311,
+    "mrr": 0.6774,
+    "ndcg5": 0.7356,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 0.9762,
+      "mrr": 0.9779,
+      "ndcg5": 0.9762
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 0.125,
+      "hit5": 1.0,
+      "mrr": 0.4339,
+      "ndcg5": 0.5725
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 0.881,
+      "hit5": 1.0,
+      "mrr": 0.9315,
+      "ndcg5": 0.949
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0,
+      "hit5": 0.7937,
+      "mrr": 0.3008,
+      "ndcg5": 0.4092
+     }
+    },
+    "false_gist_lure_top1": 0.5179,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 0.4,
+    "latency_p95_ms": 0.64
+   },
+   "bm25": {
+    "n": 392,
+    "hit1": 0.551,
+    "hit5": 0.9337,
+    "mrr": 0.6914,
+    "ndcg5": 0.7459,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 1.0,
+      "mrr": 0.981,
+      "ndcg5": 0.9854
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 0.2679,
+      "hit5": 1.0,
+      "mrr": 0.5536,
+      "ndcg5": 0.6644
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 0.9048,
+      "hit5": 1.0,
+      "mrr": 0.9484,
+      "ndcg5": 0.9617
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0,
+      "hit5": 0.7937,
+      "mrr": 0.2792,
+      "ndcg5": 0.389
+     }
+    },
+    "false_gist_lure_top1": 0.4643,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 0.53,
+    "latency_p95_ms": 0.64
+   },
+   "mynd_current": {
+    "n": 392,
+    "hit1": 0.5128,
+    "hit5": 0.6531,
+    "mrr": 0.5699,
+    "ndcg5": 0.5841,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.3333,
+      "hit5": 0.3333,
+      "mrr": 0.3516,
+      "ndcg5": 0.3333
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 0.7857,
+      "hit5": 1.0,
+      "mrr": 0.8497,
+      "ndcg5": 0.8865
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 0.7024,
+      "hit5": 0.75,
+      "mrr": 0.737,
+      "ndcg5": 0.7232
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0,
+      "hit5": 0.3095,
+      "mrr": 0.1201,
+      "ndcg5": 0.1631
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 87.35,
+    "latency_p95_ms": 103.46
+   },
+   "mynd_hybrid": {
+    "n": 392,
+    "hit1": 0.6148,
+    "hit5": 0.9566,
+    "mrr": 0.7337,
+    "ndcg5": 0.7848,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 1.0,
+      "mrr": 0.981,
+      "ndcg5": 0.9854
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 0.7143,
+      "hit5": 0.9881,
+      "mrr": 0.8462,
+      "ndcg5": 0.8815
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0,
+      "hit5": 0.873,
+      "mrr": 0.2804,
+      "ndcg5": 0.4142
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 56.2,
+    "latency_p95_ms": 123.33
+   }
+  },
+  "determinism_replay_identical": true,
+  "bar": {
+   "hit1_margin_over_tfidf": 0.0893,
+   "hit1_bar_pass": true,
+   "lure_bar_pass": true,
+   "exact_bar_pass": true,
+   "pass": true
+  }
+ },
+ "ablation_dev_hit1": {
+  "default": 0.6607,
+  "mq_weight_0": 0.6429,
+  "bm25_weight_0": 0.619,
+  "tfidf_weight_0": 0.6488,
+  "novel_weight_0": 0.6726,
+  "exact_anchor_weight_0": 0.6369,
+  "echo_penalty_0": 0.6726,
+  "mq_only": 0.625,
+  "bm25_tfidf_only": 0.6726,
+  "note": "novel/echo zeroing gains on synthetic dev; spec weights kept (echo guard is audit-born, not tuned away on synthetic data)"
+ },
+ "verdict": "PASS - hybrid_retrieval default ON in v1.7.0; dense/SR/rerank weights 0 (phases 2-4 not built)",
+ "pre_trial": "unchanged; no 15D scores or labels minted; RCAP constructs/protocol unchanged"
+}
