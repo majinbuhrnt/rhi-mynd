@@ -50,6 +50,7 @@ def load_evidence_register(session=None) -> dict:
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     lan = "--lan" in argv
+    no_open = "--no-open" in argv
     port = 8765
     if "--port" in argv:
         try:
@@ -102,18 +103,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Port {port} was busy, so Mynd is on a "
               f"different port this time.", flush=True)
     try:
-        print(f"Your Mynd is awake: {server.url}", flush=True)
+        print(f"Your Mynd is awake: {server.open_url}", flush=True)
+        print("(That link carries this start's token — "
+              "keep it private.)", flush=True)
         if server.lan:
             print("LAN mode token (shown once):", flush=True)
             print(f"  {server.token}", flush=True)
         print("Close this window or press Ctrl-C to put it to sleep.",
               flush=True)
-        try:
-            import webbrowser
+        if not no_open:
+            from .face import open_face_browser
 
-            webbrowser.open(server.url)
-        except Exception:
-            pass
+            if not open_face_browser(server):
+                print("Could not open your browser automatically. "
+                      "Open the link above to talk to your Mynd.",
+                      flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
         pass

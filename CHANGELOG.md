@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.1 — 2026-12-12
+
+- Field fixes from B's Windows live test of 2.0.0.
+- Face console quiet on client disconnect: browser tab
+  close/refresh/aborted poll mid-response no longer prints
+  ConnectionAbortedError (WinError 10053) / BrokenPipe /
+  ConnectionReset tracebacks. Client-gone is quiet in the
+  send path and in handle_error; real errors still surface.
+  Polling cadence checked: 5s refresh, unchanged.
+- Launch lands working: startup auto-opens the default
+  browser at the per-start token URL so the cookie exchange
+  happens invisibly — no copy/paste token trick. Printed
+  link remains as fallback (keep private); --no-open
+  suppresses (CLI and app); auto-open failure prints a
+  clear instruction instead of failing silently. Security
+  semantics unchanged: token per start, LAN still requires
+  its token URL, POSTs still need header/cookie.
+
 ## 2.0.0 — 2026-12-12
 
 - The 2.0 drop (B-approved scope): face upgrade + compaction +

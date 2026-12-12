@@ -3597,6 +3597,19 @@ class FaceServer:
         return f"http://{host}:{port}/"
 
     @property
+    def open_url(self) -> str:
+        """Loopback URL carrying this start's token.
+
+        Startup auto-opens THIS url so the cookie exchange
+        happens invisibly and the page lands working — no
+        copy/paste token trick (B, 2026-12-12). It is also
+        the printed fallback. Local console only: the token
+        is a per-start secret, never share the URL. LAN
+        devices still need their own token URL (lan_urls).
+        """
+        return f"{self.url}?token={self.token}"
+
+    @property
     def lan_urls(self) -> list[str]:
         """URLs reachable from other devices (LAN mode only).
 
@@ -3619,7 +3632,7 @@ class FaceServer:
         if self._httpd is not None:
             return self
         handler = _make_handler(self)
-        self._httpd = ThreadingHTTPServer((self.host, self.port), handler)
+        self._httpd = _FaceHTTPServer((self.host, self.port), handler)
         self._httpd.daemon_threads = True
         self._thread = threading.Thread(
             target=self._httpd.serve_forever, kwargs={"poll_interval": 0.1},
@@ -3900,6 +3913,47 @@ def _parse_json_body(body: bytes | None) -> dict:
     return payload
 
 
+# Client-gone errors: the browser closed/refreshed the tab or
+# aborted a poll mid-response (Windows: ConnectionAbortedError
+# WinError 10053, field report 2026-12-12). The client is gone;
+# there is nobody to report to and nothing wrong with the data.
+# These are quiet everywhere in the send path — a traceback per
+# aborted poll is console spam that can mask real errors. Every
+# other exception still surfaces exactly as before.
+CLIENT_GONE = (ConnectionAbortedError, BrokenPipeError,
+               ConnectionResetError)
+
+
+class _FaceHTTPServer(ThreadingHTTPServer):
+    """ThreadingHTTPServer whose handle_error stays quiet for
+    client disconnects (socketserver prints a full traceback
+    per aborted connection otherwise) and loud for everything
+    else."""
+
+    def handle_error(self, request, client_address):
+        import sys as _sys
+        exc = _sys.exc_info()[1]
+        if isinstance(exc, CLIENT_GONE):
+            return
+        super().handle_error(request, client_address)
+
+
+def open_face_browser(server: FaceServer) -> bool:
+    """Auto-open the default browser at the token URL.
+
+    Returns True when the browser accepted the URL. False
+    (no browser, opener refused, raised) means the caller
+    prints the open_url as the manual fallback — launching
+    must never fail because opening a browser did.
+    """
+    try:
+        import webbrowser
+
+        return bool(webbrowser.open(server.open_url))
+    except Exception:
+        return False
+
+
 def _make_handler(face: FaceServer):
     class FaceHandler(BaseHTTPRequestHandler):
         server_version = "RhiMyndFace/1.0"
@@ -3914,15 +3968,20 @@ def _make_handler(face: FaceServer):
 
         def _send(self, status: int, body: bytes, content_type: str,
                   extra_headers: dict | None = None):
-            self.send_response(status)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Referrer-Policy", "no-referrer")
-            for key, value in (extra_headers or {}).items():
-                self.send_header(key, value)
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Referrer-Policy", "no-referrer")
+                for key, value in (extra_headers or {}).items():
+                    self.send_header(key, value)
+                self.end_headers()
+                self.wfile.write(body)
+            except CLIENT_GONE:
+                # Browser went away mid-response: quiet, and
+                # do not reuse the dead connection.
+                self.close_connection = True
 
         def _send_json(self, status: int, payload: dict):
             body = json.dumps(payload, default=str).encode("utf-8")
@@ -4038,6 +4097,8 @@ def _make_handler(face: FaceServer):
                     return
                 self._deny("GET", path, 404, "no_such_path",
                            f"no such path: {path}")
+            except CLIENT_GONE:
+                self.close_connection = True
             except FaceError as exc:
                 self._deny_face_error("GET", path, exc)
             except Exception as exc:  # never leak a stack to the page
@@ -4084,6 +4145,8 @@ def _make_handler(face: FaceServer):
                 body = self._read_body()
                 status, payload = face.handle_api("POST", path, query, body)
                 self._send_json(status, payload)
+            except CLIENT_GONE:
+                self.close_connection = True
             except FaceError as exc:
                 self._deny_face_error("POST", path, exc)
             except Exception as exc:
@@ -4104,11 +4167,14 @@ def _make_handler(face: FaceServer):
             if method == "HEAD":
                 # HEAD responses carry no body; ledger first, then
                 # headers only.
-                self.send_response(405)
-                self.send_header("Allow", "GET, POST")
-                self.send_header("Content-Length", "0")
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
+                try:
+                    self.send_response(405)
+                    self.send_header("Allow", "GET, POST")
+                    self.send_header("Content-Length", "0")
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                except CLIENT_GONE:
+                    self.close_connection = True
                 return
             self._send_json(405, {"ok": False,
                                   "error": "method not allowed"})
@@ -4141,7 +4207,10 @@ def _make_handler(face: FaceServer):
                 path = urlparse(getattr(self, "path", "") or "").path
                 face.ledger_denial(method, path, 501,
                                    "method_not_allowed")
-            super().send_error(code, message, explain)
+            try:
+                super().send_error(code, message, explain)
+            except CLIENT_GONE:
+                self.close_connection = True
 
     return FaceHandler
 

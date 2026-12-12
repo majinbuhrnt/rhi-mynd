@@ -989,5 +989,126 @@ class TestDenialLedgerCap(FaceTestBase):
                          DENIAL_LEDGER_PER_KEY_CAP + 1)
 
 
+
+class TestClientGoneQuiet(FaceTestBase):
+    """v2.0.1 field bug (B, Windows 2026-12-12): browser abort
+    mid-response printed ConnectionAbortedError tracebacks per
+    poll. Client-gone is quiet; real errors still surface."""
+
+    def _handler(self, writer):
+        from rhi_mynd.face import _make_handler
+        handler_cls = _make_handler(self.server)
+        handler = object.__new__(handler_cls)
+        handler.wfile = writer
+        handler.close_connection = False
+        handler.send_response = lambda status: None
+        handler.send_header = lambda k, v: None
+        handler.end_headers = lambda: None
+        return handler
+
+    def test_abort_mid_send_is_quiet(self):
+        class Exploding:
+            def __init__(self, exc):
+                self.exc = exc
+            def write(self, data):
+                raise self.exc
+        for exc in (ConnectionAbortedError(10053, "aborted"),
+                    BrokenPipeError(32, "pipe"),
+                    ConnectionResetError(10054, "reset")):
+            handler = self._handler(Exploding(exc))
+            handler._send(200, b"{}", "application/json")
+            handler._fail(500, "nobody listening")
+            self.assertTrue(handler.close_connection)
+
+    def test_normal_send_unchanged_and_real_errors_surface(self):
+        class Collecting:
+            def __init__(self):
+                self.data = b""
+            def write(self, data):
+                self.data += data
+        writer = Collecting()
+        handler = self._handler(writer)
+        handler._send_json(200, {"ok": True})
+        self.assertEqual(json.loads(writer.data), {"ok": True})
+        self.assertFalse(handler.close_connection)
+
+        class Buggy:
+            def write(self, data):
+                raise ValueError("real bug")
+        with self.assertRaises(ValueError):
+            self._handler(Buggy())._send(200, b"{}", "text/plain")
+
+    def test_handle_error_quiet_only_for_client_gone(self):
+        import contextlib
+        import io
+        from rhi_mynd.face import _FaceHTTPServer
+        server = object.__new__(_FaceHTTPServer)
+        for exc, quiet in ((ConnectionAbortedError("gone"), True),
+                           (BrokenPipeError("gone"), True),
+                           (ValueError("real bug"), False)):
+            err = io.StringIO()
+            try:
+                raise exc
+            except type(exc):
+                with contextlib.redirect_stderr(err):
+                    server.handle_error(None, ("127.0.0.1", 1))
+            if quiet:
+                self.assertEqual(err.getvalue(), "")
+            else:
+                self.assertIn("ValueError", err.getvalue())
+
+    def test_server_keeps_serving_after_abrupt_disconnect(self):
+        import socket
+        import struct
+        port = self.server.bound_port
+        for _ in range(5):
+            sock = socket.create_connection(("127.0.0.1", port),
+                                            timeout=5)
+            sock.sendall(b"GET /api/status HTTP/1.1\r\n"
+                         b"Host: 127.0.0.1\r\n\r\n")
+            # RST on close: the Windows tab-close shape.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER,
+                            struct.pack("ii", 1, 0))
+            sock.close()
+        status, payload = _json(self.base + "/api/status")
+        self.assertEqual(status, 200)
+        self.assertTrue(payload.get("ok", True))
+
+
+class TestAutoOpenTokenUrl(FaceTestBase):
+    """v2.0.1 (B): launch lands working — auto-open carries
+    the per-start token; no copy/paste token trick."""
+
+    def test_open_url_carries_token_and_exchanges_cookie(self):
+        self.assertTrue(self.server.open_url.startswith(
+            self.server.url + "?token="))
+        self.assertIn(self.server.token, self.server.open_url)
+        # The exchange the browser performs on auto-open:
+        req = urllib.request.Request(self.server.open_url)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            self.assertEqual(resp.status, 200)
+            cookie = resp.headers.get("Set-Cookie") or ""
+        self.assertIn("mynd_token=" + self.server.token, cookie)
+        # Cookie alone authorizes a POST (no header trick).
+        status, payload = _json(
+            self.base + "/api/chat", method="POST",
+            payload={"question": "hi"}, auth=False,
+            headers={"Cookie": cookie.split(";")[0]})
+        self.assertEqual(status, 200)
+
+    def test_open_face_browser_opens_token_url(self):
+        from rhi_mynd.face import open_face_browser
+        with mock.patch("webbrowser.open", return_value=True) as opener:
+            self.assertTrue(open_face_browser(self.server))
+        opener.assert_called_once_with(self.server.open_url)
+
+    def test_open_face_browser_failure_is_false_not_raise(self):
+        from rhi_mynd.face import open_face_browser
+        with mock.patch("webbrowser.open", return_value=False):
+            self.assertFalse(open_face_browser(self.server))
+        with mock.patch("webbrowser.open",
+                        side_effect=OSError("no browser")):
+            self.assertFalse(open_face_browser(self.server))
+
 if __name__ == "__main__":
     unittest.main()

@@ -357,3 +357,16 @@ Embedders: `session.face_server(port=0)` returns a started
 - The face is a local app, not a hosted service: no accounts,
   no cloud sync, no telemetry. Close the terminal and it is
   gone; the ledger keeps the record of what was asked.
+
+## Launch and disconnect behavior (v2.0.1)
+
+Startup auto-opens the default browser at the per-start
+token URL, so the cookie exchange happens invisibly and the
+page lands working — no copy/paste. The printed link is the
+fallback (keep it private; it carries the token);
+`--no-open` suppresses auto-open in both the CLI and the
+app, and an auto-open failure prints a clear instruction.
+LAN devices still open their own token URL. Browser tab
+close, refresh, or an aborted poll mid-response is quiet:
+client-disconnect errors print no traceback, and real
+errors still surface.

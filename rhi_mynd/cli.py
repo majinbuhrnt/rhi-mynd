@@ -1115,8 +1115,10 @@ def _dispatch(args) -> int:
             server.start()
             from .version import __version__
 
-            print(f"RHI Mynd v{__version__} face: {server.url}",
+            print(f"RHI Mynd v{__version__} face: {server.open_url}",
                   flush=True)
+            print("(That link carries this start's token — "
+                  "keep it private.)", flush=True)
             if server.lan:
                 print("LAN mode: non-loopback API calls need this token "
                       "(shown once):", flush=True)
@@ -1132,19 +1134,20 @@ def _dispatch(args) -> int:
                           "machine. From another device, open "
                           f"http://<this-machine-LAN-IP>:{server.bound_port}/"
                           f"?token={server.token}", flush=True)
-                print(f"This machine only: {server.url}", flush=True)
+                print(f"This machine only: {server.open_url}",
+                      flush=True)
             else:
                 print("Loopback only. Use --lan to reach it from other "
                       "devices on your network (token required).",
                       flush=True)
             print("Ctrl-C to stop.", flush=True)
             if not getattr(args, "no_open", False):
-                try:
-                    import webbrowser
+                from .face import open_face_browser
 
-                    webbrowser.open(server.url)
-                except Exception:
-                    pass
+                if not open_face_browser(server):
+                    print("Could not open your browser "
+                          "automatically. Open the link above "
+                          "to talk to your Mynd.", flush=True)
             server.serve_forever()
         finally:
             server.shutdown()

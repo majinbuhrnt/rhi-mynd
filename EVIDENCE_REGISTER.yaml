@@ -746,3 +746,11 @@ claims:
     verified_by: test_suite
     boundary: "Demonstrated by tests/test_v164_routing.py (13 tests) plus a 13-probe run on the shipped face HTTP path rebuilt from the CA-02 RCAP-225 run's task shapes (zero deflections/captures; routing verification only — the frozen 225 set is consumed and was not re-scored). Routing reach is not task competence: Mynd still cannot repair code without the language organ, and catalog retrieval relevance on unrelated prompts is a separate, unmeasured behavior. PRE-TRIAL stands."
     next_step: "Re-run a fresh parallel calibration set (new seed) to measure CA-02 on the fixed surface; rater-scored reflective phase still pending human raters."
+  - id: v201_field_fixes
+    claim: "Field fixes (v2.0.1, from B's Windows live test of 2.0.0): (1) client disconnect is quiet — browser tab close/refresh/aborted poll mid-response (ConnectionAbortedError WinError 10053, BrokenPipeError, ConnectionResetError) prints no traceback in the face send path or handle_error, and the server keeps serving; real errors still surface. Polling cadence checked at 5s refresh, unchanged. (2) Launch lands working — startup auto-opens the default browser at the per-start token URL so the cookie exchange happens invisibly, no copy/paste token trick; printed link remains as fallback, --no-open suppresses (CLI and app), auto-open failure prints a clear instruction. Security semantics unchanged: token per start, LAN still requires its token URL, POSTs still require header/cookie even on loopback, refusals ledger face_denied."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-12
+    verified_by: test_suite
+    boundary: "Demonstrated by tests/test_face.py TestClientGoneQuiet + TestAutoOpenTokenUrl (7 tests: simulated abort mid-send quiet for all three client-gone errors, normal send unchanged, real ValueError still propagates, handle_error quiet only for client-gone, server keeps serving after RST disconnects, open_url token exchange sets cookie authorizing POST, opener failure returns False). Windows field confirmation is B's re-test of 2.0.1. PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "B re-tests 2.0.1 on Windows: launch lands working, console stays quiet on tab close/refresh."
