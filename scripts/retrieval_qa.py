@@ -293,6 +293,47 @@ def probes():
           trace_refused["sr"]["status"]
           == "refused_lesion_without_evaluation_mode")
 
+    # Correction propagation probes (v1.10.0): flagged dependent
+    # takes the correction penalty, correction gate demotes it
+    # below the correcting fragment, unflagged control unaffected.
+    from rhi_mynd.memory import content_hash as _ch
+    _old = "the harbor lighthouse flashes amber at night"
+    _new = "the harbor lighthouse flashes white at night"
+    _dep = "because the harbor lighthouse flashes amber ships steer by it"
+    ask_corr, _lcorr = _direct(fragments=[_old, _new, _dep])
+    # Reach the memory through a fresh direct build instead:
+    _mem = SymbolicMemory()
+    _fd, _path = tempfile.mkstemp(suffix=".jsonl")
+    os.close(_fd); os.unlink(_path)
+    _led = Ledger(_path)
+    for _t in (_old, _new, _dep):
+        _led.append("input", {"kind": "text", "text": _t})
+        _mem.add(_t)
+    _dep_frag = _mem.get(_ch(_dep))
+    _dep_frag.provenance = {"correction_propagation": {
+        "source_hash": _ch(_old), "correcting_hash": _ch(_new),
+        "relation": "depends_on", "depth": 1,
+        "trigger": "owner_correction"}}
+    _dep_frag.contested = True
+    _hybrid = retrieval.hybrid_config_from(
+        {"hybrid_retrieval": True})
+    _trace = {}
+    _hits = retrieval.answering_candidates_hybrid(
+        _mem, _led,
+        list(tokenize("harbor lighthouse flashes amber ships steer"))[:8],
+        query_text="harbor lighthouse flashes amber ships steer",
+        k=3, hybrid=_hybrid, trace=_trace)
+    probe("correction_gate_corrected_fact_leads",
+          "white" in _hits[0][0].text
+          and any(g["rule"] == "correction"
+                  for g in _trace["gates_fired"]))
+    probe("correction_penalty_and_trace_flag",
+          any(c["gate_components"]["correction"] < 0
+              and c["correction"] for c in _trace["candidates"])
+          and all(c["gate_components"]["correction"] == 0.0
+                  for c in _trace["candidates"]
+                  if not c["correction"]))
+
     # Deterministic replay: two fresh direct pipelines, same asks.
     ask_a, _ = _direct()
     ask_b, _ = _direct()

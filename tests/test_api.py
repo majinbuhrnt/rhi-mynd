@@ -43,6 +43,8 @@ class TestMyndSession(unittest.TestCase):
                                             "activation", "canon",
                                             # v0.8 research trust marking
                                             "tier", "contested", "stale",
+                                            # v1.10 correction flag
+                                            "correction",
                                             "source",
                                             # v1.1 learn-on-verify provenance
                                             "learned_from", "learned_at",

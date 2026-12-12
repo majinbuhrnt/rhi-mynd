@@ -137,6 +137,14 @@ claims:
     verified_by: offline_replay
     boundary: "Corpus v2 is synthetic/template-generated (560 queries); SR experience in eval is ingest-order traversals of corpus fragments, so the bar proves the SR mechanism + lesion separation on this corpus, not external validity, real-home transition quality, or conversational follow-up quality. Two dev-evidenced amendments to the spec text (top-1 anchor seeds; continuation-intent-gated score term + promotion gate) are recorded in the evidence file. Protection demotions are judged as SR-driven crossings of non-premise protection fragments; premise demotions and rank shifts are reported in the evidence. PRE-TRIAL unchanged; no 15D scores or labels minted."
     next_step: "Real-home corpus when B supplies it; face cleanup at 2.0 per B direction."
+  - id: correction_propagation
+    claim: "Correction propagation (v1.10.0): correcting a claim flags its dependents (corroborated_by, explicit depends_on, canon-merge absorption, loop echoes by token containment) contested with correction_propagation provenance, canon dependents also stale, each flag ledgered, idempotent per correction; flagged fragments take a gate penalty and a correction truth gate demotes a flagged leader below its correcting fragment. Pre-registered 20-scenario probe bar passed 20/20 on flag rate, canon stale, unrelated control unflagged, ledger/idempotence, and corrected-fact-leads-the-reask."
+    status: demonstrated
+    artifact: "evidence/correction_propagation_v1100.json"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "Probe scenarios are constructed (20 subjects, explicit/corroboration edges); dependency discovery covers recorded edges plus loop-echo containment, not arbitrary semantic derivation — a dependent with no recorded edge and no textual containment is not found. Corpus v2 ranking unchanged by construction (penalty/gate fire only on flagged fragments, absent from the corpus). PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "Integrity != restriction paraphrase-acceptance tests (pre-2.0 item 2); real-home dependency audit when B supplies a home."
   - id: rcap_pilot_reliability
     claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
     status: planned

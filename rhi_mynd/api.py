@@ -652,6 +652,8 @@ class MyndSession:
                 "tier": f.tier,
                 "contested": f.contested,
                 "stale": f.stale,
+                "correction": (f.provenance or {}).get(
+                    "correction_propagation"),
                 "source": (f.provenance or {}).get("url") if f.provenance else None,
                 # Learn-on-verify provenance (v1.1): where a
                 # corroborated claim was learned from, so answers
@@ -897,7 +899,8 @@ class MyndSession:
         }
 
     def teach(self, text: str, handle: str = "owner",
-              answers_question: str | None = None) -> dict:
+              answers_question: str | None = None,
+              depends_on: list[str] | None = None) -> dict:
         """Owner teaching: enters as an owner-stated claim.
 
         Ingested through the normal pulse machinery with
@@ -925,6 +928,11 @@ class MyndSession:
             prov.update({"owner_stated": True, "handle": handle,
                          "taught_seq": taught_seq,
                          "answers_question": answers_question})
+            if depends_on:
+                # Explicit dependency edges (propagation.py):
+                # correcting a source flags this claim.
+                prov["depends_on"] = sorted(
+                    {str(d) for d in depends_on if d})
             frag.provenance = prov
         entry = self.mind.ledger.append("owner_teaching", {
             "handle": handle, "text": text,
@@ -1053,6 +1061,20 @@ class MyndSession:
         taught = self.teach(new_text, handle=handle,
                             answers_question=question or None)
         frag.contested = True
+        if frag.canon:
+            frag.stale = True
+        # The old fragment carries its own supersession flag so
+        # retrieval demotes it below the correcting fragment
+        # (correction penalty + gate, retrieval.py).
+        prov = dict(frag.provenance or {})
+        prov["correction_propagation"] = {
+            "source_hash": old_hash,
+            "correcting_hash": taught["hash"],
+            "relation": "superseded",
+            "depth": 0,
+            "trigger": "owner_correction",
+        }
+        frag.provenance = prov
         entry = self.mind.ledger.append("claim_correction", {
             "old_hash": old_hash, "new_hash": taught["hash"],
             "question": question, "handle": handle,
@@ -1062,9 +1084,18 @@ class MyndSession:
             "hash": old_hash, "trigger": "owner_correction",
             "question": question,
         })
+        # Dependents derived from / corroborated by the old
+        # claim are flagged contested until re-verified
+        # (propagation.py; OMNIS sieve take #2).
+        from .propagation import propagate_correction
+        propagated = propagate_correction(
+            self.mind, old_hash,
+            correcting_hash=taught["hash"],
+            trigger="owner_correction")
         self.store.save(self.mind)
         return {"old_hash": old_hash, "new_hash": taught["hash"],
-                "seq": int(entry["seq"]), "handle": handle}
+                "seq": int(entry["seq"]), "handle": handle,
+                "propagated": propagated}
 
     def voice_answer(self, question: str, claims: list[dict],
                      model_fn=None, model_id: str | None = None) -> dict:
@@ -1573,6 +1604,12 @@ class MyndSession:
                         "trigger": "catalog_crosscheck",
                         "question": question,
                     })
+                # Dependents of the contradicted fragment are
+                # flagged too (propagation.py).
+                from .propagation import propagate_correction
+                propagate_correction(
+                    self.mind, pre_top.hash,
+                    trigger="catalog_crosscheck")
                 self.store.save(self.mind)
         crosscheck["outcome"] = outcome
         # Re-ask: catalog claims ingested during the consult are

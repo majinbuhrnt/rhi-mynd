@@ -28,10 +28,14 @@ brain until the gates below are lifted by B.
 
 ## Canonical records
 
-- Current brain release: RHI Mynd v1.9.0 (2026-12-12), hybrid
-  retrieval phase 4 (successor representation live inside the
-  candidate union; phase-3 selective rerank shadow/off after
-  missing its bar). Phase-4 bar result, stated honestly:
+- Current brain release: RHI Mynd v1.10.0 (2026-12-12),
+  correction propagation to dependents (pre-2.0 item 1) on top
+  of hybrid retrieval phases 1-4 (successor representation
+  live; phase-3 selective rerank shadow/off after missing its
+  bar). Correction bar result: pre-registered 20-scenario
+  probe set passed 20/20 on flag rate, canon stale, control
+  unflagged, ledger/idempotence, and corrected-fact-leads
+  (evidence/correction_propagation_v1100.json). Phase-4 bar result, stated honestly:
   pre-registered held-out bar PASS on frozen synthetic corpus
   v2 (60 held-out transitions intact Hit@1 0.9833 vs shifted
   0.0000 / random 0.0500; held SR Hit@1 0.9365 vs phase-2

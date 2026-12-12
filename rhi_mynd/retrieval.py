@@ -104,6 +104,7 @@ from . import actr
 from . import embed as embed_mod
 from . import sr as sr_mod
 from .memory import Fragment, SymbolicMemory, tokenize
+from .propagation import propagation_flag
 
 # Channel caps (spec section 3: union capped at 60 by per-channel
 # rank interleaving, protections first).
@@ -123,6 +124,12 @@ DEFAULT_WEIGHTS = {
     "settled_weight": 0.10,
     "echo_penalty": 0.25,
     "stale_penalty": 0.15,
+    # Correction propagation (v1.10.0): fragments flagged by a
+    # correction (superseded original + propagated dependents)
+    # take this gate penalty until re-verified. Fires only on
+    # flagged fragments; unflagged corpora rank exactly as
+    # before (corpus v2 has no flags).
+    "correction_penalty": 0.30,
     # Phase 2: dense term live. Spec section 4 default was 0.6;
     # the dev-split ablation grid (weights 0/0.3/0.6/0.9/1.0)
     # showed hit1/lure/exact flat from 0.3 up and Hit@5 best at
@@ -160,6 +167,7 @@ _WEIGHT_CAPS = {
     "settled_weight": (0.0, 0.5),
     "echo_penalty": (0.0, 1.0),
     "stale_penalty": (0.0, 1.0),
+    "correction_penalty": (0.0, 1.0),
     # Spec section 10 caps (dense <= 1.0, SR <= 0.3,
     # rerank blend <= 0.5).
     "dense_weight": (0.0, 1.0),
@@ -582,6 +590,20 @@ def _apply_truth_gates(ranked: list[dict], cues: list[str],
                                           e["fragment"], df)]
             if fresh:
                 move_to(fresh[0], 0, "stale", top)
+
+        # 5. Correction gate: a correction-flagged fragment
+        # (superseded original or propagated dependent) cannot
+        # lead when its correcting fragment is a candidate; the
+        # correcting fragment takes the lead and the flagged
+        # fragment stays visible below with its flag.
+        top = order[0]
+        flag = propagation_flag(top["fragment"])
+        if flag and flag.get("correcting_hash"):
+            correcting = [e for e in order[1:]
+                          if e["fragment"].hash
+                          == flag["correcting_hash"]]
+            if correcting:
+                move_to(correcting[0], 0, "correction", top)
 
     if order:
         # Protection floor: protection-channel fragments stay
@@ -1015,6 +1037,9 @@ def answering_candidates_hybrid(
             "echo": round(-weights["echo_penalty"] if echo else 0.0, 4),
             "stale": round(
                 -weights["stale_penalty"] if frag.stale else 0.0, 4),
+            "correction": round(
+                -weights["correction_penalty"]
+                if propagation_flag(frag) else 0.0, 4),
         }
         gate_score = sum(components.values())
         entries.append({
@@ -1251,6 +1276,7 @@ def answering_candidates_hybrid(
                     "canon": bool(e["fragment"].canon),
                     "derived": e["fragment"].kind.startswith("loop:"),
                     "exception_flag": e["exception_flag"],
+                    "correction": propagation_flag(e["fragment"]),
                 }
                 for e in sorted(entries,
                                 key=lambda e: e["fragment"].hash)

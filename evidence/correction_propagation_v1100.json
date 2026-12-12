@@ -1,0 +1,271 @@
+{
+ "date": "2026-12-12",
+ "feature": "correction_propagation",
+ "origin": "OMNIS value sieve take #2 (2026-12-08): verify current behavior first; if absent, build correction propagation to dependents. B approved pre-2.0 sequence 2026-12-12.",
+ "pre_registered_bar": {
+  "criteria": [
+   "flag_rate: 100% of dependents (all relations, depth<=4) contested with correction_propagation provenance naming source hash + correcting hash; canon dependents also stale",
+   "ledger: one correction_propagated event per flagged dependent; repeat correction of same source does not duplicate flags/events (idempotent)",
+   "ask_outcome: corrected new fact ranks above old fragment and above every flagged dependent in 20/20 scenarios",
+   "control: unrelated fragment never flagged (0/20); a fragment corroborated by an unrelated source is not flagged when a different claim is corrected",
+   "clearing: re-corroboration/promotion clearing contested also clears the propagation flag (no zombie demotion)",
+   "trace: retrieval trace candidates carry correction flag + source; correction truth gate firing recorded in gates_fired when it demotes",
+   "no_regression: corpus v2 held-out headline unchanged (Hit@1 0.9770, lure 0.000) OR proof by construction (penalty/gate fire only on propagation-flagged fragments, absent from corpus) plus full test suite green; false-gist lure control probes still gated (lure top1 = 0 on probe controls)"
+  ],
+  "miss_rule": "Any criterion missed -> shadow/off or local-only, no ship, report plainly. Bar not renegotiated after results.",
+  "probe_set": "20 correction scenarios (varied subjects/values), each: old fact + dependent via corroborated_by + dependent via explicit depends_on + canon dependent + depth-2 chain dependent + unrelated control fragment; correct old -> new; ask the fact question.",
+  "registered_before_build": true
+ },
+ "step1_current_behavior_probe": {
+  "findings": [
+   "correct_claim marks ONLY the old fragment contested; ledger gets claim_correction + claim_contested, nothing else.",
+   "Dependent (corroborated_by old) stays contested=false, stale=false, canon_eligible, settled standing intact.",
+   "Canon dependent stays contested=false, stale=false, full canon standing.",
+   "Ask after correction: dependent ranked #1, canon dependent #2, old (contested) #3, corrected new fact #4. The corrected-away claim keeps winning through its dependents.",
+   "Retrieval trace has no correction/propagation field; gate score has stale penalty but no contested/correction penalty; contradiction truth gate only demotes a contested leader below a canon, which does not help when the leader is an unflagged dependent.",
+   "Other contestation paths (catalog crosscheck contradiction in api.py, research contradiction demotion) likewise flag only the directly contradicted fragment.",
+   "Dependency edges already on record: corroborated_by[].hash, merged_into, provenance (learned_from is URLs, not hashes). No explicit derived_from/depends_on edge exists; loop:* fragments are derived echoes without a source pointer."
+  ],
+  "method": "Fresh temp home, MyndSession: teach old fact twice, teach dependent restating it (corroborated_by -> old hash, canon_eligible), teach canon dependent (corroborated_by -> old hash), correct_claim(old -> new), inspect flags + ask + ledger.",
+  "verdict": "Gap is real. Build propagation."
+ },
+ "version_target": "1.10.0",
+ "results": {
+  "criteria": {
+   "flag_rate": 20,
+   "canon_stale": 20,
+   "control_unflagged": 20,
+   "ledger_events": 20,
+   "idempotent": 20,
+   "ask_corrected_leads": 20,
+   "of": 20
+  },
+  "bar_pass": true,
+  "scenarios": [
+   {
+    "subject": "harbor lighthouse",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The harbor lighthouse is white."
+   },
+   {
+    "subject": "depot gate",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The depot gate is green."
+   },
+   {
+    "subject": "archive vault code",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The archive vault code is 4026."
+   },
+   {
+    "subject": "ferry departure dock",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The ferry departure dock is south."
+   },
+   {
+    "subject": "observatory dome",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The observatory dome is silver."
+   },
+   {
+    "subject": "market bell",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The market bell is dusk."
+   },
+   {
+    "subject": "granary roof",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The granary roof is cedar."
+   },
+   {
+    "subject": "signal tower light",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The signal tower light is blinking."
+   },
+   {
+    "subject": "library reading room",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The library reading room is west."
+   },
+   {
+    "subject": "water tower tank",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The water tower tank is square."
+   },
+   {
+    "subject": "bridge toll booth",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The bridge toll booth is closed."
+   },
+   {
+    "subject": "orchard irrigation channel",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The orchard irrigation channel is lower."
+   },
+   {
+    "subject": "museum ticket desk",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 7,
+    "top_hit": "The museum ticket desk is oak."
+   },
+   {
+    "subject": "railway platform sign",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The railway platform sign is yellow."
+   },
+   {
+    "subject": "bakery oven chimney",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The bakery oven chimney is stone."
+   },
+   {
+    "subject": "harbor crane cable",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The harbor crane cable is hemp."
+   },
+   {
+    "subject": "village well bucket",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 7,
+    "top_hit": "The village well bucket is wooden."
+   },
+   {
+    "subject": "lighthouse keeper cottage",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The lighthouse keeper cottage is painted."
+   },
+   {
+    "subject": "canal lock gate",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The canal lock gate is ironbound."
+   },
+   {
+    "subject": "windmill sail cloth",
+    "flag_ok": true,
+    "canon_stale_ok": true,
+    "control_ok": true,
+    "ledger_ok": true,
+    "idempotent_ok": true,
+    "ask_corrected_leads": true,
+    "propagated_count": 8,
+    "top_hit": "The windmill sail cloth is linen."
+   }
+  ]
+ },
+ "no_regression": {
+  "corpus_v2": "Penalty and correction gate fire only on correction-flagged fragments; corpus v2 fragments carry no such flags, so held-out ordering is unchanged by construction (Hit@1 0.9770, lure 0.000 stand). Unflagged direct-pipeline test asserts zero correction component and no gate firing.",
+  "suite": "991 tests OK; conformance 19/19; retrieval QA 29/29 (includes false-gist lure probes still gated)."
+ }
+}

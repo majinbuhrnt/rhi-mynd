@@ -1077,6 +1077,71 @@ def check_sr_discipline() -> dict:
             "lesions_separate": True}
 
 
+def check_correction_propagation_discipline() -> dict:
+    """Correction propagation (v1.10.0): correcting a claim
+    flags dependents (corroborated_by / depends_on / canon)
+    contested with provenance, ledgered, idempotent; the
+    corrected fact leads the re-ask; unrelated fragments are
+    untouched; re-verification clearing clears the flag."""
+    from .memory import content_hash
+    from .propagation import propagation_flag
+    old = "The harbor lighthouse flashes amber at night."
+    new = "The harbor lighthouse flashes white at night."
+    dep = "Because the harbor lighthouse flashes amber, ships steer by it."
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        os.makedirs(home, exist_ok=True)
+        with open(os.path.join(home, "config.json"), "w",
+                  encoding="utf-8") as fh:
+            json.dump({"canon_dedup_threshold": 2.0,
+                       "threshold": 100000.0}, fh)
+        session = MyndSession.open(home)
+        session.teach(old)
+        session.teach(old)
+        taught_dep = session.teach(
+            dep, depends_on=[content_hash(old)])
+        canon = session.teach(
+            "Amber harbor light means safe passage for ships.")
+        cf = session.mind.memory.get(canon["hash"])
+        cf.canon = True
+        cf.corroborated_by = [{
+            "hash": content_hash(old), "url": "",
+            "domain": "owner", "source_tier": "primary"}]
+        unrelated = session.teach(
+            "Quarterly revenue report shows spring growth.")
+        result = session.correct_claim(
+            old, new, question="harbor lighthouse flash color")
+        flagged = {r["hash"] for r in result["propagated"]}
+        assert taught_dep["hash"] in flagged
+        assert canon["hash"] in flagged
+        dep_frag = session.mind.memory.get(taught_dep["hash"])
+        assert dep_frag.contested and propagation_flag(dep_frag)
+        assert cf.contested and cf.stale
+        un = session.mind.memory.get(unrelated["hash"])
+        assert not un.contested and not propagation_flag(un)
+        events = [e for e in session.mind.ledger.entries()
+                  if e["event"] == "correction_propagated"]
+        assert len(events) == len(result["propagated"]) >= 2
+        hits = session.ask(
+            "what color light does the harbor lighthouse flash "
+            "amber ships steer", k=5)
+        assert "white" in hits[0]["text"], hits
+        assert any(h.get("correction") for h in hits[1:])
+        # Idempotent: same correction again, no new events.
+        from .propagation import propagate_correction
+        again = propagate_correction(
+            session.mind, content_hash(old),
+            correcting_hash=result["new_hash"])
+        assert again == []
+        session.close()
+    return {"dependents_flagged": True,
+            "canon_dependent_stale": True,
+            "unrelated_untouched": True,
+            "propagation_ledgered": True,
+            "corrected_fact_leads": True,
+            "idempotent": True}
+
+
 CHECKS = [
     ("determinism", check_determinism),
     ("restart_continuity", check_restart_continuity),
@@ -1096,6 +1161,8 @@ CHECKS = [
     ("dense_organ_discipline", check_dense_organ_discipline),
     ("rerank_discipline", check_rerank_discipline),
     ("sr_discipline", check_sr_discipline),
+    ("correction_propagation_discipline",
+     check_correction_propagation_discipline),
 ]
 
 

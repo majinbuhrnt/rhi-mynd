@@ -596,6 +596,8 @@ def reverify_pass(mind, entries: list[dict], catalog_ask,
             was_stale = bool(frag.stale)
             frag.contested = False
             frag.stale = False
+            from .propagation import clear_propagation_flag
+            clear_propagation_flag(frag)
             sources = sorted({str(c.get("url") or "")
                               for c in agreeing} - {""})
             prov["verified_at"] = moment_iso

@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.10.0 — 2026-12-12
+
+- Correction propagation to dependents (pre-2.0 item 1; OMNIS
+  value sieve take #2, 2026-12-08). Verified absent at v1.9.0:
+  `correct_claim` contested only the old fragment while a
+  dependent restating it kept settled standing and outranked
+  the corrected fact on re-ask. Now correcting a claim flags
+  every dependent — via `corroborated_by`, explicit
+  `depends_on` edges (`teach(..., depends_on=[hashes])`),
+  canon merge absorption, and loop echoes matched by token
+  containment — contested (canon dependents also stale) with
+  `correction_propagation` provenance naming source and
+  correcting hashes, each flag ledgered
+  (`correction_propagated`), bounded BFS depth 4, idempotent
+  per correction. Catalog-crosscheck and corroborated-claim
+  contradiction paths propagate the same way. Re-verification
+  that clears contested (promotion, owner ratification,
+  sleep-time re-verification) clears the flag. Retrieval:
+  flagged fragments take a gate-score correction penalty
+  (0.30) and a correction truth gate demotes a flagged leader
+  below its correcting fragment; trace candidates carry the
+  flag. Both fire only on flagged fragments, so unflagged
+  corpora (corpus v2 included) rank exactly as before.
+  Judged on a pre-registered 20-scenario probe bar (registered
+  in the evidence file before building): flag rate 20/20,
+  canon stale 20/20, unrelated control unflagged 20/20,
+  ledger + idempotence 20/20, corrected fact leads the re-ask
+  20/20. Evidence: evidence/correction_propagation_v1100.json.
+  991 tests; conformance 19/19 (new correction-propagation
+  discipline check); retrieval QA probes 29/29.
+  Trio currency: RCAP/15D records reference v1.10.0; no 15D
+  scores or labels minted; RCAP constructs unchanged.
+  PRE-TRIAL stands.
+
 ## 1.9.0 — 2026-12-12
 
 - Hybrid retrieval phase 4 — successor representation live

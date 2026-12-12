@@ -1,0 +1,124 @@
+{
+ "schema": "rhi-mynd/retrieval-qa@1",
+ "version": "1.10.0",
+ "probes": [
+  {
+   "probe": "lexical_union_admits",
+   "ok": true
+  },
+  {
+   "probe": "protection_anchor_leads",
+   "ok": true
+  },
+  {
+   "probe": "exception_gate_fires_exception_query",
+   "ok": true
+  },
+  {
+   "probe": "exception_gate_silent_general_query",
+   "ok": true
+  },
+  {
+   "probe": "dense_channel_admits_paraphrase",
+   "ok": true
+  },
+  {
+   "probe": "dense_gate_component_positive",
+   "ok": true
+  },
+  {
+   "probe": "dense_trace_actor_attributed",
+   "ok": true
+  },
+  {
+   "probe": "dense_weight_ablation_zeroes_term",
+   "ok": true
+  },
+  {
+   "probe": "sr_capped_rerank_blend_clamped",
+   "ok": true
+  },
+  {
+   "probe": "organ_absent_phase1",
+   "ok": true
+  },
+  {
+   "probe": "organ_down_fallback_identical",
+   "ok": true
+  },
+  {
+   "probe": "organ_down_fallback_ledgered_actor",
+   "ok": true
+  },
+  {
+   "probe": "envelope_single_status",
+   "ok": true
+  },
+  {
+   "probe": "actor_forgery_refused",
+   "ok": true
+  },
+  {
+   "probe": "rerank_trigger_fires_and_reorders",
+   "ok": true
+  },
+  {
+   "probe": "rerank_no_trigger_no_call",
+   "ok": true
+  },
+  {
+   "probe": "rerank_cache_hits_counted",
+   "ok": true
+  },
+  {
+   "probe": "rerank_absent_phase2_fallback_once",
+   "ok": true
+  },
+  {
+   "probe": "rerank_truth_gate_outranks_lure",
+   "ok": true
+  },
+  {
+   "probe": "rerank_gates_off_control_lure_wins",
+   "ok": true
+  },
+  {
+   "probe": "sr_channel_live_and_scored",
+   "ok": true
+  },
+  {
+   "probe": "sr_shadow_admits_nothing_ordering_phase2",
+   "ok": true
+  },
+  {
+   "probe": "sr_off_traced_disabled",
+   "ok": true
+  },
+  {
+   "probe": "sr_continuation_promotion_lifts_successor",
+   "ok": true
+  },
+  {
+   "probe": "sr_component_gated_off_without_intent",
+   "ok": true
+  },
+  {
+   "probe": "sr_lesion_refused_without_evaluation_mode",
+   "ok": true
+  },
+  {
+   "probe": "correction_gate_corrected_fact_leads",
+   "ok": true
+  },
+  {
+   "probe": "correction_penalty_and_trace_flag",
+   "ok": true
+  },
+  {
+   "probe": "deterministic_replay",
+   "ok": true
+  }
+ ],
+ "passed": 29,
+ "total": 29
+}

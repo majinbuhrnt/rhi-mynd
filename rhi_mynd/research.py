@@ -1145,6 +1145,8 @@ class ResearchOrgan:
             was_contested = bool(frag.contested)
             frag.tier = "canon_eligible"
             frag.contested = False
+            from .propagation import clear_propagation_flag
+            clear_propagation_flag(frag)
             merged = {c["url"] or c["hash"]: c for c in frag.corroborated_by}
             for corr in corroborators:
                 merged[corr["url"] or corr["hash"]] = {
@@ -1200,6 +1202,11 @@ class ResearchOrgan:
                     })
                     outcome.setdefault("canons_contested", []).append(
                         other.hash)
+                    from .propagation import propagate_correction
+                    propagate_correction(
+                        self.mind, other.hash,
+                        correcting_hash=frag.hash,
+                        trigger="corroborated_catalog_claim")
             if was_contested:
                 for conflict in conflicts:
                     for canon_hash in conflict["canon_hashes"]:
@@ -1669,6 +1676,8 @@ class ResearchOrgan:
             if was_contested or was_stale:
                 frag.contested = False
                 frag.stale = False
+                from .propagation import clear_propagation_flag
+                clear_propagation_flag(frag)
                 if frag.provenance is None:
                     frag.provenance = {}
                 frag.provenance["verified_at"] = _utc_now_iso()
@@ -1699,6 +1708,8 @@ class ResearchOrgan:
         was_contested = bool(frag.contested)
         frag.tier = "canon_eligible"
         frag.contested = False
+        from .propagation import clear_propagation_flag
+        clear_propagation_flag(frag)
         ledger.append("claim_promoted", {
             "hash": frag.hash, "via": "owner_ratification",
             "sources": frag.corroborated_by, "was_contested": was_contested,
