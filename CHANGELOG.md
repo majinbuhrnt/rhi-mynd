@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.8.0 — 2026-12-12
+
+- Hybrid retrieval phase 2 — dense organ (spec 2026-12-11):
+  an owner-configured model embedder (loopback HTTP organ,
+  Ollama pattern: allowlist, loopback http / https otherwise,
+  timeout, hash fallback; no torch in the core, ever) now feeds
+  a dense channel into the candidate union — top-20 by cosine
+  above a 0.25 recall floor — and the gate score gains a dense
+  term (weight 1.0, chosen on the dev ablation grid; recall
+  rank-based, not threshold-only). Dense is a recall channel
+  inside the union, never the ranker: protection floor and
+  post-rank truth gates still outrank it. Batch encode with an
+  (embedder_id, content_hash) vector cache; query encoded once
+  per ask; fragment vectors backfilled in one batch and stored
+  under the same-embedder rule (embedder ids carry model
+  revision). Rome mechanisms in the organ protocol: single-
+  status result envelope (ok / domain_error / pending_approval
+  / pending_interaction; infrastructure failure throws, never
+  ok-with-failure-payload) and ambient actor attribution on
+  every ledgered organ execution (owner/host/loop/routine,
+  inherited from the session; forwarded actor chains refused).
+  With no organ configured (hash default) or the organ down,
+  behavior is exactly phase 1, with the fallback ledgered and
+  traced. `dense_retrieval: false` disables the channel.
+  Embedder license/provenance review recorded: Qwen3-Embedding-
+  0.6B Apache-2.0 (owner-fetched organ, weights not
+  redistributed; training-data provenance undisclosed, stated
+  as a limit); BGE-m3 (MIT) is the named config-swap fallback.
+  Judged on frozen corpus v2 (560 queries, synthetic;
+  mechanisms, not external validity), dev 30% ablation grid
+  (dense weight 0/0.3/0.6/0.9/1.0 x recall variants), held-out
+  70% touched once. Pre-registered phase-2 bar PASS: held-out
+  Hit@1 0.6760 (phase 1: 0.6148; bar +0.05), Hit@5 0.9923
+  (bar >= 0.99), paraphrase Hit@1 1.000 (bar >= 0.90), rare
+  Hit@5 1.000, false-gist lure top1 0.000, exact Hit@1 1.000;
+  organ-absent stranger run reproduces phase-1 top-5 exactly.
+  Evidence: evidence/hybrid_retrieval_phase2_v180.json.
+  931 tests; conformance 16/16 (new dense organ discipline
+  check); retrieval QA probes 15/15.
+  Trio currency: RCAP/15D records updated to reference v1.8.0;
+  no 15D scores or labels minted, RCAP constructs and rater
+  protocol unchanged. PRE-TRIAL stands.
+
 ## 1.7.0 — 2026-12-11
 
 - Hybrid retrieval phase 1 (spec 2026-12-11): host-facing

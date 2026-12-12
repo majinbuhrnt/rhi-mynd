@@ -1,0 +1,68 @@
+{
+ "schema": "rhi-mynd/retrieval-qa@1",
+ "version": "1.8.0",
+ "probes": [
+  {
+   "probe": "lexical_union_admits",
+   "ok": true
+  },
+  {
+   "probe": "protection_anchor_leads",
+   "ok": true
+  },
+  {
+   "probe": "exception_gate_fires_exception_query",
+   "ok": true
+  },
+  {
+   "probe": "exception_gate_silent_general_query",
+   "ok": true
+  },
+  {
+   "probe": "dense_channel_admits_paraphrase",
+   "ok": true
+  },
+  {
+   "probe": "dense_gate_component_positive",
+   "ok": true
+  },
+  {
+   "probe": "dense_trace_actor_attributed",
+   "ok": true
+  },
+  {
+   "probe": "dense_weight_ablation_zeroes_term",
+   "ok": true
+  },
+  {
+   "probe": "sr_rerank_weights_forced_zero",
+   "ok": true
+  },
+  {
+   "probe": "organ_absent_phase1",
+   "ok": true
+  },
+  {
+   "probe": "organ_down_fallback_identical",
+   "ok": true
+  },
+  {
+   "probe": "organ_down_fallback_ledgered_actor",
+   "ok": true
+  },
+  {
+   "probe": "envelope_single_status",
+   "ok": true
+  },
+  {
+   "probe": "actor_forgery_refused",
+   "ok": true
+  },
+  {
+   "probe": "deterministic_replay",
+   "ok": true
+  }
+ ],
+ "passed": 15,
+ "total": 15
+}

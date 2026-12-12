@@ -73,7 +73,7 @@ class TestChannelsAndTrace(unittest.TestCase):
             hits = session.ask("lighthouse guides ships fog", k=3)
             self.assertIn("lighthouse", hits[0]["text"])
             trace = _trace(session)
-            self.assertEqual(trace["pipeline"], "hybrid_phase1")
+            self.assertEqual(trace["pipeline"], "hybrid_phase2")
             self.assertIn("lexical", trace["channels"])
             top = [c for c in trace["candidates"]
                    if c["hash"] == hits[0]["hash"]][0]
@@ -254,16 +254,23 @@ class TestTruthGates(unittest.TestCase):
 
 
 class TestWeightsAndConfig(unittest.TestCase):
-    def test_dense_sr_rerank_forced_zero(self):
+    def test_sr_rerank_forced_zero_dense_live(self):
+        # Phase 2: dense weight is honored (organ-gated at call
+        # time); SR/rerank stay forced 0 until their phases.
         cfg = retrieval.hybrid_config_from({
             "hybrid_retrieval": True,
             "hybrid_dense_weight": 0.9,
             "hybrid_sr_weight": 0.3,
             "hybrid_rerank_blend": 0.5,
         })
-        self.assertEqual(cfg["weights"]["dense_weight"], 0.0)
+        self.assertEqual(cfg["weights"]["dense_weight"], 0.9)
         self.assertEqual(cfg["weights"]["sr_weight"], 0.0)
         self.assertEqual(cfg["weights"]["rerank_blend"], 0.0)
+        default = retrieval.hybrid_config_from(
+            {"hybrid_retrieval": True})
+        self.assertEqual(default["weights"]["dense_weight"], 1.0)
+        self.assertEqual(default["dense_recall_topn"], 20)
+        self.assertEqual(default["dense_recall_floor"], 0.25)
 
     def test_weight_clamps_and_bad_values(self):
         cfg = retrieval.hybrid_config_from({

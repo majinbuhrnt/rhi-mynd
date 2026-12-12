@@ -803,14 +803,15 @@ def check_catalog_gate_discipline() -> dict:
 
 
 def check_hybrid_retrieval_discipline() -> dict:
-    """Phase 1 hybrid retrieval: lexical union admits, protection
-    anchors lead, exception gate fires only on exception queries,
-    dense/SR/rerank weights stay 0, trace explains the ranking."""
+    """Hybrid retrieval: lexical union admits, protection anchors
+    lead, exception gate fires only on exception queries, dense
+    weight live but organ-gated (hash default = phase-1 behavior),
+    SR/rerank weights stay 0, trace explains the ranking."""
     from . import retrieval as retrieval_mod
     cfg = retrieval_mod.hybrid_config_from({
         "hybrid_retrieval": True, "hybrid_dense_weight": 0.9,
         "hybrid_sr_weight": 0.3, "hybrid_rerank_blend": 0.5})
-    assert cfg["weights"]["dense_weight"] == 0.0
+    assert cfg["weights"]["dense_weight"] == 0.9
     assert cfg["weights"]["sr_weight"] == 0.0
     assert cfg["weights"]["rerank_blend"] == 0.0
     with tempfile.TemporaryDirectory() as td:
@@ -838,14 +839,96 @@ def check_hybrid_retrieval_discipline() -> dict:
         traces = [e["data"] for e in session.mind.ledger.entries()
                   if e["event"] == "retrieval_trace"]
         assert traces and all(
-            t.get("pipeline") == "hybrid_phase1" for t in traces)
+            t.get("pipeline") == "hybrid_phase2" for t in traces)
         assert all(t["config_digest"] for t in traces)
         session.close()
         return {"lexical_union_admits": True,
                 "protection_anchor_leads": True,
                 "exception_gate_directional": True,
-                "organ_weights_zero": True,
+                "sr_rerank_weights_zero": True,
+                "dense_organ_absent_phase1": all(
+                    t.get("dense", {}).get("status") == "absent"
+                    for t in traces),
                 "traces": len(traces)}
+
+
+def check_dense_organ_discipline() -> dict:
+    """Phase 2 dense organ: envelope single-status, actor forgery
+    refused, hash default = no organ (phase-1 behavior), organ
+    failure throws at the boundary and falls back ledgered +
+    traced, dense channel admits only with a model organ."""
+    from . import embed as embed_mod
+    from .embed import (EmbedError, EmbeddingService, HashEmbedder,
+                        OrganEnvelope, OrganUnavailable,
+                        validate_actor)
+    # Envelope invariant + actor attribution (Rome mechanisms).
+    env = OrganEnvelope("ok", value=1, actor="host")
+    assert env.ok and env.ledger_dict()["actor"] == "host"
+    for bad in (lambda: OrganEnvelope("ok", value=1,
+                                      reason_class="x"),
+                lambda: OrganEnvelope("domain_error"),
+                lambda: validate_actor("owner,loop"),
+                lambda: validate_actor("admin")):
+        try:
+            bad()
+        except (ValueError, EmbedError):
+            pass
+        else:
+            raise AssertionError("envelope/actor invariant breached")
+    # Hash default: no organ, domain_error, never impersonation.
+    hash_svc = EmbeddingService(HashEmbedder())
+    env = hash_svc.dense_scores("anything", [])
+    assert env.status == "domain_error"
+    assert env.reason_class == "no_organ"
+
+    class _Down:
+        id = "fake:down@r1"
+
+        def embed(self, text):
+            raise EmbedError("unreachable", "down (conformance)")
+
+        def embed_batch(self, texts):
+            raise EmbedError("unreachable", "down (conformance)")
+
+    down_svc = EmbeddingService(_Down())
+    try:
+        down_svc.dense_scores("anything", [])
+    except OrganUnavailable:
+        pass
+    else:
+        raise AssertionError("organ outage must throw, not envelope")
+    # Session-level: organ down degrades to phase 1, traced.
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        os.makedirs(home, exist_ok=True)
+        with open(os.path.join(home, "config.json"), "w",
+                  encoding="utf-8") as fh:
+            json.dump({"hybrid_retrieval": True}, fh)
+        session = MyndSession.open(home)
+        session.ingest("the harbor lighthouse guides ships "
+                       "through the fog")
+        plain = [h["text"] for h in session.ask(
+            "lighthouse guides ships fog", k=3)]
+        session_svc = EmbeddingService(_Down())
+        session_svc._ledger_getter = lambda: session.mind.ledger
+        session.set_embedding_service(session_svc)
+        degraded = [h["text"] for h in session.ask(
+            "lighthouse guides ships fog", k=3)]
+        assert degraded == plain, (degraded, plain)
+        traces = [e["data"] for e in session.mind.ledger.entries()
+                  if e["event"] == "retrieval_trace"]
+        assert traces[-1]["dense"]["status"] == "fallback"
+        fallbacks = [e["data"] for e in
+                     session.mind.ledger.entries()
+                     if e["event"] == "embed_fallback"]
+        assert fallbacks and fallbacks[0]["actor"] == "host"
+        session.close()
+    return {"envelope_single_status": True,
+            "actor_forgery_refused": True,
+            "hash_no_organ": True,
+            "organ_outage_throws": True,
+            "fallback_phase1_identical": True,
+            "fallback_ledgered_with_actor": True}
 
 
 CHECKS = [
@@ -864,6 +947,7 @@ CHECKS = [
     ("whoami_grounding", check_whoami_grounding),
     ("catalog_gate_discipline", check_catalog_gate_discipline),
     ("hybrid_retrieval_discipline", check_hybrid_retrieval_discipline),
+    ("dense_organ_discipline", check_dense_organ_discipline),
 ]
 
 

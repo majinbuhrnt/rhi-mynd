@@ -77,6 +77,85 @@ class EmbedError(Exception):
         self.reason_class = reason_class
 
 
+# -- organ result envelope + actor attribution (Rome mechanisms) ------
+#
+# Code Read 04 (Rome, MIT; reimplemented in stdlib, not copied):
+# every organ call returns a single-status envelope — exactly one
+# of ok / domain_error / pending_approval / pending_interaction.
+# Infrastructure failure (unreachable, timeout, HTTP error) throws
+# OrganUnavailable instead of returning ok-with-failure-payload, so
+# a caller can never mistake a dead organ for a result. Domain
+# errors (gate denial, unusable response, forged actor) come back
+# as envelopes because they are decisions, not outages.
+#
+# Ambient actor attribution: every ledgered organ execution carries
+# its accountable origin (owner / host / loop / routine), resolved
+# from primary session material only. A forwarded actor chain
+# (comma/space-joined claims, the header-forgery shape) is refused:
+# attribution is inherited from the session, never asserted by the
+# caller of a nested or detached call.
+
+ACTORS = ("owner", "host", "loop", "routine")
+ENVELOPE_STATUSES = ("ok", "domain_error", "pending_approval",
+                     "pending_interaction")
+_INFRA_REASONS = frozenset({"unreachable", "timeout", "http_error"})
+
+
+class OrganUnavailable(EmbedError):
+    """Infrastructure failure at an organ boundary. Thrown, never
+    enveloped: the organ did not answer, so there is no result."""
+
+
+def validate_actor(actor) -> str:
+    """Resolve an actor claim to an accountable origin or raise
+    EmbedError('actor_forgery'). Only the four primary origins are
+    valid; chains, blanks, and unknown names are refused."""
+    if not isinstance(actor, str) or actor not in ACTORS:
+        raise EmbedError(
+            "actor_forgery",
+            f"actor claim refused: {actor!r} is not a primary origin "
+            f"(one of {', '.join(ACTORS)}); forwarded chains are "
+            "never honored")
+    return actor
+
+
+class OrganEnvelope:
+    """Single-status organ result. Invariant: status is exactly
+    one of ENVELOPE_STATUSES; ok carries a value and no reason;
+    every other status carries a reason_class and no value."""
+
+    __slots__ = ("status", "value", "reason_class", "actor",
+                 "organ_id")
+
+    def __init__(self, status: str, value=None,
+                 reason_class: str | None = None,
+                 actor: str = "host", organ_id: str = ""):
+        if status not in ENVELOPE_STATUSES:
+            raise ValueError(f"unknown envelope status: {status!r}")
+        if status == "ok" and reason_class is not None:
+            raise ValueError("ok envelope cannot carry a reason")
+        if status != "ok" and not reason_class:
+            raise ValueError(f"{status} envelope requires a reason")
+        if status != "ok" and value is not None:
+            raise ValueError(f"{status} envelope cannot carry a value")
+        self.status = status
+        self.value = value
+        self.reason_class = reason_class
+        self.actor = validate_actor(actor)
+        self.organ_id = organ_id
+
+    @property
+    def ok(self) -> bool:
+        return self.status == "ok"
+
+    def ledger_dict(self) -> dict:
+        """Ledger-safe summary: status + attribution, never payload."""
+        return {"status": self.status,
+                "reason_class": self.reason_class,
+                "actor": self.actor,
+                "organ_id": self.organ_id}
+
+
 def model_host_allowed(url: str, allowed_hosts) -> tuple[bool, str]:
     """Gate for model-service URLs (shared by embed + language organs).
 
@@ -143,6 +222,9 @@ class HashEmbedder:
             vec[bucket] += sign
         return _l2_normalize(vec)
 
+    def embed_batch(self, texts: list[str]) -> list[list[float]]:
+        return [self.embed(t) for t in texts]
+
 
 _HASH = HashEmbedder()
 
@@ -157,8 +239,10 @@ class OllamaEmbedder:
     """
 
     def __init__(self, model: str, base_url: str = DEFAULT_OLLAMA_BASE_URL,
-                 allowed_hosts=None, timeout_s: float = 30.0):
+                 allowed_hosts=None, timeout_s: float = 30.0,
+                 revision: str = ""):
         self.model = model
+        self.revision = str(revision or "")
         self.base_url = (base_url or DEFAULT_OLLAMA_BASE_URL).rstrip("/")
         self.allowed_hosts = list(allowed_hosts) if allowed_hosts is not None \
             else list(DEFAULT_ALLOWED_HOSTS)
@@ -166,38 +250,85 @@ class OllamaEmbedder:
 
     @property
     def id(self) -> str:
-        return f"ollama:{self.model}"
+        # Embedder ids carry model revision when known (spec
+        # section 3): vectors from different revisions of the same
+        # model name are not comparable, and the same-embedder rule
+        # must be able to tell them apart.
+        base = f"ollama:{self.model}"
+        return f"{base}@{self.revision}" if self.revision else base
 
-    def embed(self, text: str) -> list[float]:
-        allowed, reason = model_host_allowed(self.base_url, self.allowed_hosts)
+    def _post(self, path: str, payload: dict) -> dict:
+        allowed, reason = model_host_allowed(self.base_url,
+                                             self.allowed_hosts)
         if not allowed:
-            raise EmbedError("gate_denied", f"ollama embeddings denied: {reason}")
-        payload = json.dumps({"model": self.model, "prompt": text}).encode("utf-8")
+            raise EmbedError("gate_denied",
+                             f"ollama embeddings denied: {reason}")
         request = urllib.request.Request(
-            f"{self.base_url}/api/embeddings", data=payload,
+            f"{self.base_url}{path}",
+            data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"}, method="POST")
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout_s) as resp:
+            with urllib.request.urlopen(request,
+                                        timeout=self.timeout_s) as resp:
                 body = resp.read()
         except urllib.error.HTTPError as exc:
             raise EmbedError("http_error",
                              f"ollama embeddings HTTP {exc.code}") from exc
         except (TimeoutError, urllib.error.URLError) as exc:
             reason_obj = getattr(exc, "reason", exc)
-            if isinstance(reason_obj, TimeoutError) or isinstance(exc, TimeoutError):
-                raise EmbedError("timeout", "ollama embeddings timed out") from exc
-            raise EmbedError("unreachable", f"ollama embeddings unreachable: {reason_obj}") from exc
+            if isinstance(reason_obj, TimeoutError) or \
+                    isinstance(exc, TimeoutError):
+                raise EmbedError("timeout",
+                                 "ollama embeddings timed out") from exc
+            raise EmbedError(
+                "unreachable",
+                f"ollama embeddings unreachable: {reason_obj}") from exc
         except OSError as exc:
-            raise EmbedError("unreachable", f"ollama embeddings unreachable: {exc}") from exc
+            raise EmbedError(
+                "unreachable",
+                f"ollama embeddings unreachable: {exc}") from exc
         try:
-            data = json.loads(body.decode("utf-8"))
+            return json.loads(body.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise EmbedError(
+                "bad_response",
+                "ollama embeddings returned unparseable JSON") from exc
+
+    def embed(self, text: str) -> list[float]:
+        data = self._post("/api/embeddings",
+                          {"model": self.model, "prompt": text})
+        try:
             vec = [float(v) for v in data["embedding"]]
-        except (ValueError, KeyError, TypeError, UnicodeDecodeError) as exc:
-            raise EmbedError("bad_response",
-                             "ollama embeddings returned no usable vector") from exc
+        except (KeyError, TypeError, ValueError) as exc:
+            raise EmbedError(
+                "bad_response",
+                "ollama embeddings returned no usable vector") from exc
         if not vec:
-            raise EmbedError("bad_response", "ollama embeddings returned an empty vector")
+            raise EmbedError("bad_response",
+                             "ollama embeddings returned an empty vector")
         return _l2_normalize(vec)
+
+    def embed_batch(self, texts: list[str]) -> list[list[float]]:
+        """Batch encode via Ollama /api/embed (input list). Servers
+        too old for /api/embed answer 404; that surfaces as
+        http_error and the service falls back per-text."""
+        if not texts:
+            return []
+        data = self._post("/api/embed",
+                          {"model": self.model, "input": list(texts)})
+        try:
+            vecs = [[float(v) for v in vec]
+                    for vec in data["embeddings"]]
+        except (KeyError, TypeError, ValueError) as exc:
+            raise EmbedError(
+                "bad_response",
+                "ollama batch embeddings returned no usable vectors"
+            ) from exc
+        if len(vecs) != len(texts) or any(not v for v in vecs):
+            raise EmbedError(
+                "bad_response",
+                "ollama batch embeddings count mismatch")
+        return [_l2_normalize(v) for v in vecs]
 
 
 class EmbeddingService:
@@ -212,11 +343,22 @@ class EmbeddingService:
       ledgers it. Hash vectors are not stored (recomputed live).
     """
 
-    def __init__(self, embedder: Embedder, ledger_getter=None):
+    def __init__(self, embedder: Embedder, ledger_getter=None,
+                 actor: str = "host", cache_cap: int = 8192):
         self.embedder = embedder
         self._hash = HashEmbedder()
         self._ledger_getter = ledger_getter
         self._fallback_seen: set[str] = set()
+        # Ambient actor: resolved once from primary session
+        # material at construction; nested/detached calls inherit
+        # it and cannot assert a different origin.
+        self.actor = validate_actor(actor)
+        # Vector cache keyed (embedder_id, content_hash) — spec
+        # section 3. Bounded; oldest entries evict first.
+        self._cache: dict[tuple[str, str], list[float]] = {}
+        self._cache_cap = max(0, int(cache_cap))
+        self.cache_hits = 0
+        self.cache_misses = 0
 
     @property
     def active_id(self) -> str:
@@ -244,20 +386,83 @@ class EmbeddingService:
                 "embedder_id": self.active_id,
                 "reason_class": reason_class,
                 "fallback": HASH_EMBEDDER_ID,
+                "actor": self.actor,
             })
 
+    def _cache_key(self, text: str) -> tuple[str, str]:
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        return (self.active_id, digest)
+
+    def _cache_put(self, text: str, vec: list[float]) -> None:
+        if self._cache_cap <= 0:
+            return
+        key = self._cache_key(text)
+        if key not in self._cache and \
+                len(self._cache) >= self._cache_cap:
+            self._cache.pop(next(iter(self._cache)), None)
+        self._cache[key] = list(vec)
+
     def embed_text(self, text: str) -> tuple[list[float], str]:
-        """(vector, embedder_id_used); falls back to hash on failure."""
+        """(vector, embedder_id_used); falls back to hash on failure.
+        Query text is encoded once per ask and then served from the
+        (embedder_id, content_hash) cache."""
         if self.is_hash:
             return self._hash.embed(text), HASH_EMBEDDER_ID
+        key = self._cache_key(text)
+        cached = self._cache.get(key)
+        if cached is not None:
+            self.cache_hits += 1
+            return list(cached), self.active_id
+        self.cache_misses += 1
         try:
-            return self.embedder.embed(text), self.active_id
+            vec = self.embedder.embed(text)
         except EmbedError as exc:
             self._note_fallback(exc.reason_class)
         except Exception:
             # Embedding is an enhancement; it must never break the core.
             self._note_fallback("error")
+        else:
+            self._cache_put(text, vec)
+            return vec, self.active_id
         return self._hash.embed(text), HASH_EMBEDDER_ID
+
+    def embed_batch(self, texts: list[str]
+                    ) -> tuple[list[list[float]], str]:
+        """Batch encode with cache. Returns (vectors, id_used);
+        on organ failure every vector falls back to hash and the
+        id says so — a batch never mixes embedders silently."""
+        if self.is_hash:
+            return [self._hash.embed(t) for t in texts], HASH_EMBEDDER_ID
+        out: list[list[float] | None] = [None] * len(texts)
+        missing: list[int] = []
+        for i, text in enumerate(texts):
+            cached = self._cache.get(self._cache_key(text))
+            if cached is not None:
+                self.cache_hits += 1
+                out[i] = list(cached)
+            else:
+                missing.append(i)
+        if missing:
+            self.cache_misses += len(missing)
+            batch_fn = getattr(self.embedder, "embed_batch", None)
+            try:
+                if batch_fn is not None:
+                    vecs = batch_fn([texts[i] for i in missing])
+                else:
+                    vecs = [self.embedder.embed(texts[i])
+                            for i in missing]
+            except EmbedError as exc:
+                self._note_fallback(exc.reason_class)
+                return ([self._hash.embed(t) for t in texts],
+                        HASH_EMBEDDER_ID)
+            except Exception:
+                self._note_fallback("error")
+                return ([self._hash.embed(t) for t in texts],
+                        HASH_EMBEDDER_ID)
+            for i, vec in zip(missing, vecs):
+                self._cache_put(texts[i], vec)
+                out[i] = list(vec)
+        return [v for v in out if v is not None], self.active_id
 
     def attach(self, fragment) -> bool:
         """Store the active embedder's vector on `fragment`.
@@ -279,8 +484,77 @@ class EmbeddingService:
                 "hash": fragment.hash,
                 "embedder_id": used_id,
                 "dim": len(vec),
+                "actor": self.actor,
             })
         return True
+
+    def attach_batch(self, fragments) -> int:
+        """Backfill stored vectors for fragments missing a
+        same-embedder vector, one batch encode. Returns how many
+        were attached. Hash mode attaches nothing; organ failure
+        attaches nothing (fallback ledgered once per reason)."""
+        if self.is_hash:
+            return 0
+        missing = [f for f in fragments
+                   if getattr(f, "embedding", None) is None
+                   or getattr(f, "embedder_id", None) != self.active_id]
+        if not missing:
+            return 0
+        vecs, used_id = self.embed_batch([f.text for f in missing])
+        if used_id != self.active_id:
+            return 0
+        ledger = self._ledger()
+        for frag, vec in zip(missing, vecs):
+            frag.set_embedding(vec, used_id)
+            if ledger is not None:
+                ledger.append("embedding_attached", {
+                    "hash": frag.hash,
+                    "embedder_id": used_id,
+                    "dim": len(vec),
+                    "actor": self.actor,
+                })
+        return len(missing)
+
+    def dense_scores(self, query_text: str, fragments,
+                     backfill_cap: int = 512) -> OrganEnvelope:
+        """Dense channel scores for one ask, as a Rome envelope.
+
+        ok value: {fragment_hash: cosine} for fragments carrying a
+        same-embedder vector (missing vectors backfilled in one
+        batch, capped per ask). Hash mode is a domain_error
+        (no_organ): the hash toy never impersonates a dense organ.
+        Infrastructure failure throws OrganUnavailable after
+        ledgering the fallback — the caller decides the degraded
+        path, and the trace records it."""
+        if self.is_hash:
+            return OrganEnvelope(
+                "domain_error", reason_class="no_organ",
+                actor=self.actor, organ_id=self.active_id)
+        frags = list(fragments)
+        missing = [f for f in frags
+                   if getattr(f, "embedding", None) is None
+                   or getattr(f, "embedder_id", None) != self.active_id]
+        if missing:
+            self.attach_batch(missing[:max(0, int(backfill_cap))])
+        qvec, qid = self.embed_text(query_text)
+        if qid != self.active_id:
+            # embed_text already ledgered embed_fallback once per
+            # reason class; surface the outage as a throw so the
+            # retrieval layer records dense fallback in its trace
+            # instead of silently ranking without the channel.
+            raise OrganUnavailable(
+                "unreachable",
+                f"dense organ {self.active_id} unavailable; "
+                "query fell back to hash")
+        scores: dict[str, float] = {}
+        for frag in frags:
+            vec = getattr(frag, "embedding", None)
+            if vec is not None and \
+                    getattr(frag, "embedder_id", None) == qid and \
+                    len(vec) == len(qvec):
+                scores[frag.hash] = cosine(qvec, list(vec))
+        return OrganEnvelope("ok", value=scores, actor=self.actor,
+                             organ_id=self.active_id)
 
     def _score(self, query_text: str, qvec: list[float], qid: str, fragment) -> float:
         frag_vec = getattr(fragment, "embedding", None)
@@ -439,6 +713,7 @@ def farthest_pair(texts: list[str], embedder=None) -> tuple[str, str] | None:
 EMBED_DEFAULTS = {
     "embedder": "hash",
     "embed_model": "",
+    "embed_model_revision": "",
     "embed_base_url": DEFAULT_OLLAMA_BASE_URL,
     "embed_allowed_hosts": list(DEFAULT_ALLOWED_HOSTS),
     "embed_timeout_s": 30.0,
@@ -471,6 +746,7 @@ def make_embedding_service(store_cfg: dict | None, ledger_getter=None) -> Embedd
             base_url=str(cfg["embed_base_url"]),
             allowed_hosts=cfg["embed_allowed_hosts"],
             timeout_s=float(cfg["embed_timeout_s"]),
+            revision=str(cfg.get("embed_model_revision") or ""),
         )
     else:
         embedder = HashEmbedder()
@@ -487,7 +763,7 @@ def embedder_status(store_cfg: dict | None) -> dict:
         return {
             "embedder": "ollama",
             "embed_model": model,
-            "embedder_id": f"ollama:{model}",
+            "embedder_id": f"ollama:{model}" + (f"@{cfg['embed_model_revision']}" if cfg.get("embed_model_revision") else ""),
             "base_url": str(cfg["embed_base_url"]),
             "allowed_hosts": cfg["embed_allowed_hosts"],
             "host_allowed": allowed,

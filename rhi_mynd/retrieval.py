@@ -1,22 +1,31 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Hybrid retrieval phase 1 — lexical union + gate ranking.
+"""Hybrid retrieval phases 1-2 — lexical union + gate ranking,
+dense organ channel.
 
 Spec: mynd-hybrid-retrieval-sr-spec-2026-12-11.md sections 3, 4, 7,
-10, 11 (phase 1 only). Candidate generation is a union of channels,
-each contributing candidates with provenance tags; no channel can
-erase another channel's candidate. Final ordering is a sum of
-bounded, individually ablatable gate terms, then deterministic
-post-rank truth gates. Dense, SR, and reranker weights are 0 in
-this phase: no organ code ships here, and an owner-enabled semantic
-layer (v1.3) may still *admit* candidates by similarity but earns
-no gate-score term until the phase 2 dense work is judged.
+10, 11. Candidate generation is a union of channels, each
+contributing candidates with provenance tags; no channel can erase
+another channel's candidate. Final ordering is a sum of bounded,
+individually ablatable gate terms, then deterministic post-rank
+truth gates. SR and reranker weights stay 0 until their phases are
+built and judged.
 
-Channels (phase 1):
+Phase 2 adds the dense organ channel: an owner-configured model
+embedder (loopback HTTP organ behind embed.EmbeddingService)
+admits top-N fragments by cosine above a recall floor, and the
+gate score gains dense_weight * floored cosine. Dense is a recall
+channel inside the union, never the ranker: protections and truth
+gates still outrank it. With no organ configured (hash default) or
+the organ down, the pipeline is exactly phase 1 — the fallback is
+ledgered and traced, never silent.
+
+Channels:
   lexical    BM25 top-N + TF-IDF top-N + exact-coverage widening
              (the pre-existing widen rule, kept)
   actr       ACT-R above-threshold set (existing dynamics)
+  dense      organ embedding top-N above recall floor (phase 2)
   settled    settled fragments (fresh canon / corroborated
              canon-eligible) with lexical overlap
   protection exact rare anchors: digit-bearing tokens, quoted
@@ -24,8 +33,9 @@ Channels (phase 1):
              from the query, matched exactly in the fragment
   semantic   owner-enabled v1.3 similarity admission (recall only)
 
-Gate score (spec section 4, dense/SR terms at 0):
+Gate score (spec section 4, SR/rerank terms at 0):
   score = lexical_weight * lexical_quality
+        + dense_weight * dense_similarity (floored cosine)
         + novel_weight * novel_content
         + exact_anchor_weight * exact_anchor
         + nonderived_weight * non_derived
@@ -71,10 +81,13 @@ DEFAULT_WEIGHTS = {
     "settled_weight": 0.10,
     "echo_penalty": 0.25,
     "stale_penalty": 0.15,
-    # Phase 1 hard zeros (spec section 11): no dense organ, no SR,
-    # no reranker. Present in config/digest so a later phase turning
-    # one on is a visible config change, never a silent behavior drift.
-    "dense_weight": 0.0,
+    # Phase 2: dense term live. Spec section 4 default was 0.6;
+    # the dev-split ablation grid (weights 0/0.3/0.6/0.9/1.0)
+    # showed hit1/lure/exact flat from 0.3 up and Hit@5 best at
+    # the 1.0 cap, so 1.0 ships. It only contributes when a model
+    # organ is configured and answering; hash/absent/down organ
+    # means component 0.
+    "dense_weight": 1.0,
     "sr_weight": 0.0,
     "rerank_blend": 0.0,
 }
@@ -91,8 +104,8 @@ _WEIGHT_CAPS = {
     "settled_weight": (0.0, 0.5),
     "echo_penalty": (0.0, 1.0),
     "stale_penalty": (0.0, 1.0),
-    # Spec section 10 caps; phase 1 additionally forces these to 0
-    # in hybrid_config_from regardless of owner config.
+    # Spec section 10 caps; SR/rerank additionally forced to 0 in
+    # hybrid_config_from until their phases are built and judged.
     "dense_weight": (0.0, 1.0),
     "sr_weight": (0.0, 0.3),
     "rerank_blend": (0.0, 0.5),
@@ -110,31 +123,53 @@ _EXCEPTION_QUERY_CUES = frozenset({
 _QUOTED_RE = re.compile(r'"([^"]+)"|\'([^\']+)\'')
 
 
+DENSE_RECALL_TOPN = 20
+DENSE_RECALL_FLOOR = 0.25
+
+
 def hybrid_config_from(config: dict | None) -> dict:
-    """Effective phase-1 hybrid config from a store config dict.
+    """Effective hybrid config from a store config dict.
 
     `hybrid_retrieval` (bool) enables the pipeline. Weight keys are
     `hybrid_<name>` in the store config (e.g. hybrid_novel_weight);
-    values clamp to their caps, unparseable values fall back to
-    defaults. Dense/SR/rerank weights are forced to 0 in phase 1
-    even if set — those phases have not been built or judged."""
+    spec section 10 top-level aliases (`dense_weight`,
+    `dense_recall_topn`, `dense_recall_floor`) are honored when the
+    hybrid_ key is absent — new keys win. Values clamp to their
+    caps, unparseable values fall back to defaults. SR/rerank
+    weights are forced to 0 until those phases are built and
+    judged. `dense_retrieval` (default True) gates the dense
+    channel; it still needs a configured model organ to fire."""
     cfg = config or {}
     weights = {}
     for name, default in DEFAULT_WEIGHTS.items():
-        raw = cfg.get(f"hybrid_{name}", default)
+        raw = cfg.get(f"hybrid_{name}", cfg.get(name, default))
         try:
             value = float(raw)
         except (TypeError, ValueError):
             value = default
         lo, hi = _WEIGHT_CAPS[name]
         weights[name] = max(lo, min(hi, value))
-    for forced in ("dense_weight", "sr_weight", "rerank_blend"):
+    for forced in ("sr_weight", "rerank_blend"):
         weights[forced] = 0.0
+
+    def _num(key, default, lo, hi):
+        raw = cfg.get(f"hybrid_{key}", cfg.get(key, default))
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            value = default
+        return max(lo, min(hi, value))
+
     return {
         "enabled": bool(cfg.get("hybrid_retrieval", False)),
         "weights": weights,
         "lexical_topn": LEXICAL_TOPN,
         "union_cap": UNION_CAP,
+        "dense_enabled": bool(cfg.get("dense_retrieval", True)),
+        "dense_recall_topn": int(_num(
+            "dense_recall_topn", DENSE_RECALL_TOPN, 1, 500)),
+        "dense_recall_floor": _num(
+            "dense_recall_floor", DENSE_RECALL_FLOOR, -1.0, 1.0),
     }
 
 
@@ -143,7 +178,10 @@ def hybrid_config_digest(threshold: float, stale_factor: float,
                          hybrid: dict) -> str:
     """Config digest covering the hybrid pipeline actually used."""
     payload = {
-        "pipeline": "hybrid_phase1",
+        "pipeline": "hybrid_phase2",
+        "dense_enabled": hybrid.get("dense_enabled", True),
+        "dense_recall_topn": hybrid.get("dense_recall_topn"),
+        "dense_recall_floor": hybrid.get("dense_recall_floor"),
         "threshold": threshold,
         "stale_factor": stale_factor,
         "semantic_admission": semantic,
@@ -433,10 +471,16 @@ def answering_candidates_hybrid(
         semantic: dict | None = None,
         hybrid: dict | None = None,
         trace: dict | None = None,
+        dense: dict | None = None,
 ) -> list[tuple[Fragment, float]]:
-    """Phase-1 hybrid answering candidates: channel union + gate
-    ranking + post-rank truth gates. Same return contract as
-    actr.answering_candidates: [(fragment, true activation)]."""
+    """Hybrid answering candidates: channel union + gate ranking
+    + post-rank truth gates. Same return contract as
+    actr.answering_candidates: [(fragment, true activation)].
+
+    `dense` (phase 2) is {"service": EmbeddingService,
+    "query_text": str} for the organ channel; None (or a hash
+    service, or a down organ) means phase-1 behavior exactly,
+    with the fallback recorded in the trace."""
     hybrid = hybrid or hybrid_config_from({"hybrid_retrieval": True})
     weights = hybrid["weights"]
     if not cues:
@@ -444,7 +488,7 @@ def answering_candidates_hybrid(
                              k=k, stale_factor=stale_factor)
         if trace is not None:
             trace.update({
-                "cues": [], "pipeline": "hybrid_phase1",
+                "cues": [], "pipeline": "hybrid_phase2",
                 "fallback": "plain_actr_no_cues",
                 "channels": {}, "candidates": [], "gates_fired": [],
                 "final": [f.hash for f, _a in hits],
@@ -476,6 +520,29 @@ def answering_candidates_hybrid(
         for frag in fragments:
             sims[frag.hash] = service.similarity(
                 semantic["query_text"], frag)
+
+    # Dense organ channel (phase 2). The envelope decides: ok
+    # carries {hash: cosine}; domain_error (no organ) and
+    # OrganUnavailable (organ down) both degrade to phase 1 with
+    # the reason traced — never a silent ranking change.
+    dense_sims: dict[str, float] = {}
+    dense_trace: dict = {"status": "absent"}
+    if dense is not None and hybrid.get("dense_enabled", True):
+        service = dense["service"]
+        try:
+            envelope = service.dense_scores(
+                dense.get("query_text", query_text), fragments)
+        except embed_mod.OrganUnavailable as exc:
+            dense_trace = {"status": "fallback",
+                           "reason_class": exc.reason_class,
+                           "organ_id": service.active_id,
+                           "actor": service.actor}
+        else:
+            dense_trace = envelope.ledger_dict()
+            if envelope.ok:
+                dense_sims = envelope.value or {}
+            else:
+                dense_trace["status"] = "fallback"
 
     anchors = exact_anchors(query_text, cues, index.df)
     anchor_set = set(anchors)
@@ -513,6 +580,13 @@ def answering_candidates_hybrid(
         (f, float(len(anchor_set & set(f.tokens))))
         for f in fragments if anchor_set & set(f.tokens)]
     channels["protection"].sort(key=lambda p: (-p[1], p[0].hash))
+    if dense_sims:
+        floor = hybrid.get("dense_recall_floor", DENSE_RECALL_FLOOR)
+        topn = hybrid.get("dense_recall_topn", DENSE_RECALL_TOPN)
+        channels["dense"] = sorted(
+            ((f, dense_sims[f.hash]) for f in fragments
+             if dense_sims.get(f.hash, -2.0) >= floor),
+            key=lambda p: (-p[1], p[0].hash))[:topn]
     if semantic is not None:
         channels["semantic"] = sorted(
             ((f, sims[f.hash]) for f in fragments
@@ -533,7 +607,8 @@ def answering_candidates_hybrid(
                 keep.append(frag.hash)
                 keep_set.add(frag.hash)
         channel_lists = [channels[name] for name in
-                         ("lexical", "actr", "settled", "semantic")
+                         ("lexical", "dense", "actr", "settled",
+                          "semantic")
                          if name in channels]
         depth = 0
         while len(keep) < hybrid["union_cap"]:
@@ -567,7 +642,8 @@ def answering_candidates_hybrid(
         components = {
             "lexical": round(weights["lexical_weight"]
                              * lexical_quality, 4),
-            "dense": 0.0,
+            "dense": round(weights["dense_weight"]
+                           * max(0.0, dense_sims.get(h, 0.0)), 4),
             "novel": round(weights["novel_weight"] if novel else 0.0, 4),
             "exact_anchor": round(
                 weights["exact_anchor_weight"] if anchor_hit else 0.0, 4),
@@ -613,7 +689,8 @@ def answering_candidates_hybrid(
     if trace is not None:
         trace.update({
             "cues": list(cues),
-            "pipeline": "hybrid_phase1",
+            "pipeline": "hybrid_phase2",
+            "dense": dense_trace,
             "threshold": threshold,
             "stale_factor": stale_factor,
             "semantic": (None if semantic is None else {
@@ -642,6 +719,8 @@ def answering_candidates_hybrid(
                     "tfidf": round(e["tfidf"], 4),
                     "semantic_similarity": round(
                         sims.get(e["fragment"].hash, 0.0), 4),
+                    "dense_similarity": round(
+                        dense_sims.get(e["fragment"].hash, 0.0), 4),
                     "gate_components": e["components"],
                     "gate_score": round(e["gate_score"], 4),
                     "answer_score": round(e["gate_score"], 4),

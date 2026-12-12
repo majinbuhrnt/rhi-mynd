@@ -273,6 +273,12 @@ class MyndSession:
         self._embed_service = make_embedding_service(
             self._store_config, ledger_getter=lambda: self.mind.ledger)
 
+    def set_embedding_service(self, service) -> None:
+        """Swap the embedding/dense organ service (embedders and
+        evaluation harnesses). The service keeps its own actor
+        attribution; ledgering resolves through this session."""
+        self._embed_service = service
+
     # -- lifecycle -----------------------------------------------------------
 
     @classmethod
@@ -483,11 +489,20 @@ class MyndSession:
         # shipped default is decided by the phase-1 bar result.
         hybrid = retrieval.hybrid_config_from(self.store.config())
         if hybrid["enabled"]:
+            # Dense organ channel (phase 2): only when the owner
+            # configured a model embedder. Hash default means no
+            # organ and phase-1 behavior exactly.
+            dense = None
+            if hybrid.get("dense_enabled", True) and \
+                    not self._embed_service.is_hash:
+                dense = {"service": self._embed_service,
+                         "query_text": query}
             hits = retrieval.answering_candidates_hybrid(
                 self.mind.memory, self.mind.ledger, cues,
                 query_text=query,
                 threshold=threshold, k=k, stale_factor=stale_factor,
-                semantic=semantic, hybrid=hybrid, trace=trace)
+                semantic=semantic, hybrid=hybrid, trace=trace,
+                dense=dense)
         else:
             hits = actr.answering_candidates(
                 self.mind.memory, self.mind.ledger, cues,
