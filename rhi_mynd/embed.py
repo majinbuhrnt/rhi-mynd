@@ -179,6 +179,61 @@ def model_host_allowed(url: str, allowed_hosts) -> tuple[bool, str]:
     return True, "allowlisted host"
 
 
+REDIRECT_DENIED_PREFIX = "redirect denied by gate"
+
+
+class _ModelRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Re-gate every redirect hop (mirrors world._GatedRedirectHandler).
+
+    Gating only the initial organ URL is not enough: plain
+    urlopen follows redirects ungated, so an allowlisted (or
+    compromised / DNS-rebound) endpoint could 302 the request —
+    prompt text and, for openai-compatible, the Authorization
+    header — to any host. Each hop must pass model_host_allowed
+    against the same allowlist; a denied hop raises HTTPError
+    with REDIRECT_DENIED_PREFIX so callers map it to gate_denied.
+    Cross-host hops also drop the Authorization header."""
+
+    def __init__(self, allowed_hosts):
+        super().__init__()
+        self._allowed_hosts = list(allowed_hosts or [])
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        allowed, reason = model_host_allowed(newurl,
+                                             self._allowed_hosts)
+        if not allowed:
+            try:
+                fp.close()
+            except Exception:
+                pass
+            raise urllib.error.HTTPError(
+                newurl, code,
+                f"{REDIRECT_DENIED_PREFIX}: {reason}", headers, None)
+        new_req = super().redirect_request(req, fp, code, msg,
+                                           headers, newurl)
+        if new_req is not None and (
+                (urlparse(newurl).hostname or "").lower()
+                != (urlparse(req.full_url).hostname or "").lower()):
+            new_req.remove_header("Authorization")
+        return new_req
+
+
+def gated_urlopen(request, timeout=None, allowed_hosts=None):
+    """urlopen for organ calls: redirects re-gated per hop.
+
+    `allowed_hosts=None` refuses every redirect (the detect probe:
+    the owner named one endpoint, a redirect elsewhere is never
+    followed). Returns the response like urllib.request.urlopen."""
+    opener = urllib.request.build_opener(
+        _ModelRedirectHandler(allowed_hosts))
+    return opener.open(request, timeout=timeout)
+
+
+def is_redirect_denied(exc) -> bool:
+    return str(getattr(exc, "msg", "") or "").startswith(
+        REDIRECT_DENIED_PREFIX)
+
+
 def _features(text: str) -> list[str]:
     norm = normalize(text)
     feats = [f"w:{tok}" for tok in tokenize(text)]
@@ -268,10 +323,14 @@ class OllamaEmbedder:
             data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"}, method="POST")
         try:
-            with urllib.request.urlopen(request,
-                                        timeout=self.timeout_s) as resp:
+            with gated_urlopen(request, timeout=self.timeout_s,
+                               allowed_hosts=self.allowed_hosts) as resp:
                 body = resp.read()
         except urllib.error.HTTPError as exc:
+            if is_redirect_denied(exc):
+                raise EmbedError(
+                    "gate_denied",
+                    f"ollama embeddings denied: {exc.msg}") from exc
             raise EmbedError("http_error",
                              f"ollama embeddings HTTP {exc.code}") from exc
         except (TimeoutError, urllib.error.URLError) as exc:

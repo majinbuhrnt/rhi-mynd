@@ -260,5 +260,93 @@ class TestExclusions(PortabilityTestCase):
         self.assertFalse(os.path.exists(os.path.join(dest, ".lock")))
 
 
+class TestWindowsPathSafety(PortabilityTestCase):
+    """Windows spellings of traversal/collision must refuse at
+    import (and verify) even with correct manifest hashes: the
+    path check, not the hash check, is what fires. Nothing is
+    written to the destination."""
+
+    def _evil_zip(self, names, directories=()):
+        payload = b"escape"
+        manifest = {
+            "format": "rhi-mynd-home-export",
+            "format_version": 1,
+            "exported_at": "2026-12-12T00:00:00+00:00",
+            "mynd_version": __version__,
+            "ledger_head": None,
+            "files": {name: {
+                "sha256": hashlib.sha256(payload).hexdigest(),
+                "size": len(payload)} for name in names},
+            "directories": list(directories),
+            "excluded": [],
+        }
+        path = os.path.join(self.root, "evil.zip")
+        with zipfile.ZipFile(path, "w") as zf:
+            for name in names:
+                zf.writestr(name, payload)
+            for name in directories:
+                zf.writestr(name + "/", b"")
+            zf.writestr(MANIFEST_NAME, json.dumps(manifest))
+        return path
+
+    def _assert_refused(self, names, directories=()):
+        evil = self._evil_zip(names, directories)
+        dest = os.path.join(self.root, "victim")
+        with self.assertRaises(PortabilityError):
+            import_home(evil, dest)
+        self.assertFalse(os.path.exists(dest))
+
+    def test_trailing_dot_space_components_refused(self):
+        for evil in (".. /evil.txt", ".../evil.txt",
+                     "cold/.. /evil.txt", "ledger.jsonl.",
+                     "ledger.jsonl ", "dir./evil.txt",
+                     "dir /evil.txt"):
+            with self.subTest(evil=evil):
+                self._assert_refused([evil])
+
+    def test_colon_ads_refused(self):
+        for evil in ("ledger.jsonl:ads", "cold/ledger.jsonl:hidden",
+                     "C:evil.txt"):
+            with self.subTest(evil=evil):
+                self._assert_refused([evil])
+
+    def test_reserved_device_names_refused(self):
+        for evil in ("CON", "con.txt", "PRN", "aux.json", "NUL",
+                     "COM1", "com9.txt", "LPT1", "lpt9.log",
+                     "cold/CON.txt"):
+            with self.subTest(evil=evil):
+                self._assert_refused([evil])
+
+    def test_casefold_duplicate_entries_refused(self):
+        self._assert_refused(["ledger.jsonl", "Ledger.jsonl"])
+        self._assert_refused(["cold/a.txt"], directories=["COLD/A.TXT"])
+        self._assert_refused(["manifest.json"])
+        self._assert_refused(["Cold", "cold/a.txt"])
+
+    def test_similar_legit_names_allowed_by_validator(self):
+        # Non-firing controls: near-miss names that are safe on
+        # Windows must not be refused by the path check (verify
+        # reaches the ledger-head/hash stage, not a path error).
+        for ok in ("console.txt", "com10.txt", "auxiliary.json",
+                   "ledger.jsonl.bak", "my file.txt",
+                   "cold/ledger-000001.jsonl.gz"):
+            with self.subTest(ok=ok):
+                evil = self._evil_zip([ok])
+                try:
+                    verify_export(evil)
+                except PortabilityError as exc:
+                    self.assertNotIn("path", str(exc))
+                    self.assertNotIn("reserved", str(exc))
+                    self.assertNotIn("case-fold", str(exc))
+
+    def test_export_refuses_windows_unsafe_home_name(self):
+        with open(os.path.join(self.home, "CON.txt"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("device name")
+        with self.assertRaises(PortabilityError):
+            export_home(self.home, self.zip_path)
+        self.assertFalse(os.path.exists(self.zip_path))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -60,7 +60,8 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
-from .embed import DEFAULT_ALLOWED_HOSTS, model_host_allowed
+from .embed import (DEFAULT_ALLOWED_HOSTS, gated_urlopen,
+                    is_redirect_denied, model_host_allowed)
 
 PROVIDERS = ("fake", "ollama", "openai-compatible", "off")
 DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434"
@@ -164,15 +165,24 @@ def _sha256(text: str) -> str:
 
 
 def _post_json(url: str, payload: dict, headers: dict, timeout_s: float,
-               provider_label: str) -> dict:
-    """POST JSON, return parsed dict. Errors become LanguageError."""
+               provider_label: str, allowed_hosts=None) -> dict:
+    """POST JSON, return parsed dict. Errors become LanguageError.
+
+    Redirects are re-gated per hop against `allowed_hosts`
+    (embed.gated_urlopen): gating the base URL alone would let a
+    302 smuggle the prompt / Authorization header off-allowlist."""
     request = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", **headers}, method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=timeout_s) as resp:
+        with gated_urlopen(request, timeout=timeout_s,
+                           allowed_hosts=allowed_hosts) as resp:
             body = resp.read()
     except urllib.error.HTTPError as exc:
+        if is_redirect_denied(exc):
+            raise LanguageError(
+                "gate_denied",
+                f"{provider_label} provider denied: {exc.msg}") from exc
         raise LanguageError("http_error",
                             f"{provider_label} provider returned HTTP {exc.code}") from exc
     except (TimeoutError, urllib.error.URLError) as exc:
@@ -231,7 +241,8 @@ class OllamaProvider:
         data = _post_json(
             f"{base}/api/generate",
             {"model": config.effective_model, "prompt": assembled, "stream": False},
-            {}, config.timeout_s, "ollama")
+            {}, config.timeout_s, "ollama",
+            allowed_hosts=config.allowed_hosts)
         text = data.get("response")
         if not isinstance(text, str) or not text.strip():
             raise LanguageError("bad_response", "ollama provider returned no text")
@@ -271,7 +282,8 @@ class OpenAICompatibleProvider:
             f"{base}/chat/completions",
             {"model": config.model,
              "messages": [{"role": "user", "content": assembled}]},
-            headers, config.timeout_s, "openai-compatible")
+            headers, config.timeout_s, "openai-compatible",
+            allowed_hosts=config.allowed_hosts)
         try:
             text = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -398,7 +410,10 @@ def detect_ollama(base_url: str = DEFAULT_OLLAMA_BASE_URL,
     url = base_url.rstrip("/") + "/api/tags"
     request = urllib.request.Request(url, method="GET")
     try:
-        with urllib.request.urlopen(request, timeout=timeout_s) as resp:
+        # No allowlist here (owner named the endpoint), so no
+        # redirect is followed at all: a 302 elsewhere answers
+        # "no usable server", never a fetch to a new host.
+        with gated_urlopen(request, timeout=timeout_s) as resp:
             body = resp.read()
     except (urllib.error.URLError, TimeoutError, OSError):
         return None

@@ -35,7 +35,11 @@ files may be captured at slightly different moments.
 Import is fail-closed and all-or-nothing: every manifest hash is
 verified against the zip before anything is written, path
 traversal / absolute / duplicate / symlink / unlisted entries are
-refused, extraction happens in a staging directory beside the
+refused — including the Windows spellings of traversal (trailing
+dot/space components Win32 strips, ``name:stream`` alternate data
+streams, reserved device names, case-fold duplicates that would
+collide on a case-insensitive filesystem) — extraction happens
+in a staging directory beside the
 destination, the staged home must pass Store.verify() (ledger
 chain + savepoint head), and only then is it moved into place.
 Any failure leaves the destination untouched. MANIFEST.json is
@@ -79,24 +83,73 @@ class PortabilityError(Exception):
 
 # -- path safety ---------------------------------------------------------------
 
+_WINDOWS_RESERVED = frozenset(
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)})
+
+
 def _validate_relpath(name: str, *, what: str = "entry") -> str:
     """Return `name` if it is a safe home-relative POSIX path.
 
     Refuses absolute paths, drive prefixes, backslashes (traversal
-    on Windows), NUL, and empty / "." / ".." components.
+    on Windows), NUL, and empty / "." / ".." components — plus the
+    Windows spellings that resolve differently than they read:
+    components with trailing dots/spaces (Win32 strips them, so
+    ".. " and "..." walk up / collapse), any colon (drive prefix
+    or NTFS alternate data stream, e.g. "ledger.jsonl:ads"), and
+    reserved device names (CON/PRN/AUX/NUL/COM1-9/LPT1-9, with or
+    without an extension). An export must import identically on
+    Windows, so these are refused on every platform.
     """
     if not isinstance(name, str) or not name:
         raise PortabilityError(f"unsafe {what} path: {name!r}")
-    if "\x00" in name or "\\" in name:
+    if "\x00" in name or "\\" in name or ":" in name:
         raise PortabilityError(f"unsafe {what} path: {name!r}")
     if name.startswith("/") or _DRIVE_RE.match(name):
         raise PortabilityError(
             f"refusing absolute {what} path in export: {name!r}")
     parts = name.split("/")
-    if any(part in ("", ".", "..") for part in parts):
-        raise PortabilityError(
-            f"refusing path-traversal {what} in export: {name!r}")
+    for part in parts:
+        if part in ("", ".", "..") or part.rstrip(". ") != part:
+            raise PortabilityError(
+                f"refusing path-traversal {what} in export: {name!r}")
+        stem = part.split(".", 1)[0].rstrip(". ").upper()
+        if stem in _WINDOWS_RESERVED:
+            raise PortabilityError(
+                f"refusing Windows reserved-name {what} in export: "
+                f"{name!r}")
     return name
+
+
+def _check_casefold_unique(names, *, what: str,
+                           file_names=()) -> None:
+    """Refuse names that collide on a case-insensitive filesystem.
+
+    Covers duplicates under case-folding ("Ledger.jsonl" vs
+    "ledger.jsonl") across `names` (files + directories), and a
+    file in `file_names` whose path is an ancestor of another
+    entry under case-folding ("Cold" file vs "cold/x"), which
+    cannot both exist on Windows/macOS default volumes."""
+    seen: dict[str, str] = {}
+    for name in names:
+        folded = name.casefold()
+        if folded in seen:
+            raise PortabilityError(
+                f"case-fold duplicate {what} in export: "
+                f"{seen[folded]!r} and {name!r} collide on a "
+                "case-insensitive filesystem")
+        seen[folded] = name
+    files_folded = {name.casefold(): name for name in file_names}
+    for name in names:
+        parts = name.split("/")
+        for i in range(1, len(parts)):
+            ancestor = "/".join(parts[:i]).casefold()
+            if ancestor in files_folded:
+                raise PortabilityError(
+                    f"case-fold duplicate {what} in export: "
+                    f"{files_folded[ancestor]!r} is both a file "
+                    f"and a directory prefix of {name!r}")
 
 
 def _is_excluded(relpath: str, name: str) -> bool:
@@ -203,6 +256,15 @@ def export_home(home: str, out_path: str) -> dict:
             "collide with the export manifest; rename it first")
 
     files, directories, excluded = _collect_home(home_abs)
+    # Fail at export, not at import on another machine: a home
+    # carrying Windows-unsafe or case-fold-colliding names cannot
+    # round-trip, so name the offending path now.
+    for rel in files:
+        _validate_relpath(rel, what="home file")
+    for rel in directories:
+        _validate_relpath(rel, what="home directory")
+    _check_casefold_unique(files + directories + [MANIFEST_NAME],
+                           what="home entry", file_names=files)
     manifest: dict = {
         "format": FORMAT_NAME,
         "format_version": FORMAT_VERSION,
@@ -310,6 +372,9 @@ def _read_manifest(zf: zipfile.ZipFile) -> dict:
         raise PortabilityError(f"{MANIFEST_NAME} directories is not a list")
     for rel in directories:
         _validate_relpath(rel, what="manifest directory")
+    _check_casefold_unique(
+        list(files) + list(directories) + [MANIFEST_NAME],
+        what="manifest entry", file_names=list(files))
     head = manifest.get("ledger_head")
     if head is not None and not (
             isinstance(head, dict)
@@ -323,6 +388,8 @@ def _read_manifest(zf: zipfile.ZipFile) -> dict:
 def _check_entries(zf: zipfile.ZipFile, manifest: dict) -> None:
     """Zip entries must be exactly the manifest's files + directories."""
     seen: set[str] = set()
+    entry_names: list[str] = []
+    entry_files: list[str] = []
     manifest_files = set(manifest["files"])
     manifest_dirs = set(manifest.get("directories", []))
     for info in zf.infolist():
@@ -330,6 +397,7 @@ def _check_entries(zf: zipfile.ZipFile, manifest: dict) -> None:
         if name in seen:
             raise PortabilityError(f"duplicate entry in export zip: {name!r}")
         seen.add(name)
+        entry_names.append(name[:-1] if name.endswith("/") else name)
         if name == MANIFEST_NAME:
             continue
         mode = info.external_attr >> 16
@@ -343,10 +411,13 @@ def _check_entries(zf: zipfile.ZipFile, manifest: dict) -> None:
                     f"unlisted directory entry in export zip: {name!r}")
         else:
             _validate_relpath(name, what="file entry")
+            entry_files.append(name)
             if name not in manifest_files:
                 raise PortabilityError(
                     f"unlisted file entry in export zip: {name!r} "
                     "(not in MANIFEST.json; refusing the whole export)")
+    _check_casefold_unique(entry_names, what="zip entry",
+                           file_names=entry_files)
     missing = manifest_files - seen
     if missing:
         raise PortabilityError(

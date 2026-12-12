@@ -94,14 +94,14 @@ class TestOllamaEmbedder(unittest.TestCase):
     def test_success_mocked_normalizes(self):
         captured = {}
 
-        def fake_urlopen(request, timeout=None):
+        def fake_urlopen(request, timeout=None, **_kw):
             captured["url"] = request.full_url
             captured["payload"] = json.loads(request.data.decode("utf-8"))
             return FakeResponse({"embedding": [3.0, 4.0]})
 
         emb = E.OllamaEmbedder("mx")
         self.assertEqual(emb.id, "ollama:mx")
-        with mock.patch("urllib.request.urlopen", fake_urlopen):
+        with mock.patch("rhi_mynd.embed.gated_urlopen", fake_urlopen):
             vec = emb.embed("hello world")
         self.assertAlmostEqual(math.sqrt(sum(v * v for v in vec)), 1.0, places=9)
         self.assertAlmostEqual(vec[0], 0.6, places=9)
@@ -110,7 +110,7 @@ class TestOllamaEmbedder(unittest.TestCase):
 
     def test_gate_denied_before_network(self):
         emb = E.OllamaEmbedder("mx", base_url="http://example.com:11434")
-        with mock.patch("urllib.request.urlopen") as urlopen:
+        with mock.patch("rhi_mynd.embed.gated_urlopen") as urlopen:
             with self.assertRaises(E.EmbedError) as ctx:
                 emb.embed("hello")
         self.assertEqual(ctx.exception.reason_class, "gate_denied")
@@ -118,7 +118,7 @@ class TestOllamaEmbedder(unittest.TestCase):
 
     def test_bad_response(self):
         emb = E.OllamaEmbedder("mx")
-        with mock.patch("urllib.request.urlopen",
+        with mock.patch("rhi_mynd.embed.gated_urlopen",
                         return_value=FakeResponse({"nope": 1})):
             with self.assertRaises(E.EmbedError) as ctx:
                 emb.embed("hello")
@@ -133,7 +133,7 @@ class TestEmbeddingService(unittest.TestCase):
     def test_fallback_to_hash_ledgered_once_per_reason(self):
         ledger = FakeLedger()
         service = self.ollama_service(ledger)
-        with mock.patch("urllib.request.urlopen",
+        with mock.patch("rhi_mynd.embed.gated_urlopen",
                         side_effect=urllib.error.URLError("down")):
             vec, used = service.embed_text("hello world")
             vec2, used2 = service.embed_text("hello again")
@@ -146,7 +146,7 @@ class TestEmbeddingService(unittest.TestCase):
         # A different reason class ledgers again.
         err = urllib.error.HTTPError("http://localhost:11434/api/embeddings",
                                      500, "boom", hdrs=None, fp=None)
-        with mock.patch("urllib.request.urlopen", side_effect=err):
+        with mock.patch("rhi_mynd.embed.gated_urlopen", side_effect=err):
             service.embed_text("third try")
         fallbacks = [d for ev, d in ledger.events if ev == "embed_fallback"]
         self.assertEqual(len(fallbacks), 2)
@@ -163,7 +163,7 @@ class TestEmbeddingService(unittest.TestCase):
         ledger = FakeLedger()
         service = self.ollama_service(ledger)
         frag = make_fragment("quartz lantern")
-        with mock.patch("urllib.request.urlopen",
+        with mock.patch("rhi_mynd.embed.gated_urlopen",
                         return_value=FakeResponse({"embedding": [1.0, 0.0]})):
             self.assertTrue(service.attach(frag))
         self.assertEqual(frag.embedding, [1.0, 0.0])
@@ -177,7 +177,7 @@ class TestEmbeddingService(unittest.TestCase):
     def test_attach_failure_stores_nothing(self):
         service = self.ollama_service(FakeLedger())
         frag = make_fragment("quartz lantern")
-        with mock.patch("urllib.request.urlopen",
+        with mock.patch("rhi_mynd.embed.gated_urlopen",
                         side_effect=urllib.error.URLError("down")):
             self.assertFalse(service.attach(frag))
         self.assertIsNone(frag.embedding)
@@ -194,7 +194,7 @@ class TestEmbeddingService(unittest.TestCase):
         frag_other.set_embedding([1.0, 0.0], "ollama:other-model")
 
         service = self.ollama_service(FakeLedger())
-        with mock.patch("urllib.request.urlopen",
+        with mock.patch("rhi_mynd.embed.gated_urlopen",
                         return_value=FakeResponse({"embedding": [2.0, 0.0]})):
             ranked = service.rank(query, [frag_orth, frag_bare, frag_other, frag_match])
         scores = {f.hash: s for f, s in ranked}
@@ -214,7 +214,7 @@ class TestEmbeddingService(unittest.TestCase):
         service = self.ollama_service(FakeLedger())
         effects = [FakeResponse({"embedding": [1.0, 0.0]}),
                    urllib.error.URLError("down")]
-        with mock.patch("urllib.request.urlopen", side_effect=effects):
+        with mock.patch("rhi_mynd.embed.gated_urlopen", side_effect=effects):
             sim = service.similarity_texts("iron key unlocks door",
                                            "iron key opens door")
         self.assertAlmostEqual(sim, E.similarity("iron key unlocks door",
@@ -222,7 +222,7 @@ class TestEmbeddingService(unittest.TestCase):
 
     def test_module_functions_with_embedder(self):
         service = self.ollama_service(FakeLedger())
-        with mock.patch("urllib.request.urlopen",
+        with mock.patch("rhi_mynd.embed.gated_urlopen",
                         return_value=FakeResponse({"embedding": [1.0, 0.0]})):
             sim = E.similarity("a", "b", embedder=service)
         self.assertAlmostEqual(sim, 1.0, places=9)
@@ -281,7 +281,7 @@ class TestSessionIntegration(unittest.TestCase):
         with open(os.path.join(home, "config.json"), "w", encoding="utf-8") as fh:
             json.dump({"embedder": "ollama", "embed_model": "mx",
                        "language": {"enabled": True, "provider": "fake"}}, fh)
-        with mock.patch("urllib.request.urlopen",
+        with mock.patch("rhi_mynd.embed.gated_urlopen",
                         return_value=FakeResponse({"embedding": [1.0, 0.0]})):
             with MyndSession.open(home) as s:
                 s.ingest("The harbor lantern flickers at dusk.")

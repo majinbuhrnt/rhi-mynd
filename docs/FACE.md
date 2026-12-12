@@ -320,15 +320,20 @@ Embedders: `session.face_server(port=0)` returns a started
   behind one lock (one writer per home, as everywhere).
   Face start/stop are ledgered (`face_started`/`face_stopped`)
   without the token.
-- **Refusals are ledgered (v1.6.0).** Every denied request —
-  bad Host, cross-origin POST, non-JSON content type,
-  missing/invalid token (including query-string tokens),
-  unknown routes, malformed bodies — appends a `face_denied`
-  entry (method, route path only — never the query string,
-  which can carry a token — status, reason class) before
-  the error status is returned. The Chaum custody scoring
-  of shipped v1.5.4 found 0/9 denied payloads ledgered;
-  the same payload set now ledgers 9/9. MCP pre-init and
+- **Refusals are ledgered (v1.6.0), rate-capped (v2.0.0
+  full-audit fix).** Denied requests — bad Host, cross-origin
+  POST, non-JSON content type, missing/invalid token
+  (including query-string tokens), unknown routes, malformed
+  bodies — append a `face_denied` entry (method, route path
+  only — never the query string, which can carry a token —
+  status, reason class) before the error status is returned:
+  first 5 per method/route/status/reason and first 20 overall
+  per minute individually, beyond that counted into one
+  `face_denied_summary` with suppressed counts, so
+  unauthenticated floods cannot grow the ledger without bound.
+  The Chaum custody scoring of shipped v1.5.4 found 0/9 denied
+  payloads ledgered; the same payload set ledgers 9/9 at low
+  rate. MCP pre-init and
   protocol denials ledger the same way (`mcp_denied`). The
   "since we last spoke" digest counts these refusals in
   its conduct record. Refusal ledgering makes the record

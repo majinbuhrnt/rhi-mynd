@@ -178,6 +178,20 @@ class EvidenceRegisterTests(unittest.TestCase):
                     self.assertIsInstance(claim.get("next_step"), str)
                     self.assertTrue(claim["next_step"].strip())
 
+    def test_package_register_copy_byte_identical(self):
+        # The register ships inside the package (frozen app /
+        # wheel) as rhi_mynd/EVIDENCE_REGISTER.yaml; the two
+        # copies must never drift — a claim edited in one copy
+        # only is a claim the shipped app does not make (or
+        # vice versa).
+        package_copy = (ROOT / "rhi_mynd" / "EVIDENCE_REGISTER.yaml")
+        self.assertTrue(package_copy.exists(),
+                        "package register copy missing")
+        self.assertEqual(package_copy.read_bytes(),
+                         REGISTER.read_bytes(),
+                         "root and package EVIDENCE_REGISTER.yaml "
+                         "differ; edit both copies identically")
+
     def test_readme_links_register_from_honest_limits(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         honest_limits = readme.split("## Honest limits", 1)[1].split(

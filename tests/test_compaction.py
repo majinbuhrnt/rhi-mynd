@@ -11,6 +11,8 @@ clusters below min_cluster are not consolidated.
 """
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -210,6 +212,80 @@ class TestCheckpoint(CheckpointTestCase):
         self.assertFalse(report["restored"])
         with open(self.ledger_path, "rb") as fh:
             self.assertEqual(fh.read(), self.original_bytes)
+
+
+class TestLiveLockRefusal(CheckpointTestCase):
+    """Single-writer: checkpoint/restore under a live session
+    would let that session append at a stale seq and duplicate
+    seqs / break the chain, so both refuse while another live
+    process holds home/.lock. Stale/absent/own-pid locks pass."""
+
+    def _write_lock(self, pid):
+        with open(os.path.join(self.home, ".lock"), "w",
+                  encoding="utf-8") as fh:
+            fh.write(str(pid))
+
+    def test_live_lock_refuses_checkpoint_and_restore(self):
+        # Checkpoint first (no lock), so restore has work to do.
+        report = checkpoint_ledger(self.home, keep_tail=10,
+                                   confirm=True)
+        self.assertTrue(report["checkpointed"], report)
+        with open(self.ledger_path, "rb") as fh:
+            checkpointed_bytes = fh.read()
+        sleeper = subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(30)"])
+        try:
+            self._write_lock(sleeper.pid)
+            for label, call in (
+                    ("checkpoint dry-run",
+                     lambda: checkpoint_ledger(self.home,
+                                               keep_tail=5)),
+                    ("checkpoint confirm",
+                     lambda: checkpoint_ledger(self.home,
+                                               keep_tail=5,
+                                               confirm=True)),
+                    ("restore dry-run",
+                     lambda: restore_ledger(self.home,
+                                            confirm=False)),
+                    ("restore confirm",
+                     lambda: restore_ledger(self.home))):
+                with self.subTest(label=label):
+                    refused = call()
+                    self.assertFalse(refused["ok"], refused)
+                    self.assertTrue(refused["refused"])
+                    self.assertEqual(refused["reason"],
+                                     "live_writer_lock")
+                    self.assertEqual(refused["lock_pid"],
+                                     sleeper.pid)
+            # Nothing was rewritten under the live lock.
+            with open(self.ledger_path, "rb") as fh:
+                self.assertEqual(fh.read(), checkpointed_bytes)
+            self.assertTrue(verify_with_checkpoints(self.home)["ok"])
+        finally:
+            sleeper.terminate()
+            sleeper.wait(timeout=10)
+
+    def test_stale_and_own_pid_locks_allowed(self):
+        dead = subprocess.Popen([sys.executable, "-c", "pass"])
+        dead.wait(timeout=10)
+        self._write_lock(dead.pid)  # stale: pid no longer live
+        report = checkpoint_ledger(self.home, keep_tail=10,
+                                   confirm=True)
+        self.assertTrue(report["checkpointed"], report)
+        self._write_lock(os.getpid())  # own process: same writer
+        restored = restore_ledger(self.home, append_event=False)
+        self.assertTrue(restored["restored"], restored)
+        with open(self.ledger_path, "rb") as fh:
+            self.assertEqual(fh.read(), self.original_bytes)
+
+    def test_absent_lock_allowed(self):
+        self.assertFalse(os.path.exists(
+            os.path.join(self.home, ".lock")))
+        report = checkpoint_ledger(self.home, keep_tail=10,
+                                   confirm=True)
+        self.assertTrue(report["checkpointed"], report)
+        restored = restore_ledger(self.home, append_event=False)
+        self.assertTrue(restored["restored"], restored)
 
 
 class ConsolidateTestCase(unittest.TestCase):

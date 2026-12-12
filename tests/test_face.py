@@ -18,8 +18,12 @@ import urllib.request
 from unittest import mock
 
 from rhi_mynd.api import MyndSession
-from rhi_mynd.face import (MAX_BODY_BYTES, FaceServer, authorized,
-                           host_allowed, render_page)
+from rhi_mynd.face import (DENIAL_LEDGER_GLOBAL_CAP,
+                           DENIAL_LEDGER_MAX_KEYS,
+                           DENIAL_LEDGER_PER_KEY_CAP,
+                           DENIAL_LEDGER_WINDOW_S, MAX_BODY_BYTES,
+                           FaceServer, authorized, host_allowed,
+                           render_page)
 
 
 # v1.5.4: mutating routes require the face token on loopback
@@ -901,6 +905,89 @@ class TestV200Face(FaceTestBase):
             self.base + "/api/elicitation/answer",
             method="POST", payload={"answer": "x"}, auth=False)
         self.assertIn(status, (401, 403))
+
+class TestDenialLedgerCap(FaceTestBase):
+    """face_denied flooding (full-audit fix): refusals are
+    unauthenticated, so denial ledgering is rate-capped with a
+    suppressed-count summary — custody preserved, growth
+    bounded. Normal low-rate denials ledger exactly as before."""
+
+    def _denied(self):
+        return [e for e in self.session.mind.ledger.entries()
+                if e["event"] == "face_denied"]
+
+    def _summaries(self):
+        return [e for e in self.session.mind.ledger.entries()
+                if e["event"] == "face_denied_summary"]
+
+    def test_normal_denial_ledgered_exactly(self):
+        before = len(self._denied())
+        self.server.ledger_denial("POST", "/api/chat", 401,
+                                  "token_required")
+        denied = self._denied()
+        self.assertEqual(len(denied), before + 1)
+        self.assertEqual(denied[-1]["data"], {
+            "method": "POST", "route": "/api/chat", "status": 401,
+            "reason": "token_required"})
+        self.assertEqual(self._summaries(), [])
+
+    def test_same_key_flood_bounded_with_summary(self):
+        for _ in range(200):
+            self.server.ledger_denial("POST", "/api/chat", 401,
+                                      "token_required")
+        self.assertEqual(len(self._denied()),
+                         DENIAL_LEDGER_PER_KEY_CAP)
+        self.assertEqual(self._summaries(), [])
+        self.server.flush_denial_summary()
+        summaries = self._summaries()
+        self.assertEqual(len(summaries), 1)
+        data = summaries[0]["data"]
+        self.assertEqual(data["suppressed_total"],
+                         200 - DENIAL_LEDGER_PER_KEY_CAP)
+        self.assertEqual(data["suppressed"], [{
+            "method": "POST", "route": "/api/chat", "status": 401,
+            "reason": "token_required",
+            "count": 200 - DENIAL_LEDGER_PER_KEY_CAP}])
+        # Second flush with nothing suppressed writes nothing.
+        self.server.flush_denial_summary()
+        self.assertEqual(len(self._summaries()), 1)
+
+    def test_distinct_route_flood_globally_bounded(self):
+        for i in range(200):
+            self.server.ledger_denial("GET", f"/probe/{i}", 403,
+                                      "host_not_allowed")
+        self.assertEqual(len(self._denied()),
+                         DENIAL_LEDGER_GLOBAL_CAP)
+        self.server.flush_denial_summary()
+        summaries = self._summaries()
+        self.assertEqual(len(summaries), 1)
+        data = summaries[0]["data"]
+        self.assertEqual(data["suppressed_total"],
+                         200 - DENIAL_LEDGER_GLOBAL_CAP)
+        # Suppressed-key tracking is itself bounded (+overflow).
+        self.assertLessEqual(len(data["suppressed"]),
+                             DENIAL_LEDGER_MAX_KEYS + 1)
+        self.assertEqual(
+            sum(s["count"] for s in data["suppressed"]),
+            data["suppressed_total"])
+
+    def test_window_roll_flushes_summary_then_ledgers(self):
+        for _ in range(DENIAL_LEDGER_PER_KEY_CAP + 3):
+            self.server.ledger_denial("POST", "/api/chat", 401,
+                                      "token_required")
+        self.assertEqual(self._summaries(), [])
+        # Age the window past its cap; next denial rolls it.
+        self.server._denial_window_start -= \
+            DENIAL_LEDGER_WINDOW_S + 1
+        self.server.ledger_denial("POST", "/api/chat", 401,
+                                  "token_required")
+        summaries = self._summaries()
+        self.assertEqual(len(summaries), 1)
+        self.assertEqual(summaries[0]["data"]["suppressed_total"], 3)
+        # The rolling denial itself ledgers in the new window.
+        self.assertEqual(len(self._denied()),
+                         DENIAL_LEDGER_PER_KEY_CAP + 1)
+
 
 if __name__ == "__main__":
     unittest.main()

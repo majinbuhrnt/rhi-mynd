@@ -28,15 +28,19 @@ Posture (same rules as the rest of Mynd):
   or absent `Origin` and `Content-Type: application/json`.
   Read-only GET APIs are readable from loopback after the
   Host check; non-loopback reads need the token/cookie. The
-  token is printed once at startup and never ledgered. Every
-  refused request (401/403/415, unknown routes, malformed
-  bodies) is ledgered as `face_denied` — route (path only,
-  never the query string), status, and reason class, no
-  token or secret material — before the error status is
-  returned, so a refused convening attempt at the network
-  edge leaves the same record as an allowed act (v1.6.0
-  custody fix; Chaum convening scoring 2026-12-08 found
-  0/9 denials ledgered in v1.5.4).
+  token is printed once at startup and never ledgered. Refused
+  requests (401/403/415, unknown routes, malformed bodies) are
+  ledgered as `face_denied` — route (path only, never the query
+  string), status, and reason class, no token or secret
+  material — before the error status is returned, so a refused
+  convening attempt at the network edge leaves the same record
+  as an allowed act (v1.6.0 custody fix; Chaum convening
+  scoring 2026-12-08 found 0/9 denials ledgered in v1.5.4).
+  Denial ledgering is rate-capped (full-audit fix): refusals
+  are unauthenticated, so beyond a per-key/global cap per
+  minute they are counted and ledgered as one
+  `face_denied_summary` with suppressed counts instead of one
+  append per refusal — custody preserved, growth bounded.
 - JSON-only APIs, request-size caps, no shell, no eval. Every
   action goes through MyndSession, so the Lattice gate and the
   ledger apply exactly as they do for the CLI/API: chat
@@ -72,6 +76,7 @@ import secrets
 import socket
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -90,6 +95,26 @@ MEMORY_LIST_LIMIT = 100
 MEMORY_PREVIEW_CHARS = 280
 TOKEN_HEADER = "X-Mynd-Token"
 TOKEN_COOKIE = "mynd_token"
+
+# Denial-ledger rate cap (full-audit fix): refusals are
+# unauthenticated input, so one ledger append per refusal let a
+# flood grow the ledger without bound. Custody is preserved but
+# bounded: the first DENIAL_LEDGER_PER_KEY_CAP refusals per
+# (method, route, status, reason) and the first
+# DENIAL_LEDGER_GLOBAL_CAP refusals overall in each
+# DENIAL_LEDGER_WINDOW_S window are ledgered individually (every
+# refusal shape still appears at low rate); the rest are counted
+# and ledgered as one face_denied_summary entry with the
+# suppressed count per key when the window rolls or the face
+# stops. Suppressed-key tracking itself is capped
+# (DENIAL_LEDGER_MAX_KEYS, overflow folded into one bucket) and
+# routes are truncated, so attacker-chosen paths cannot grow
+# memory or entry size either.
+DENIAL_LEDGER_WINDOW_S = 60.0
+DENIAL_LEDGER_PER_KEY_CAP = 5
+DENIAL_LEDGER_GLOBAL_CAP = 20
+DENIAL_LEDGER_MAX_KEYS = 64
+DENIAL_ROUTE_MAX_CHARS = 200
 
 TRUST_TIERS = ("reference", "scholarly", "primary_data", "news", "community")
 PUBLISHER_TYPES = ("state", "corporate", "independent", "academic",
@@ -3558,6 +3583,12 @@ class FaceServer:
         self._pulse_stop = threading.Event()
         self._pulse_thread: threading.Thread | None = None
         self.last_tick: dict | None = None
+        # Denial-ledger rate-cap state (see DENIAL_LEDGER_*).
+        self._denial_window_start: float | None = None
+        self._denial_ledgered: dict = {}
+        self._denial_ledgered_total = 0
+        self._denial_suppressed: dict = {}
+        self._denial_suppressed_total = 0
 
     @property
     def url(self) -> str:
@@ -3635,6 +3666,9 @@ class FaceServer:
             self.shutdown()
 
     def shutdown(self) -> None:
+        # Suppressed-denial custody lands before face_stopped,
+        # even if the HTTP server never started.
+        self.flush_denial_summary()
         if self._httpd is None:
             return
         self._pulse_stop.set()
@@ -3659,28 +3693,86 @@ class FaceServer:
         except Exception:
             pass  # provenance is best-effort; serving is the job
 
-    def ledger_denial(self, method: str, path: str, status: int,
-                      reason: str) -> None:
-        """Ledger one refused face request (`face_denied`).
+    def _flush_denial_summary_locked(self) -> None:
+        """Ledger counted-but-suppressed denials as one entry.
+        Caller holds self._lock. No-op when nothing suppressed."""
+        if not self._denial_suppressed_total:
+            return
+        suppressed = [
+            {"method": m, "route": r, "status": s, "reason": why,
+             "count": count}
+            for (m, r, s, why), count in sorted(
+                self._denial_suppressed.items(),
+                key=lambda item: (-item[1], item[0]))]
+        self.session.mind.ledger.append("face_denied_summary", {
+            "window_s": DENIAL_LEDGER_WINDOW_S,
+            "suppressed_total": self._denial_suppressed_total,
+            "suppressed": suppressed,
+        })
+        self._denial_suppressed = {}
+        self._denial_suppressed_total = 0
 
-        Route is the path only — the query string is never
-        recorded, because a query string can carry a token.
-        Reason is a class (`host_not_allowed`,
-        `token_required`, `cross_origin_post`,
-        `content_type_not_json`, `page_token_required`,
-        `no_such_path`, `bad_request`, `body_too_large`,
-        `refused_request`), never header or body material.
-        Called before the error status is returned. If the
-        ledger itself cannot append, the denial still stands
-        (the request is refused either way); the append
-        failure surfaces through the ledger's own fail-closed
-        paths at next open."""
+    def flush_denial_summary(self) -> None:
+        """Ledger any suppressed-denial summary now (shutdown)."""
         try:
             with self._lock:
-                self.session.mind.ledger.append("face_denied", {
-                    "method": method, "route": path,
-                    "status": int(status), "reason": reason,
-                })
+                self._flush_denial_summary_locked()
+        except Exception:
+            pass
+
+    def ledger_denial(self, method: str, path: str, status: int,
+                      reason: str) -> None:
+        """Ledger one refused face request (`face_denied`),
+        rate-capped so unauthenticated floods cannot grow the
+        ledger without bound (see DENIAL_LEDGER_* constants).
+
+        Route is the path only — the query string is never
+        recorded, because a query string can carry a token —
+        truncated to DENIAL_ROUTE_MAX_CHARS. Reason is a class
+        (`host_not_allowed`, `token_required`,
+        `cross_origin_post`, `content_type_not_json`,
+        `page_token_required`, `no_such_path`, `bad_request`,
+        `body_too_large`, `refused_request`), never header or
+        body material. Called before the error status is
+        returned. Within the caps the entry is appended exactly
+        as before; beyond them the refusal is counted and lands
+        in the window's `face_denied_summary`. If the ledger
+        itself cannot append, the denial still stands (the
+        request is refused either way); the append failure
+        surfaces through the ledger's own fail-closed paths at
+        next open."""
+        route = str(path)[:DENIAL_ROUTE_MAX_CHARS]
+        key = (str(method), route, int(status), str(reason))
+        try:
+            with self._lock:
+                now = time.monotonic()
+                if self._denial_window_start is None:
+                    self._denial_window_start = now
+                elif now - self._denial_window_start \
+                        >= DENIAL_LEDGER_WINDOW_S:
+                    self._flush_denial_summary_locked()
+                    self._denial_window_start = now
+                    self._denial_ledgered = {}
+                    self._denial_ledgered_total = 0
+                if self._denial_ledgered.get(key, 0) \
+                        < DENIAL_LEDGER_PER_KEY_CAP \
+                        and self._denial_ledgered_total \
+                        < DENIAL_LEDGER_GLOBAL_CAP:
+                    self.session.mind.ledger.append("face_denied", {
+                        "method": key[0], "route": route,
+                        "status": key[2], "reason": key[3],
+                    })
+                    self._denial_ledgered[key] = \
+                        self._denial_ledgered.get(key, 0) + 1
+                    self._denial_ledgered_total += 1
+                else:
+                    if key not in self._denial_suppressed and len(
+                            self._denial_suppressed) \
+                            >= DENIAL_LEDGER_MAX_KEYS:
+                        key = ("*", "*", 0, "overflow")
+                    self._denial_suppressed[key] = \
+                        self._denial_suppressed.get(key, 0) + 1
+                    self._denial_suppressed_total += 1
         except Exception:
             pass
 
@@ -4002,8 +4094,9 @@ def _make_handler(face: FaceServer):
         # handler with a bare 501 that never reaches _deny — an
         # unledgered refusal (Chaum convening re-score of v1.6.0:
         # PUT/DELETE/PATCH/OPTIONS/HEAD/TRACE, 12/12 unledgered).
-        # Every refused face request ledgers, whatever its shape:
-        # route unsupported methods through _deny with 405.
+        # Every refused face request ledgers (rate-capped, see
+        # ledger_denial), whatever its shape: route unsupported
+        # methods through _deny with 405.
         def _deny_unsupported(self, method: str):
             path = urlparse(self.path).path
             face.ledger_denial(method, path, 405,

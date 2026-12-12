@@ -44,14 +44,19 @@ Checkpoint-anchor design (the load-bearing decision):
   fail-closed truncation state triggering, and appends continue the
   chain at the correct seq/prev. ``entries()`` consumers see the
   anchor entry plus the tail — documented, deliberate.
-- ``Ledger.verify()`` and ``RhiMynd.load`` do NOT yet understand
-  checkpoint anchors (verify expects seq == index from genesis;
-  load indexes entries by saved seq). Until the 2.0 integration
-  patches them to delegate to ``verify_with_checkpoints`` /
-  ``reconstructed_entries``, a checkpointed home must not be opened
-  through ``MyndSession``/``Store``. This module deliberately does
-  not edit those files; the integration point is named here so the
-  claim is never stronger than the enforcement.
+- Integration (shipped with 2.0): ``Ledger.verify()`` delegates to
+  ``verify_with_checkpoints`` when the hot ledger starts at an
+  anchor, and ``Ledger.all_entries()`` reconstructs the full
+  logical chain via ``reconstructed_entries``, so a checkpointed
+  home opens through ``MyndSession``/``Store`` normally. Honest
+  limit: ``Ledger.entries()`` is still hot-only (anchor + tail),
+  and consumers that read it directly see only the tail — notably
+  ACT-R occurrence history (``actr.occurrence_times``) and the SR
+  model / previous-use seeds in ``api.py``, so activation and
+  successor statistics lose their pre-checkpoint occurrences
+  after a checkpoint (fragments themselves are untouched; the
+  cold span remains the record). Digest/self-diff paths use
+  ``all_entries()`` and see full history.
 - Anchors chain: a second checkpoint moves the first anchor into
   its cold segment, and the new anchor names the new cold file.
   Verification discovers cold segments by walking anchors from hot
@@ -73,7 +78,13 @@ Checkpoint-anchor design (the load-bearing decision):
 
 Safety: dry-run by default everywhere a write is possible
 (``confirm=False`` plans only, writes nothing). Checkpoint and
-restore refuse when verification fails. Cold storage is written
+restore refuse when verification fails, and refuse outright
+(dry-run included) while another live process holds the home's
+single-writer ``.lock`` — rewriting the ledger under a live
+session would let that session append at a stale seq and break
+the chain; stop the session first. (Consolidation runs inside
+the session that owns the lock, via the CLI, so it needs no
+separate check.) Cold storage is written
 and read-back-verified before the hot ledger is touched; hot and
 manifest writes are tmp+replace; a failed post-checkpoint
 verification rolls the hot ledger back to its original bytes.
@@ -138,6 +149,29 @@ def _ledger_path(home: str) -> str:
 
 def _cold_dir(home: str) -> str:
     return os.path.join(home, COLD_DIR_NAME)
+
+
+def _live_writer_pid(home: str) -> int | None:
+    """Pid of another live process holding home/.lock, else None.
+
+    Reuses portability._live_lock_pid (same single-writer rule as
+    Store/import-home: own pid and stale/dead pids do not count).
+    Imported lazily — portability imports Store, which must not
+    become a load-time dependency of the ledger layer."""
+    from .portability import _live_lock_pid
+    return _live_lock_pid(home)
+
+
+def _live_lock_refusal(home: str, base: dict) -> dict | None:
+    pid = _live_writer_pid(home)
+    if pid is None:
+        return None
+    return {**base, "ok": False, "refused": True,
+            "reason": "live_writer_lock", "lock_pid": pid,
+            "message": f"a live RHI Mynd process (pid {pid}) is "
+                       f"using {home}; stop it before compacting "
+                       "that home (checkpoint/restore rewrite the "
+                       "ledger and must be the only writer)"}
 
 
 def _is_anchor(entry) -> bool:
@@ -422,8 +456,9 @@ def checkpoint_ledger(home: str, keep_tail: int = DEFAULT_KEEP_TAIL,
     """Move all but the newest ``keep_tail`` real entries to cold
     storage. Dry-run unless ``confirm=True``.
 
-    Refuses (report ok=False, no writes) when verification fails
-    or the cold filename collides with different content. No-op
+    Refuses (report ok=False, no writes) when another live
+    process holds the home lock, when verification fails, or
+    when the cold filename collides with different content. No-op
     (ok=True, checkpointed=False) when the tail already covers
     the whole hot ledger.
     """
@@ -435,6 +470,9 @@ def checkpoint_ledger(home: str, keep_tail: int = DEFAULT_KEEP_TAIL,
     verify = verify_with_checkpoints(home)
     base = {"dry_run": not confirm, "keep_tail": keep_tail,
             "checkpointed": False, "verify": verify}
+    refusal = _live_lock_refusal(home, base)
+    if refusal is not None:
+        return refusal
     if not verify["ok"]:
         return {**base, "ok": False, "refused": True,
                 "reason": "verification_failed"}
@@ -550,11 +588,15 @@ def restore_ledger(home: str, confirm: bool = True,
     a compaction_restored event is appended (unless
     append_event=False, for exact byte-identity), and only then
     are cold files removed — their content is back in the hot
-    ledger, so removal erases nothing.
+    ledger, so removal erases nothing. Refuses (no writes) while
+    another live process holds the home lock.
     """
     verify = verify_with_checkpoints(home)
     base = {"dry_run": not confirm, "restored": False,
             "verify": verify}
+    refusal = _live_lock_refusal(home, base)
+    if refusal is not None:
+        return refusal
     if not verify["ok"]:
         return {**base, "ok": False, "refused": True,
                 "reason": "verification_failed"}

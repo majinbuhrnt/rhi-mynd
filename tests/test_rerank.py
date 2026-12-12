@@ -396,7 +396,7 @@ class TestConfigAndService(unittest.TestCase):
         fake = mock.MagicMock()
         fake.read.return_value = body
         fake.__enter__.return_value = fake
-        with mock.patch.object(urllib.request, "urlopen",
+        with mock.patch("rhi_mynd.rerank.gated_urlopen",
                                return_value=fake) as urlopen:
             scores = organ.score("q", ["a", "b"], timeout_s=1.5)
         self.assertEqual(scores, [2.5, -1.0])
@@ -404,7 +404,7 @@ class TestConfigAndService(unittest.TestCase):
         bad = mock.MagicMock()
         bad.read.return_value = b'{"scores": [1.0]}'
         bad.__enter__.return_value = bad
-        with mock.patch.object(urllib.request, "urlopen",
+        with mock.patch("rhi_mynd.rerank.gated_urlopen",
                                return_value=bad):
             with self.assertRaises(EmbedError) as ctx:
                 organ.score("q", ["a", "b"])

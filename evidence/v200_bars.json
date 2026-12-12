@@ -10,13 +10,14 @@
  },
  "pre_registered": "2026-12-12, before building (bars written first, results appended after)",
  "results": {
-  "face_upgrade": "pass: digest hero/self-diff/elicitation markers + endpoints tested; auth suite unchanged green (tests/test_face.py 41 tests)",
   "compaction": "pass: scripts/compaction_eval.py bar_pass true (verify, byte-identical reversal, hot 242476->4243, home 533630->336455, recall unchanged, provenance complete)",
-  "self_diff": "pass: seq-sourced lines, empty-span honesty (tests/test_selfdiff_elicitation.py, QA probe)",
+  "docs_currency": "pass (judged 2026-12-12 after full-audit fixes): register pypi/zenodo verified dates 2026-12-12, last_reviewed 2026-12-12; superseded 8/20 retention in past tense with 20/20 v1.12.0 successor named (retention_recall_8_of_20 + continuous_retention); claims-vs-enforcement index count corrected 36->55 (counted from GUARANTEES); compaction home-bytes approximate; catalog_live_qa headline current (v1.5.4 29/31, artifact catalog_qa_v154.json); README v2.0 narrative + component rows, PRE-TRIAL + latest-archived DOI labeling kept; compaction docstring integration/limit, CHANGELOG elicitation qualification, USER_GUIDE canon/corrected wording, framework draft sentences (L111/L472), CITATION DOI comment reconciled; register copies byte-identical and pinned by test (test_evidence_register). Criteria: each named stale line checked against its source of record, not a blanket freshness claim.",
   "elicitation": "pass: confident never fires, contested fires, cap/dedupe/dismiss (tests + QA probes)",
+  "face_upgrade": "pass: digest hero/self-diff/elicitation markers + endpoints tested; auth suite unchanged green (tests/test_face.py 45 tests incl. denial-cap)",
+  "judged": "2026-12-12",
+  "no_regression": "1066 tests OK (1047 + 19 audit-fix tests); conformance 21/21; QA 35/35; paraphrase bar pass; correction 20/20; retrieval code untouched (corpus Hit@1 0.9770/lure 0 by construction); retention tests green",
   "portability": "pass: scripts/portability_eval.py bar_pass true (round-trip answers identical, tamper rejected)",
-  "no_regression": "1047 tests OK; conformance 21/21; QA 35/35; paraphrase bar pass; correction 20/20; retrieval code untouched (corpus Hit@1 0.9770/lure 0 by construction); retention tests green",
-  "judged": "2026-12-12"
+  "self_diff": "pass: seq-sourced lines, empty-span honesty (tests/test_selfdiff_elicitation.py, QA probe)"
  },
  "schema": "rhi-mynd/v200@1",
  "scope": "B approved 2026-12-12: face upgrade + compaction + self-diff in face + elicitation + portability proof. Sequence: build 2.0 whole -> full audit -> B Windows live test. No release until audit.",

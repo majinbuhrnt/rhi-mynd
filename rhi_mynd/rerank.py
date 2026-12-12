@@ -53,7 +53,8 @@ import urllib.request
 from typing import Protocol
 
 from .embed import (DEFAULT_ALLOWED_HOSTS, EmbedError, OrganEnvelope,
-                    OrganUnavailable, model_host_allowed,
+                    OrganUnavailable, gated_urlopen,
+                    is_redirect_denied, model_host_allowed,
                     validate_actor)
 
 NULL_RERANKER_ID = "null"
@@ -128,12 +129,17 @@ class HttpReranker:
             headers={"Content-Type": "application/json"},
             method="POST")
         try:
-            with urllib.request.urlopen(
+            with gated_urlopen(
                     request,
                     timeout=self.timeout_s if timeout_s is None
-                    else float(timeout_s)) as resp:
+                    else float(timeout_s),
+                    allowed_hosts=self.allowed_hosts) as resp:
                 body = resp.read()
         except urllib.error.HTTPError as exc:
+            if is_redirect_denied(exc):
+                raise EmbedError(
+                    "gate_denied",
+                    f"reranker organ denied: {exc.msg}") from exc
             raise EmbedError("http_error",
                              f"reranker organ HTTP {exc.code}") from exc
         except (TimeoutError, urllib.error.URLError) as exc:

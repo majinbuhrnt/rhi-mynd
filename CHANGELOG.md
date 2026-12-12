@@ -36,8 +36,10 @@
   only from actual ledger events, each structured change
   seq-sourced; empty spans say so plainly.
 - Elicitation (rhi_mynd/elicitation.py): uncertainty triggers
-  (contradicted/contested leader, low margin, low confidence)
-  ask one resolving question in the face; tight triggers,
+  ask one resolving question in the face — flag triggers
+  (contradicted/contested leader) fire today; low-margin /
+  low-confidence triggers need trace scores attached and fire
+  only when scores are present. Tight triggers,
   rate-limited (3/session), deduped, dismissible; answers enter
   through owner teaching and ledger elicitation_answered —
   visible learning. Confident answers never fire; existing
@@ -52,7 +54,18 @@
   availability text, superseded 8/20 present-tense, README
   stale lines, FACE.md budget/ACT-R + PRE-TRIAL marker,
   USER_GUIDE current, framework draft reconciliation).
-  1047 tests, conformance 21/21, retrieval QA 35/35.
+- Full-audit mediums fixed before release: compact
+  checkpoint/restore refuse under a live session lock
+  (single-writer); import-home rejects Windows traversal
+  spellings (trailing dot/space, colon/ADS, reserved device
+  names, case-fold duplicates); embed/rerank/language organ
+  redirects re-gated per hop against the host allowlist;
+  face_denied ledgering rate-capped with a suppressed-count
+  summary (custody preserved, flood growth bounded);
+  register/README/docs currency (55-guarantee index count,
+  catalog headline, superseded-tense retention, byte-identical
+  register copies pinned by test).
+  1066 tests, conformance 21/21, retrieval QA 35/35.
   PRE-TRIAL stands; RCAP/15D untouched; no scores/labels.
 
 ## 1.12.1 — 2026-12-12

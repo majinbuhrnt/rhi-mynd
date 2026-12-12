@@ -999,6 +999,11 @@ def _conduct(entries: list[dict], since_seq: int) -> dict:
             # the digest reports refusals, not only acts.
             face_denied += 1
             face_seqs.append(seq)
+        elif e["event"] == "face_denied_summary":
+            # Rate-capped denial custody: suppressed refusals
+            # count too, sourced to the summary entry's seq.
+            face_denied += int(data.get("suppressed_total") or 0)
+            face_seqs.append(seq)
         elif e["event"] == "mcp_denied":
             mcp_denied += 1
             mcp_seqs.append(seq)

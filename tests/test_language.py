@@ -211,7 +211,7 @@ class TestOllamaProvider(LanguageHomeTestCase):
     def test_ollama_success_mocked(self):
         captured = {}
 
-        def fake_urlopen(request, timeout=None):
+        def fake_urlopen(request, timeout=None, **_kw):
             captured["url"] = request.full_url
             captured["payload"] = json.loads(request.data.decode("utf-8"))
             captured["timeout"] = timeout
@@ -220,7 +220,7 @@ class TestOllamaProvider(LanguageHomeTestCase):
 
         with self.open_with(self.CFG) as s:
             s.ingest("The harbor lantern flickers at dusk.")
-            with mock.patch("urllib.request.urlopen", fake_urlopen):
+            with mock.patch("rhi_mynd.language.gated_urlopen", fake_urlopen):
                 out = s.speak("what flickers?")
             self.assertEqual(out["text"], "Ollama says hi.")
             self.assertEqual(out["provider"], "ollama")
@@ -233,7 +233,7 @@ class TestOllamaProvider(LanguageHomeTestCase):
 
     def test_ollama_unreachable_ledgers_reason_class_only(self):
         with self.open_with(self.CFG) as s:
-            with mock.patch("urllib.request.urlopen",
+            with mock.patch("rhi_mynd.language.gated_urlopen",
                             side_effect=urllib.error.URLError("refused-xyz")):
                 with self.assertRaises(LanguageError) as ctx:
                     s.speak("hello?")
@@ -251,7 +251,7 @@ class TestOllamaProvider(LanguageHomeTestCase):
         err = urllib.error.HTTPError("http://localhost:11434/api/generate",
                                      500, "boom", hdrs=None, fp=None)
         with self.open_with(self.CFG) as s:
-            with mock.patch("urllib.request.urlopen", side_effect=err):
+            with mock.patch("rhi_mynd.language.gated_urlopen", side_effect=err):
                 with self.assertRaises(LanguageError) as ctx:
                     s.speak("hello?")
             self.assertEqual(ctx.exception.reason_class, "http_error")
@@ -259,7 +259,7 @@ class TestOllamaProvider(LanguageHomeTestCase):
     def test_ollama_host_gate_denies_before_network(self):
         cfg = dict(self.CFG, base_url="http://example.com:11434")
         with self.open_with(cfg) as s:
-            with mock.patch("urllib.request.urlopen") as urlopen:
+            with mock.patch("rhi_mynd.language.gated_urlopen") as urlopen:
                 with self.assertRaises(LanguageError) as ctx:
                     s.speak("hello?")
             self.assertEqual(ctx.exception.reason_class, "gate_denied")
@@ -269,7 +269,7 @@ class TestOllamaProvider(LanguageHomeTestCase):
         cfg = dict(self.CFG, base_url="https://models.example.test",
                    allowed_hosts=["models.example.test"])
         with self.open_with(cfg) as s:
-            with mock.patch("urllib.request.urlopen",
+            with mock.patch("rhi_mynd.language.gated_urlopen",
                             return_value=FakeResponse({"response": "remote ok"})):
                 out = s.speak("hello?")
             self.assertEqual(out["text"], "remote ok")
@@ -289,7 +289,7 @@ class TestOpenAICompatibleProvider(LanguageHomeTestCase):
     def test_success_key_sent_but_never_ledgered(self):
         captured = {}
 
-        def fake_urlopen(request, timeout=None):
+        def fake_urlopen(request, timeout=None, **_kw):
             captured["url"] = request.full_url
             captured["headers"] = dict(request.headers)
             captured["payload"] = json.loads(request.data.decode("utf-8"))
@@ -300,7 +300,7 @@ class TestOpenAICompatibleProvider(LanguageHomeTestCase):
 
         with mock.patch.dict(os.environ, {"RHI_TEST_API_KEY": SECRET}):
             with self.open_with(self.CFG) as s:
-                with mock.patch("urllib.request.urlopen", fake_urlopen):
+                with mock.patch("rhi_mynd.language.gated_urlopen", fake_urlopen):
                     out = s.speak("hello compat?")
                 self.assertEqual(out["text"], "Compat reply.")
                 self.assertEqual(out["tokens"], 11)
@@ -320,7 +320,7 @@ class TestOpenAICompatibleProvider(LanguageHomeTestCase):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("RHI_TEST_API_KEY", None)
             with self.open_with(self.CFG) as s:
-                with mock.patch("urllib.request.urlopen") as urlopen:
+                with mock.patch("rhi_mynd.language.gated_urlopen") as urlopen:
                     with self.assertRaises(LanguageError) as ctx:
                         s.speak("hello?")
                 self.assertEqual(ctx.exception.reason_class, "missing_key")
@@ -330,7 +330,7 @@ class TestOpenAICompatibleProvider(LanguageHomeTestCase):
         cfg = dict(self.CFG, base_url="http://api.example.test/v1")
         with mock.patch.dict(os.environ, {"RHI_TEST_API_KEY": SECRET}):
             with self.open_with(cfg) as s:
-                with mock.patch("urllib.request.urlopen") as urlopen:
+                with mock.patch("rhi_mynd.language.gated_urlopen") as urlopen:
                     with self.assertRaises(LanguageError) as ctx:
                         s.speak("hello?")
                 self.assertEqual(ctx.exception.reason_class, "gate_denied")

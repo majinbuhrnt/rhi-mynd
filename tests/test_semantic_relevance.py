@@ -10,7 +10,7 @@ Gates under test:
   lexical gate drops; the shape gate stays hard (Atlantis
   still abstains); the numeric guard stays absolute (2099).
 - Bounded weight: semantics cannot outvote corroboration.
-- Ollama path is mocked (urlopen), never live.
+- Ollama path is mocked (gated_urlopen), never live.
 - Config weight is clamped to [0, 0.5].
 """
 
@@ -281,14 +281,14 @@ class OllamaMockTest(unittest.TestCase):
                 return False
 
         embedder = OllamaEmbedder("mock-model")
-        with mock.patch("urllib.request.urlopen",
+        with mock.patch("rhi_mynd.embed.gated_urlopen",
                         return_value=FakeResponse(payload)) as opened:
             vec = embedder.embed("hello")
         self.assertTrue(opened.called)
         self.assertEqual(len(vec), 2)
         self.assertAlmostEqual(sum(v * v for v in vec), 1.0, places=6)
         service = EmbeddingService(embedder)
-        with mock.patch("urllib.request.urlopen",
+        with mock.patch("rhi_mynd.embed.gated_urlopen",
                         return_value=FakeResponse(payload)):
             sim = service.similarity_texts("hello", "hello")
         self.assertAlmostEqual(sim, 1.0, places=6)

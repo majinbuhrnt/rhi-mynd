@@ -459,14 +459,19 @@ rotated backup. The recovery is recorded in the ledger.
   ask you one resolving question; answering teaches it visibly,
   dismissing silences it for the session.
 - **Compaction**: `mynd compact plan` shows what would compact
-  first (canon and corrected facts never do). `mynd compact
+  first (canons, the correcting fact, and owner-standing facts
+  never do; superseded / corrected-away fragments compact
+  first — protected is the correction, not the corrected-away
+  claim). `mynd compact
   checkpoint --confirm` moves old ledger spans to cold storage
   under a hash-chained anchor — the chain still verifies
   (`mynd compact verify`) and `mynd compact restore --confirm`
   reverses it byte-identically. `mynd compact consolidate
   --confirm` summarizes archived clusters with provenance to
   every source. Dry-run is the default everywhere; nothing is
-  ever silently erased.
+  ever silently erased. Checkpoint/restore refuse while
+  another Mynd process is using the home — stop the face/app
+  first (one writer at a time).
 - **Portability**: `mynd export-home my-mynd.zip` packs the
   whole home with a hash manifest; `mynd import-home
   my-mynd.zip` (with `--home` pointing at the new location)

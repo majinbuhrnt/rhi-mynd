@@ -6,7 +6,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25130033-blue.svg)](https://doi.org/10.5281/zenodo.25130033)
-[![Tests](https://img.shields.io/badge/tests-1047%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-1066%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 1047 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 1066 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -232,6 +232,41 @@ synthetic corpus against a pre-registered held-out bar —
 mechanisms proven, external validity not claimed. Evidence:
 `evidence/hybrid_retrieval_phase4_v190.json` and predecessors.
 
+**2.0: a face you can live in, a mind you can take with you
+(v2.0.0).** The face is conversation-first: a "since we last
+spoke" digest hero with visible learning moments above the
+chat, chat as the primary column, secondary panels collapsed
+one tap away, warm dark aesthetic with serif display type —
+auth semantics unchanged (token per start, query-token root
+exchange only, POST header/cookie, LAN URLs, Host allowlist;
+denial ledgering rate-capped with a suppressed-count summary
+so unauthenticated floods cannot grow the ledger). Compaction
+compresses and never silently erases: ledger checkpointing
+moves old spans to gzip cold storage under a hash-chained
+anchor (chain verifiable across checkpoints, reversal
+byte-identical, dry-run by default, refuses under a live
+session lock), consolidation summaries cluster archived
+fragments extractively with provenance naming every source
+(sources stay archived and reachable), and a tiered
+owner-policy plan keeps canon/corrected/owner-standing out of
+the compact-first tier. Self-diff says how Mynd changed in
+plain words derived only from ledger events, each change
+seq-sourced (`mynd self-diff`, face panel). Uncertainty
+elicitation asks one resolving question when genuinely unsure
+(contested/contradicted leader; margin/confidence triggers
+when trace scores are attached), rate-limited, deduped,
+dismissible — answers enter through owner teaching and show
+as visible learning. Portability is the anti-cage proof:
+`mynd export-home` packs the whole home as a plain zip with a
+per-file sha256 manifest, `mynd import-home` verifies every
+hash before writing anything and rejects tampered/traversal
+archives (including Windows path spellings) writing nothing;
+round-trip answers are identical. Bars were pre-registered
+before building (evidence/v200_bars.json); the full audit
+fixed its mediums before release, and B's Windows live test
+follows. PRE-TRIAL stands; the DOI below is the latest
+archived release (v1.12.1) until v2.0.0 publishes.
+
 **Author:** Bryan L Buhrman.
 
 **Zenodo:** RHI Mynd latest archived release v1.12.1, DOI
@@ -350,7 +385,10 @@ the offline core is audited by test.
 | Disagreement + disambiguation | `rhi_mynd/catalog.py` | v1.2: attribute conflicts across independent sources (competing attributions included) lead the answer with provenance on both sides; same-name entities are disambiguated (defunct namesakes demote) or named ambiguous; answers order by corroboration x relevance with title fragments sunk below substantive claims. |
 | Verify-and-learn | `rhi_mynd/api.py` (`ask_verified`), `rhi_mynd/research.py` | Doubtful memory (single-source, contested, stale, unverified) is cross-checked against the catalog before answering; corroborated claims are learned with provenance and protection so repeat questions answer from memory with zero fetches; contradictions mark memory contested and demote conflicting canons. Settled knowledge skips the check. |
 | Soul | `rhi_mynd/soul.py` | Persistent self-model: name (owner-set or self-naming ritual), origin from lineage, commitments (mechanical ones name their enforcement point), preferences as record statistics, relationships from interaction history, and a whoami self-report recomputable from the ledger. |
-| Face | `rhi_mynd/face.py` | Local web face (`mynd face`): grounded chat with citations, live status/canons/goals/catalog panels, soul + memory editing. Loopback by default; LAN requires a token. Stdlib http.server only. |
+| Face | `rhi_mynd/face.py` | Local web face (`mynd face`): conversation-first page (v2.0 digest hero + learning moments, chat primary, panels collapsed), grounded chat with citations, soul + memory editing, self-diff panel, elicitation card. Loopback by default; LAN requires a token; denial ledgering rate-capped with summary. Stdlib http.server only. |
+| Compaction | `rhi_mynd/compaction.py` | Compresses, never silently erases (v2.0): ledger checkpointing to gzip cold storage under a hash-chained anchor (verify across checkpoints, byte-identical reversal, dry-run default, live-lock refusal), consolidation summaries with full source provenance, tiered owner-policy plan (canon/corrected/owner-standing never compact-first). `mynd compact plan|checkpoint|restore|consolidate|verify`. |
+| Self-diff + elicitation | `rhi_mynd/selfdiff.py`, `rhi_mynd/elicitation.py` | Plain-words how-I've-changed lines from ledger events only, seq-sourced (`mynd self-diff`); uncertainty elicitation — one resolving question on genuine uncertainty, rate-limited/deduped/dismissible, answers taught via the owner path and ledgered. |
+| Portability | `rhi_mynd/portability.py` | Whole-home export/import (v2.0): plain zip + per-file sha256 manifest, hashes verified before any write, tampered/traversal/Windows-spelling archives rejected writing nothing, lock excluded. `mynd export-home|import-home|verify-export`. |
 | Coherence Δ | `rhi_mynd/coherence.py` | Agreement measure over declared versioned surfaces (MVS-1 properties P1–P5 proven by tests; bands declared, calibration prepped — frozen 216-pair corpus + predeclared fitting protocol in `docs/COHERENCE_CALIBRATION.md`, human labeling pending). |
 | Swarm exchange | `rhi_mynd/swarm.py` | Two instances exchange hash-sealed canon bundles; Δ routes each peer canon (eligible → trust path, contested → disagreement surfaced, VETO → rejected-tier ledgered), exchange is not corroboration, swarm cap default 1. `mynd swarm export/import/status` (`docs/SWARM.md`). |
 | Standalone app | `rhi_mynd/app.py` | Download-and-run entry for the one-file builds: opens the session, starts the face, opens the browser. No Python needed. |
@@ -366,7 +404,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 1047 tests
+python -m unittest discover -s tests -v   # 1066 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
