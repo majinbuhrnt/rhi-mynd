@@ -57,6 +57,15 @@ class Ledger:
         # disagrees. Appends raise rather than silently starting
         # a fresh chain over missing history.
         self._truncated = False
+        # Parsed-entries cache (v2.0.2 field fix): entries()
+        # used to re-read + re-parse the whole JSONL file on
+        # every call; face panels call it ~10x per refresh, so
+        # a 25k-entry home took tens of seconds per poll and
+        # panels never resolved. Cache keyed by (mtime_ns,
+        # size); append() extends it in place. verify() reads
+        # fresh, bypassing the cache.
+        self._entries_cache: list[dict] | None = None
+        self._entries_cache_key: tuple[int, int] | None = None
         if os.path.exists(path):
             self._resume()
         self._check_anchor_state()
@@ -153,6 +162,15 @@ class Ledger:
                 fh.write(json.dumps(entry, sort_keys=True) + "\n")
             self._prev = entry["hash"]
             self._seq += 1
+            if self._entries_cache is not None:
+                self._entries_cache.append(entry)
+                try:
+                    st = os.stat(self.path)
+                    self._entries_cache_key = (st.st_mtime_ns,
+                                               st.st_size)
+                except OSError:
+                    self._entries_cache = None
+                    self._entries_cache_key = None
             if event == "input":
                 self._input_count += 1
             self._write_anchor()
@@ -166,7 +184,7 @@ class Ledger:
         """Current head: last sequence number and its hash."""
         return {"seq": self._seq - 1, "hash": self._prev}
 
-    def entries(self) -> list[dict]:
+    def _entries_uncached(self) -> list[dict]:
         if not os.path.exists(self.path):
             return []
         out = []
@@ -176,6 +194,32 @@ class Ledger:
                 if line:
                     out.append(json.loads(line))
         return out
+
+    def entries(self) -> list[dict]:
+        """Parsed entries, cached by (mtime_ns, size).
+
+        Returns a shallow copy of the cached list so callers
+        cannot mutate the cache. External edits change the
+        key and force a re-read."""
+        try:
+            st = os.stat(self.path)
+            key = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return []
+        with self._lock:
+            if (self._entries_cache is not None
+                    and self._entries_cache_key == key):
+                return list(self._entries_cache)
+        out = self._entries_uncached()
+        try:
+            st = os.stat(self.path)
+            key = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return out
+        with self._lock:
+            self._entries_cache = out
+            self._entries_cache_key = key
+        return list(out)
 
     def all_entries(self) -> list[dict]:
         """Full logical chain: reconstructed across compaction
@@ -201,7 +245,8 @@ class Ledger:
         """
         prev = self.GENESIS_PREV
         try:
-            entries = self.entries()
+            # Fresh read: verify must never trust the cache.
+            entries = self._entries_uncached()
         except (OSError, ValueError):
             return (False, -1)  # unreadable/corrupt ledger line
         if entries and isinstance(entries[0], dict) and (

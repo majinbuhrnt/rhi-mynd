@@ -1110,5 +1110,75 @@ class TestAutoOpenTokenUrl(FaceTestBase):
                         side_effect=OSError("no browser")):
             self.assertFalse(open_face_browser(self.server))
 
+class TestLargeLedgerFaceBudget(unittest.TestCase):
+    """v2.0.2 field fix: B's 25k-entry/1024-rebirth home left
+    every face panel on "Loading…" (silent hang, no console
+    errors). Root causes: soul.rebirth_narrative rescanned all
+    entries twice per rebirth (O(rebirths x entries), ~19s),
+    ledger.entries() re-parsed the whole file per call (~10x
+    per refresh), all serialized under one lock with a 5s
+    poll piling up behind it. Budget: every panel endpoint
+    < 5s and a full refresh cycle < 10s on a 25k-entry home
+    (measured ~0.9s total after the fix; old code ~78s)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.home = tempfile.mkdtemp(prefix="mynd-big-test-")
+        cls.session = MyndSession.open(cls.home)
+        led = cls.session.mind.ledger
+        events = ["input", "pulse", "loop_tick", "research_claim"]
+        for i in range(25018):
+            ev = "rebirth_complete" if i % 24 == 0 else events[i % 4]
+            led.append(ev, {"i": i, "text": "synthetic entry " * 4})
+        cls.server = FaceServer(cls.session, host="127.0.0.1", port=0)
+
+    def test_panel_endpoints_within_budget(self):
+        import time
+        total = 0.0
+        for path in ("/api/whoami", "/api/status", "/api/canons",
+                     "/api/goals", "/api/catalog", "/api/soul",
+                     "/api/memory", "/api/digest", "/api/self-diff"):
+            start = time.time()
+            code, _payload = self.server.handle_api(
+                "GET", path, {}, None)
+            elapsed = time.time() - start
+            total += elapsed
+            self.assertEqual(code, 200, path)
+            self.assertLess(elapsed, 5.0,
+                            f"{path} took {elapsed:.2f}s")
+        self.assertLess(total, 10.0, f"cycle took {total:.2f}s")
+
+    def test_rebirth_narrative_counts(self):
+        narrative = self.session._soul().rebirth_narrative()
+        self.assertGreaterEqual(narrative["rebirths"], 1000)
+        self.assertEqual(len(narrative["sentences"]),
+                         narrative["rebirths"] + 1)
+
+    def test_ledger_cache_append_and_external_edit_visible(self):
+        led = self.session.mind.ledger
+        before = len(led.entries())
+        led.append("input", {"cache": "probe"})
+        self.assertEqual(len(led.entries()), before + 1)
+        # External append (another process) changes size/mtime.
+        with open(led.path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(
+                {"seq": 999999, "event": "external", "data": {},
+                 "prev": "x", "hash": "y", "ts": "t"}) + "\n")
+        self.assertEqual(len(led.entries()), before + 2)
+        # verify() reads fresh and catches the forged tail.
+        ok, _idx = led.verify()
+        self.assertFalse(ok)
+
+    def test_page_loading_states_always_resolve(self):
+        page = render_page()
+        self.assertIn("AbortController", page)
+        self.assertIn("panelError", page)
+        self.assertIn("allSettled", page)
+        # Identity no longer gates the panels.
+        self.assertNotIn("loadWhoami().then(refresh)", page)
+        # Self-diff failure surfaces instead of staying quiet.
+        self.assertNotIn("panel stays quiet on failure", page)
+
+
 if __name__ == "__main__":
     unittest.main()

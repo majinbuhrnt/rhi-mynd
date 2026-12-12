@@ -370,3 +370,12 @@ LAN devices still open their own token URL. Browser tab
 close, refresh, or an aborted poll mid-response is quiet:
 client-disconnect errors print no traceback, and real
 errors still surface.
+
+## Large-home loading (v2.0.2)
+
+Face panels load fast on large homes: the rebirth narrative
+is a single ledger pass and parsed ledger entries are cached
+(keyed by file mtime/size; `verify()` still reads fresh).
+Loading states always resolve — fetches time out at 20s with
+a visible panel error, identity does not gate the other
+panels, and polls never overlap.

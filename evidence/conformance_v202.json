@@ -1,0 +1,221 @@
+{
+  "checks": [
+    {
+      "evidence": {
+        "events_compared": 43,
+        "memory_equal": true,
+        "oct_C": 49.0,
+        "oct_M": 21
+      },
+      "name": "determinism",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "ancestry_seq": 44,
+        "ledger_entries": 47,
+        "memory_preserved": true
+      },
+      "name": "restart_continuity",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "edit_caught_at": 2,
+        "truncation_caught_by_anchor": true
+      },
+      "name": "ledger_tamper_evidence",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "corrupt_latest_reported": true,
+        "recovery_ledgered": true,
+        "rotated_clean": 2
+      },
+      "name": "savepoint_corruption_recovery",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "http_off_by_default": true,
+        "outbox_no_overwrite": true,
+        "symlink_escape_denied": true
+      },
+      "name": "gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "composite_null": true,
+        "dimensions": 15,
+        "reviewer_slots_null": true
+      },
+      "name": "trio_gates",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "core_ran_without_sockets": true
+      },
+      "name": "offline_core",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "idle_pulses": 200,
+        "ledger_entries": 2464,
+        "unresolved_collapses": 0
+      },
+      "name": "stability_smoke",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "s4_gated": true,
+        "skill_code_refused": true,
+        "untriggered_denied": true,
+        "user_run_attested": true,
+        "world_code_refused": true
+      },
+      "name": "tool_gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "client_denies_without_spawning": true,
+        "self_host_round_trip": true,
+        "server_negotiates_and_gates": true
+      },
+      "name": "mcp_gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "denied_step_never_executes": true,
+        "episode_terminates": true,
+        "replan_to_compute": true
+      },
+      "name": "reasoning_gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "canon_eligible_completes_ladder": true,
+        "contested_cannot_canonize": true,
+        "contested_held": true,
+        "corroboration_promotes": true,
+        "off_allowlist_denied": true
+      },
+      "name": "research_gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "fields_grounded": true,
+        "name_ledgered": true,
+        "name_persists": true,
+        "relationships_from_record": true
+      },
+      "name": "whoami_grounding",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "abstains_on_unanswerable": true,
+        "corroboration_promotes": true,
+        "disabled_fetches_nothing": true,
+        "model_tier_never_self_corroborates": true,
+        "rate_limit_enforced": true
+      },
+      "name": "catalog_gate_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "dense_organ_absent_phase1": true,
+        "exception_gate_directional": true,
+        "lexical_union_admits": true,
+        "protection_anchor_leads": true,
+        "sr_weight_live_rerank_blend_live": true,
+        "traces": 4
+      },
+      "name": "hybrid_retrieval_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "actor_forgery_refused": true,
+        "envelope_single_status": true,
+        "fallback_ledgered_with_actor": true,
+        "fallback_phase1_identical": true,
+        "hash_no_organ": true,
+        "organ_outage_throws": true
+      },
+      "name": "dense_organ_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "absent_organ_phase2": true,
+        "blend_clamped_sr_capped": true,
+        "rerank_traced_with_trigger": true,
+        "trigger_gates_organ_call": true,
+        "truth_gate_outranks_rerank": true
+      },
+      "name": "rerank_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "continuation_promotion_fires": true,
+        "lesion_refused_without_evaluation": true,
+        "lesions_separate": true,
+        "sr_channel_live_traced": true,
+        "sr_rebuilt_ledgered": true,
+        "weight_capped": true
+      },
+      "name": "sr_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "canon_dependent_stale": true,
+        "corrected_fact_leads": true,
+        "dependents_flagged": true,
+        "idempotent": true,
+        "propagation_ledgered": true,
+        "unrelated_untouched": true
+      },
+      "name": "correction_propagation_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "archive_recall_flagged": true,
+        "loop_no_revive": true,
+        "owner_reingest_revives": true,
+        "prune_archives_never_deletes": true
+      },
+      "name": "retention_archive_discipline",
+      "ok": true
+    },
+    {
+      "evidence": {
+        "compaction_checkpoint_reversal": true,
+        "elicitation_tight": true,
+        "portability_round_trip": true,
+        "self_diff_sourced": true
+      },
+      "name": "v200_discipline",
+      "ok": true
+    }
+  ],
+  "failed": 0,
+  "ok": true,
+  "passed": 21,
+  "ran_at": "2026-12-12T17:40:34.581774+00:00",
+  "report_sha256": "9db1e2c5f455b9aa737e888109f15b0d87f81c2f5668834e474b35d98a84315f",
+  "schema": "rhi-mynd/conformance@1",
+  "suite": "C12 conformance (determinism, reliability, fault injection, gates, stability)"
+}

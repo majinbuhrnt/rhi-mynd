@@ -754,3 +754,11 @@ claims:
     verified_by: test_suite
     boundary: "Demonstrated by tests/test_face.py TestClientGoneQuiet + TestAutoOpenTokenUrl (7 tests: simulated abort mid-send quiet for all three client-gone errors, normal send unchanged, real ValueError still propagates, handle_error quiet only for client-gone, server keeps serving after RST disconnects, open_url token exchange sets cookie authorizing POST, opener failure returns False). Windows field confirmation is B's re-test of 2.0.1. PRE-TRIAL unchanged; no 15D scores or labels minted."
     next_step: "B re-tests 2.0.1 on Windows: launch lands working, console stays quiet on tab close/refresh."
+  - id: v202_large_home_face
+    claim: "Field fix (v2.0.2, from B's Windows live test of 2.0.1): face panels no longer stick on Loading on a large home (25,018 ledger entries, 1,024 rebirths; silent hang, no console errors). Root causes fixed: soul rebirth narrative was O(rebirths x entries) (~19s; whoami 47s, soul 24s, poll cycle 22.6s vs 5s interval, serialized under one lock) and ledger entries() re-parsed the whole file per call. Now single-pass narrative (identical output), parsed-entries cache keyed by (mtime, size) extended on append with verify() reading fresh, JS 20s fetch timeout, identity not gating panels, per-panel error text, non-overlapping polls. Measured after on synthetic 25k-entry home: full panel cycle ~0.9s, every endpoint < 0.4s."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-12
+    verified_by: test_suite
+    boundary: "Demonstrated by tests/test_face.py TestLargeLedgerFaceBudget (25,018-entry synthetic home: every panel endpoint < 5s, cycle < 10s; narrative counts; cache append/external-edit visibility; verify catches forged tail despite cache; page timeout/panel-error/non-gating pins). Synthetic home mimics B's counts, not his exact data; Windows field confirmation is B's re-test of 2.0.2. PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "B re-tests 2.0.2 on Windows: panels load on his 25k-entry home."

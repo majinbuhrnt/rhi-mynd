@@ -4597,7 +4597,18 @@ function api(path, options) {
   options.headers = options.headers || {};
   if (TOKEN) { options.headers["X-Mynd-Token"] = TOKEN; }
   if (options.body) { options.headers["Content-Type"] = "application/json"; }
+  // Loading states must always resolve (v2.0.2 field fix):
+  // a hung request used to leave every panel on "Loading…"
+  // forever with no error. 20s abort -> visible error.
+  var controller = ("AbortController" in window)
+    ? new AbortController() : null;
+  var timer = null;
+  if (controller) {
+    options.signal = controller.signal;
+    timer = setTimeout(function () { controller.abort(); }, 20000);
+  }
   return fetch(path, options).then(function (resp) {
+    if (timer) { clearTimeout(timer); }
     return resp.json().catch(function () { return {ok:false, error:"unreadable response"}; })
       .then(function (data) {
         if (!resp.ok) {
@@ -4605,7 +4616,26 @@ function api(path, options) {
         }
         return data;
       });
+  }).catch(function (err) {
+    if (timer) { clearTimeout(timer); }
+    if (err && err.name === "AbortError") {
+      throw new Error(path + " timed out — Mynd may be busy; " +
+        "panels retry automatically.");
+    }
+    throw err;
   });
+}
+function panelError(id, err) {
+  var node = document.getElementById(id);
+  if (node) {
+    node.textContent = "";
+    var p = document.createElement("p");
+    p.className = "small";
+    p.textContent = "Could not load: " +
+      String(err && err.message ? err.message : err);
+    node.appendChild(p);
+  }
+  showError(err);
 }
 function showError(err) {
   var banner = document.getElementById("error-banner");
@@ -5397,7 +5427,12 @@ function loadSelfDiff() {
       list.appendChild(el("li", "small", "No recorded change in this span."));
     }
     lines.forEach(function (line) { list.appendChild(el("li", null, line)); });
-  }).catch(function () { /* panel stays quiet on failure */ });
+  }).catch(function (err) {
+    var list = document.getElementById("selfdiff-lines");
+    list.innerHTML = "";
+    list.appendChild(el("li", "small",
+      "Could not load: " + String(err && err.message ? err.message : err)));
+  });
 }
 function showElicitation(e) {
   _elicitation = e || null;
@@ -5440,15 +5475,30 @@ document.getElementById("catalog-banner-dismiss")
     window._catalogBannerDismissed = true;
     document.getElementById("catalog-banner").style.display = "none";
   });
+var _refreshing = false;
 function refresh() {
-  loadStatus().catch(showError);
-  loadCanons().catch(showError);
-  loadGoals().catch(showError);
-  loadCatalog().catch(showError);
-  loadSoul().catch(showError);
-  loadMemory().catch(showError);
+  // Never pile polls onto a busy server (v2.0.2): one cycle
+  // at a time; the next interval retries.
+  if (_refreshing) { return; }
+  _refreshing = true;
+  Promise.allSettled([
+    loadStatus().catch(function (e) { panelError("status-kv", e); }),
+    loadCanons().catch(function (e) { panelError("canon-list", e); }),
+    loadGoals().catch(function (e) { panelError("goal-list", e); }),
+    loadCatalog().catch(function (e) { panelError("catalog-body", e); }),
+    loadSoul().catch(function (e) { panelError("soul-body", e); }),
+    loadMemory().catch(function (e) { panelError("memory-count", e); })
+  ]).then(function () { _refreshing = false; });
 }
-loadWhoami().then(refresh).catch(showError);
+// Identity must not gate the panels (v2.0.2): a slow whoami
+// used to freeze every panel behind it.
+loadWhoami().catch(function (err) {
+  document.getElementById("whoami-line").textContent =
+    "Identity unavailable: " +
+    String(err && err.message ? err.message : err);
+  showError(err);
+});
+refresh();
 loadDigest();
 loadSelfDiff();
 setInterval(refresh, 5000);

@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.0.2 — 2026-12-12
+
+- Field fix from B's Windows live test of 2.0.1: face panels
+  stuck on "Loading…" on a large home (25,018 ledger entries,
+  1,024 rebirths), silent hang, no console errors.
+- Root causes: soul rebirth narrative rescanned every entry
+  twice per rebirth (O(rebirths x entries), ~19s); ledger
+  entries() re-read and re-parsed the whole file on every
+  call (~10x per face refresh); all endpoints serialized
+  under one lock while the 5s poll piled up behind them.
+  Measured before: whoami 47s, soul 24s, poll cycle 22.6s.
+- Fixes: single-pass rebirth narrative (identical output);
+  parsed-entries cache keyed by (mtime, size), extended on
+  append, verify() still reads fresh; JS fetch timeout (20s
+  abort), identity no longer gates the panels, per-panel
+  error text instead of infinite Loading, polls never overlap.
+  Measured after on the same synthetic home: full panel cycle
+  ~0.9s, every endpoint < 0.4s.
+
 ## 2.0.1 — 2026-12-12
 
 - Field fixes from B's Windows live test of 2.0.0.

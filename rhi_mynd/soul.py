@@ -1422,26 +1422,41 @@ class Soul:
                              "parent is recorded in my home."),
                     "seqs": [int(founding["seq"])],
                 })
+        # Single pass (v2.0.2 field fix): the old code rescanned
+        # every entry twice per rebirth — O(rebirths x entries),
+        # ~19s on a 25k-entry/1024-rebirth home, which froze the
+        # face panels that call whoami/model. Accumulate the
+        # cycle's ratified/demoted seqs as we walk instead;
+        # output is identical.
         prev_seq = -1
         rebirths = 0
+        ratified: list[int] = []
+        demoted: list[int] = []
         for e in entries:
-            if e["event"] != "rebirth_complete":
+            event = e["event"]
+            if event == "canon_ratified":
+                if int(e["seq"]) > prev_seq:
+                    ratified.append(int(e["seq"]))
+                continue
+            if event == "canon_demoted":
+                if int(e["seq"]) > prev_seq:
+                    demoted.append(int(e["seq"]))
+                continue
+            if event != "rebirth_complete":
                 continue
             rebirths += 1
             seq = int(e["seq"])
-            ratified = [int(x["seq"]) for x in entries
-                        if x["event"] == "canon_ratified"
-                        and prev_seq < int(x["seq"]) <= seq]
-            demoted = [int(x["seq"]) for x in entries
-                       if x["event"] == "canon_demoted"
-                       and prev_seq < int(x["seq"]) <= seq]
+            cycle_ratified = [s for s in ratified if s <= seq]
+            cycle_demoted = [s for s in demoted if s <= seq]
             sentences.append({
                 "text": (f"Rebirth {rebirths} at seq {seq}: "
-                         f"{len(ratified)} canon(s) ratified, "
-                         f"{len(demoted)} demoted in the "
+                         f"{len(cycle_ratified)} canon(s) ratified, "
+                         f"{len(cycle_demoted)} demoted in the "
                          f"cycle before it."),
-                "seqs": [seq] + ratified + demoted,
+                "seqs": [seq] + cycle_ratified + cycle_demoted,
             })
+            ratified = [s for s in ratified if s > seq]
+            demoted = [s for s in demoted if s > seq]
             prev_seq = seq
         if rebirths == 0 and founding is not None:
             sentences.append({
