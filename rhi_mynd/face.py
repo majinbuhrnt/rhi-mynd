@@ -3715,6 +3715,14 @@ class FaceServer:
             if path == "/api/memory":
                 q = (query.get("q") or [""])[0]
                 return 200, memory_payload(session, q)
+            if path == "/api/digest":
+                digest = session.open_digest()
+                changes = session.changes_since()
+                out = dict(digest)
+                out["learning"] = changes.get("learning") or []
+                return 200, out
+            if path == "/api/self-diff":
+                return 200, session.self_diff()
         if method == "POST":
             payload = _parse_json_body(body)
             if path == "/api/chat":
@@ -3774,6 +3782,15 @@ class FaceServer:
                     session, "reject", _fragment_ref(payload))
             if path == "/api/memory/teach":
                 return 200, teach_payload(session, payload.get("text"))
+            if path == "/api/elicitation/answer":
+                answer = _require_text(payload, "answer")
+                return 200, session.elicitation_answer(
+                    answer, key=payload.get("key"),
+                    question=payload.get("question"))
+            if path == "/api/elicitation/dismiss":
+                return 200, session.elicitation_dismiss(
+                    key=payload.get("key"),
+                    question=payload.get("question"))
         raise FaceError(404, f"no such endpoint: {method} {path}")
 
 
@@ -4159,7 +4176,7 @@ _PAGE = """<!DOCTYPE html>
   --bad:#e47c6c; --line:#2a333f; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink);
-  font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height:1.55; }
 header { display:flex; gap:16px; align-items:center; padding:18px 22px;
   border-bottom:1px solid var(--line); background:var(--panel); }
 #avatar { width:64px; height:64px; border-radius:50%; flex:0 0 auto;
@@ -4170,7 +4187,7 @@ header { display:flex; gap:16px; align-items:center; padding:18px 22px;
   height:26px; border-radius:50%; display:flex; align-items:center;
   justify-content:center; font-size:14px; color:#fff; background:#3a4a5c;
   border:2px solid var(--panel); }
-h1 { margin:0; font-size:24px; letter-spacing:.02em; }
+h1 { margin:0; font-size:28px; letter-spacing:.01em; font-family:Georgia, "Iowan Old Style", "Times New Roman", serif; font-weight:600; }
 #whoami-line { color:var(--dim); margin-top:4px; max-width:70ch; }
 .chips { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;
   justify-content:flex-end; }
@@ -4180,7 +4197,7 @@ h1 { margin:0; font-size:24px; letter-spacing:.02em; }
 #error-banner { display:none; margin:14px 22px 0; padding:10px 14px;
   border:1px solid var(--bad); border-radius:8px; color:#ffd9d2;
   background:#2a1712; white-space:pre-wrap; }
-main { display:grid; grid-template-columns:minmax(320px,1.5fr) minmax(300px,1fr);
+main { display:grid; grid-template-columns:minmax(340px,1.9fr) minmax(280px,1fr);
   gap:16px; padding:18px 22px; align-items:start; }
 @media (max-width:900px){ main { grid-template-columns:1fr; } }
 .panel { background:var(--panel); border:1px solid var(--line);
@@ -4188,10 +4205,10 @@ main { display:grid; grid-template-columns:minmax(320px,1.5fr) minmax(300px,1fr)
 .panel h2 { margin:0 0 10px; font-size:15px; text-transform:uppercase;
   letter-spacing:.08em; color:var(--dim); }
 #chat-log { display:flex; flex-direction:column; gap:12px;
-  max-height:52vh; overflow-y:auto; padding-right:4px; }
+  max-height:62vh; overflow-y:auto; padding-right:4px; }
 .msg { border:1px solid var(--line); border-radius:10px; padding:10px 12px;
   background:var(--panel2); white-space:pre-wrap; }
-.msg.user { align-self:flex-end; background:#1c2f42; max-width:85%; }
+.msg.user { align-self:flex-end; background:#3a2a18; max-width:85%; }
 .msg.mynd { align-self:flex-start; max-width:95%; }
 .claim { border-top:1px dashed var(--line); margin-top:8px; padding-top:8px;
   font-size:13px; color:var(--dim); }
@@ -4231,7 +4248,7 @@ textarea { width:100%; font-family:inherit; font-size:14px; resize:vertical; }
 .inline-form input[type=text] { flex:1; min-width:140px; }
 .dirty-note { color:var(--warn); font-size:12px; }
 form.chat input { flex:1; }
-button { background:var(--accent); color:#0b1220; border:0; border-radius:8px;
+button { background:var(--accent); color:#241708; border:0; border-radius:8px;
   padding:9px 14px; font-weight:600; cursor:pointer; }
 button.secondary { background:var(--panel2); color:var(--ink);
   border:1px solid var(--line); font-weight:500; padding:5px 10px; }
@@ -4249,6 +4266,24 @@ ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); }
 .add-form input, .add-form select { width:100%; }
 .add-form .wide { grid-column:1 / -1; }
 .hash { font-family:ui-monospace, monospace; font-size:12px; color:var(--dim); }
+
+#digest-hero { margin:18px 22px 0; padding:16px 20px; border:1px solid var(--line);
+  border-radius:14px; background:linear-gradient(135deg,#2a2016,#201a16); }
+#digest-hero h2 { margin:0 0 6px; font-size:13px; text-transform:uppercase;
+  letter-spacing:.1em; color:var(--accent); }
+#digest-text { font-family:Georgia, "Iowan Old Style", serif; font-size:17px; }
+#learning-moments { margin-top:8px; display:flex; flex-direction:column; gap:4px; }
+.learning-moment { font-size:13px; color:var(--good); }
+#elicitation-card { display:none; margin-top:12px; border:1px solid var(--warn);
+  border-radius:12px; padding:14px; background:#2a2110; }
+#elicitation-card h3 { margin:0 0 6px; font-size:14px; color:var(--warn); }
+details.panel > summary { cursor:pointer; font-size:15px; text-transform:uppercase;
+  letter-spacing:.08em; color:var(--dim); list-style:none; }
+details.panel > summary::-webkit-details-marker { display:none; }
+details.panel > summary::after { content:" +"; color:var(--accent); }
+details.panel[open] > summary::after { content:" \2212"; }
+#selfdiff-lines { font-size:14px; }
+#selfdiff-lines li { padding:4px 0; }
 </style>
 </head>
 <body>
@@ -4276,6 +4311,13 @@ ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); }
   <button type="button" id="catalog-banner-dismiss" style="margin-left:10px;">Got it</button>
 </div>
 
+
+<section id="digest-hero" aria-label="Since we last spoke">
+  <h2>Since we last spoke</h2>
+  <div id="digest-text">Catching up from the ledger…</div>
+  <div id="learning-moments"></div>
+</section>
+
 <main>
   <section>
     <div class="panel">
@@ -4286,6 +4328,18 @@ ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); }
                placeholder="Ask something — answers cite their sources, or abstain">
         <button type="submit" id="chat-send">Ask</button>
       </form>
+
+      <div id="elicitation-card" role="status">
+        <h3>Mynd is unsure — one question</h3>
+        <p id="elicitation-question"></p>
+        <div class="inline-form">
+          <input type="text" id="elicitation-answer" autocomplete="off"
+                 placeholder="Your answer — it enters the record as owner-stated">
+          <button type="button" id="elicitation-send">Teach it</button>
+          <button type="button" class="secondary" id="elicitation-dismiss">Not now</button>
+        </div>
+        <p class="small" id="elicitation-note"></p>
+      </div>
       <p class="small">Answers are composed from Mynd's own record with
       citations. When nothing grounds an answer, Mynd says so and queues
       research instead of guessing.</p>
@@ -4293,6 +4347,13 @@ ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); }
     <div class="panel">
       <h2>Canons</h2>
       <ul class="plain" id="canon-list"><li class="small">Loading…</li></ul>
+    </div>
+
+    <div class="panel" id="selfdiff-panel">
+      <h2>How I've changed</h2>
+      <ul class="plain" id="selfdiff-lines"><li class="small">Loading…</li></ul>
+      <p class="small">Plain words, straight from the ledger — every line
+      traces to recorded events. Nothing here is invented narrative.</p>
     </div>
     <div class="panel" id="memory-panel">
       <h2>Memory</h2>
@@ -4315,10 +4376,10 @@ ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); }
   </section>
 
   <section>
-    <div class="panel">
-      <h2>Status</h2>
+    <details class="panel">
+      <summary>Status</summary>
       <dl class="kv" id="status-kv"></dl>
-    </div>
+    </details>
     <div class="panel" id="soul-panel">
       <h2>Soul</h2>
       <div id="soul-body"><p class="small">Loading…</p></div>
@@ -4351,18 +4412,18 @@ ul.plain li { padding:5px 0; border-bottom:1px solid var(--line); }
       <h2 style="margin-top:16px">Preferences (from the record)</h2>
       <div id="soul-preferences"><p class="small">Loading…</p></div>
     </div>
-    <div class="panel">
-      <h2>Goals</h2>
+    <details class="panel">
+      <summary>Goals</summary>
       <ul class="plain" id="goal-list"><li class="small">Loading…</li></ul>
-    </div>
-    <div class="panel">
-      <h2>Card catalog</h2>
+    </details>
+    <details class="panel">
+      <summary>Card catalog</summary>
       <div id="catalog-body"><p class="small">Loading…</p></div>
-    </div>
-    <div class="panel">
-      <h2>Evidence register</h2>
+    </details>
+    <details class="panel">
+      <summary>Evidence register</summary>
       <div id="evidence-body"><p class="small">Loading…</p></div>
-    </div>
+    </details>
   </section>
 </main>
 
@@ -5141,9 +5202,74 @@ document.getElementById("chat-form").addEventListener("submit", function (event)
   input.value = "";
   send.disabled = true;
   api("/api/chat", {method: "POST", body: JSON.stringify({question: question})})
-    .then(function (data) { clearError(); renderAnswer(data); refresh(); })
+    .then(function (data) { clearError(); renderAnswer(data); showElicitation(data.elicitation || null); refresh(); loadSelfDiff(); })
     .catch(showError)
     .then(function () { send.disabled = false; input.focus(); });
+});
+
+
+// ---- 2.0: digest hero, self-diff, elicitation -------------------------------
+var _elicitation = null;
+function loadDigest() {
+  return api("/api/digest").then(function (d) {
+    var text = (d && d.text) || "";
+    document.getElementById("digest-text").textContent =
+      text || "Nothing new since we last spoke — the record is quiet.";
+    var box = document.getElementById("learning-moments");
+    box.innerHTML = "";
+    ((d && d.learning) || []).slice(0, 5).forEach(function (item) {
+      var line = item.text || item.summary || item.line || "";
+      if (line) { box.appendChild(el("div", "learning-moment", "Learned: " + line)); }
+    });
+  }).catch(function () {
+    document.getElementById("digest-text").textContent =
+      "Digest unavailable right now.";
+  });
+}
+function loadSelfDiff() {
+  return api("/api/self-diff").then(function (d) {
+    var list = document.getElementById("selfdiff-lines");
+    list.innerHTML = "";
+    var lines = (d && d.lines) || [];
+    if (!lines.length) {
+      list.appendChild(el("li", "small", "No recorded change in this span."));
+    }
+    lines.forEach(function (line) { list.appendChild(el("li", null, line)); });
+  }).catch(function () { /* panel stays quiet on failure */ });
+}
+function showElicitation(e) {
+  _elicitation = e || null;
+  var card = document.getElementById("elicitation-card");
+  if (!e) { card.style.display = "none"; return; }
+  document.getElementById("elicitation-question").textContent =
+    e.text || e.question || "";
+  document.getElementById("elicitation-note").textContent = "";
+  card.style.display = "block";
+}
+document.getElementById("elicitation-send").addEventListener("click", function () {
+  var input = document.getElementById("elicitation-answer");
+  var answer = input.value.trim();
+  if (!answer || !_elicitation) { return; }
+  api("/api/elicitation/answer", {method: "POST",
+      body: JSON.stringify({key: _elicitation.key || null,
+        question: _elicitation.question || null, answer: answer})})
+    .then(function (data) {
+      clearError();
+      document.getElementById("elicitation-note").textContent =
+        "Learned — entered the record as owner-stated (ledger seq " +
+        ((data && data.ledger_seq) || "?") + ").";
+      input.value = "";
+      showElicitation(null);
+      refresh(); loadDigest(); loadSelfDiff();
+    }).catch(showError);
+});
+document.getElementById("elicitation-dismiss").addEventListener("click", function () {
+  if (_elicitation) {
+    api("/api/elicitation/dismiss", {method: "POST",
+        body: JSON.stringify({key: _elicitation.key || null,
+          question: _elicitation.question || null})}).catch(function () {});
+  }
+  showElicitation(null);
 });
 
 // ---- boot + polling ----------------------------------------------------------
@@ -5161,6 +5287,8 @@ function refresh() {
   loadMemory().catch(showError);
 }
 loadWhoami().then(refresh).catch(showError);
+loadDigest();
+loadSelfDiff();
 setInterval(refresh, 5000);
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(function () {});

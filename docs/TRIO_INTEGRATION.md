@@ -28,7 +28,7 @@ brain until the gates below are lifted by B.
 
 ## Canonical records
 
-- Current brain release: RHI Mynd v1.12.1 (2026-12-12),
+- Current brain release: RHI Mynd v2.0.0 (2026-12-12; release follows full audit per B sequence; latest archived v1.12.1),
   retention/consolidation (pre-2.0 item 3: prune-to-archive +
   archive recall, benchmark recall 8/20 to 20/20, selection
   intact) and correction propagation to dependents (item 1) on top
@@ -87,7 +87,7 @@ world without breaking the split:
   sees the contest as part of the record.
 - **Research organ** (`rhi_mynd/research.py`, v0.8.0):
   impasse-driven learning from the net under the gate —
-  budgeted, allowlisted, robots-respecting fetch; claims enter
+  allowlisted, robots-respecting fetch (per-ask caps; no daily budget since v1.5.4); claims enter
   with provenance and earn canonization only through
   corroboration or owner ratification. The record grows; the
   trio split does not move: learned claims are evidence in the
@@ -95,9 +95,10 @@ world without breaking the split:
 - **Reasoning loop** (`rhi_mynd/reason.py`, v0.8.0): grounded
   propose → gate → act → verify → learn episodes. Verification
   outcomes are ledgered evidence, not self-scores.
-- **Retention** (v0.8.0): retrieval protection + proportional
-  relief + completed ACT-R (fan, partial matching). Memory
-  recall 2/20 → 8/20 on the fixed benchmark.
+- **Retention** (v0.8.0 → v1.12.0): retrieval protection +
+  proportional relief + ACT-R took fixed-benchmark recall
+  2/20 → 8/20; v1.12.0 prune-to-archive + archive recall
+  measured 20/20 with selection intact (supersedes 8/20).
 - **Lineage** (`rhi_mynd/lineage.py`): instance identity and
   canon heredity between homes, provenance preserved.
 - **Benchmarks** (`benchmarks/`): synthetic-task measurements

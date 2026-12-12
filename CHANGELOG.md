@@ -1,5 +1,60 @@
 # Changelog
 
+## 2.0.0 — 2026-12-12
+
+- The 2.0 drop (B-approved scope): face upgrade + compaction +
+  self-diff + elicitation + portability proof. Bars
+  pre-registered in evidence/v200_bars.json before building.
+  Sequence per B: build whole -> full audit -> B Windows live
+  test; release follows the audit.
+- Face upgrade: conversation-first front door — since-we-last-
+  spoke digest hero with visible learning moments above the
+  chat, chat as the primary column, secondary panels (status,
+  goals, catalog, evidence) collapsed one tap away, warm dark
+  aesthetic with serif display typography, self-diff panel
+  ("How I've changed"), elicitation card. Auth semantics
+  identical (token per start, ?token= root exchange only, POST
+  header/cookie, LAN URLs, face_denied ledgering, Host
+  allowlist); grounded voicing unchanged; page self-contained.
+- Compaction (rhi_mynd/compaction.py; `mynd compact
+  plan|checkpoint|restore|consolidate|verify`): ledger
+  checkpointing moves old spans to gzip cold storage under a
+  hash-chained anchor entry — chain verifiable across
+  checkpoints, reversal restores the original span
+  byte-identically (restore itself ledgered), dry-run by
+  default, refuses on verify failure. Consolidation summaries
+  cluster archived fragments (extractive, deterministic) with
+  provenance naming every source; sources stay archived and
+  reachable; contested/correction-flagged fragments never
+  cluster. Tiered owner-policy plan: canon/corrected/owner-
+  standing never compact-first. Compresses, never silently
+  erases; every compaction ledgered. Eval: hot ledger
+  242,476 -> 4,243 bytes, home 533,630 -> 336,455, recall
+  unchanged, provenance complete (scripts/compaction_eval.py).
+- Self-diff (rhi_mynd/selfdiff.py; `mynd self-diff`,
+  /api/self-diff): plain-words how-I've-changed lines derived
+  only from actual ledger events, each structured change
+  seq-sourced; empty spans say so plainly.
+- Elicitation (rhi_mynd/elicitation.py): uncertainty triggers
+  (contradicted/contested leader, low margin, low confidence)
+  ask one resolving question in the face; tight triggers,
+  rate-limited (3/session), deduped, dismissible; answers enter
+  through owner teaching and ledger elicitation_answered —
+  visible learning. Confident answers never fire; existing
+  open-unknown elicitation preserved.
+- Portability proof (rhi_mynd/portability.py; `mynd
+  export-home|import-home|verify-export`): whole-home zip with
+  per-file sha256 manifest; hashes verified before any write;
+  tampered/traversal archives rejected writing nothing;
+  non-empty dest refused without --force; round-trip answers
+  identical, ledger verify ok (scripts/portability_eval.py).
+- Docs currency: parked audit arm-1 mediums fixed (register
+  availability text, superseded 8/20 present-tense, README
+  stale lines, FACE.md budget/ACT-R + PRE-TRIAL marker,
+  USER_GUIDE current, framework draft reconciliation).
+  1047 tests, conformance 21/21, retrieval QA 35/35.
+  PRE-TRIAL stands; RCAP/15D untouched; no scores/labels.
+
 ## 1.12.1 — 2026-12-12
 
 - Face LAN token URL wart fix (pre-2.0 item 4). Verified first:

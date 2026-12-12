@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.12.1](https://img.shields.io/badge/version-1.12.1-informational.svg)](CHANGELOG.md)
+[![Version 2.0.0](https://img.shields.io/badge/version-2.0.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25130033-blue.svg)](https://doi.org/10.5281/zenodo.25130033)
-[![Tests](https://img.shields.io/badge/tests-1003%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-1047%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 1003 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 1047 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -335,16 +335,16 @@ the offline core is audited by test.
 | S1 I/O shell | `rhi_mynd/cli.py` | `mynd run/ingest/idle/daemon/status/verify/export` + S4 commands. Thin pipe: carries signals, does not judge them. |
 | S4 World interface | `rhi_mynd/world.py` | Narrow gated crossings: inbox folder (new/changed files gate-checked, hashed, ingested as data), user-named file fetch, HTTP fetch (off by default; enable + host allowlist + https + size cap + re-gated redirects), outbox writes (sanitized names, never overwrites). No shell execution; reads confined to inbox roots or user-named paths; every crossing ledgered. |
 | C11 Save-point store | `rhi_mynd/savepoints.py` | Schema-tagged, SHA-256-checksummed savepoints (tamper refused, legacy v1 still loads); named decision-point savepoints with index + checked restore; Anti-Drift SAVE POINT text (LIST / WORK / SAVE / SHRINK) from real state; audit of every savepoint on disk. |
-| C12 Conformance | `rhi_mynd/conformance.py` | Runnable suite (14 checks): determinism, restart continuity, ledger tamper/truncation evidence, savepoint-corruption recovery, gate discipline, trio gates, offline core, stability smoke, tool gate discipline, MCP gate discipline, reasoning gate discipline, research gate discipline, whoami grounding, catalog gate discipline. JSON report with its own SHA-256 (`mynd conformance`). |
+| C12 Conformance | `rhi_mynd/conformance.py` | Runnable suite (21 checks at v2.0.0, extended each release): determinism, restart continuity, ledger tamper/truncation evidence, savepoint-corruption recovery, gate discipline, trio gates, offline core, stability smoke, tool gate discipline, MCP gate discipline, reasoning gate discipline, research gate discipline, whoami grounding, catalog gate discipline. JSON report with its own SHA-256 (`mynd conformance`). |
 | Embedding API | `rhi_mynd/api.py` | `MyndSession` for devs/AI hosts: open/ingest/ask/status/explain/savepoint/restore/trio_packet/verify + speak/call_tool/consolidate/lineage/learn/research_status/ratify/reject/reason. World crossings go through S4 + the Lattice gate. See `docs/EMBEDDING_API.md`. |
 | Language organ | `rhi_mynd/language.py` | LLM adapter behind the gate: fake (deterministic, tests/demos), local Ollama, OpenAI-compatible (key from env var named in config, never ledgered). Off by default; host allowlist; every call ledgered by hash. The LLM is voice/translator, never memory or judge. |
 | MCP | `rhi_mynd/mcp.py` | Model Context Protocol both ways: stdio JSON-RPC server (`mynd mcp-serve`, 11 mynd_* tools + 3 resources) and an allowlist-only client whose every call is gate-checked and ledgered. |
 | Tools/skills | `rhi_mynd/tools.py` | Gate-checked tools (read_file, write_outbox, http_get, run_python — user-supplied code only, sandboxed temp dir, timeout, secret-free env, hash-attested). Skill JSON files map names to built-in handlers only; no code loading. |
-| Consolidation | `rhi_mynd/consolidation.py` | Sleep-time pass: canon review, CLARION rule retirement/confidence, fragment archiving (never deletion), staleness pass for web-derived canons (flag + retrieval down-weight until re-corroborated), and sleep-time canon re-verification (v1.3: due canons re-checked against the catalog within budget; contradicted canons flagged contested, owner ratification reaffirms). Deterministic given ledger state; fully ledgered. |
+| Consolidation | `rhi_mynd/consolidation.py` | Sleep-time pass: canon review, CLARION rule retirement/confidence, fragment archiving (never deletion), staleness pass for web-derived canons (flag + retrieval down-weight until re-corroborated), and sleep-time canon re-verification (v1.3: due canons re-checked against the catalog within a per-sleep attempt cap; contradicted canons flagged contested, owner ratification reaffirms). Deterministic given ledger state; fully ledgered. |
 | Lineage | `rhi_mynd/lineage.py` | Instance identity, hash-sealed canon export/import between homes, spawn with swarm cap (default 1). Heredity with provenance. |
-| Research organ | `rhi_mynd/research.py` | Impasse-driven autonomous learning: gaps (unanswered asks, contradictions, stuck states, owner topics) become ledgered research goals; budgeted gated fetch (allowlist + robots.txt); content ingested as claim-tier fragments with provenance; promotion to canon-eligible requires corroboration (2+ independent domains), a trusted source, canon agreement, or owner ratification; contested claims held, never canonized. Search provider off ("none") until the owner configures one. |
+| Research organ | `rhi_mynd/research.py` | Impasse-driven autonomous learning: gaps (unanswered asks, contradictions, stuck states, owner topics) become ledgered research goals; gated fetch (allowlist + robots.txt, per-ask caps, no daily budget since v1.5.4); content ingested as claim-tier fragments with provenance; promotion to canon-eligible requires corroboration (2+ independent domains), a trusted source, canon agreement, or owner ratification; contested claims held, never canonized. Search provider off ("none") until the owner configures one. |
 | Reasoning loop | `rhi_mynd/reason.py` | Grounded episodes: plan (SOAR-style productions; language organ may propose steps as data) -> Lattice gate per step -> act via tools -> verify outcome -> ledger; denials replan or stop; outcomes feed CLARION/loop learning. |
-| Local-mind preset | `rhi_mynd/preset.py` | `mynd start --detect` finds a local Ollama and, on owner acceptance, wires language + embeddings to it and enables research budgets — a self-owned mind unit on local hardware. |
+| Local-mind preset | `rhi_mynd/preset.py` | `mynd start --detect` finds a local Ollama and, on owner acceptance, wires language + embeddings to it and enables research — a self-owned mind unit on local hardware. |
 | Card catalog | `rhi_mynd/catalog.py` | 82-source seed catalog (reference, scholarly, news, primary data, search, AI services): deterministic routing, fetches only through S4, claims corroborated across independent sources or labeled single-source/contested; model-tier (AI) claims never corroborate. Owner add/remove/enable; every change ledgered. |
 | Question-shape gate | `rhi_mynd/shape.py` | Deterministic relevance layer (v1.1–v1.2): an answer claim must carry the asked-for attribute bound to the asked-about entity — a person for "who", a figure for "population", a temperature for weather, a fresh date for a daily item — or it is demoted to labeled related material and the answer abstains. Token overlap is not answering. |
 | Disagreement + disambiguation | `rhi_mynd/catalog.py` | v1.2: attribute conflicts across independent sources (competing attributions included) lead the answer with provenance on both sides; same-name entities are disambiguated (defunct namesakes demote) or named ambiguous; answers order by corroboration x relevance with title fragments sunk below substantive claims. |
@@ -366,7 +366,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 912 tests
+python -m unittest discover -s tests -v   # 1047 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
@@ -472,19 +472,20 @@ The checkable register for these limits and the positive claims is [EVIDENCE_REG
   **CLARION subset:** extraction threshold/streak are parameters, not
   calibrated constants; stopwords can still extract at high T.
 - **Embeddings default to a toy** (hashed n-grams). Optional local
-  Ollama embeddings exist behind config, but ACT-R retrieval remains
-  hash-based by design; Ollama vectors power speak-context ranking.
+  embedder organ (v1.8.0, owner-configured loopback HTTP) feeds
+  the dense recall channel; absent/down it degrades to lexical
+  exactly. Hash embedder remains the zero-config default.
 - **Language organ is unvalidated with live models:** Ollama/OpenAI
   paths are covered by mocked-HTTP tests; no live provider run is
   claimed. The fake provider is a deterministic stand-in, not a model.
 - **run_python is not a security sandbox:** user-supplied code runs
   with user privileges; protections are the gate, the user-source
   rule, timeout, env stripping, and hash attestation.
-- **Benchmarks are synthetic:** memory recall 8/20 (40%) on the
-  fixed 50-fact task after the v0.8.0 retention fix (retrieval
-  protection + proportional relief + ACT-R fan/partial-matching;
-  was 2/20 — remaining loss is still storage-side, see
-  docs/BENCHMARKS.md). Canon count rose with retention (7→18);
+- **Benchmarks are synthetic:** memory recall on the fixed
+  50-fact task was 8/20 through v1.11.0 (storage-side loss:
+  prune deleted fragments); v1.12.0 prune-to-archive + archive
+  recall measured 20/20 with selection intact
+  (evidence/retention_consolidation_v1120.json). Canon count rose with retention (7→18);
   v0.8.1 verified the 18 are distinct facts (max pairwise overlap
   0.159), each with a used survival — canon dedup and the
   used-survival rule now structurally prevent near-duplicate and
@@ -508,7 +509,8 @@ The checkable register for these limits and the positive claims is [EVIDENCE_REG
   proxy triggers on precision/recall is unmeasured.
 - **Autonomous learning is gated, not open:** the research organ
   fetches only allowlisted hosts (robots.txt respected), within
-  budgets, and only after the owner configures a search provider.
+  per-ask caps (no daily budget since v1.5.4), and only after
+  the owner configures a search provider.
   Web claims cannot canonize without corroboration or owner
   ratification. v0.8.1 gives unpromoted claims a bounded grace
   window (5 rebirths) awaiting corroboration, with corroboration

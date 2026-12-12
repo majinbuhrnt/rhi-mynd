@@ -259,6 +259,11 @@ class MyndSession:
         self._digest_cache: dict | None = None
         self._digest_since_seq: int = -1
         self._pending_elicitations: dict[str, dict] = {}
+        # 2.0 uncertainty elicitation state (rate limit/dedupe/
+        # dismissal), per session; see elicitation.py.
+        from .elicitation import new_state as _elic_new_state
+        self._elicitation_state: dict = _elic_new_state()
+        self._elicitation_pending: dict | None = None
         try:
             self._rebuild_threads()
             self._digest_since_seq = self._session_boundary_seq()
@@ -899,6 +904,57 @@ class MyndSession:
                 fragment_texts=fragment_texts),
         }
 
+    def self_diff(self, since_seq: int | None = None) -> dict:
+        """2.0 plain-words how-I've-changed view, ledger-sourced."""
+        from .selfdiff import build_self_diff
+        self._require_open()
+        since = self._digest_since_seq if since_seq is None \
+            else int(since_seq)
+        return build_self_diff(
+            self.mind.ledger.entries(), since_seq=since,
+            memory=self.mind.memory)
+
+    def elicitation_answer(self, answer: str,
+                           key: str | None = None,
+                           question: str | None = None) -> dict:
+        """Answer the pending uncertainty elicitation: the answer
+        enters through the owner teaching path (visible learning)
+        and the resolution is ledgered elicitation_answered."""
+        from .elicitation import record_answer
+        self._require_open()
+        pending = self._elicitation_pending or {}
+        elic = {"key": key or pending.get("key"),
+                "question": question or pending.get("question"),
+                "reason": pending.get("reason"),
+                "candidates": pending.get("candidates") or []}
+        action = record_answer(
+            self._elicitation_state, elic, answer)
+        if not action.get("teach_text"):
+            raise ValueError("an elicitation answer needs text")
+        taught = self.teach(
+            action["teach_text"],
+            answers_question=elic.get("question"))
+        entry = self.mind.ledger.append(
+            action["ledger_event"], action["data"])
+        self._elicitation_pending = None
+        self.store.save(self.mind)
+        return {"ok": True, "taught": taught,
+                "ledger_seq": int(entry["seq"]),
+                "resolves_key": action.get("resolves_key")}
+
+    def elicitation_dismiss(self, key: str | None = None,
+                            question: str | None = None) -> dict:
+        """Dismiss the pending elicitation; suppressed this
+        session, never nagged again."""
+        from .elicitation import dismiss
+        self._require_open()
+        pending = self._elicitation_pending or {}
+        dismiss(self._elicitation_state,
+                {"key": key or pending.get("key"),
+                 "question": question or pending.get("question")})
+        self._elicitation_pending = None
+        return {"ok": True, "dismissed": True}
+
     def teach(self, text: str, handle: str = "owner",
               answers_question: str | None = None,
               depends_on: list[str] | None = None) -> dict:
@@ -1383,6 +1439,26 @@ class MyndSession:
         elif self._pending_elicitations.get(handle, {}).get(
                 "question") == effective:
             self._pending_elicitations.pop(handle, None)
+        if not result.get("elicitation"):
+            # 2.0: uncertainty elicitation — one resolving
+            # question when genuinely unsure (contested/
+            # contradicted leader, low margin/confidence).
+            # Tight triggers, rate-limited, dismissible;
+            # confident answers never fire.
+            try:
+                from .elicitation import decide_elicitation
+                probe = dict(result)
+                probe["question"] = effective
+                unc = decide_elicitation(
+                    probe, state=self._elicitation_state)
+                if unc:
+                    unc = dict(unc)
+                    unc["text"] = unc.get("question") or ""
+                    unc["basis"] = unc.get("reason")
+                    result["elicitation"] = unc
+                    self._elicitation_pending = unc
+            except Exception:
+                pass
         # Verified voicing when a local model is configured.
         if not abstained and self._language_config.is_enabled:
             claims = []

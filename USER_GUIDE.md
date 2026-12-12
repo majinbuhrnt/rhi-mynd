@@ -449,6 +449,34 @@ show damage rather than hide it.
 RHI Mynd found the latest savepoint damaged and recovered from a
 rotated backup. The recovery is recorded in the ledger.
 
+## What's new in 2.0
+
+- **Face upgrade**: `mynd face` opens conversation-first — a
+  "since we last spoke" digest and learning moments up top, chat
+  in the center, and the detail panels collapsed one tap away.
+  A "How I've changed" panel shows plain-words self-diff lines
+  straight from the ledger. When Mynd is genuinely unsure it may
+  ask you one resolving question; answering teaches it visibly,
+  dismissing silences it for the session.
+- **Compaction**: `mynd compact plan` shows what would compact
+  first (canon and corrected facts never do). `mynd compact
+  checkpoint --confirm` moves old ledger spans to cold storage
+  under a hash-chained anchor — the chain still verifies
+  (`mynd compact verify`) and `mynd compact restore --confirm`
+  reverses it byte-identically. `mynd compact consolidate
+  --confirm` summarizes archived clusters with provenance to
+  every source. Dry-run is the default everywhere; nothing is
+  ever silently erased.
+- **Portability**: `mynd export-home my-mynd.zip` packs the
+  whole home with a hash manifest; `mynd import-home
+  my-mynd.zip` (with `--home` pointing at the new location)
+  verifies every hash before writing anything. Your mind, your
+  folder, leave anytime.
+- **Self-diff**: `mynd self-diff` prints how Mynd changed, in
+  plain words, sourced from the ledger.
+
+Status remains **pre-trial**: no validated scores, no pilot run.
+
 ## For builders
 
 Run the tests and demos:

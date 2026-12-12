@@ -90,12 +90,12 @@ claims:
     boundary: "Trio gates check reports reviewer_slots_null=true, composite_null=true, and dimensions=15. This demonstrates shipped gate behavior, not validity of 15D as a measure."
     next_step: null
   - id: pypi_availability
-    claim: "The rhi-mynd package is available on PyPI; the latest published release is the current version (1.0.3 at this register revision)."
+    claim: "The rhi-mynd package is available on PyPI; latest published release tracks the current version (v1.12.1 published 2026-12-12; v2.0.0 release follows the full audit per B sequence)."
     status: demonstrated
     artifact: "https://pypi.org/project/rhi-mynd/"
     verified: 2026-12-03
     verified_by: live_retest
-    boundary: "Availability verified on the public project page and by clean-venv install at 1.0.2 pre-ship; integration re-verifies the 1.0.3 publish. The claim is package availability and version presence, not freshness of every paragraph in the rendered long description."
+    boundary: "Availability verified per release via PyPI metadata (wheel not installed/run by the agent — execution-risk two-block rule; local-checkout receipts labeled as such). Claim is package availability and version presence, not freshness of every paragraph in the rendered long description (immutable per-release lag)."
     next_step: null
   - id: zenodo_availability
     claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v1.12.1: 10.5281/zenodo.25130033)."
@@ -103,7 +103,7 @@ claims:
     artifact: "doi:10.5281/zenodo.25130033"
     verified: 2026-12-03
     verified_by: live_retest
-    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Integration updates the version DOI after the v1.0.3 publish."
+    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Version DOI updated at each publish (latest archived v1.12.1: 10.5281/zenodo.25130033; v2.0.0 DOI minted at publish after full audit)."
     next_step: null
   - id: hybrid_retrieval_phase1
     claim: "Hybrid retrieval phase 1 (v1.7.0) passed its pre-registered held-out bar on frozen corpus v2: Hit@1 0.6148 vs TF-IDF 0.5255 (+0.0893, bar +0.03), false-gist lure top1 0.000 (bar <= 0.10), exact Hit@1 1.000; dense/SR/rerank weights forced 0."
@@ -159,8 +159,8 @@ claims:
     artifact: "evidence/retention_consolidation_v1120.json"
     verified: 2026-12-12
     verified_by: offline_replay
-    boundary: "Retention benchmark is a fixed synthetic 50-fact/20-query harness; archive grows unbounded (ledger compaction remains future work); archive admission is lexical exact-coverage, so paraphrase-only archived facts can still miss. Corpus v2 ordering unchanged by construction (no archived fragments in harness). PRE-TRIAL unchanged; no 15D scores or labels minted."
-    next_step: "Face LAN token wart, then full audit before 2.0 (B directed 2026-12-12)."
+    boundary: "Retention benchmark is a fixed synthetic 50-fact/20-query harness; archive grows unbounded until compaction (shipped v2.0.0: checkpointing + consolidation summaries, see v200_compaction); archive admission is lexical exact-coverage, so paraphrase-only archived facts can still miss. Corpus v2 ordering unchanged by construction (no archived fragments in harness). PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "Done: wart v1.12.1, 2.0 built; full audit then B Windows live test (B sequence)."
   - id: face_lan_token_url
     claim: "Face LAN token URL (v1.12.1, pre-2.0 item 4): LAN startup prints one-time token URLs on detected LAN IPv4 addresses (preferred outbound interface + hostname resolution, private first) instead of 127.0.0.1, every printed host passes the Host allowlist, loopback URL is labeled this-machine-only, and undetected LAN address falls back honestly with a placeholder form. Auth semantics unchanged: token per start, query token root-exchange only, POSTs require header/cookie even on loopback, restart invalidates, refusals ledger face_denied. Firing/non-firing tests: LAN URL host correct + allowlisted, undetected/non-LAN advertises no LAN URL, loopback url unchanged."
     status: demonstrated
@@ -168,7 +168,47 @@ claims:
     verified: 2026-12-12
     verified_by: offline_replay
     boundary: "Address detection is best-effort stdlib (UDP-connect interface probe + hostname resolution); multi-homed/VPN machines may list several addresses, and a network that blocks client-to-client traffic still will not connect. LAN traffic remains cleartext HTTP. PRE-TRIAL unchanged; no 15D scores or labels minted."
-    next_step: "Full audit before 2.0 (B directed 2026-12-12), then 2.0 face cleanup + B Windows live test."
+    next_step: "2.0 built; full audit of the whole thing, then B Windows live test (B sequence 2026-12-12)."
+  - id: v200_face_upgrade
+    claim: "Face upgrade (v2.0.0): conversation-first page — since-we-last-spoke digest hero with visible learning moments, chat primary column, secondary panels collapsed one tap away, warm dark aesthetic + serif display type, self-diff panel, elicitation card. Auth semantics identical to v1.12.1 (token per start, query-token root exchange only, POST header/cookie, LAN URLs, face_denied ledgering, Host allowlist); grounded voicing unchanged; page self-contained, no external assets."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "Layout/aesthetic claims are structural (DOM/CSS markers + existing auth test suite passing unchanged); felt quality on Windows is B's live test, not yet run. PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "Full audit, then B Windows live test."
+  - id: v200_compaction
+    claim: "Compaction (v2.0.0): ledger checkpointing moves old spans to gzip cold storage under a hash-chained anchor entry (chain verifiable across checkpoints, reversal restores original span byte-identically with restore ledgered, dry-run default, refuses on verify failure); consolidation summaries cluster archived fragments extractively with provenance naming every source (sources stay archived/reachable; contested/correction-flagged never cluster); tiered owner-policy plan (canon/corrected/owner-standing never compact-first). Compresses, never silently erases; every compaction ledgered. Eval: hot ledger 242476 -> 4243 bytes, home 533630 -> 336455, recall unchanged, provenance complete."
+    status: demonstrated
+    artifact: "evidence/v200_bars.json"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "Synthetic eval home; summary text is extractive gist, sources remain the record. Cold spans are local files — losing cold/ loses the span (export-home includes it). PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "Full audit, then B Windows live test."
+  - id: v200_self_diff
+    claim: "Self-diff (v2.0.0): plain-words how-I've-changed lines derived only from actual ledger events, each structured change seq-sourced, empty spans stated plainly; face panel + mynd self-diff + /api/self-diff."
+    status: demonstrated
+    artifact: "tests/test_selfdiff_elicitation.py"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "Narrates recorded event vocabulary only; unknown events counted, never narrated. PRE-TRIAL unchanged."
+    next_step: "Full audit, then B Windows live test."
+  - id: v200_elicitation
+    claim: "Uncertainty elicitation (v2.0.0): contradicted/contested leader, low margin, or low confidence triggers one resolving question in the face; tight triggers (confident answers never fire), rate-limited 3/session, deduped, dismissible with suppression; answers enter via owner teaching, ledgered elicitation_answered, shown as visible learning. Open-unknown elicitation preserved."
+    status: demonstrated
+    artifact: "tests/test_selfdiff_elicitation.py"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "Margin/confidence-score triggers need scores attached (trace); without them only flag/contested/contradicted triggers fire, by design. PRE-TRIAL unchanged."
+    next_step: "Full audit, then B Windows live test."
+  - id: v200_portability
+    claim: "Portability proof (v2.0.0): one-command whole-home export/import with per-file sha256 manifest; hashes verified before any write; tampered/traversal archives rejected writing nothing; non-empty dest refused without --force; lock excluded; round-trip answers identical and ledger verify ok in imported home."
+    status: demonstrated
+    artifact: "evidence/v200_bars.json"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "Zip integrity is hash-manifest, not signed; whoever holds the zip holds the mind — protect it like the home. PRE-TRIAL unchanged."
+    next_step: "Full audit, then B Windows live test."
   - id: rcap_pilot_reliability
     claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
     status: planned

@@ -870,5 +870,37 @@ class TestMemoryEditing(FaceTestBase):
             self.assertIn(marker, page)
 
 
+
+
+class TestV200Face(FaceTestBase):
+    """2.0: digest hero, self-diff panel, elicitation card."""
+
+    def test_page_markers(self):
+        page = render_page()
+        for marker in ("digest-hero", "selfdiff-panel",
+                       "elicitation-card", "How I\'ve changed",
+                       "Since we last spoke"):
+            self.assertIn(marker, page)
+
+    def test_digest_and_self_diff_endpoints(self):
+        status, body = _json(self.base + "/api/digest")
+        self.assertEqual(status, 200)
+        self.assertIn("learning", body)
+        status, body = _json(self.base + "/api/self-diff")
+        self.assertEqual(status, 200)
+        self.assertIn("lines", body)
+
+    def test_elicitation_dismiss_and_answer_auth(self):
+        status, body = _json(
+            self.base + "/api/elicitation/dismiss",
+            method="POST", payload={})
+        self.assertEqual(status, 200)
+        self.assertTrue(body["dismissed"])
+        # Mutating route without token is refused like the rest.
+        status, _ = _request(
+            self.base + "/api/elicitation/answer",
+            method="POST", payload={"answer": "x"}, auth=False)
+        self.assertIn(status, (401, 403))
+
 if __name__ == "__main__":
     unittest.main()

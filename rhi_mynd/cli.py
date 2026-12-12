@@ -379,6 +379,30 @@ def main(argv: list[str] | None = None) -> int:
     p_tool.add_argument("name", help="tool name (see `mynd tools`)")
     p_tool.add_argument("args", nargs="?", default="{}",
                         help="JSON object of tool arguments, e.g. '{\"code\": \"print(2+2)\"}'")
+
+    p_compact = sub.add_parser(
+        "compact",
+        help="compaction (2.0): ledger checkpointing + consolidation summaries; compresses, never erases")
+    compact_sub = p_compact.add_subparsers(dest="compact_command", required=True)
+    compact_sub.add_parser("plan", help="tiered compaction plan (read-only)")
+    p_ck = compact_sub.add_parser("checkpoint", help="move old ledger span to cold storage (dry-run unless --confirm)")
+    p_ck.add_argument("--keep-tail", type=int, default=200)
+    p_ck.add_argument("--confirm", action="store_true")
+    p_rs = compact_sub.add_parser("restore", help="reverse checkpointing, byte-identical ledger (dry-run unless --confirm)")
+    p_rs.add_argument("--confirm", action="store_true")
+    p_cs = compact_sub.add_parser("consolidate", help="summarize archived clusters with provenance (dry-run unless --confirm)")
+    p_cs.add_argument("--min-cluster", type=int, default=3)
+    p_cs.add_argument("--confirm", action="store_true")
+    compact_sub.add_parser("verify", help="verify ledger chain across checkpoints")
+    p_eh = sub.add_parser("export-home", help="export the whole home to a zip with hash manifest (portability)")
+    p_eh.add_argument("file")
+    p_ih = sub.add_parser("import-home", help="import an exported home zip (hash-verified before any write)")
+    p_ih.add_argument("file")
+    p_ih.add_argument("--force", action="store_true", help="replace a non-empty home")
+    p_ve = sub.add_parser("verify-export", help="verify an export zip's manifest + hashes")
+    p_ve.add_argument("file")
+    p_sd = sub.add_parser("self-diff", help="plain-words how-I've-changed view from the ledger")
+    p_sd.add_argument("--json", action="store_true")
     p_face = sub.add_parser(
         "face",
         help="serve the local web face (identity, chat, live panels)")
@@ -1407,6 +1431,72 @@ def _dispatch(args) -> int:
         print("Run `mynd whoami` for the grounded self-report.")
         return 0
 
+
+    if args.command == "compact":
+        import json as _json
+        from . import compaction as _comp
+        home = Store(args.home).home
+        if args.compact_command == "plan":
+            with MyndSession.open(args.home) as session:
+                print(_json.dumps(_comp.compaction_plan(
+                    session.mind.memory), indent=2, default=str))
+            return 0
+        if args.compact_command == "verify":
+            report = _comp.verify_with_checkpoints(home)
+            print(_json.dumps(report, indent=2, default=str))
+            return 0 if report.get("ok") else 1
+        if args.compact_command == "checkpoint":
+            report = _comp.checkpoint_ledger(
+                home, keep_tail=args.keep_tail,
+                confirm=args.confirm)
+            print(_json.dumps(report, indent=2, default=str))
+            return 0 if report.get("ok") else 1
+        if args.compact_command == "restore":
+            report = _comp.restore_ledger(
+                home, confirm=args.confirm)
+            print(_json.dumps(report, indent=2, default=str))
+            return 0 if report.get("ok") else 1
+        if args.compact_command == "consolidate":
+            with MyndSession.open(args.home) as session:
+                report = _comp.consolidate_archived(
+                    session.mind.memory,
+                    ledger=session.mind.ledger,
+                    min_cluster=args.min_cluster,
+                    confirm=args.confirm)
+                if args.confirm:
+                    session.store.save(session.mind)
+            print(_json.dumps(report, indent=2, default=str))
+            return 0
+    if args.command in ("export-home", "import-home",
+                        "verify-export"):
+        import json as _json
+        from .portability import (PortabilityError, export_home,
+                                  import_home, verify_export)
+        try:
+            if args.command == "export-home":
+                report = export_home(Store(args.home).home,
+                                     args.file)
+            elif args.command == "import-home":
+                report = import_home(args.file,
+                                     Store(args.home).home,
+                                     force=args.force)
+            else:
+                report = verify_export(args.file)
+        except PortabilityError as exc:
+            print(f"portability: {exc}")
+            return 1
+        print(_json.dumps(report, indent=2, default=str))
+        return 0
+    if args.command == "self-diff":
+        import json as _json
+        with MyndSession.open(args.home) as session:
+            diff = session.self_diff()
+        if args.json:
+            print(_json.dumps(diff, indent=2, default=str))
+        else:
+            for line in diff.get("lines") or []:
+                print(line)
+        return 0
     if args.command == "explain":
         store = Store(args.home)
         mind = store.open()

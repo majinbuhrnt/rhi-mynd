@@ -1,5 +1,8 @@
 # The face — RHI Mynd's local web app
 
+
+Status: **PRE-TRIAL** — no validated 15D scores, no RCAP pilot run, scoring gate closed.
+
 `mynd face` serves a small web app from your own machine: who
 this Mynd is, a conversation box that answers from its record
 with citations, and live panels showing what it is doing. It
@@ -20,6 +23,21 @@ Mynd wears the family face, each keeps its own mark). The
 whoami line under the name is composed from the ledger record:
 instance, pulses, canons, rebirths. Nothing in it is invented.
 
+## 2.0 face: conversation-first
+
+v2.0.0 reworks the front door: a since-we-last-spoke digest
+hero with visible learning moments above the chat, chat as the
+primary column, warm dark aesthetic with serif display type,
+secondary panels (status, goals, catalog, evidence) collapsed
+one tap away, a "How I've changed" self-diff panel (plain
+words, ledger-sourced), and an elicitation card that asks one
+resolving question when Mynd is genuinely unsure (answer =
+visible learning; dismiss = silenced for the session). Auth
+semantics are identical to v1.12.1. New routes:
+`GET /api/digest`, `GET /api/self-diff`,
+`POST /api/elicitation/answer`, `POST /api/elicitation/dismiss`
+(POSTs token-gated like every mutating route).
+
 ## First run: the catalog starts on (v1.5)
 
 A fresh home created by the standalone app (the double-click
@@ -31,8 +49,9 @@ that abstains on everything until its owner finds a config
 switch is a broken first conversation. The catalog consults
 its seed sources only through the same S4 gate as every
 world crossing — https, robots posture per card, per-source
-rate limits, per-ask caps, and the shared daily fetch
-budget all still apply.
+rate limits and per-ask caps still apply (the daily fetch
+budget was deleted at v1.5.4; questions are never
+budget-denied, background goals back off instead).
 
 The switch stays the owner's, visibly: the catalog panel
 carries a global "Consult catalog sources" toggle, and
@@ -117,7 +136,8 @@ An open app is a living mind, not a waiting room:
   Queued research goals execute on those pulses — with
   the catalog enabled, the catalog is the research
   provider, so goals route, fetch through the S4 gate,
-  and ingest claims under the usual budgets. Every tick
+  and ingest claims under per-ask caps and per-host politeness
+  (no daily fetch budget since v1.5.4). Every tick
   is ledgered (`app_tick`, `app_goal_attempt`). The
   status panel shows the last pulse time and how many
   goals the background has executed. Ticks serialize
@@ -320,8 +340,10 @@ Embedders: `session.face_server(port=0)` returns a started
 - Without a language model, answers are extractive: quoted
   fragments with citations, not fluent prose. That is a
   feature of the grounding discipline, and it reads like one.
-- Retrieval is ACT-R over memory: content-rich questions find
-  more than terse ones, and old memories fade by design.
+- Retrieval is the hybrid union (lexical/ACT-R/settled/
+  protection/dense/SR/archive channels, gate ranking, truth
+  gates): content-rich questions find more than terse ones;
+  pruned fragments archive and stay recallable, never deleted.
 - The catalog only learns when the owner has enabled it and
   its sources are allowlisted through S4; the face cannot
   widen that. A queued research goal with no provider

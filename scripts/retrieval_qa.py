@@ -367,6 +367,45 @@ def probes():
     probe("archive_recall_off_excludes_archived",
           all(f.hash != _arch.hash for f, _a in _ahits_off))
 
+
+    # 2.0 probes: elicitation tightness, self-diff sourcing,
+    # consolidation summary provenance.
+    from rhi_mynd.elicitation import decide_elicitation, new_state
+    from rhi_mynd.selfdiff import build_self_diff
+    probe("elicitation_confident_never_fires",
+          decide_elicitation(
+              {"hits": [{"hash": "a", "text": "x is y",
+                         "canon": True}],
+               "question": "what is x"},
+              state=new_state()) is None)
+    probe("elicitation_contested_fires",
+          decide_elicitation(
+              {"hits": [{"hash": "a", "text": "x is y",
+                         "contested": True}],
+               "question": "what is x"},
+              state=new_state()) is not None)
+    _sd = build_self_diff([
+        {"seq": 0, "event": "owner_teaching",
+         "data": {"text": "the dock is pier nine"}},
+        {"seq": 1, "event": "pulse", "data": {}}], since_seq=-1)
+    probe("self_diff_sourced_plain_words",
+          len(_sd["lines"]) == 1
+          and _sd["changes"][0]["seq"] == 0)
+    from rhi_mynd import compaction as _comp
+    _cmem = SymbolicMemory()
+    for _t in ("the ferry dock gate opens at dawn",
+               "the ferry dock gate closes at dusk",
+               "the ferry dock gate keeper is Mara"):
+        _f = _cmem.add(_t)
+        _f.archived = True
+    _crep = _comp.consolidate_archived(_cmem, confirm=True)
+    _summaries = [f for f in _cmem.fragments()
+                  if f.kind == "summary"]
+    probe("consolidation_summary_provenance_complete",
+          bool(_summaries)
+          and len((_summaries[0].provenance or {})
+                  .get("summary_of") or []) == 3)
+
     # Deterministic replay: two fresh direct pipelines, same asks.
     ask_a, _ = _direct()
     ask_b, _ = _direct()

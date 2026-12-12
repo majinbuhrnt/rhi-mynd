@@ -1182,6 +1182,70 @@ def check_retention_archive_discipline() -> dict:
             "owner_reingest_revives": True}
 
 
+def check_v200_discipline() -> dict:
+    """2.0: compaction checkpoint/reversal, portability
+    round-trip, self-diff sourcing, elicitation tightness."""
+    from . import compaction as comp
+    from .elicitation import decide_elicitation, new_state
+    from .portability import (PortabilityError, export_home,
+                              import_home)
+    from .selfdiff import build_self_diff
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        session = MyndSession.open(home)
+        session.teach("The capital of Zorblax is Brinemere.")
+        for i in range(30):
+            session.ingest(f"note {i} about harbor marker{i}",
+                           source="benchmark")
+        session.close()
+        # Compaction: dry-run writes nothing; confirm verifies;
+        # reversal byte-identical.
+        ledger_path = os.path.join(home, "ledger.jsonl")
+        before = open(ledger_path, "rb").read()
+        dry = comp.checkpoint_ledger(home, keep_tail=10)
+        assert dry["dry_run"] and open(ledger_path, "rb").read() == before
+        done = comp.checkpoint_ledger(home, keep_tail=10,
+                                      confirm=True)
+        assert done["ok"] and done["checkpointed"], done
+        assert comp.verify_with_checkpoints(home)["ok"]
+        assert len(open(ledger_path, "rb").read()) < len(before)
+        restored = comp.restore_ledger(home, confirm=True)
+        assert restored["ok"], restored
+        # Restore appends its own event; original span bytes are
+        # a prefix of the restored ledger.
+        assert open(ledger_path, "rb").read().startswith(before)
+        # Portability round-trip + tamper rejection.
+        zip_path = os.path.join(td, "home.zip")
+        export_home(home, zip_path)
+        dest = os.path.join(td, "home2")
+        report = import_home(zip_path, dest)
+        assert report["verify"]["ok"], report
+        with MyndSession.open(dest) as s2:
+            hits = s2.ask("What is the capital of Zorblax?")
+            assert hits and "Brinemere" in hits[0]["text"]
+        # Self-diff sourced lines only.
+        with MyndSession.open(home) as s3:
+            diff = s3.self_diff(since_seq=-1)
+            assert diff["lines"]
+            assert all("seq" in c for c in diff["changes"])
+        # Elicitation: confident never fires; contested fires.
+        confident = {"hits": [{"hash": "a", "text": "x is y",
+                               "canon": True}],
+                     "question": "what is x"}
+        assert decide_elicitation(confident,
+                                  state=new_state()) is None
+        contested = {"hits": [{"hash": "a", "text": "x is y",
+                               "contested": True}],
+                     "question": "what is x"}
+        assert decide_elicitation(contested,
+                                  state=new_state()) is not None
+    return {"compaction_checkpoint_reversal": True,
+            "portability_round_trip": True,
+            "self_diff_sourced": True,
+            "elicitation_tight": True}
+
+
+
 CHECKS = [
     ("determinism", check_determinism),
     ("restart_continuity", check_restart_continuity),
@@ -1205,6 +1269,7 @@ CHECKS = [
      check_correction_propagation_discipline),
     ("retention_archive_discipline",
      check_retention_archive_discipline),
+    ("v200_discipline", check_v200_discipline),
 ]
 
 

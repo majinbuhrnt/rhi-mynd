@@ -1,0 +1,24 @@
+{
+ "bars": {
+  "compaction": "Checkpoint: ledger verify passes with checkpoints, reversal restores byte-identical ledger, hot ledger smaller after checkpoint, dry-run writes nothing, corrupt cold span fails verify. Consolidation: summary provenance lists 100% of source hashes, sources remain reachable archived, clusters below min untouched. Tiering: canon/corrected/owner-standing never in compact-first tier. Recall post-compaction unchanged on probe facts. Compresses, never silently erases: zero fragment deletions, every compaction ledgered.",
+  "docs_currency": "Parked audit arm-1 mediums fixed: register pypi/zenodo availability text current; superseded 8/20 retention no longer present-tense; README stale lines (test count, conformance checks, ACT-R/budget language) current; FACE.md budget/ACT-R current + PRE-TRIAL marker; USER_GUIDE no longer frozen at v1.6.0; framework design-draft sentences reconciled with measured header. Registers byte-identical.",
+  "elicitation": "Fires only on genuine uncertainty (low margin / low confidence / contested leader / open unknown); confident clear answer never fires. Rate-limited (max 3/session default), dedupe by key, dismissible and dismissal suppresses. Answer visibly learned: taught through owner path, ledgered elicitation_answered, shown in face. Existing open-unknown elicitation behavior preserved.",
+  "face_upgrade": "Conversation-first page: digest hero (since-we-last-spoke) above chat, chat primary column, secondary panels collapsed one tap away (details), warm dark aesthetic + real typography, learning moments + elicitation card + self-diff panel rendered from API data. Auth semantics identical: existing face auth tests pass unchanged (token per start, ?token= root exchange only, POST header/cookie, LAN URLs, face_denied ledgering, Host allowlist). Grounded voicing unchanged. Page self-contained, no external assets.",
+  "no_regression": "Corpus v2 headline stands by construction or rerun (Hit@1 0.9770, lure 0.000); paraphrase false-rejection <= 0.05; retention 20/20; correction propagation 20/20; full suite green; conformance + QA extended firing/non-firing per new rule. PRE-TRIAL unchanged; RCAP/15D untouched; no scores/labels.",
+  "portability": "One-command export/import round-trip: answers identical pre/post, ledger verify ok in imported home, manifest hashes verified before any write, tampered archive rejected with nothing written, path traversal rejected, non-empty dest refused without force, lock file excluded.",
+  "self_diff": "Plain-words lines derived only from actual ledger events (each structured change seq-sourced); empty span says so plainly; no invented narrative. Face panel renders API payload."
+ },
+ "pre_registered": "2026-12-12, before building (bars written first, results appended after)",
+ "results": {
+  "face_upgrade": "pass: digest hero/self-diff/elicitation markers + endpoints tested; auth suite unchanged green (tests/test_face.py 41 tests)",
+  "compaction": "pass: scripts/compaction_eval.py bar_pass true (verify, byte-identical reversal, hot 242476->4243, home 533630->336455, recall unchanged, provenance complete)",
+  "self_diff": "pass: seq-sourced lines, empty-span honesty (tests/test_selfdiff_elicitation.py, QA probe)",
+  "elicitation": "pass: confident never fires, contested fires, cap/dedupe/dismiss (tests + QA probes)",
+  "portability": "pass: scripts/portability_eval.py bar_pass true (round-trip answers identical, tamper rejected)",
+  "no_regression": "1047 tests OK; conformance 21/21; QA 35/35; paraphrase bar pass; correction 20/20; retrieval code untouched (corpus Hit@1 0.9770/lure 0 by construction); retention tests green",
+  "judged": "2026-12-12"
+ },
+ "schema": "rhi-mynd/v200@1",
+ "scope": "B approved 2026-12-12: face upgrade + compaction + self-diff in face + elicitation + portability proof. Sequence: build 2.0 whole -> full audit -> B Windows live test. No release until audit.",
+ "version_target": "2.0.0"
+}
