@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.11.0 — 2026-12-12
+
+- Integrity is not restriction (pre-2.0 item 2; OMNIS value
+  sieve take #1, 2026-12-08): register principle plus a
+  paraphrase-acceptance probe class. Truth gates must reject
+  false gists without rejecting true claims said differently;
+  gate tightenings now report false-rejection beside
+  false-acceptance. Measured at v1.10.0 before building:
+  false-rejection already negligible, so no retrieval code
+  changed. Pre-registered bar (20 scenarios, default
+  hash-embedder config): Arm A false-rejection top1 0.017
+  (59/60 paraphrases accepted; sole miss a heavy-synonym
+  query with near-zero token overlap), true in top5 0.983;
+  Arm B false-acceptance lure top1 0.000 (0/20). Bar passed.
+  Evidence: evidence/paraphrase_acceptance_v1110.json;
+  eval: scripts/paraphrase_acceptance_eval.py.
+
 ## 1.10.0 — 2026-12-12
 
 - Correction propagation to dependents (pre-2.0 item 1; OMNIS

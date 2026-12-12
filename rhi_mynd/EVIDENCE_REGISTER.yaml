@@ -144,7 +144,15 @@ claims:
     verified: 2026-12-12
     verified_by: offline_replay
     boundary: "Probe scenarios are constructed (20 subjects, explicit/corroboration edges); dependency discovery covers recorded edges plus loop-echo containment, not arbitrary semantic derivation — a dependent with no recorded edge and no textual containment is not found. Corpus v2 ranking unchanged by construction (penalty/gate fire only on flagged fragments, absent from the corpus). PRE-TRIAL unchanged; no 15D scores or labels minted."
-    next_step: "Integrity != restriction paraphrase-acceptance tests (pre-2.0 item 2); real-home dependency audit when B supplies a home."
+    next_step: "Real-home dependency audit when B supplies a home."
+  - id: integrity_not_restriction
+    claim: "Epistemic integrity is not epistemic restriction (v1.11.0, pre-2.0 item 2): truth gates reject false gists without rejecting true claims said differently, and gate tightenings report false-rejection beside false-acceptance. Paraphrase-acceptance probe class (20 scenarios, default hash-embedder config): Arm A false-rejection top1 0.017 (59/60 accepted under synonym/number-word/reordered paraphrases; sole miss a heavy-synonym query with near-zero token overlap returning no hits), true in top5 0.983; Arm B false-acceptance lure top1 0.000 (0/20). Pre-registered bar (false-rejection <= 0.05, top5 >= 0.95, lure == 0) passed with no retrieval code change; false-rejection was already negligible when measured at v1.10.0 before building."
+    status: demonstrated
+    artifact: "evidence/paraphrase_acceptance_v1110.json"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "Template scenarios with hand-written paraphrases, small fresh homes, default config without dense organ. Measures admission+ranking acceptance, not semantic understanding; heavy-synonym paraphrases with near-zero token overlap can still miss admission. PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "Retention/consolidation pass (pre-2.0 item 3); re-run both rates after any future gate tightening."
   - id: rcap_pilot_reliability
     claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
     status: planned

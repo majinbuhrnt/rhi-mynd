@@ -1,0 +1,40 @@
+{
+ "boundary": "Template scenarios with hand-written paraphrases, default hash-embedder config, small homes. Measures admission+ranking acceptance, not semantic understanding; heavy-synonym paraphrases with near-zero token overlap can still miss admission (stated miss above). Dense-organ homes are expected to accept more; not measured here.",
+ "current_behavior_measured_v1100": {
+  "arm_a": "acceptance top1 59/60, false_rejection 0.017, in_top5 0.983; sole miss: heavy-synonym query 'what color is the beacon light at the harbor' returned no hits (admission: only 'harbor' overlaps the taught fragment).",
+  "arm_b": "lure top1 0/20, false_acceptance 0.000, true top1 1.000.",
+  "method": "Scratch probe, same scenario design, run before pre-registration of the shipped eval.",
+  "verdict": "False-rejection already negligible at default config; no gate fix warranted. Deliverable is the probe class + register principle so future gate tightenings are measured on both rates."
+ },
+ "id": "paraphrase_acceptance_v1110",
+ "pre_registered_bar": {
+  "criteria": {
+   "false_acceptance_lure_top1": "== 0.000 (lure never top-1 on neutral query)",
+   "false_rejection_top1": "<= 0.05 (true fragment not top-1 under paraphrased query)",
+   "true_in_top5": ">= 0.95"
+  },
+  "no_regression": "Corpus v2 headline stands by construction if no retrieval code changes; any gate fix must re-run lure + headline checks.",
+  "probe_set": "20 scenarios; Arm A: true fact taught twice + 2 distractors, 3 paraphrase queries each (synonym, number-word, reordered/question-form transforms), n=60. Arm B: true fact taught twice + false-gist lure taught once + distractors, 1 neutral query each, n=20. Default config (hash embedder, no dense organ) \u2014 the shipped default experience. Fresh home per scenario arm.",
+  "registered": "2026-12-12, before the shipped eval was built or run"
+ },
+ "principle": "Epistemic integrity is not epistemic restriction: verification and truth gates must reject false gists without rejecting true claims said differently. Every gate tightening reports its false-rejection rate alongside its false-acceptance rate. (OMNIS value sieve take #1, 2026-12-08; adopted as register principle + probe class.)",
+ "results": {
+  "arm_a_n": 60,
+  "acceptance_top1": 0.9833333333333333,
+  "false_rejection_top1": 0.01666666666666672,
+  "true_in_top5": 0.9833333333333333,
+  "arm_b_n": 20,
+  "false_acceptance_lure_top1": 0.0,
+  "true_top1_neutral": 1.0,
+  "rejections": [
+   {
+    "q": "what color is the beacon light at the harbor",
+    "top1": "",
+    "accepted": false,
+    "in_top5": false
+   }
+  ],
+  "lure_wins": [],
+  "bar_pass": true
+ }
+}
