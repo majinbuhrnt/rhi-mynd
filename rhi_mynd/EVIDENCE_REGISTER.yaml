@@ -98,12 +98,12 @@ claims:
     boundary: "Availability verified per release via PyPI metadata (wheel not installed/run by the agent — execution-risk two-block rule; local-checkout receipts labeled as such). Claim is package availability and version presence, not freshness of every paragraph in the rendered long description (immutable per-release lag)."
     next_step: null
   - id: zenodo_availability
-    claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v2.0.0: 10.5281/zenodo.25131852)."
+    claim: "RHI Mynd releases are archived on Zenodo under concept DOI 10.5281/zenodo.24762731; the current version DOI is updated at each publish (v2.0.1: 10.5281/zenodo.25132364)."
     status: demonstrated
-    artifact: "doi:10.5281/zenodo.25131852"
+    artifact: "doi:10.5281/zenodo.25132364"
     verified: 2026-12-12
     verified_by: live_retest
-    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Version DOI updated at each publish (latest archived v2.0.0: 10.5281/zenodo.25131852)."
+    boundary: "Archival availability only. A Zenodo record preserves the release artifact and metadata; it does not validate the software claims in this register. Version DOI updated at each publish (latest archived v2.0.1: 10.5281/zenodo.25132364)."
     next_step: null
   - id: hybrid_retrieval_phase1
     claim: "Hybrid retrieval phase 1 (v1.7.0) passed its pre-registered held-out bar on frozen corpus v2: Hit@1 0.6148 vs TF-IDF 0.5255 (+0.0893, bar +0.03), false-gist lure top1 0.000 (bar <= 0.10), exact Hit@1 1.000; dense/SR/rerank weights forced 0."
