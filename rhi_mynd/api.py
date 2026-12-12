@@ -42,7 +42,7 @@ Design rules (framework sections 6-7, unchanged by this API):
 - Every state change is ledgered. Ingest runs the normal pulse
   cycle; ask() ledgers a `host_query` event (same shape as the
   pulse cycle's `retrieval` events) and never mutates memory.
-- The brain never scores itself. trio_packet() returns RCAP
+- The brain never scores itself. trio_packet() returns The Sitting
   elicitation evidence with reviewer slots blank; no 15D scores,
   no labels, no invented answers.
 - Deterministic core: same inputs + same seed -> same run. Hosts
@@ -1846,7 +1846,7 @@ class MyndSession:
     # -- evidence ------------------------------------------------------------------
 
     def trio_packet(self) -> dict:
-        """Build the RCAP elicitation packet for this home.
+        """Build The Sitting elicitation packet for this home.
 
         Current state is saved first so the packet covers everything
         ingested so far; packet construction itself is read-only

@@ -307,7 +307,7 @@ EOF
   it is never quietly edited away.
 - PRE-TRIAL scope: these attacks target the record/gate/rebirth
   claims above. They do not test 15D scoring (gated, no scores
-  ship) or RCAP reliability (pilot not yet run) — those claims
+  ship) or The Sitting (formerly RCAP) reliability (pilot not yet run) — those claims
   are not made, so they cannot be broken here.
 
 ## Ground rules

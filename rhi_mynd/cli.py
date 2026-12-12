@@ -18,7 +18,8 @@ S1 after S2/S3). Plain stdlib CLI, no dependencies, works offline.
     rhi status              current state + 9D metrics
     rhi verify              ledger + savepoint integrity
     rhi export <file>       export canons/status/metrics (.md or .json)
-    rhi trio rcap-export    export RCAP evidence packet JSON
+    rhi trio sitting-export export The Sitting evidence packet JSON
+                            (alias: rcap-export)
     rhi trio 15d-map        build gated 15D evidence map JSON
     rhi savepoint create    named decision-point savepoint (C11)
     rhi savepoint list      list named savepoints
@@ -316,12 +317,14 @@ def main(argv: list[str] | None = None) -> int:
     p_fetch_url.add_argument("url")
     sub.add_parser("outbox", help="list S4 outbox files")
     sub.add_parser("world", help="show S4 world policy (inbox/outbox/http)")
-    p_trio = sub.add_parser("trio", help="trio evidence bridge (RCAP packet / 15D evidence map)")
+    p_trio = sub.add_parser("trio", help="trio evidence bridge (The Sitting packet / 15D evidence map)")
     trio_sub = p_trio.add_subparsers(dest="trio_command", required=True)
-    p_rcap = trio_sub.add_parser("rcap-export", help="export RCAP elicitation packet JSON")
+    p_rcap = trio_sub.add_parser(
+        "sitting-export", aliases=["rcap-export"],
+        help="export The Sitting elicitation packet JSON (alias: rcap-export)")
     p_rcap.add_argument("--out", default="rcap-packet.json", help="output JSON path")
     p_15d = trio_sub.add_parser("15d-map", help="build gated 15D evidence map JSON")
-    p_15d.add_argument("--packet", default="rcap-packet.json", help="RCAP packet JSON path")
+    p_15d.add_argument("--packet", default="rcap-packet.json", help="The Sitting packet JSON path")
     p_15d.add_argument("--out", default="15d-evidence-map.json", help="output JSON path")
     p_sp = sub.add_parser("savepoint", help="C11 save-point store (named checkpoints + audit)")
     sp_sub = p_sp.add_subparsers(dest="savepoint_command", required=True)
@@ -1599,15 +1602,15 @@ def _dispatch(args) -> int:
         return 0 if audit["ok"] else 1
 
     if args.command == "trio":
-        if args.trio_command == "rcap-export":
+        if args.trio_command in ("sitting-export", "rcap-export"):
             packet = build_rcap_packet(args.home)
             write_json(args.out, packet)
             head = packet["source"]["ledger_head"]
             summary = packet["evidence_summary"]
-            print(f"RCAP packet written to {args.out}")
+            print(f"The Sitting packet written to {args.out}")
             print(f"Ledger head: seq {head['seq']} hash {head['hash'][:16]}...")
             print(f"Ledger entries (evidence count): {summary['ledger_entries_evidence_count']}")
-            print("Reviewer slots are blank; no RCAP answers were invented.")
+            print("Reviewer slots are blank; no The Sitting answers were invented.")
             if not packet["source"]["ledger_integrity"]["ok"]:
                 print("Warning: ledger integrity check failed; packet records that status.")
                 return 1

@@ -56,7 +56,7 @@ real method traffic exists. Search quality rides the injected
 ``search_fn`` (catalog/web in a host); the deterministic core
 owns lookup, sanitization, counting, gating, and receipts, and
 never fetches on its own. Method promotion is internal
-procedure canon, not a 15D/RCAP label; the brain still never
+procedure canon, not a 15D/The Sitting label; the brain still never
 scores itself. Stdlib only, deterministic given ledger + inputs.
 """
 

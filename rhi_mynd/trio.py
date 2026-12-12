@@ -1,21 +1,21 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Trio evidence bridge — RHI Mynd record -> RCAP packet -> 15D evidence map.
+"""Trio evidence bridge — RHI Mynd record -> The Sitting packet -> 15D evidence map.
 
-Architecture (B, 2026-12-02): RHI Mynd produces the record, RCAP elicits
+Architecture (B, 2026-12-02): RHI Mynd produces the record, The Sitting elicits
 it, 15D reads/scores it. The brain never scores itself.
 
 This module is the evidence bridge only. It reads a RhiMynd store/home
 without opening a new brain session, summarizes the provenance ledger,
-exports an RCAP elicitation packet with evidence pointers and blank
+exports The Sitting elicitation packet with evidence pointers and blank
 reviewer slots, and builds a 15D evidence map from that packet.
 
 Hard gates:
 - No 15D composite score is computed.
 - No numeric 15D dimension scores are computed.
 - No labels are minted.
-- RCAP answers are never invented; reviewer fields stay null.
+- The Sitting answers are never invented; reviewer fields stay null.
 - Counts in the output are evidence counts only, never scores.
 """
 
@@ -390,7 +390,7 @@ def build_rcap_packet(home: str | None = None, evidence: dict | None = None) -> 
                 ),
                 "reviewer_assigns": ["rcap_question_ids", "rcap_construct_ids"],
             },
-            "note": "This packet exposes ledger evidence and reviewer slots. It does not answer RCAP questions.",
+            "note": "This packet exposes ledger evidence and reviewer slots. It does not answer The Sitting questions.",
         },
         "gates": {
             "brain_scores_itself": False,
@@ -578,7 +578,7 @@ def _dimension_found(name: str, rule: dict, groups: dict, packet: dict, total: i
 
 def build_15d_evidence_map(packet: dict) -> dict:
     if packet.get("packet_type") != "rcap_elicitation_packet":
-        raise TrioError("15D map needs an RCAP elicitation packet JSON from `mynd trio rcap-export`.")
+        raise TrioError("15D map needs The Sitting elicitation packet JSON from `mynd trio rcap-export`.")
     groups = packet.get("evidence_groups") or {}
     dimensions = []
     with_evidence = 0
@@ -655,9 +655,9 @@ def load_packet(path: str) -> dict:
         with open(path, "r", encoding="utf-8") as fh:
             packet = json.load(fh)
     except FileNotFoundError:
-        raise TrioError(f"RCAP packet not found: {path}. Run `mynd trio rcap-export` first.")
+        raise TrioError(f"The Sitting packet not found: {path}. Run `mynd trio rcap-export` first.")
     except json.JSONDecodeError as exc:
-        raise TrioError(f"RCAP packet is not valid JSON: {path} ({exc})")
+        raise TrioError(f"The Sitting packet is not valid JSON: {path} ({exc})")
     if not isinstance(packet, dict):
-        raise TrioError(f"RCAP packet must be a JSON object: {path}")
+        raise TrioError(f"The Sitting packet must be a JSON object: {path}")
     return packet

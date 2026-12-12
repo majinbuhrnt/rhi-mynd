@@ -1,11 +1,11 @@
-# Trio roadmap — RHI Mynd, RCAP, 15D
+# Trio roadmap — RHI Mynd, The Sitting (formerly RCAP), 15D
 
 The trio is:
 
 - **RHI Mynd** — produces the record (this repo). Current release
   v0.8.2; DOI 10.5281/zenodo.24770240 (v0.8.1: 10.5281/zenodo.24769357; v0.8.0: 10.5281/zenodo.24768741; all versions:
   10.5281/zenodo.24762731); PyPI `rhi-mynd`.
-- **RCAP** — elicits the record. RCAP300 record: DOI
+- **The Sitting** — elicits the record. RCAP300 record: DOI
   10.5281/zenodo.24315494.
 - **15D** — scores the record. 15D v3 record: DOI
   10.5281/zenodo.24496719.
@@ -17,13 +17,13 @@ The trio is:
 - Trio source folders in-repo: `rcap/` (RCAP300 PDF, questions,
   registry/spec, fix-package drafts) and `15d/` (v3 paper +
   scoring sheet, checksummed).
-- Evidence bridge: RCAP packet export + gated 15D evidence map
-  (`mynd trio rcap-export`, `mynd trio 15d-map`); mapping rulings
+- Evidence bridge: The Sitting packet export + gated 15D evidence map
+  (`mynd trio sitting-export`, alias `rcap-export`; `mynd trio 15d-map`); mapping rulings
   recorded (lens-level slots, conservative thresholds).
 - C11 save-point store + C12 conformance suite (v0.6.0).
 - Public ledgers: three 1,201-pulse runs with falsifiable claims
   (`evidence/public-ledgers/`).
-- RCAP grades resolved (D20 = 40, D21 P1 hit / P2 miss / P3 open);
+- The Sitting grades resolved (D20 = 40, D21 P1 hit / P2 miss / P3 open);
   D13 rater packet + ledger-excerpt pilot protocol prepared.
 - Time-averaged 9D + 9D→15D operational mapping.
 - Guided first run (`mynd start` / `mynd explain`), embedding API
@@ -44,7 +44,7 @@ The trio is:
 
 - **Human validation (B's side):** D13 second rater, pilot rater,
   RCAP-164 blind grade. These gate every validity claim.
-- RCAP pilot run once raters are named; publish kappa + disagreements.
+- The Sitting pilot run once raters are named; publish kappa + disagreements.
 - 15D dimension formulas computed from mapped 9D inputs and checked
   against calibration baselines — scoring gate stays closed until
   B lifts it.
@@ -57,6 +57,6 @@ The trio is:
 - The brain never scores itself.
 - No 15D composite ships until the scoring gate is lifted by B.
 - 15D weights remain uncalibrated priors until calibration data exists.
-- RCAP elicitation and 15D scoring must read from records with
+- The Sitting elicitation and 15D scoring must read from records with
   evidence, not from vibes or self-report alone.
 - PRE-TRIAL until human validation lands.

@@ -24,7 +24,7 @@ That's it: no account, no API key, no internet needed. State lives in
 `~/.rhi-mynd` on your machine. Full guide: [USER_GUIDE.md](USER_GUIDE.md);
 benchmarks: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
-The brain of the trio. **RHI Mynd produces the record, RCAP elicits it,
+The brain of the trio. **RHI Mynd produces the record, The Sitting (formerly RCAP) elicits it,
 15D scores it** (B's architecture, restated 2026-12-02). Stage D makes
 the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
@@ -417,10 +417,10 @@ Logs, ledgers, save points, and calibration reports land in `runs/`.
 
 ## The trio seams
 
-- **RHI Mynd -> RCAP:** the ledger is the elicitable record — every
+- **RHI Mynd -> The Sitting:** the ledger is the elicitable record — every
   input, retrieval, goal, emission, gate decision, collapse, rebirth,
-  and canon, hash-chained. An RCAP sitting reads evidence, not
-  self-report. `mynd trio rcap-export` writes the evidence packet with
+  and canon, hash-chained. The Sitting reads evidence, not
+  self-report. `mynd trio sitting-export` (alias `rcap-export`) writes the evidence packet with
   ledger pointers and blank reviewer slots.
 - **RHI Mynd -> 15D:** OCT Stability reads OCT-1 history; Rebirth Rate
   and Memory Efficiency have ledger sources; ACT-R activation and

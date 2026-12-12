@@ -165,7 +165,7 @@ If you installed the command, replace `python -m rhi_mynd` with `rhi`.
 | `mynd verify` | Check the ledger and savepoint for tampering or damage. |
 | `mynd export brain.md` | Export canons, status, and metrics to a file. |
 | `mynd export brain.md --outbox` | Export through the outbox gate. |
-| `mynd trio rcap-export --out rcap-packet.json` | Export an RCAP evidence packet: ledger evidence pointers plus blank reviewer slots. |
+| `mynd trio sitting-export --out rcap-packet.json` (alias `rcap-export`) | Export The Sitting (formerly RCAP) evidence packet: ledger evidence pointers plus blank reviewer slots. |
 | `mynd trio 15d-map --packet rcap-packet.json --out 15d-evidence-map.json` | Build a gated 15D evidence map. No scores are computed. |
 | `mynd savepoint create <name> --reason "..."` | Save a named checkpoint at a decision point. |
 | `mynd savepoint list` | List named checkpoints. |
@@ -305,11 +305,11 @@ After you have ingested some notes, you can export the record for
 review:
 
 ```text
-mynd trio rcap-export --out rcap-packet.json
+mynd trio sitting-export --out rcap-packet.json  # alias: rcap-export
 mynd trio 15d-map --packet rcap-packet.json --out 15d-evidence-map.json
 ```
 
-The RCAP packet points back to real ledger entries and leaves reviewer
+The Sitting packet points back to real ledger entries and leaves reviewer
 answers blank. The 15D map shows which dimensions have ledger evidence
 and which do not. It does not compute a 15D score: the composite stays
 `null` while the scoring gate is closed. Counts in these files are

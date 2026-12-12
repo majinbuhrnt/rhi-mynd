@@ -1,9 +1,9 @@
 """Trio evidence bridge demo.
 
 Builds a small RHI Mynd home from examples/sample_notes.txt, exports an
-RCAP elicitation packet, then builds the gated 15D evidence map. The demo
+The Sitting (formerly RCAP) elicitation packet, then builds the gated 15D evidence map. The demo
 prints evidence counts only; it computes no 15D scores and invents no
-RCAP answers.
+The Sitting answers.
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ def main() -> int:
           f"hash {packet['source']['ledger_head']['hash'][:16]}...")
     print(f"Canons (evidence count): {summary['canon_evidence_count']}")
     print(f"Rebirths (evidence count): {summary['oct_history']['rebirth_evidence_count']}")
-    print(f"RCAP packet: {PACKET}")
+    print(f"The Sitting packet: {PACKET}")
     print(f"15D evidence map: {EVIDENCE_MAP}")
     print("Dimensions with evidence (evidence count only): "
           f"{coverage['dimensions_with_evidence_count']}/{coverage['dimensions_total']}")

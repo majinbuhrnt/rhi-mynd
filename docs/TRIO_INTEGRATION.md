@@ -1,11 +1,11 @@
-# Trio integration — RHI Mynd, RCAP, 15D
+# Trio integration — RHI Mynd, The Sitting (formerly RCAP), 15D
 
 The trio has one job split three ways:
 
 - **RHI Mynd produces the record.** It runs locally, keeps symbolic
   memory, and writes a hash-chained ledger of inputs, retrievals,
   goals, emissions, gate decisions, collapses, rebirths, and canons.
-- **RCAP elicits the record.** RCAP300 is the assessment instrument:
+- **The Sitting elicits the record.** RCAP300 is the assessment instrument:
   questions and examination lenses that draw out evidence a reviewer
   can inspect instead of trusting a self-description.
 - **15D scores the record.** 15D v3 is the fifteen-dimension frame for
@@ -46,13 +46,13 @@ brain until the gates below are lifted by B.
   evidence/hybrid_retrieval_phase4_v190.json).
   Synthetic corpus proves mechanisms, not external validity.
   Trio split unchanged: Mynd produces the record (now with
-  channel-provenance retrieval traces in the ledger), RCAP
+  channel-provenance retrieval traces in the ledger), The Sitting
   elicits it, 15D scores it. No 15D scores or labels are minted
-  by this release; RCAP constructs and the rater protocol are
+  by this release; The Sitting constructs and the rater protocol are
   unchanged. PRE-TRIAL stands.
 
 - RHI Mynd v0.5.0: GitHub tag `v0.5.0` in this repo. The v0.5.0 tag
-  and zip are the brain package; RCAP and 15D source folders were added
+  and zip are the brain package; The Sitting and 15D source folders were added
   to `main` after that tag.
 - RHI Mynd v0.8.2 (provisional canons, measured negative result): DOI 10.5281/zenodo.24770240 (v0.8.1: 10.5281/zenodo.24769357; v0.8.0: 10.5281/zenodo.24768741; all versions:
   10.5281/zenodo.24762731; v0.7.0: 10.5281/zenodo.24767268;
@@ -64,7 +64,7 @@ brain until the gates below are lifted by B.
 
 ## The brain's organs (v0.7.0–v0.8.0 builds)
 
-The trio split is unchanged — Mynd produces, RCAP elicits, 15D
+The trio split is unchanged — Mynd produces, The Sitting elicits, 15D
 scores — but the brain now has organs for reaching hosts and the
 world without breaking the split:
 
@@ -83,7 +83,7 @@ world without breaking the split:
   canon review, rule refinement, fragment archiving, staleness
   decay for web-derived canons, and (v1.3) sleep-time canon
   re-verification against the catalog — contradicted canons
-  are flagged contested in the ledger, so RCAP elicitation
+  are flagged contested in the ledger, so The Sitting elicitation
   sees the contest as part of the record.
 - **Research organ** (`rhi_mynd/research.py`, v0.8.0):
   impasse-driven learning from the net under the gate —
@@ -91,7 +91,7 @@ world without breaking the split:
   with provenance and earn canonization only through
   corroboration or owner ratification. The record grows; the
   trio split does not move: learned claims are evidence in the
-  ledger, elicitable by RCAP like everything else.
+  ledger, elicitable by The Sitting like everything else.
 - **Reasoning loop** (`rhi_mynd/reason.py`, v0.8.0): grounded
   propose → gate → act → verify → learn episodes. Verification
   outcomes are ledgered evidence, not self-scores.
@@ -114,7 +114,7 @@ through `mynd trio 15d-map` with `composite_score: null`.
 - 15D weights remain uncalibrated priors until calibration data exists.
 - RCAP300 fix-package files in `rcap/drafts/` are drafts. They are not
   a validated instrument release.
-- RCAP elicitation and 15D scoring must read from records with
+- The Sitting elicitation and 15D scoring must read from records with
   evidence, not from self-report alone.
 - 9D metrics computed by RHI Mynd are ancestor candidate operational
   inputs (B, 2026-12-02: 9D preceded and evolved into 15D), not 15D
@@ -129,11 +129,11 @@ evidence does not append a session event to the record being exported.
 Commands:
 
 ```text
-mynd trio rcap-export --out rcap-packet.json
+mynd trio sitting-export --out rcap-packet.json  # alias: rcap-export
 mynd trio 15d-map --packet rcap-packet.json --out 15d-evidence-map.json
 ```
 
-What the RCAP packet contains:
+What The Sitting packet contains:
 
 - Source ledger head, savepoint head, and ledger integrity status.
 - Evidence summary: event counts by type, canon entries, OCT history,
@@ -141,7 +141,7 @@ What the RCAP packet contains:
   pattern evidence counts from the savepoint memory.
 - Evidence groups with pointers into real ledger entries (`seq` +
   `hash` + event + summary).
-- Four RCAP lens sections — IN, BETWEEN, DOWN, THROUGH — with prompts
+- Four The Sitting lens sections — IN, BETWEEN, DOWN, THROUGH — with prompts
   tied to evidence pointers and reviewer fields left blank/null.
 - Question mapping status: lens slots are not auto-mapped to exact
   RCAP300 question or construct IDs. B delegated this call on
@@ -168,7 +168,7 @@ Limits:
 
 - Counts are evidence counts only. They are not scores, grades, or
   validation.
-- RCAP answers are not invented. Reviewer slots stay blank until a
+- The Sitting answers are not invented. Reviewer slots stay blank until a
   reviewer fills them.
 - Dimensions are mapped only where the ledger has a direct source.
   Multimodal Integration stays `no_evidence` for the current text/file/

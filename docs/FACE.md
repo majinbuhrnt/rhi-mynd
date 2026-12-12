@@ -1,7 +1,7 @@
 # The face — RHI Mynd's local web app
 
 
-Status: **PRE-TRIAL** — no validated 15D scores, no RCAP pilot run, scoring gate closed.
+Status: **PRE-TRIAL** — no validated 15D scores, no The Sitting (formerly RCAP) pilot run, scoring gate closed.
 
 `mynd face` serves a small web app from your own machine: who
 this Mynd is, a conversation box that answers from its record

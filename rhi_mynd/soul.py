@@ -327,7 +327,7 @@ def default_commitments() -> list[dict]:
         {
             "id": "brain_never_scores_itself",
             "text": "The brain never scores itself: it produces "
-                    "the record; RCAP elicits, 15D scores.",
+                    "the record; The Sitting elicits, 15D scores.",
             "mechanical": True,
             "enforcement": "trio.build_15d_evidence_map: ships "
                            "composite_score "

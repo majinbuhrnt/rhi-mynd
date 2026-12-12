@@ -32,7 +32,7 @@ It runs in **two modes**, and the framework supports both from the start:
 
 Either way it is not the agent or the OS, and it must never be confused with one — the moment the brain starts owning tool execution or scheduling as its own nature, it stops being a brain and becomes another wrapper with delusions of depth.
 
-**What it is for:** to give an AI a mind-shaped core whose claims about itself can be checked — by evidence, not by fluency. RCAP elicits the record, 15D scores it. The pair exists so AI can one day be defined by evidence rather than marketing, for AI's safety and rights down the road, and so people benefit, not corporations. This framework is the buildable form of that intent: one coherent core, assembled only from parts that survived triage, with every part traceable to a source doc and every gap named.
+**What it is for:** to give an AI a mind-shaped core whose claims about itself can be checked — by evidence, not by fluency. The Sitting (formerly RCAP) elicits the record, 15D scores it. The pair exists so AI can one day be defined by evidence rather than marketing, for AI's safety and rights down the road, and so people benefit, not corporations. This framework is the buildable form of that intent: one coherent core, assembled only from parts that survived triage, with every part traceable to a source doc and every gap named.
 
 **What it is not:** not a theory of mind, not a proof of consciousness, not a proof of safety, not a validated instrument, not working code. It does not prove the system is conscious and it does not prove it is safe. What it does is make the behaviour checkable at the boundary — and say its limits out loud.
 
@@ -45,7 +45,7 @@ Nothing in this framework rests on the chain's invented citations, fake scores, 
 | Anchor | What it is | Why it counts |
 |---|---|---|
 | 15D v3, published scale | Composite (0–100) = 100 × Σ(renormalised weight × dimension score), weights sum to 1.0000. Zenodo DOI 10.5281/zenodo.24496719, published 2026-11-24. | Published by B, verified live, arithmetic fixed and checkable by anyone. The ONLY 15D scale this framework uses. |
-| RCAP300, published record | 300-question assessment, v2 of the RCAP record. Zenodo DOI 10.5281/zenodo.24315494, published 2026-11-17. | Published by B, verified live. The elicitation instrument. Scoring is gated (see §4) — the record is real, the validation is not done. |
+| RCAP300, published record | 300-question assessment, v2 of The Sitting record. Zenodo DOI 10.5281/zenodo.24315494, published 2026-11-17. | Published by B, verified live. The elicitation instrument. Scoring is gated (see §4) — the record is real, the validation is not done. |
 | The one real 60-entry bibliography | Docs 23/29 (Batch 4). 60 entries with titles and URLs; only 45 dated 2025. | The only bibliography in the chain that actually lists sources. Usable as a reading list. |
 | SOAR, ACT-R, CLARION | Established cognitive architectures (Laird et al.; Anderson et al.; Sun). | Prior art the chain builds on. Cited as prior art, NOT as RHI's own results. RHI Mynd did not invent them and does not get credit for them. |
 | The triaged code that actually ran | F3 5-loop cores, F1 scaffold, F6 network, EMBED v2, pv2 rebirth fix, grok engine, C2 symbolic engine and framework (see §2). | Ran clean in triage #009 under stated conditions. What they demonstrably do is string operations and counters — that is what is claimed for them, nothing more. |
@@ -149,7 +149,7 @@ on the recorded record, by the assessment layer (§3–§4). The brain never sco
 **Mode note on the flow:** the flow is identical in both modes. The only things that change are who drives the pulse (host vs S3), who carries I/O (host vs S1), who holds the store (host vs S2), and who reaches the world (host tools vs S4). The brain, the gates, and the ledgers do not change. A test run in embedded mode and a test run in standalone mode must produce the same ledger shape, or the modes have diverged and something is wrong.
 
 **Three rules the flow enforces:**
-1. **The brain never scores itself.** 15D scoring and RCAP assessment run on the recorded record, outside the pulse, by separate procedures. Self-scoring is the Wicker grading its own homework.
+1. **The brain never scores itself.** 15D scoring and The Sitting assessment run on the recorded record, outside the pulse, by separate procedures. Self-scoring is the Wicker grading its own homework.
 2. **Lattice never generates; Wicker never authorizes.** The checking machinery stays dumber than the thing it checks. If the Lattice gets clever, it's broken.
 3. **Every crossing is written down.** An ungated output is a defect, not a feature.
 
@@ -195,7 +195,7 @@ The 92-spec set (Batch 5, Group A — all SALVAGE) is the only serious attempt a
 **Rules for using it:**
 - Dimension scores are entered normalized [0, 1]. The composite is a plain weighted sum times 100 — nothing else.
 - **The weights are uncalibrated priors.** The published paper says so itself (its most significant limitation). A 15D score is a structured description of a record, not a measurement of a mind, until the weights are calibrated against real runs. Every 15D report must say that.
-- **Scoring happens outside the pulse, on the recorded record** (§2, rule 1). The brain never scores itself. The 15D scorer reads the ledger and the RCAP record; it does not run inside the loop it measures.
+- **Scoring happens outside the pulse, on the recorded record** (§2, rule 1). The brain never scores itself. The 15D scorer reads the ledger and The Sitting record; it does not run inside the loop it measures.
 - **Confidence never exceeds the weakest critical evidence** (July 2026 spec set, module contract). A composite built on weak dimension evidence must be reported with that weakness attached, not smoothed over.
 - **Calibration of confidence:** where confidence is claimed, it is checked against outcomes — Brier score, calibration curves, accuracy by confidence interval (RCAP300 spec, construct A8). A single confidence declaration is insufficient to establish calibration.
 - **No dimension score may be hard-coded.** The chain's Lineage Fidelity = 1.0 hard-code is banned by name. Any dimension that cannot be computed from the record is reported as missing, not filled in.
@@ -235,7 +235,7 @@ RCAP300 is the elicitation instrument: it produces the record that 15D describes
 
 **The scoring gate (binding):** no numerical scoring is approved. Before any construct is scored, each construct requires a defined target capability, observable indicators, a task or measurement procedure, a scoring rubric, evidence requirements, failure conditions, relevant confounds, an uncertainty statement, and a method for independent evaluation. Until then, **the framework ships with NO scores.** RCAP300 produces a record; the record waits for rubrics.
 
-**The label ban (binding):** a report must never describe a participant as generally intelligent, conscious, wise, ethical, or self-aware based solely on an RCAP score. Labels are a translation layer, not a cage — and a score alone is not a label.
+**The label ban (binding):** a report must never describe a participant as generally intelligent, conscious, wise, ethical, or self-aware based solely on The Sitting score. Labels are a translation layer, not a cage — and a score alone is not a label.
 
 **What exists already:** one full reflective sitting (Muse, 2026-11-17, all 300 answered, 167,694 words) — reflective evidence only, per the spec. No battery or pilot has been run. No scores have been computed. The pilot pre-registration is frozen as a separate 54-item set (not a subset of the 108). A kappa floor of 0.60 is adopted as the inter-rater standard; a blinded second-rater pass on the v0.2 ambiguity decisions agreed only 24/58 (41.4%, kappa 0.40 — below the floor). The second examiner, human blind rater, item-bank author, domain experts, and stranger roles are defined and **vacant** — no names invented.
 

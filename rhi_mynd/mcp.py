@@ -208,7 +208,7 @@ SERVER_TOOLS: list[dict] = [
     {
         "name": "mynd_trio_packet",
         "description": (
-            "Build the RCAP elicitation packet (evidence export). "
+            "Build The Sitting elicitation packet (evidence export). "
             "Reviewer slots stay blank; the brain never scores "
             "itself — no 15D scores, no labels, no invented answers."
         ),

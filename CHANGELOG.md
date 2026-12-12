@@ -7,6 +7,16 @@
   pre-registered in evidence/v200_bars.json before building.
   Sequence per B: build whole -> full audit -> B Windows live
   test; release follows the audit.
+- Rename (B, 2026-12-12): RCAP rebrands to **The Sitting** —
+  a recursive cognitive assessment protocol — folded into the
+  2.0 drop so the public face changes once. Current-facing
+  surfaces renamed ("The Sitting (formerly RCAP)" on first
+  mention); published history stays as record (RCAP300 paper
+  and prior Zenodo versions unchanged). Trio sentence: Mynd
+  produces the record, The Sitting elicits it, 15D scores it.
+  `mynd trio sitting-export` is the current command;
+  `rcap-export` remains as a working alias. Packet schema and
+  identifiers unchanged.
 - Face upgrade: conversation-first front door — since-we-last-
   spoke digest hero with visible learning moments above the
   chat, chat as the primary column, secondary panels (status,

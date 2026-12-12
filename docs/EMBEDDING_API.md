@@ -92,10 +92,10 @@ never rotated away. `restore` returns `{restored, fragments,
 canons, ledger_head}`.
 
 ### `trio_packet() -> dict`
-The RCAP elicitation packet for this home (see
+The Sitting (formerly RCAP) elicitation packet for this home (see
 `docs/TRIO_INTEGRATION.md`). Current state is saved first so the
 packet covers everything ingested; construction is read-only —
-reviewer slots blank, `composite_score: null`, no invented RCAP
+reviewer slots blank, `composite_score: null`, no invented The Sitting
 answers. The brain never scores itself.
 
 ### `verify() -> dict`

@@ -56,7 +56,7 @@ Checks (each in a throwaway temp home):
    falls back to a rotated savepoint; the recovery is ledgered.
 5. **gate_discipline** — HTTP off by default; outbox never
    overwrites; symlink escape read is denied.
-6. **trio_gates** — RCAP reviewer slots stay null; the 15D map keeps
+6. **trio_gates** — The Sitting (formerly RCAP) reviewer slots stay null; the 15D map keeps
    `composite_score: null` and mints no scores or labels.
 7. **offline_core** — ingest/idle/save run with sockets disabled.
 8. **stability_smoke** — 200 idle pulses; ledger verifies; no

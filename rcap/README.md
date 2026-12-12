@@ -1,7 +1,9 @@
-# RCAP — elicitation instrument
+# The Sitting (formerly RCAP) — elicitation instrument
 
-RCAP is the middle part of the trio: **RHI Mynd produces the record,
-RCAP elicits it, 15D scores it.**
+*The Sitting: a recursive cognitive assessment protocol.*
+
+The Sitting is the middle part of the trio: **RHI Mynd produces the record,
+The Sitting elicits it, 15D scores it.**
 
 RCAP300 is a 300-question assessment instrument. It examines a subject
 through four lenses — IN, BETWEEN, DOWN, and THROUGH — and keeps the
@@ -24,7 +26,7 @@ result as evidence that can be inspected later.
   battery, singleton triangulation, D12 construct records, D13
   tie-break/second-rater work, pilot preregistration, objective task
   bank drafts, audits, and stage summaries.
-- `CHALLENGE_DISCIPLINE.md` — counter-vector standard for RCAP
+- `CHALLENGE_DISCIPLINE.md` — counter-vector standard for The Sitting
   challenges/reviews (target pointer, declared surface,
   counter-claim, runnable counter-vector, falsification
   condition; non-conforming challenges downgrade to findings).
@@ -43,11 +45,11 @@ validated instrument release.
 
 Known open draft issues include the D13 second-rater agreement falling
 below the adopted reliability floor, plus B-only decisions on RCAP-147
-grading and the three RCAP-116 predictions. No RCAP battery or pilot
+grading and the three RCAP-116 predictions. No The Sitting battery or pilot
 result is claimed here.
 
 ## Gate
 
-RCAP elicits evidence. It does not turn a run into a validated score
+The Sitting elicits evidence. It does not turn a run into a validated score
 by itself. Scoring belongs to the 15D side and stays gated until
 rubrics, reliability checks, and B's explicit go exist.

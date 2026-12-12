@@ -1,10 +1,10 @@
-# RCAP Challenge Discipline — counter-vector standard
+# The Sitting (formerly RCAP) Challenge Discipline — counter-vector standard
 
 Status: adopted 2026-12-03 as the challenge/review standard for
-RCAP elicitation work in this repo (pilot protocol, examiner
+The Sitting elicitation work in this repo (pilot protocol, examiner
 reviews, and any future battery). It does not change the published
 RCAP300 instrument (DOI 10.5281/zenodo.24315494); it disciplines
-how challenges to RCAP-elicited claims are filed and judged.
+how challenges to The Sitting-elicited claims are filed and judged.
 
 Origin: adapted from the ASIN-HHC protocol critique §3
 ("a challenge that cannot be falsified is not a challenge; it's
@@ -49,7 +49,7 @@ A challenge or challenge-style review verdict (challenge /
 reject / "this judgment is wrong") is conforming only if it
 carries all six:
 
-1. **Target pointer.** The exact claim under challenge: RCAP
+1. **Target pointer.** The exact claim under challenge: The Sitting
    question ID (e.g. RCAP-164), construct ID (e.g. EP-03),
    ledger `seq` + `hash` for record claims, or excerpt ID +
    question (pilot), **plus the exact asserted value** being

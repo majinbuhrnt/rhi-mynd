@@ -1,11 +1,11 @@
 # 15D — scoring frame
 
 15D is the third part of the trio: **RHI Mynd produces the record,
-RCAP elicits it, 15D scores it.**
+The Sitting (formerly RCAP) elicits it, 15D scores it.**
 
 15D v3 is a fifteen-dimension frame for reading symbolic cognition
 across humans and machines. In the trio, 15D reads evidence produced
-by RHI Mynd and elicited through RCAP. The brain never scores itself.
+by RHI Mynd and elicited through The Sitting. The brain never scores itself.
 
 ## Canonical record
 

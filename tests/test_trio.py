@@ -156,7 +156,16 @@ class TestTrioBridge(unittest.TestCase):
             code = cli.main(["--home", self.home, "trio", "rcap-export",
                              "--out", packet_path])
         self.assertEqual(code, 0)
-        self.assertIn("RCAP packet written", out.getvalue())
+        self.assertIn("The Sitting packet written", out.getvalue())
+
+        # sitting-export is the current name; rcap-export stays as alias
+        alias_path = os.path.join(self.tmp.name, "packet-alias.json")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cli.main(["--home", self.home, "trio", "sitting-export",
+                             "--out", alias_path])
+        self.assertEqual(code, 0)
+        self.assertIn("The Sitting packet written", out.getvalue())
 
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

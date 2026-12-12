@@ -78,7 +78,7 @@ Two labelers, working independently:
   labels, computed on all 216 pairs. Kappa is reported
   whatever its value; there is no kappa floor for proceeding,
   but bands fitted on a low-kappa consensus must be reported
-  with that kappa attached. (The project's RCAP instruments
+  with that kappa attached. (The project's The Sitting (formerly RCAP) instruments
   use a 0.60 floor for *instrument* claims; if kappa < 0.60
   the fitted bands are reported as exploratory, not adopted.)
 - **Consensus:** pairs where both labelers agree. Band fitting

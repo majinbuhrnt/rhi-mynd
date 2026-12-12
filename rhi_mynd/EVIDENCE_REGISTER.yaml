@@ -210,7 +210,7 @@ claims:
     boundary: "Zip integrity is hash-manifest, not signed; whoever holds the zip holds the mind — protect it like the home. PRE-TRIAL unchanged."
     next_step: "Full audit, then B Windows live test."
   - id: rcap_pilot_reliability
-    claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
+    claim: "A ledger-excerpt The Sitting (formerly RCAP) pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
     status: planned
     artifact: "rcap/pilot/Pilot_Protocol.md"
     verified: 2026-12-03
@@ -218,7 +218,7 @@ claims:
     boundary: "Protocol is a pre-registered draft and has not run. Execution needs B's go-ahead and named raters. It measures elicitation reliability only and does not validate RCAP300 as an instrument."
     next_step: "Name Rater A and Rater B if available, approve or amend the protocol, then run it and publish kappa plus disagreements."
   - id: rater_independence
-    claim: "RCAP/trio judgments are independent across raters/operators at the required reliability floor."
+    claim: "The Sitting/trio judgments are independent across raters/operators at the required reliability floor."
     status: open_defect
     artifact: "rcap/drafts/RCAP300_v0.2_D13_Second_Rater_DRAFT.md"
     verified: 2026-12-03
@@ -736,7 +736,7 @@ claims:
     artifact: "tests/test_methods_active_learning.py"
     verified: 2026-12-08
     verified_by: test_suite
-    boundary: "Demonstrated by tests/test_methods_active_learning.py (22 tests: counter integrity incl. hand-edited-count failure, validation gate, promotion exactly-once/refusal/revisit/approval/demotion, impasse confirm+decline+abstention+resume paths, sanitization, completion check, save/load round-trip with tampered-cache refusal, CLI round-trip). The 5/2 bar is the source protocol's number adopted as a starting bar, stated in code (PROMOTION_USES/PROMOTION_IMPROVEMENTS) and ledgered with every proposal as adopted_not_derived; it is owner-tunable and unmeasured against real method traffic. Search quality rides the injected search function (catalog/web in a host); the deterministic core owns lookup, sanitization, counting, gating, and receipts and never fetches on its own — the CLI propose path takes owner-supplied candidates. Method promotion is internal procedure canon, not a 15D/RCAP label; PRE-TRIAL stands and the brain still never scores itself."
+    boundary: "Demonstrated by tests/test_methods_active_learning.py (22 tests: counter integrity incl. hand-edited-count failure, validation gate, promotion exactly-once/refusal/revisit/approval/demotion, impasse confirm+decline+abstention+resume paths, sanitization, completion check, save/load round-trip with tampered-cache refusal, CLI round-trip). The 5/2 bar is the source protocol's number adopted as a starting bar, stated in code (PROMOTION_USES/PROMOTION_IMPROVEMENTS) and ledgered with every proposal as adopted_not_derived; it is owner-tunable and unmeasured against real method traffic. Search quality rides the injected search function (catalog/web in a host); the deterministic core owns lookup, sanitization, counting, gating, and receipts and never fetches on its own — the CLI propose path takes owner-supplied candidates. Method promotion is internal procedure canon, not a 15D/The Sitting label; PRE-TRIAL stands and the brain still never scores itself."
     next_step: "Re-measure the 5/2 bar once real method traffic exists; wire a host catalog search function so impasse searches consult the card catalog before abstaining."
   - id: presence_task_routing
     claim: "Self-contained task prompts (code structure, options structure, explicit confidence/task instructions, or a long prompt with its own ask) reach the grounded answer path on the face chat surface: they are never follow-up-resolved, never deflected as conversational follow-ups, and never captured as owner statements by the elicitation heuristic; task turns record no conversational referent and cannot become follow-up targets; genuine short follow-ups still resolve (THREAD_CORPUS precision/recall 1.0)."

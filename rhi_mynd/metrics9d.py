@@ -18,7 +18,7 @@ candidate definitions, computed from real run state:
                 x (1 + goal_strength/10) x (1 + activation_variance)
 
 The trio architecture (B, 2026-12-02): RHI Mynd produces the record,
-RCAP elicits it, 15D scores it. This module is the brain->instrument
+The Sitting elicits it, 15D scores it. This module is the brain->instrument
 seam. Terms whose components are not wired in are reported as missing
 with reasons — never faked. The emergence number is a candidate
 definition computed from a real logged run; it is unvalidated as a

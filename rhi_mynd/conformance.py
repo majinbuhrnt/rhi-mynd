@@ -21,7 +21,7 @@ definitions into a runnable suite over the real code:
   checksum-tampered savepoint is refused by load.
 - gate discipline: S4 HTTP is off by default; the outbox never
   overwrites; inbox symlink escape is denied.
-- trio gates: RCAP packet reviewer slots stay null; the 15D map
+- trio gates: The Sitting packet reviewer slots stay null; the 15D map
   keeps composite_score null and mints no dimension scores/labels.
 - offline core: ingest/idle/save run with sockets disabled.
 - stability smoke: 200 idle pulses complete, ledger verifies, and
