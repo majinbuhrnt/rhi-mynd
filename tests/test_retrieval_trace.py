@@ -59,11 +59,12 @@ class TestRetrievalTrace(unittest.TestCase):
             self.assertTrue(data["config_digest"])
             self.assertTrue(data["candidates"])
             for cand in data["candidates"]:
-                # Phase 1 (v1.7.0): hybrid union is the default
+                # Hybrid union is the default
                 # pipeline; admission channels are the union set.
                 self.assertIn(cand["admitted_by"],
                               ("actr", "lexical", "settled",
-                               "protection", "semantic"))
+                               "protection", "semantic",
+                               "dense", "sr"))
                 self.assertIn("answer_score", cand)
                 self.assertIn("match_quality", cand)
                 self.assertIn("exact_coverage", cand)

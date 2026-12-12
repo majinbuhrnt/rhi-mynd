@@ -111,16 +111,32 @@ claims:
     artifact: "evidence/hybrid_retrieval_phase1_v170.json"
     verified: 2026-12-11
     verified_by: offline_replay
-    boundary: "Corpus v2 is synthetic/template-generated (560 queries); the bar proves the union/gate mechanisms fire and beat the lexical baseline on this corpus, not external validity or live-model quality. Phase 2 (dense organ) shipped in v1.8.0; phases 3-4 (selective rerank, SR) are not built. PRE-TRIAL unchanged; no 15D scores or labels minted."
-    next_step: "Phase 3 selective rerank on B's go, judged by its own pre-registered bar; real-home corpus when B supplies it."
+    boundary: "Corpus v2 is synthetic/template-generated (560 queries); the bar proves the union/gate mechanisms fire and beat the lexical baseline on this corpus, not external validity or live-model quality. Phase 2 shipped in v1.8.0; phase 3 shadow/off and phase 4 SR live in v1.9.0. PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "Real-home corpus when B supplies it."
   - id: hybrid_retrieval_phase2
     claim: "Hybrid retrieval phase 2 dense organ (v1.8.0) passed its pre-registered held-out bar on frozen corpus v2 with Qwen3-Embedding-0.6B as the organ: Hit@1 0.6760 (phase 1 0.6148, bar +0.05), Hit@5 0.9923 (bar >= 0.99), paraphrase Hit@1 1.000 (bar >= 0.90), rare Hit@5 1.000, false-gist lure top1 0.000, exact Hit@1 1.000; organ-absent run reproduces phase-1 top-5 exactly; dense weight 1.0 from the dev ablation grid."
     status: demonstrated
     artifact: "evidence/hybrid_retrieval_phase2_v180.json"
     verified: 2026-12-12
     verified_by: offline_replay
-    boundary: "Corpus v2 is synthetic/template-generated (560 queries); the bar proves the dense channel + gates work on this corpus with this embedder, not external validity, real-home quality, or live Ollama behavior (organ HTTP path is mock-tested; eval organ was sentence-transformers local). Embedder training-data provenance is undisclosed by the vendor and recorded as a limit; license Apache-2.0, weights owner-fetched, not redistributed. SR-category Hit@1 remains 0 by design until phase 4. PRE-TRIAL unchanged; no 15D scores or labels minted."
-    next_step: "Phase 3 selective rerank on B's go, judged by its own pre-registered bar; real-home corpus when B supplies it."
+    boundary: "Corpus v2 is synthetic/template-generated (560 queries); the bar proves the dense channel + gates work on this corpus with this embedder, not external validity, real-home quality, or live Ollama behavior (organ HTTP path is mock-tested; eval organ was sentence-transformers local). Embedder training-data provenance is undisclosed by the vendor and recorded as a limit; license Apache-2.0, weights owner-fetched, not redistributed. SR-category Hit@1 was 0 by design until phase 4 (v1.9.0). PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "Real-home corpus when B supplies it."
+  - id: hybrid_retrieval_phase3_shadow
+    claim: "Hybrid retrieval phase 3 selective rerank MISSED its pre-registered held-out bar on frozen corpus v2 (Hit@1 0.6760 vs bar >= 0.6960; p95 ask latency 7116 ms vs bar <= 4000 ms with all triggered asks timing out at the 3000 ms deadline on the eval VM; lure top1 0.000 on 56 probes and fire rate 25% passed) and ships shadow/off in v1.9.0: rerank_enabled defaults false, owner opt-in only, behind post-rank truth gates."
+    status: demonstrated
+    artifact: "evidence/hybrid_retrieval_phase3_shadow.json"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "The miss is structural on this corpus (non-SR categories saturated, SR Hit@1 0 by design until phase 4, blend cap below the SR gate gap) and latency-bound on the eval VM; it does not prove reranking useless on real homes or faster hardware. Gates-off control lure 0.5893 vs 0.000 gates-on shows the truth gate does the lure work. PRE-TRIAL unchanged."
+    next_step: "Revisit only with a real-home corpus or measured desktop latency inside the deadline; bar change needs B explicit sign-off."
+  - id: hybrid_retrieval_phase4
+    claim: "Hybrid retrieval phase 4 successor representation (v1.9.0) passed its pre-registered held-out bar on frozen corpus v2: 60 held-out transitions intact Hit@1 0.9833 vs shifted 0.0000 (margin bar >= 0.15) and random 0.0500 (bar >= 0.10); held-split SR Hit@1 0.9365 (phase 2: 0.0000), overall Hit@1 0.9770 (phase 2: 0.6760), Hit@5 1.0000, non-SR regression 0.0000 (bar <= 0.01), false-gist lure top1 0.0000, paraphrase/rare/exact 1.0000, protection crossing demotions 0; SR-off arm reproduces phase-2 held-out numbers exactly."
+    status: demonstrated
+    artifact: "evidence/hybrid_retrieval_phase4_v190.json"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "Corpus v2 is synthetic/template-generated (560 queries); SR experience in eval is ingest-order traversals of corpus fragments, so the bar proves the SR mechanism + lesion separation on this corpus, not external validity, real-home transition quality, or conversational follow-up quality. Two dev-evidenced amendments to the spec text (top-1 anchor seeds; continuation-intent-gated score term + promotion gate) are recorded in the evidence file. Protection demotions are judged as SR-driven crossings of non-premise protection fragments; premise demotions and rank shifts are reported in the evidence. PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "Real-home corpus when B supplies it; face cleanup at 2.0 per B direction."
   - id: rcap_pilot_reliability
     claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
     status: planned

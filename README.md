@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.8.0](https://img.shields.io/badge/version-1.8.0-informational.svg)](CHANGELOG.md)
+[![Version 1.8.0](https://img.shields.io/badge/version-1.9.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25121421-blue.svg)](https://doi.org/10.5281/zenodo.25121421)
-[![Tests](https://img.shields.io/badge/tests-931%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-984%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -208,9 +208,27 @@ frontier-model fluency is claimed. Evidence:
 `evidence/presence_v160.json`; design:
 [docs/PRESENCE.md](docs/PRESENCE.md). PRE-TRIAL stands.
 
+**Hybrid retrieval (v1.7.0–v1.9.0):** host-facing answering is
+a candidate union with provenance — lexical (BM25 + TF-IDF +
+exact-coverage widening), ACT-R, settled, protection (exact
+rare anchors), dense-organ (owner-configured local embedder,
+loopback protocol; absent/down degrades cleanly), and
+successor-representation channels — ordered by bounded,
+ablatable gate terms, then deterministic post-rank truth
+gates (exception/false-gist, contradiction, echo, stale,
+protection floor). SR occupancy is learned from experienced
+ledger transitions only; its score term and continuation
+promotion gate fire on successor queries ("what follows X"),
+while channel admission aids recall on every ask. Selective
+reranking ships shadow/off (its pre-registered bar missed;
+owner opt-in only). Every phase was judged on a frozen
+synthetic corpus against a pre-registered held-out bar —
+mechanisms proven, external validity not claimed. Evidence:
+`evidence/hybrid_retrieval_phase4_v190.json` and predecessors.
+
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v1.8.0, DOI
+**Zenodo:** RHI Mynd latest archived release v1.8.0, DOI
 [10.5281/zenodo.25121421](https://doi.org/10.5281/zenodo.25121421)
 (all versions: 10.5281/zenodo.24762731).
 

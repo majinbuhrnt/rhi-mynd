@@ -63,6 +63,8 @@ import sys
 from . import actr, lineage, retrieval, swarm
 from .embed import (embedder_status, make_embedding_service,
                     semantic_config_from)
+from .rerank import make_rerank_service, reranker_status
+from . import sr as sr_mod
 from .language import LanguageOrgan, language_config_from, language_status
 from .mcp import McpClient, configured_servers
 from .memory import content_hash, tokenize
@@ -272,12 +274,31 @@ class MyndSession:
             self._language_config, ledger_getter=lambda: self.mind.ledger)
         self._embed_service = make_embedding_service(
             self._store_config, ledger_getter=lambda: self.mind.ledger)
+        # Phase 3 selective reranker organ (null by default:
+        # phase-2 behavior exactly until the owner configures a
+        # loopback HTTP reranker).
+        self._rerank_service = make_rerank_service(
+            self._store_config, ledger_getter=lambda: self.mind.ledger)
+        # Phase 4 SR occupancy model cache: (cache_key, model).
+        # Consolidates on ingest — keyed by input-event count +
+        # gamma/mode, so a run of asks never learns from its own
+        # queries mid-flight; use transitions fold in at the
+        # next rebuild after new material arrives.
+        self._sr_cache: tuple | None = None
+        self._last_host_query_hits: list[str] | None = None
 
     def set_embedding_service(self, service) -> None:
         """Swap the embedding/dense organ service (embedders and
         evaluation harnesses). The service keeps its own actor
         attribution; ledgering resolves through this session."""
         self._embed_service = service
+
+    def set_rerank_service(self, service) -> None:
+        """Swap the selective reranker organ service (rerankers
+        and evaluation harnesses). The service keeps its own
+        actor attribution; ledgering resolves through this
+        session."""
+        self._rerank_service = service
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -424,6 +445,36 @@ class MyndSession:
             "retrieved": list(result.retrieved),
         }
 
+    def _sr_model_for(self, hybrid: dict):
+        """Cached SR model for this ask, or None when SR is off.
+
+        Rebuilds (and ledgers `sr_rebuilt`, spec section 8) when
+        the input-event count, gamma, or mode changes."""
+        if not hybrid.get("sr_enabled"):
+            return None
+        key = (self.mind.ledger.input_count,
+               hybrid.get("sr_gamma"), hybrid.get("sr_mode"))
+        if self._sr_cache is not None and self._sr_cache[0] == key:
+            return self._sr_cache[1]
+        model = sr_mod.build_sr_model(
+            self.mind.ledger.entries(),
+            gamma=float(hybrid.get("sr_gamma",
+                                   sr_mod.SR_GAMMA_DEFAULT)),
+            mode=hybrid.get("sr_mode", "intact"),
+            valid_hashes={f.hash
+                          for f in self.mind.memory.fragments()})
+        self._sr_cache = (key, model)
+        self.mind.ledger.append("sr_rebuilt", model.stats())
+        return model
+
+    def _previous_use_hashes(self) -> list[str]:
+        """Cross-ask SR seeds: previous host_query hits, tracked
+        in-session after one ledger scan (restart continuity)."""
+        if self._last_host_query_hits is None:
+            self._last_host_query_hits = sr_mod.previous_use_hashes(
+                self.mind.ledger.entries())
+        return list(self._last_host_query_hits)
+
     def ask(self, query: str, k: int = 5,
             threshold: float = actr.DEFAULT_THRESHOLD) -> list[dict]:
         """Retrieve memories relevant to `query` for answering.
@@ -483,10 +534,11 @@ class MyndSession:
                         "weight": sem_cfg["weight"],
                         "recall_threshold": sem_cfg["recall_threshold"]}
         trace: dict = {}
-        # Hybrid retrieval phase 1 (spec 2026-12-11): lexical
-        # union + gate ranking + post-rank truth gates, dense/SR/
-        # rerank weights at 0. Config `hybrid_retrieval` enables;
-        # shipped default is decided by the phase-1 bar result.
+        # Hybrid retrieval (spec 2026-12-11): lexical union +
+        # gate ranking + post-rank truth gates (phase 1), dense
+        # organ channel (phase 2), selective rerank (phase 3,
+        # shadow/off), successor representation (phase 4).
+        # Config `hybrid_retrieval` enables.
         hybrid = retrieval.hybrid_config_from(self.store.config())
         if hybrid["enabled"]:
             # Dense organ channel (phase 2): only when the owner
@@ -502,7 +554,11 @@ class MyndSession:
                 query_text=query,
                 threshold=threshold, k=k, stale_factor=stale_factor,
                 semantic=semantic, hybrid=hybrid, trace=trace,
-                dense=dense)
+                dense=dense,
+                rerank={"service": self._rerank_service,
+                        "query_text": query},
+                sr={"model": self._sr_model_for(hybrid),
+                    "previous_use": self._previous_use_hashes()})
         else:
             hits = actr.answering_candidates(
                 self.mind.memory, self.mind.ledger, cues,
@@ -520,6 +576,7 @@ class MyndSession:
                 "recall_threshold": sem_cfg["recall_threshold"],
             }
         host_query = self.mind.ledger.append("host_query", host_query_data)
+        self._last_host_query_hits = [f.hash for f, _a in hits][:3]
         # Retrieval trace (phase 0, hybrid retrieval spec
         # 2026-12-11): the candidate set, score components, and
         # config digest behind this ranking, ledgered after the
@@ -1800,6 +1857,7 @@ class MyndSession:
         return {
             "language": language_status(self._language_config),
             "embedder": embedder_status(self._store_config),
+            "reranker": reranker_status(self._store_config),
         }
 
     # -- consolidation + lineage -------------------------------------------------

@@ -28,14 +28,16 @@ brain until the gates below are lifted by B.
 
 ## Canonical records
 
-- Current brain release: RHI Mynd v1.8.0 (2026-12-12), hybrid
-  retrieval phase 2 (dense organ channel inside the candidate
-  union; SR/rerank weights still 0). Phase-2 bar result, stated
-  honestly: pre-registered held-out bar PASS on frozen synthetic
-  corpus v2 with Qwen3-Embedding-0.6B as organ (Hit@1 0.6760 vs
-  phase-1 0.6148, Hit@5 0.9923, paraphrase Hit@1 1.000, lure
-  0.000, exact 1.000; organ-absent run reproduces phase-1 top-5
-  exactly; evidence/hybrid_retrieval_phase2_v180.json).
+- Current brain release: RHI Mynd v1.9.0 (2026-12-12), hybrid
+  retrieval phase 4 (successor representation live inside the
+  candidate union; phase-3 selective rerank shadow/off after
+  missing its bar). Phase-4 bar result, stated honestly:
+  pre-registered held-out bar PASS on frozen synthetic corpus
+  v2 (60 held-out transitions intact Hit@1 0.9833 vs shifted
+  0.0000 / random 0.0500; held SR Hit@1 0.9365 vs phase-2
+  0.0000; overall Hit@1 0.9770; non-SR regression 0.0000;
+  lure 0.0000; protection crossing demotions 0;
+  evidence/hybrid_retrieval_phase4_v190.json).
   Synthetic corpus proves mechanisms, not external validity.
   Trio split unchanged: Mynd produces the record (now with
   channel-provenance retrieval traces in the ledger), RCAP

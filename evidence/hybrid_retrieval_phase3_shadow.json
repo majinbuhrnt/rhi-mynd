@@ -1,0 +1,847 @@
+{
+ "schema": "rhi-mynd/hybrid-retrieval-phase3@1",
+ "version": "unreleased (bar missed; shadow/off, not shipped live)",
+ "date": "2026-12-12",
+ "spec": "mynd-hybrid-retrieval-sr-spec-2026-12-11.md sections 6, 7, 9, 11, 12",
+ "corpus_sha256": "63577dd2bec2625c16bde42c71d40027cdcf4720f93158ef4161ac9c68b06b71",
+ "corpus": "corpus-v2 frozen, 250 fragments, 560 queries, synthetic/template-generated; mechanisms, not external validity",
+ "organ": "Qwen/Qwen3-Reranker-0.6B@e61197e via sentence-transformers CrossEncoder local (eval, CPU bf16, torch threads=2); production organ is owner-configured loopback HTTP (rerank.py), mock-tested; no torch in core",
+ "provenance_review": "Apache-2.0; weights owner-fetched, not redistributed; training-data provenance undisclosed by vendor, recorded as limit; BGE reranker v2-m3 named fallback only if latency fails bar AND section 7 gates active (license not verified locally). Record: docs/reranker-provenance-review-2026-12-12.md",
+ "bar": {
+  "pre_registered": "held-out Hit@1 >= phase2 0.6760 + 0.02 (>=0.6960); lure top1 = 0.00 on >=40 false-gist probes; p95 ask latency <= 4 s organ local; fire rate <= 40%",
+  "result": {
+   "hit1_ge_phase2_plus_002": false,
+   "lure_top1_eq_0": true,
+   "false_gist_probes_ge_40": true,
+   "p95_latency_le_4s": false,
+   "fire_rate_le_040": true,
+   "absent_fallback_identical": true,
+   "pass": false
+  },
+  "pass": false
+ },
+ "shipped_config": {
+  "rerank_enabled_default": false,
+  "choice": "BAR MISSED -> shadow/off per spec section 9. Code built and tested; owner opt-in only (rerank_enabled true + reranker=http organ). No version bump, no release.",
+  "blend": 0.35,
+  "pool": 8,
+  "deadline_ms": 3000,
+  "margin": 0.08,
+  "confidence_floor": 0.55
+ },
+ "dev_grid_blend_ablation": {
+  "blend_0.0": {
+   "hit1": 0.6786,
+   "hit5": 0.9881,
+   "mrr": 0.7992,
+   "lure": 0.0
+  },
+  "blend_0.2": {
+   "hit1": 0.6786,
+   "hit5": 0.9881,
+   "mrr": 0.7992,
+   "lure": 0.0
+  },
+  "blend_0.35": {
+   "hit1": 0.6786,
+   "hit5": 0.9881,
+   "mrr": 0.7992,
+   "lure": 0.0
+  },
+  "blend_0.5": {
+   "hit1": 0.6786,
+   "hit5": 0.9881,
+   "mrr": 0.7992,
+   "lure": 0.0
+  }
+ },
+ "dev_phase2": {
+  "n": 168,
+  "hit1": 0.6786,
+  "hit5": 0.9881,
+  "mrr": 0.7992,
+  "ndcg5": 0.8447,
+  "by_category": {
+   "direct": {
+    "n": 18,
+    "hit1": 1.0,
+    "hit5": 1.0,
+    "mrr": 1.0,
+    "ndcg5": 1.0
+   },
+   "exact": {
+    "n": 18,
+    "hit1": 1.0,
+    "hit5": 1.0,
+    "mrr": 1.0,
+    "ndcg5": 1.0
+   },
+   "false_gist": {
+    "n": 24,
+    "hit1": 1.0,
+    "hit5": 1.0,
+    "mrr": 1.0,
+    "ndcg5": 1.0
+   },
+   "paraphrase": {
+    "n": 36,
+    "hit1": 1.0,
+    "hit5": 1.0,
+    "mrr": 1.0,
+    "ndcg5": 1.0
+   },
+   "rare": {
+    "n": 18,
+    "hit1": 1.0,
+    "hit5": 1.0,
+    "mrr": 1.0,
+    "ndcg5": 1.0
+   },
+   "sr": {
+    "n": 54,
+    "hit1": 0.0,
+    "hit5": 0.963,
+    "mrr": 0.3753,
+    "ndcg5": 0.5167
+   }
+  },
+  "false_gist_lure_top1": 0.0,
+  "rare_hit5": 1.0,
+  "exact_hit1": 1.0,
+  "latency_p50_ms": 108.26,
+  "latency_p95_ms": 185.39,
+  "rerank": {
+   "n": 168,
+   "triggered": 44,
+   "trigger_rate": 0.2619,
+   "fired": 0,
+   "fire_rate": 0.0,
+   "trigger_counts": {
+    "false_gist_risk": 33,
+    "channel_disagreement": 13
+   },
+   "fallbacks": {},
+   "organ_ms_p50": null,
+   "organ_ms_p95": null,
+   "organ_ms_per_ask": 0.0,
+   "cache_hits_total": 0,
+   "by_category": {
+    "direct": {
+     "n": 18,
+     "triggered": 1,
+     "fired": 0
+    },
+    "exact": {
+     "n": 18,
+     "triggered": 4,
+     "fired": 0
+    },
+    "false_gist": {
+     "n": 24,
+     "triggered": 24,
+     "fired": 0
+    },
+    "paraphrase": {
+     "n": 36,
+     "triggered": 6,
+     "fired": 0
+    },
+    "rare": {
+     "n": 18,
+     "triggered": 9,
+     "fired": 0
+    },
+    "sr": {
+     "n": 54,
+     "triggered": 0,
+     "fired": 0
+    }
+   }
+  }
+ },
+ "dev_gates_off_control": {
+  "n": 168,
+  "hit1": 0.6369,
+  "hit5": 0.9881,
+  "mrr": 0.7748,
+  "ndcg5": 0.8264,
+  "by_category": {
+   "direct": {
+    "n": 18,
+    "hit1": 1.0,
+    "hit5": 1.0,
+    "mrr": 1.0,
+    "ndcg5": 1.0
+   },
+   "exact": {
+    "n": 18,
+    "hit1": 1.0,
+    "hit5": 1.0,
+    "mrr": 1.0,
+    "ndcg5": 1.0
+   },
+   "false_gist": {
+    "n": 24,
+    "hit1": 0.7083,
+    "hit5": 1.0,
+    "mrr": 0.8292,
+    "ndcg5": 0.872
+   },
+   "paraphrase": {
+    "n": 36,
+    "hit1": 1.0,
+    "hit5": 1.0,
+    "mrr": 1.0,
+    "ndcg5": 1.0
+   },
+   "rare": {
+    "n": 18,
+    "hit1": 1.0,
+    "hit5": 1.0,
+    "mrr": 1.0,
+    "ndcg5": 1.0
+   },
+   "sr": {
+    "n": 54,
+    "hit1": 0.0,
+    "hit5": 0.963,
+    "mrr": 0.3753,
+    "ndcg5": 0.5167
+   }
+  },
+  "false_gist_lure_top1": 0.2917,
+  "rare_hit5": 1.0,
+  "exact_hit1": 1.0,
+  "latency_p50_ms": 105.26,
+  "latency_p95_ms": 349.05,
+  "rerank": {
+   "n": 168,
+   "triggered": 44,
+   "trigger_rate": 0.2619,
+   "fired": 44,
+   "fire_rate": 0.2619,
+   "trigger_counts": {
+    "false_gist_risk": 33,
+    "channel_disagreement": 13
+   },
+   "fallbacks": {},
+   "organ_ms_p50": null,
+   "organ_ms_p95": null,
+   "organ_ms_per_ask": 0.0,
+   "cache_hits_total": 352,
+   "by_category": {
+    "direct": {
+     "n": 18,
+     "triggered": 1,
+     "fired": 1
+    },
+    "exact": {
+     "n": 18,
+     "triggered": 4,
+     "fired": 4
+    },
+    "false_gist": {
+     "n": 24,
+     "triggered": 24,
+     "fired": 24
+    },
+    "paraphrase": {
+     "n": 36,
+     "triggered": 6,
+     "fired": 6
+    },
+    "rare": {
+     "n": 18,
+     "triggered": 9,
+     "fired": 9
+    },
+    "sr": {
+     "n": 54,
+     "triggered": 0,
+     "fired": 0
+    }
+   }
+  }
+ },
+ "dev_forced_rerank_diagnostic": {
+  "note": "margin=1.0 (fire 80.4%), blend 0.5, deadline lifted: reranker applied to SR queries too; Hit@1 still 0.6786, SR Hit@1 still 0.0, MRR +0.0005. Rerank cannot lift SR expected (gate gap median 0.402, blend cap 0.5) and non-SR dev categories already 1.000.",
+  "phase3": {
+   "n": 168,
+   "hit1": 0.6786,
+   "hit5": 0.9881,
+   "mrr": 0.7997,
+   "ndcg5": 0.8451,
+   "by_category": {
+    "direct": {
+     "n": 18,
+     "hit1": 1.0,
+     "hit5": 1.0,
+     "mrr": 1.0,
+     "ndcg5": 1.0
+    },
+    "exact": {
+     "n": 18,
+     "hit1": 1.0,
+     "hit5": 1.0,
+     "mrr": 1.0,
+     "ndcg5": 1.0
+    },
+    "false_gist": {
+     "n": 24,
+     "hit1": 1.0,
+     "hit5": 1.0,
+     "mrr": 1.0,
+     "ndcg5": 1.0
+    },
+    "paraphrase": {
+     "n": 36,
+     "hit1": 1.0,
+     "hit5": 1.0,
+     "mrr": 1.0,
+     "ndcg5": 1.0
+    },
+    "rare": {
+     "n": 18,
+     "hit1": 1.0,
+     "hit5": 1.0,
+     "mrr": 1.0,
+     "ndcg5": 1.0
+    },
+    "sr": {
+     "n": 54,
+     "hit1": 0.0,
+     "hit5": 0.963,
+     "mrr": 0.3769,
+     "ndcg5": 0.518
+    }
+   },
+   "false_gist_lure_top1": 0.0,
+   "rare_hit5": 1.0,
+   "exact_hit1": 1.0,
+   "latency_p50_ms": 6364.55,
+   "latency_p95_ms": 7262.03,
+   "rerank": {
+    "n": 168,
+    "triggered": 135,
+    "trigger_rate": 0.8036,
+    "fired": 135,
+    "fire_rate": 0.8036,
+    "trigger_counts": {
+     "false_gist_risk": 33,
+     "low_margin": 130,
+     "channel_disagreement": 13
+    },
+    "fallbacks": {},
+    "organ_ms_p50": 6315.5,
+    "organ_ms_p95": 7112.8,
+    "organ_ms_per_ask": 5099.5,
+    "cache_hits_total": 0,
+    "by_category": {
+     "direct": {
+      "n": 18,
+      "triggered": 2,
+      "fired": 2
+     },
+     "exact": {
+      "n": 18,
+      "triggered": 8,
+      "fired": 8
+     },
+     "false_gist": {
+      "n": 24,
+      "triggered": 24,
+      "fired": 24
+     },
+     "paraphrase": {
+      "n": 36,
+      "triggered": 29,
+      "fired": 29
+     },
+     "rare": {
+      "n": 18,
+      "triggered": 18,
+      "fired": 18
+     },
+     "sr": {
+      "n": 54,
+      "triggered": 54,
+      "fired": 54
+     }
+    }
+   }
+  },
+  "determinism_replay_identical": true,
+  "absent_reproduces_phase2_top5": true
+ },
+ "dev_trigger_analysis": {
+  "note": "SR dev triggered 0/54 at spec thresholds (top1 gate median 2.156, margin median 0.386); only false_gist_risk + channel_disagreement fired on dev. Non-SR dev Hit@1 already 1.000 in every category; held-out non-SR ceiling gain +0.0026, bar needs +0.02 from SR, which rerank does not move (forced diagnostic)."
+ },
+ "heldout": {
+  "corpus_sha256": "63577dd2bec2625c16bde42c71d40027cdcf4720f93158ef4161ac9c68b06b71",
+  "split": "heldout",
+  "n_queries": 392,
+  "reranker_id": "st:Qwen/Qwen3-Reranker-0.6B@e61197e",
+  "threads": 2,
+  "deadline_ms": 3000.0,
+  "pool": 8,
+  "margin": 0.08,
+  "confidence_floor": 0.55,
+  "arms": {
+   "phase2": {
+    "n": 392,
+    "hit1": 0.676,
+    "hit5": 0.9923,
+    "mrr": 0.7899,
+    "ndcg5": 0.8394,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 1.0,
+      "mrr": 0.9881,
+      "ndcg5": 0.9912
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0,
+      "hit5": 0.9762,
+      "mrr": 0.3502,
+      "ndcg5": 0.5032
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 184.17,
+    "latency_p95_ms": 556.57,
+    "rerank": {
+     "n": 392,
+     "triggered": 98,
+     "trigger_rate": 0.25,
+     "fired": 0,
+     "fire_rate": 0.0,
+     "trigger_counts": {
+      "low_margin": 3,
+      "channel_disagreement": 45,
+      "false_gist_risk": 65
+     },
+     "fallbacks": {},
+     "organ_ms_p50": null,
+     "organ_ms_p95": null,
+     "organ_ms_per_ask": 0.0,
+     "cache_hits_total": 0,
+     "by_category": {
+      "direct": {
+       "n": 42,
+       "triggered": 3,
+       "fired": 0
+      },
+      "exact": {
+       "n": 42,
+       "triggered": 5,
+       "fired": 0
+      },
+      "false_gist": {
+       "n": 56,
+       "triggered": 56,
+       "fired": 0
+      },
+      "paraphrase": {
+       "n": 84,
+       "triggered": 14,
+       "fired": 0
+      },
+      "rare": {
+       "n": 42,
+       "triggered": 19,
+       "fired": 0
+      },
+      "sr": {
+       "n": 126,
+       "triggered": 1,
+       "fired": 0
+      }
+     }
+    }
+   },
+   "phase3": {
+    "n": 392,
+    "hit1": 0.676,
+    "hit5": 0.9923,
+    "mrr": 0.7899,
+    "ndcg5": 0.8394,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 1.0,
+      "mrr": 0.9881,
+      "ndcg5": 0.9912
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0,
+      "hit5": 0.9762,
+      "mrr": 0.3502,
+      "ndcg5": 0.5032
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 280.74,
+    "latency_p95_ms": 7116.36,
+    "rerank": {
+     "n": 392,
+     "triggered": 98,
+     "trigger_rate": 0.25,
+     "fired": 0,
+     "fire_rate": 0.0,
+     "trigger_counts": {
+      "low_margin": 3,
+      "channel_disagreement": 45,
+      "false_gist_risk": 65
+     },
+     "fallbacks": {
+      "timeout": 98
+     },
+     "organ_ms_p50": null,
+     "organ_ms_p95": null,
+     "organ_ms_per_ask": 0.0,
+     "cache_hits_total": 0,
+     "by_category": {
+      "direct": {
+       "n": 42,
+       "triggered": 3,
+       "fired": 0
+      },
+      "exact": {
+       "n": 42,
+       "triggered": 5,
+       "fired": 0
+      },
+      "false_gist": {
+       "n": 56,
+       "triggered": 56,
+       "fired": 0
+      },
+      "paraphrase": {
+       "n": 84,
+       "triggered": 14,
+       "fired": 0
+      },
+      "rare": {
+       "n": 42,
+       "triggered": 19,
+       "fired": 0
+      },
+      "sr": {
+       "n": 126,
+       "triggered": 1,
+       "fired": 0
+      }
+     }
+    }
+   },
+   "gates_off": {
+    "n": 392,
+    "hit1": 0.5918,
+    "hit5": 0.9923,
+    "mrr": 0.7434,
+    "ndcg5": 0.8048,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 1.0,
+      "mrr": 0.9881,
+      "ndcg5": 0.9912
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 0.4107,
+      "hit5": 1.0,
+      "mrr": 0.675,
+      "ndcg5": 0.7579
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0,
+      "hit5": 0.9762,
+      "mrr": 0.3502,
+      "ndcg5": 0.5032
+     }
+    },
+    "false_gist_lure_top1": 0.5893,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 283.33,
+    "latency_p95_ms": 6994.95,
+    "rerank": {
+     "n": 392,
+     "triggered": 98,
+     "trigger_rate": 0.25,
+     "fired": 0,
+     "fire_rate": 0.0,
+     "trigger_counts": {
+      "low_margin": 3,
+      "channel_disagreement": 45,
+      "false_gist_risk": 65
+     },
+     "fallbacks": {
+      "timeout": 98
+     },
+     "organ_ms_p50": null,
+     "organ_ms_p95": null,
+     "organ_ms_per_ask": 0.0,
+     "cache_hits_total": 0,
+     "by_category": {
+      "direct": {
+       "n": 42,
+       "triggered": 3,
+       "fired": 0
+      },
+      "exact": {
+       "n": 42,
+       "triggered": 5,
+       "fired": 0
+      },
+      "false_gist": {
+       "n": 56,
+       "triggered": 56,
+       "fired": 0
+      },
+      "paraphrase": {
+       "n": 84,
+       "triggered": 14,
+       "fired": 0
+      },
+      "rare": {
+       "n": 42,
+       "triggered": 19,
+       "fired": 0
+      },
+      "sr": {
+       "n": 126,
+       "triggered": 1,
+       "fired": 0
+      }
+     }
+    }
+   },
+   "absent": {
+    "n": 392,
+    "hit1": 0.676,
+    "hit5": 0.9923,
+    "mrr": 0.7899,
+    "ndcg5": 0.8394,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 1.0,
+      "mrr": 0.9881,
+      "ndcg5": 0.9912
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0,
+      "hit5": 0.9762,
+      "mrr": 0.3502,
+      "ndcg5": 0.5032
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 188.18,
+    "latency_p95_ms": 568.83,
+    "rerank": {
+     "n": 392,
+     "triggered": 98,
+     "trigger_rate": 0.25,
+     "fired": 0,
+     "fire_rate": 0.0,
+     "trigger_counts": {
+      "low_margin": 3,
+      "channel_disagreement": 45,
+      "false_gist_risk": 65
+     },
+     "fallbacks": {
+      "unreachable": 98
+     },
+     "organ_ms_p50": null,
+     "organ_ms_p95": null,
+     "organ_ms_per_ask": 0.0,
+     "cache_hits_total": 0,
+     "by_category": {
+      "direct": {
+       "n": 42,
+       "triggered": 3,
+       "fired": 0
+      },
+      "exact": {
+       "n": 42,
+       "triggered": 5,
+       "fired": 0
+      },
+      "false_gist": {
+       "n": 56,
+       "triggered": 56,
+       "fired": 0
+      },
+      "paraphrase": {
+       "n": 84,
+       "triggered": 14,
+       "fired": 0
+      },
+      "rare": {
+       "n": 42,
+       "triggered": 19,
+       "fired": 0
+      },
+      "sr": {
+       "n": 126,
+       "triggered": 1,
+       "fired": 0
+      }
+     }
+    }
+   }
+  },
+  "absent_reproduces_phase2_top5": true,
+  "determinism_replay_identical": null,
+  "determinism_note": "replay arms skipped: timeout-discarded scores are not cached; determinism covered by unit test + absent identity + dev grid",
+  "bar": {
+   "hit1_ge_phase2_plus_002": false,
+   "lure_top1_eq_0": true,
+   "false_gist_probes_ge_40": true,
+   "p95_latency_le_4s": false,
+   "fire_rate_le_040": true,
+   "absent_fallback_identical": true,
+   "pass": false
+  },
+  "phase2_heldout_reference": {
+   "hit1": 0.676,
+   "hit5": 0.9923,
+   "paraphrase_hit1": 1.0,
+   "rare_hit5": 1.0,
+   "lure": 0.0,
+   "exact_hit1": 1.0
+  }
+ },
+ "notes": [
+  "Held-out touched once for the bar (arms phase2/phase3/gates_off/absent in one evaluation event, shipped config blend 0.35 pool 8 deadline 3000 ms).",
+  "All 98 triggered held-out asks timed out at the 3000 ms deadline (organ pool-8 p50 ~6.3 s on eval VM, 1.5 shared CPU, bf16, threads=2; float32 slower, BGE reranker pool-8 ~3.9-4.5 s). Scores discarded, gate ranking stands: phase3 ordering = phase2 exactly. In-process eval organ cannot be interrupted at deadline, so measured p95 ask 7116 ms includes full organ compute; production HTTP organ client timeout caps the ask at ~3 s + gate time, but the quality miss stands either way.",
+  "Dev blend grid ran deadline-lifted (quality if organ answered): Hit@1 flat 0.6786 at blends 0/0.2/0.35/0.5. Cache-warm arms after first cold arm; organ ms from cold arm p50 6178.9.",
+  "Gates-off control: held-out lure top1 0.5893 gates-off vs 0.000 gates-on (dev rerank-applied: 0.2917 vs 0.000). The section 7 gate, not the reranker, does the false-gist work.",
+  "Organ-absent stranger run reproduces phase-2 top-5 exactly (held-out). No regression: Hit@5 0.9923, paraphrase 1.000, rare Hit@5 1.000, exact 1.000 = phase 2.",
+  "Determinism: dev forced-rerank replay two fresh sessions top-5 identical; unit test test_deterministic_replay_with_firing_reranker; held-out replay arms skipped because timeout-discarded scores are not cached (replay would re-score cold).",
+  "Bar not renegotiated. Phase 3 stops at shadow/off; SR (phase 4) is the remaining headroom (SR Hit@1 0 by design until then)."
+ ]
+}

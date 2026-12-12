@@ -158,7 +158,8 @@ class TestShell(unittest.TestCase):
 
     def test_offline_audit(self):
         """Offline by default (B's rule): network code exists only in
-        gated modules (world.py S4, language.py, embed.py, face.py),
+        gated modules (world.py S4, language.py, embed.py,
+        rerank.py, face.py),
         each behind config that defaults to off/localhost-only.
         face.py is a *server*: it opens no outbound connections,
         binds loopback by default, and runs only on the explicit
@@ -166,7 +167,8 @@ class TestShell(unittest.TestCase):
         pkg_dir = os.path.join(os.path.dirname(__file__), "..", "rhi_mynd")
         banned = ("import socket", "import urllib", "import requests",
                   "http.client", "import http", "urlopen")
-        gated = {"world.py", "language.py", "embed.py", "face.py"}
+        gated = {"world.py", "language.py", "embed.py",
+                 "rerank.py", "face.py"}
         offenders = []
         for name in os.listdir(pkg_dir):
             if not name.endswith(".py") or name in gated:
@@ -186,6 +188,8 @@ class TestShell(unittest.TestCase):
         self.assertEqual(DEFAULT_CONFIG["world"]["http_allowlist"], [])
         self.assertFalse(DEFAULT_CONFIG["language"]["enabled"])
         self.assertEqual(DEFAULT_CONFIG["embedder"], "hash")
+        self.assertEqual(DEFAULT_CONFIG["reranker"], "null")
+        self.assertFalse(DEFAULT_CONFIG["rerank_enabled"])
         self.assertEqual(DEFAULT_CONFIG["mcp_servers"], {})
         from rhi_mynd.language import language_config_from
         from rhi_mynd.embed import embedder_config_from

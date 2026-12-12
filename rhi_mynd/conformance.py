@@ -806,14 +806,16 @@ def check_hybrid_retrieval_discipline() -> dict:
     """Hybrid retrieval: lexical union admits, protection anchors
     lead, exception gate fires only on exception queries, dense
     weight live but organ-gated (hash default = phase-1 behavior),
-    SR/rerank weights stay 0, trace explains the ranking."""
+    SR weight live but enablement-gated, rerank blend live
+    but organ+trigger gated,
+    trace explains the ranking."""
     from . import retrieval as retrieval_mod
     cfg = retrieval_mod.hybrid_config_from({
         "hybrid_retrieval": True, "hybrid_dense_weight": 0.9,
         "hybrid_sr_weight": 0.3, "hybrid_rerank_blend": 0.5})
     assert cfg["weights"]["dense_weight"] == 0.9
-    assert cfg["weights"]["sr_weight"] == 0.0
-    assert cfg["weights"]["rerank_blend"] == 0.0
+    assert cfg["weights"]["sr_weight"] == 0.3
+    assert cfg["weights"]["rerank_blend"] == 0.5
     with tempfile.TemporaryDirectory() as td:
         home = os.path.join(td, "home")
         os.makedirs(home, exist_ok=True)
@@ -839,13 +841,13 @@ def check_hybrid_retrieval_discipline() -> dict:
         traces = [e["data"] for e in session.mind.ledger.entries()
                   if e["event"] == "retrieval_trace"]
         assert traces and all(
-            t.get("pipeline") == "hybrid_phase2" for t in traces)
+            t.get("pipeline") == "hybrid_phase4" for t in traces)
         assert all(t["config_digest"] for t in traces)
         session.close()
         return {"lexical_union_admits": True,
                 "protection_anchor_leads": True,
                 "exception_gate_directional": True,
-                "sr_rerank_weights_zero": True,
+                "sr_weight_live_rerank_blend_live": True,
                 "dense_organ_absent_phase1": all(
                     t.get("dense", {}).get("status") == "absent"
                     for t in traces),
@@ -931,6 +933,150 @@ def check_dense_organ_discipline() -> dict:
             "fallback_ledgered_with_actor": True}
 
 
+def check_rerank_discipline() -> dict:
+    """Phase 3 selective rerank: trigger gates the organ call,
+    absent organ = phase-2 ordering with fallback ledgered,
+    truth gate outranks a lure-loving reranker, blend clamps."""
+    from . import retrieval as retrieval_mod
+    from .rerank import NullReranker, RerankService
+    cfg = retrieval_mod.hybrid_config_from({
+        "hybrid_retrieval": True, "rerank_blend": 99,
+        "hybrid_sr_weight": 0.3})
+    assert cfg["weights"]["rerank_blend"] == 0.5
+    assert cfg["weights"]["sr_weight"] == 0.3
+
+    class _LureLover:
+        id = "fake:lure@r1"
+        calls = 0
+
+        def score(self, query, texts):
+            type(self).calls += 1
+            return [100.0 if "rises" in t else -100.0
+                    for t in texts]
+
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        os.makedirs(home, exist_ok=True)
+        with open(os.path.join(home, "config.json"), "w",
+                  encoding="utf-8") as fh:
+            json.dump({"hybrid_retrieval": True,
+                       "rerank_enabled": True,
+                       "canon_dedup_threshold": 2.0,
+                       "rerank_blend": 0.5}, fh)
+        session = MyndSession.open(home)
+        for text in (
+                "confidence rises when evidence is checked twice",
+                "exception: confidence stays low when the checker "
+                "shares the same source",
+                "alpha beta harbor lighthouse ships fog",
+                "alpha gamma beacon vessel mist signal"):
+            session.mind.ledger.append(
+                "input", {"kind": "text", "text": text})
+            session.mind.memory.add(text)
+        # Absent organ: phase-2 ordering, fallback traced.
+        absent = session.ask("alpha", k=3)
+        traces = [e["data"] for e in session.mind.ledger.entries()
+                  if e["event"] == "retrieval_trace"]
+        assert traces[-1]["rerank"]["status"] in (
+            "fallback", "not_triggered")
+        # Lure-loving reranker cannot flip the exception gate.
+        svc = RerankService(_LureLover())
+        svc._ledger_getter = lambda: session.mind.ledger
+        session.set_rerank_service(svc)
+        hits = session.ask("when does confidence not rise", k=3)
+        assert "exception" in hits[0]["text"], hits
+        traces = [e["data"] for e in session.mind.ledger.entries()
+                  if e["event"] == "retrieval_trace"]
+        assert traces[-1]["rerank"]["fired"] is True
+        assert traces[-1]["rerank"]["trigger"]
+        # No trigger: organ never called.
+        calls_before = _LureLover.calls
+        session.ask("lighthouse ships fog", k=3)
+        traces = [e["data"] for e in session.mind.ledger.entries()
+                  if e["event"] == "retrieval_trace"]
+        if not traces[-1]["rerank"]["triggered"]:
+            assert _LureLover.calls == calls_before
+        session.close()
+    return {"blend_clamped_sr_capped": True,
+            "absent_organ_phase2": True,
+            "truth_gate_outranks_rerank": True,
+            "trigger_gates_organ_call": True,
+            "rerank_traced_with_trigger": True}
+
+
+
+def check_sr_discipline() -> dict:
+    """Phase 4 SR: occupancy from experienced transitions,
+    lesions separate, lesion modes refused without
+    evaluation_mode, weight capped, shadow admits nothing,
+    SR-off ordering equals phase-2, crossing repair holds,
+    sr_rebuilt ledgered."""
+    from . import retrieval as retrieval_mod
+    from . import sr as sr_mod
+    from .memory import content_hash
+    cfg = retrieval_mod.hybrid_config_from({
+        "hybrid_retrieval": True, "sr_enabled": True,
+        "hybrid_sr_weight": 9})
+    assert cfg["weights"]["sr_weight"] == 0.3
+    refused = retrieval_mod.hybrid_config_from({
+        "hybrid_retrieval": True, "sr_enabled": True,
+        "sr_mode": "random"})
+    assert refused["sr_mode_refused"] and not refused["sr_enabled"]
+    chain = [
+        "sequence alpha stage seed begins the run",
+        "sequence alpha stage sprout grows upward",
+        "sequence alpha stage stem rises tall",
+        "sequence alpha stage bloom opens wide",
+        "harbor lighthouse guides ships through fog",
+    ] + [f"sequence beta stage {name} follows on"
+         for name in ("egg", "larva", "pupa", "moth",
+                      "wing", "flight", "dust", "night")]
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        os.makedirs(home, exist_ok=True)
+        with open(os.path.join(home, "config.json"), "w",
+                  encoding="utf-8") as fh:
+            json.dump({"hybrid_retrieval": True,
+                       "sr_enabled": True,
+                       "canon_dedup_threshold": 2.0}, fh)
+        session = MyndSession.open(home)
+        for text in chain:
+            session.mind.ledger.append(
+                "input", {"kind": "text", "text": text})
+            session.mind.memory.add(text)
+        session.ask("sequence alpha what follows seed", k=5)
+        traces = [e["data"] for e in session.mind.ledger.entries()
+                  if e["event"] == "retrieval_trace"]
+        trace = traces[-1]
+        assert trace["pipeline"] == "hybrid_phase4"
+        assert trace["sr"]["status"] == "live"
+        assert "sr" in trace["channels"]
+        assert trace["sr"]["continuation_intent"]
+        assert trace["sr"]["promotion"] is not None
+        assert any(c["gate_components"]["sr"] > 0
+                   for c in trace["candidates"])
+        rebuilt = [e for e in session.mind.ledger.entries()
+                   if e["event"] == "sr_rebuilt"]
+        assert len(rebuilt) == 1
+        # Lesions separate from intact on the chain successor.
+        seed_h = content_hash(chain[0])
+        sprout_h = content_hash(chain[1])
+        intact = sr_mod.build_sr_model(
+            session.mind.ledger.entries(), mode="intact")
+        for mode in ("shifted", "random"):
+            lesioned = sr_mod.build_sr_model(
+                session.mind.ledger.entries(), mode=mode)
+            assert lesioned.occupancy.get(seed_h, {}).get(
+                sprout_h, 0.0) < intact.occupancy[seed_h][sprout_h]
+        session.close()
+    return {"weight_capped": True,
+            "lesion_refused_without_evaluation": True,
+            "sr_channel_live_traced": True,
+            "continuation_promotion_fires": True,
+            "sr_rebuilt_ledgered": True,
+            "lesions_separate": True}
+
+
 CHECKS = [
     ("determinism", check_determinism),
     ("restart_continuity", check_restart_continuity),
@@ -948,6 +1094,8 @@ CHECKS = [
     ("catalog_gate_discipline", check_catalog_gate_discipline),
     ("hybrid_retrieval_discipline", check_hybrid_retrieval_discipline),
     ("dense_organ_discipline", check_dense_organ_discipline),
+    ("rerank_discipline", check_rerank_discipline),
+    ("sr_discipline", check_sr_discipline),
 ]
 
 

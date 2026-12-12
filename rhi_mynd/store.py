@@ -85,15 +85,39 @@ DEFAULT_CONFIG = {
     # (Hit@1 TF-IDF +0.089, lure 0.000, exact 1.000). Phase 2
     # adds the dense organ channel: it fires only when the owner
     # configured a model embedder (embedder=ollama); hash default
-    # means no organ and phase-1 behavior exactly. SR/rerank
-    # weights stay forced 0 until those phases are judged. Set
+    # means no organ and phase-1 behavior exactly. Phase 3 adds
+    # selective reranking, SHADOW/OFF: the phase-3 held-out bar
+    # missed (2026-12-12), so rerank_enabled defaults false.
+    # Opting in fires only on a spec section 6.1 trigger and
+    # only with an owner-configured reranker organ
+    # (reranker=http + rerank_base_url/model); the null organ
+    # default means phase-2 behavior exactly. Phase 4 adds the
+    # SR layer (sr.py): successor occupancy from experienced
+    # ledger transitions, cross-ask context on. Set
     # hybrid_retrieval false to restore the pre-1.7 rank;
-    # dense_retrieval false disables only the dense channel.
-    # Weight overrides are hybrid_<name> keys (see retrieval.py).
+    # dense_retrieval false disables only the dense channel;
+    # rerank_enabled false disables only reranking; sr_enabled
+    # false disables only SR (phase-2 ordering exactly).
+    # Weight overrides are hybrid_<name> keys (see
+    # retrieval.py).
     "hybrid_retrieval": True,
     "dense_retrieval": True,
     "dense_recall_topn": 20,
     "dense_recall_floor": 0.25,
+    "reranker": "null",
+    "rerank_model": None,
+    "rerank_base_url": None,
+    "rerank_enabled": False,
+    "rerank_pool": 8,
+    "rerank_blend": 0.35,
+    "rerank_margin": 0.08,
+    "rerank_confidence_floor": 0.55,
+    "rerank_deadline_ms": 3000,
+    "sr_enabled": True,
+    "sr_mode": "intact",
+    "sr_gamma": 0.85,
+    "sr_weight": 0.15,
+    "sr_cross_ask": True,
     "retrieval_trace": True,
     # MCP client (item 2): no servers callable until allowlisted.
     "mcp_servers": {},

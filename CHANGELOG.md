@@ -1,5 +1,59 @@
 # Changelog
 
+## 1.9.0 — 2026-12-12
+
+- Hybrid retrieval phase 4 — successor representation live
+  (spec 2026-12-11 section 5): SR occupancy learned from
+  experienced ledger transitions only (use transitions between
+  consecutive host_query/retrieval events, co-retrieval at
+  0.25 mass, ingest-order at 0.5; loop echoes excluded),
+  sparse counts with ledger-seq decay, Laplace-smoothed rows,
+  truncated Neumann occupancy (gamma 0.85). Context seeds are
+  the top-1 lexical and top-1 dense anchors (anchor-eligible)
+  plus the previous ask's used fragments (cross-ask context
+  on, decision 12.5); the SR channel admits top-10 by bias for
+  recall on every ask, and the SR gate term (weight 0.15, cap
+  0.3) plus a continuation promotion gate apply on
+  continuation-intent queries ("what follows X", "what comes
+  next", "moves on from X") — dev evidence showed an always-on
+  successor term flips false-gist lures and top-3 seeds boost
+  later stages over the expected successor; both amendments
+  are recorded in the evidence file. SR cannot cross a
+  non-premise protection fragment or promote a contested
+  fragment over its contradicting canon (crossing repair,
+  traced); truth gates still outrank it. Lesion modes
+  (shifted/random) are refused unless evaluation_mode is set.
+  The model consolidates on ingest (cached by input-event
+  count, `sr_rebuilt` ledgered), so asks never learn from
+  their own queries mid-flight. `sr_enabled: false` restores
+  phase-2 ordering exactly; weight 0 is shadow (computed and
+  traced, admits and scores nothing). SR ships ON by default.
+  Judged on frozen corpus v2 (560 queries, synthetic;
+  mechanisms, not external validity), dev tuning excluding the
+  held-out probe ids, held-out touched once. Pre-registered
+  phase-4 bar PASS: on the 60 held-out transitions intact
+  Hit@1 0.9833 vs shifted 0.0000 (margin bar >= 0.15) and
+  random 0.0500 (bar >= 0.10); held-split SR Hit@1 0.9365
+  (phase 2: 0.0000), overall Hit@1 0.9770 (phase 2: 0.6760),
+  Hit@5 1.0000, non-SR regression 0.0000 (bar <= 0.01),
+  false-gist lure 0.0000, paraphrase/rare/exact 1.0000,
+  protection crossing demotions 0. Evidence:
+  evidence/hybrid_retrieval_phase4_v190.json.
+  Phase 3 selective rerank rides this release SHADOW/OFF: its
+  held-out bar missed (Hit@1 0.6760 vs bar 0.6960, organ
+  latency over deadline on the eval VM; lure and fire-rate
+  passed), so `rerank_enabled` defaults false, owner opt-in
+  only, behind the same truth gates. Evidence:
+  evidence/hybrid_retrieval_phase3_shadow.json; reranker
+  provenance review docs/reranker-provenance-review-2026-12-12.md
+  (Qwen3-Reranker-0.6B Apache-2.0, training-data provenance
+  undisclosed, stated as a limit).
+  984 tests; conformance 18/18 (new SR discipline check);
+  retrieval QA probes 27/27.
+  Trio currency: RCAP/15D records updated to reference v1.9.0;
+  no 15D scores or labels minted, RCAP constructs and rater
+  protocol unchanged. PRE-TRIAL stands.
+
 ## 1.8.0 — 2026-12-12
 
 - Hybrid retrieval phase 2 — dense organ (spec 2026-12-11):

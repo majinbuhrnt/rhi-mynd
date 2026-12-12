@@ -1,16 +1,53 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Hybrid retrieval phases 1-2 — lexical union + gate ranking,
-dense organ channel.
+"""Hybrid retrieval phases 1-4 — lexical union + gate ranking,
+dense organ channel, selective rerank, successor representation.
 
-Spec: mynd-hybrid-retrieval-sr-spec-2026-12-11.md sections 3, 4, 7,
-10, 11. Candidate generation is a union of channels, each
+Spec: mynd-hybrid-retrieval-sr-spec-2026-12-11.md sections 3, 4, 5,
+7, 10, 11. Candidate generation is a union of channels, each
 contributing candidates with provenance tags; no channel can erase
 another channel's candidate. Final ordering is a sum of bounded,
 individually ablatable gate terms, then deterministic post-rank
-truth gates. SR and reranker weights stay 0 until their phases are
-built and judged.
+truth gates.
+
+Phase 4 adds the SR layer (spec section 5, sr.py): successor
+occupancy learned from experienced transitions in the ledger
+(use, co-retrieval, ingest order) seeds from the top lexical and
+dense fragments plus the previous ask's used fragments
+(cross-ask context, decision 12.5), admits a top-10 channel, and
+contributes sr_weight * normalized bias to the gate score on
+continuation-intent queries ("what follows X", "what comes
+next", "moves on from X"). Two dev-evidenced amendments to the
+spec text, recorded in the phase-4 evidence: (1) seeds are the
+top-1 lexical and top-1 dense context anchors, not top-3 —
+top-3 seeds include answer candidates themselves and boost
+their successors (later stages) over the expected successor;
+(2) the SR score term is continuation-gated — on factual
+queries the successor of the answer is not the answer, and an
+always-on term measurably flipped false-gist lures on dev.
+Channel admission (recall) is always live. On continuation
+queries a promotion gate moves the highest-bias candidate
+admitted by a non-SR channel ahead of the premise seed: the
+context fragment the query names is the premise, not the
+answer, and the capped score term alone cannot close the
+premise's lexical/dense lead. Non-premise protection fragments
+still block promotion, SR cannot promote a contested fragment
+over its contradicting canon (crossing repair below), and truth
+gates still outrank it. sr_enabled false (or weight 0 shadow)
+means phase-2 ordering exactly — shadow computes and traces
+the bias without admitting candidates or scoring.
+
+Phase 3 adds selective reranking (spec section 6): when a trigger
+fires on the gate-ranked shortlist (low margin, low confidence,
+channel disagreement, false-gist risk, paraphrase-only win), an
+owner-configured reranker organ (rerank.py, loopback HTTP, no
+torch in core) reorders inside the pool only —
+final = gate + rerank_blend * normalized_rerank — and the
+protection floor + post-rank truth gates still outrank it. No
+trigger, no organ, organ down, or deadline exceeded all mean the
+gate ranking stands (phase-2 behavior exactly), with the reason
+traced and the fallback ledgered once per session per reason.
 
 Phase 2 adds the dense organ channel: an owner-configured model
 embedder (loopback HTTP organ behind embed.EmbeddingService)
@@ -31,13 +68,17 @@ Channels:
   protection exact rare anchors: digit-bearing tokens, quoted
              strings, and rare tokens (document frequency <= 2)
              from the query, matched exactly in the fragment
+  sr         successor-occupancy top-10 from context seeds
+             (phase 4; bias > 0.05)
   semantic   owner-enabled v1.3 similarity admission (recall only)
 
-Gate score (spec section 4, SR/rerank terms at 0):
+Gate score (spec section 4; rerank blend applies after gate
+ranking, inside the pool only):
   score = lexical_weight * lexical_quality
         + dense_weight * dense_similarity (floored cosine)
         + novel_weight * novel_content
         + exact_anchor_weight * exact_anchor
+        + sr_weight * sr_bias (normalized occupancy, cap 0.3)
         + nonderived_weight * non_derived
         + canon_weight * canon_standing
         + settled_weight * settled
@@ -61,6 +102,7 @@ from functools import lru_cache
 
 from . import actr
 from . import embed as embed_mod
+from . import sr as sr_mod
 from .memory import Fragment, SymbolicMemory, tokenize
 
 # Channel caps (spec section 3: union capped at 60 by per-channel
@@ -88,8 +130,22 @@ DEFAULT_WEIGHTS = {
     # organ is configured and answering; hash/absent/down organ
     # means component 0.
     "dense_weight": 1.0,
-    "sr_weight": 0.0,
-    "rerank_blend": 0.0,
+    # Phase 4: SR term live (spec section 5.3 default 0.15,
+    # hard cap 0.3). Only contributes when sr_enabled is on;
+    # weight 0 is shadow mode (computed + traced, no admission,
+    # no score). Default enablement is set in store config
+    # after the phase-4 bar judgment.
+    "sr_weight": 0.15,
+    # Phase 3: selective rerank blend (spec section 6.2 default
+    # 0.35, cap 0.5). Only contributes when rerank_enabled is
+    # on, a trigger fires, AND a reranker organ is configured
+    # and answering in deadline. The phase-3 held-out bar
+    # MISSED (2026-12-12: Hit@1 0.6760 vs bar 0.6960, organ
+    # p50 ~6.3 s vs 3 s deadline on the eval VM), so reranking
+    # ships shadow/off: rerank_enabled defaults false and the
+    # owner must opt in explicitly. Absent/down organ means
+    # gate ranking exactly either way.
+    "rerank_blend": 0.35,
 }
 
 _WEIGHT_CAPS = {
@@ -104,8 +160,8 @@ _WEIGHT_CAPS = {
     "settled_weight": (0.0, 0.5),
     "echo_penalty": (0.0, 1.0),
     "stale_penalty": (0.0, 1.0),
-    # Spec section 10 caps; SR/rerank additionally forced to 0 in
-    # hybrid_config_from until their phases are built and judged.
+    # Spec section 10 caps (dense <= 1.0, SR <= 0.3,
+    # rerank blend <= 0.5).
     "dense_weight": (0.0, 1.0),
     "sr_weight": (0.0, 0.3),
     "rerank_blend": (0.0, 0.5),
@@ -122,6 +178,25 @@ _EXCEPTION_QUERY_CUES = frozenset({
 
 _QUOTED_RE = re.compile(r'"([^"]+)"|\'([^\']+)\'')
 
+# Continuation intent: the query asks what succeeds a named
+# context, so successor occupancy is the answering signal.
+# Patterns are deliberately narrow — bare "after"/"follows"
+# appear in factual queries ("code after a lockout", "when does
+# confidence not simply follows as usual") and must not fire.
+_CONTINUATION_RE = re.compile(
+    r"\bwhat\s+(?:\w+\s+)?(?:follows|comes\s+next|comes\s+after)\b"
+    r"|\bmoves?\s+on\s+from\b"
+    r"|\bcomes\s+next\b|\bwhat\s+next\b|\bnext\s+after\b"
+    r"|\bsuccessor\b|\bsucceeds\b|\bthen\s+what\b"
+    r"|\band\s+then\b|\bhappened\s+next\b"
+    r"|\bafter\b.+\bnext\b",
+    re.IGNORECASE)
+
+
+def continuation_intent(query_text: str) -> bool:
+    """True when the query asks for a successor/continuation."""
+    return bool(_CONTINUATION_RE.search(query_text or ""))
+
 
 DENSE_RECALL_TOPN = 20
 DENSE_RECALL_FLOOR = 0.25
@@ -135,10 +210,22 @@ def hybrid_config_from(config: dict | None) -> dict:
     spec section 10 top-level aliases (`dense_weight`,
     `dense_recall_topn`, `dense_recall_floor`) are honored when the
     hybrid_ key is absent — new keys win. Values clamp to their
-    caps, unparseable values fall back to defaults. SR/rerank
-    weights are forced to 0 until those phases are built and
-    judged. `dense_retrieval` (default True) gates the dense
-    channel; it still needs a configured model organ to fire."""
+    caps, unparseable values fall back to defaults.
+    `dense_retrieval` (default True) gates the dense channel; it
+    still needs a configured model organ to fire. Rerank keys
+    (spec section 10): `rerank_enabled`, `rerank_pool` (8
+    interactive; `rerank_deep` raises the pool to 20),
+    `rerank_blend` (clamped <= 0.5), `rerank_margin`,
+    `rerank_confidence_floor`, `rerank_deadline_ms`.
+    `retrieval_truth_gates` (default True) exists for the
+    section 11 gates-off control run; turning it off skips the
+    section 7 gates (protection floor still applies) and is
+    traced in the config digest. SR keys (spec sections 5/10):
+    `sr_enabled`, `sr_mode` (intact/shifted/random/off),
+    `sr_gamma`, `sr_weight` (clamped <= 0.3), `sr_cross_ask`
+    (default True, decision 12.5), `evaluation_mode` — lesion
+    modes (shifted/random) are refused unless evaluation_mode
+    is set: refusal disables SR and is traced, never silent."""
     cfg = config or {}
     weights = {}
     for name, default in DEFAULT_WEIGHTS.items():
@@ -149,8 +236,6 @@ def hybrid_config_from(config: dict | None) -> dict:
             value = default
         lo, hi = _WEIGHT_CAPS[name]
         weights[name] = max(lo, min(hi, value))
-    for forced in ("sr_weight", "rerank_blend"):
-        weights[forced] = 0.0
 
     def _num(key, default, lo, hi):
         raw = cfg.get(f"hybrid_{key}", cfg.get(key, default))
@@ -170,6 +255,38 @@ def hybrid_config_from(config: dict | None) -> dict:
             "dense_recall_topn", DENSE_RECALL_TOPN, 1, 500)),
         "dense_recall_floor": _num(
             "dense_recall_floor", DENSE_RECALL_FLOOR, -1.0, 1.0),
+        "rerank_enabled": bool(cfg.get("rerank_enabled", False)),
+        "rerank_pool": 20 if bool(cfg.get("rerank_deep", False))
+        else int(_num("rerank_pool", 8, 1, 20)),
+        "rerank_margin": _num("rerank_margin", 0.08, 0.0, 1.0),
+        "rerank_confidence_floor": _num(
+            "rerank_confidence_floor", 0.55, 0.0, 2.0),
+        "rerank_deadline_ms": _num(
+            "rerank_deadline_ms", 3000.0, 1.0, 60000.0),
+        "truth_gates_enabled": bool(
+            cfg.get("retrieval_truth_gates", True)),
+        **_sr_config(cfg, _num),
+    }
+
+
+def _sr_config(cfg: dict, _num) -> dict:
+    mode = str(cfg.get("sr_mode", "intact") or "intact").lower()
+    if mode not in sr_mod.SR_MODES:
+        mode = "intact"
+    evaluation = bool(cfg.get("evaluation_mode", False))
+    refused = mode in sr_mod.LESION_MODES and not evaluation
+    enabled = bool(cfg.get("sr_enabled", False)) \
+        and mode != "off" and not refused
+    return {
+        "sr_enabled": enabled,
+        "sr_mode": mode,
+        "sr_mode_refused": refused,
+        "sr_gamma": _num("sr_gamma", sr_mod.SR_GAMMA_DEFAULT,
+                         0.0, 0.99),
+        "sr_cross_ask": bool(cfg.get("sr_cross_ask", True)),
+        "sr_seed_rank_decay": bool(
+            cfg.get("sr_seed_rank_decay", False)),
+        "evaluation_mode": evaluation,
     }
 
 
@@ -178,8 +295,24 @@ def hybrid_config_digest(threshold: float, stale_factor: float,
                          hybrid: dict) -> str:
     """Config digest covering the hybrid pipeline actually used."""
     payload = {
-        "pipeline": "hybrid_phase2",
+        "pipeline": "hybrid_phase4",
         "dense_enabled": hybrid.get("dense_enabled", True),
+        "rerank_enabled": hybrid.get("rerank_enabled", False),
+        "rerank_pool": hybrid.get("rerank_pool", 8),
+        "rerank_margin": hybrid.get("rerank_margin", 0.08),
+        "rerank_confidence_floor": hybrid.get(
+            "rerank_confidence_floor", 0.55),
+        "rerank_deadline_ms": hybrid.get(
+            "rerank_deadline_ms", 3000.0),
+        "truth_gates_enabled": hybrid.get(
+            "truth_gates_enabled", True),
+        "sr_enabled": hybrid.get("sr_enabled", False),
+        "sr_mode": hybrid.get("sr_mode", "intact"),
+        "sr_gamma": hybrid.get("sr_gamma",
+                               sr_mod.SR_GAMMA_DEFAULT),
+        "sr_cross_ask": hybrid.get("sr_cross_ask", True),
+        "sr_seed_rank_decay": hybrid.get(
+            "sr_seed_rank_decay", False),
         "dense_recall_topn": hybrid.get("dense_recall_topn"),
         "dense_recall_floor": hybrid.get("dense_recall_floor"),
         "threshold": threshold,
@@ -357,7 +490,8 @@ def _subject_overlap(a: Fragment, b: Fragment,
 
 
 def _apply_truth_gates(ranked: list[dict], cues: list[str],
-                       k: int, df: dict | None = None
+                       k: int, df: dict | None = None,
+                       enabled: bool = True
                        ) -> tuple[list[dict], list[dict]]:
     """Post-rank truth gates (spec section 7), in order.
 
@@ -385,7 +519,7 @@ def _apply_truth_gates(ranked: list[dict], cues: list[str],
             "demoted": demoted["fragment"].hash if demoted else None,
         })
 
-    if order:
+    if order and enabled:
         # 1. Exception / false-gist gate. Pairing is by shared
         # subject tokens against the leading general fragment, so
         # a same-template exception from another subject cannot
@@ -449,6 +583,7 @@ def _apply_truth_gates(ranked: list[dict], cues: list[str],
             if fresh:
                 move_to(fresh[0], 0, "stale", top)
 
+    if order:
         # Protection floor: protection-channel fragments stay
         # within the first 3 unless a truth gate above demoted
         # them (recorded); the floor never undoes a truth gate.
@@ -463,6 +598,116 @@ def _apply_truth_gates(ranked: list[dict], cues: list[str],
     return order, gates
 
 
+
+def _sr_crossing_repair(entries: list[dict],
+                        df: dict | None = None
+                        ) -> tuple[list[dict], list[dict]]:
+    """SR hard rules (spec 4/5.3): SR bias cannot move a fragment
+    past a protection-channel fragment, and cannot promote a
+    contested fragment over its contradicting canon.
+
+    `entries` is post-SR gate order; each entry carries
+    `pre_sr_score` (gate score minus SR component). A crossing
+    exists when entry E ranks above protected/canon entry P
+    post-SR but P ranked above E pre-SR. Repair is a stable
+    topological order: post-SR order preserved except where a
+    constraint forces P back ahead of E. Returns (order,
+    repairs) with each repair ledgered in the trace."""
+    if not any(e["components"].get("sr") for e in entries):
+        return entries, []
+    pre_order = sorted(
+        entries,
+        key=lambda e: (-e["pre_sr_score"], -e["activation"],
+                       e["fragment"].hash))
+    pre_rank = {e["fragment"].hash: i
+                for i, e in enumerate(pre_order)}
+    constraints: dict[str, set[str]] = {
+        e["fragment"].hash: set() for e in entries}
+    repairs: list[dict] = []
+    for guard in entries:
+        is_protection = "protection" in guard["channels"]
+        is_canon = bool(guard["fragment"].canon) \
+            and not guard["fragment"].contested
+        if not (is_protection or is_canon):
+            continue
+        for entry in entries:
+            if entry is guard:
+                continue
+            if is_protection and "protection" in entry["channels"]:
+                continue
+            if not is_protection and not entry["fragment"].contested:
+                continue
+            if not is_protection and not _subject_overlap(
+                    entry["fragment"], guard["fragment"], df):
+                continue
+            gh, eh = guard["fragment"].hash, entry["fragment"].hash
+            if pre_rank[gh] < pre_rank[eh]:
+                constraints[eh].add(gh)
+    post_rank = {e["fragment"].hash: i
+                 for i, e in enumerate(entries)}
+    placed: list[dict] = []
+    placed_hashes: set[str] = set()
+    remaining = list(entries)
+    while remaining:
+        ready = [e for e in remaining
+                 if constraints[e["fragment"].hash]
+                 <= placed_hashes]
+        pick = min(ready or remaining,
+                   key=lambda e: post_rank[e["fragment"].hash])
+        placed.append(pick)
+        placed_hashes.add(pick["fragment"].hash)
+        remaining.remove(pick)
+    for held_hash, guard_hashes in constraints.items():
+        for guard_hash in sorted(guard_hashes):
+            if post_rank[guard_hash] > post_rank[held_hash]:
+                repairs.append({
+                    "rule": "sr_crossing_repair",
+                    "guard": guard_hash,
+                    "held": held_hash,
+                })
+    return placed, repairs
+
+
+def rerank_triggers(shortlist: list[dict],
+                    channels: dict[str, list],
+                    df: dict | None = None,
+                    margin: float = 0.08,
+                    confidence_floor: float = 0.55) -> list[str]:
+    """Selective rerank triggers (spec section 6.1), evaluated on
+    the gate-ranked shortlist. Returns every trigger that holds,
+    in spec order; empty means the gate ranking stands and any
+    rerank would be a bug."""
+    triggers: list[str] = []
+    if not shortlist:
+        return triggers
+    top1 = shortlist[0]
+    if len(shortlist) >= 2 and \
+            top1["gate_score"] - shortlist[1]["gate_score"] < margin:
+        triggers.append("low_margin")
+    if top1["gate_score"] < confidence_floor:
+        triggers.append("low_confidence")
+    lexical = channels.get("lexical") or []
+    dense = channels.get("dense") or []
+    if lexical and dense:
+        lex_top = lexical[0][0].hash
+        dense_top = dense[0][0].hash
+        pool_hashes = {e["fragment"].hash for e in shortlist}
+        if lex_top != dense_top and lex_top in pool_hashes \
+                and dense_top in pool_hashes:
+            triggers.append("channel_disagreement")
+    exceptions = [e for e in shortlist
+                  if _is_exception(e["fragment"])]
+    generals = [e for e in shortlist
+                if not _is_exception(e["fragment"])]
+    if any(_subject_overlap(exc["fragment"], gen["fragment"], df)
+           for exc in exceptions for gen in generals):
+        triggers.append("false_gist_risk")
+    if ("dense" in top1["channels"] or "sr" in top1["channels"]) \
+            and top1["lexical_quality"] < 0.3:
+        triggers.append("paraphrase_only_win")
+    return triggers
+
+
 def answering_candidates_hybrid(
         memory: SymbolicMemory, ledger, cues: list[str],
         query_text: str = "",
@@ -472,6 +717,8 @@ def answering_candidates_hybrid(
         hybrid: dict | None = None,
         trace: dict | None = None,
         dense: dict | None = None,
+        rerank: dict | None = None,
+        sr: dict | None = None,
 ) -> list[tuple[Fragment, float]]:
     """Hybrid answering candidates: channel union + gate ranking
     + post-rank truth gates. Same return contract as
@@ -480,7 +727,19 @@ def answering_candidates_hybrid(
     `dense` (phase 2) is {"service": EmbeddingService,
     "query_text": str} for the organ channel; None (or a hash
     service, or a down organ) means phase-1 behavior exactly,
-    with the fallback recorded in the trace."""
+    with the fallback recorded in the trace.
+
+    `rerank` (phase 3) is {"service": RerankService,
+    "query_text": str}; the organ is consulted only when a
+    section 6.1 trigger fires on the gate-ranked shortlist and
+    `rerank_enabled` is on. Absent/down/deadline-exceeded organ
+    means phase-2 ordering exactly, traced + ledgered.
+
+    `sr` (phase 4) is {"model": sr.SRModel} — the session's
+    cached occupancy model. When absent and SR is enabled, the
+    model is built from the ledger here (direct callers/tests).
+    SR disabled or weight-0 shadow means phase-2 ordering
+    exactly; shadow still computes and traces the bias."""
     hybrid = hybrid or hybrid_config_from({"hybrid_retrieval": True})
     weights = hybrid["weights"]
     if not cues:
@@ -488,7 +747,7 @@ def answering_candidates_hybrid(
                              k=k, stale_factor=stale_factor)
         if trace is not None:
             trace.update({
-                "cues": [], "pipeline": "hybrid_phase2",
+                "cues": [], "pipeline": "hybrid_phase4",
                 "fallback": "plain_actr_no_cues",
                 "channels": {}, "candidates": [], "gates_fired": [],
                 "final": [f.hash for f, _a in hits],
@@ -593,6 +852,102 @@ def answering_candidates_hybrid(
              if sims.get(f.hash, 0.0) >= recall_threshold),
             key=lambda p: (-p[1], p[0].hash))
 
+    # SR channel (phase 4, spec section 5 as amended on dev
+    # evidence). Seeds: top-1 lexical and top-1 dense context
+    # anchors (group weight 1.0 each) plus the previous ask's
+    # used fragments at group weight 0.5 when cross-ask context
+    # is on (decision 12.5). Bias is normalized
+    # by the max over active fragments. Shadow (weight 0)
+    # computes and traces bias but admits nothing and scores
+    # nothing; disabled/refused SR is traced, never silent.
+    sr_bias: dict[str, float] = {}
+    sr_intent = continuation_intent(query_text)
+    sr_trace: dict = {
+        "continuation_intent": sr_intent,
+        "status": "disabled",
+        "mode": hybrid.get("sr_mode", "intact"),
+        "gamma": hybrid.get("sr_gamma", sr_mod.SR_GAMMA_DEFAULT),
+        "weight": weights["sr_weight"],
+        "cross_ask": bool(hybrid.get("sr_cross_ask", True)),
+        "seeds": [],
+        "channel": [],
+        "repairs": [],
+    }
+    if hybrid.get("sr_mode_refused"):
+        sr_trace["status"] = "refused_lesion_without_evaluation_mode"
+    elif hybrid.get("sr_enabled"):
+        model = (sr or {}).get("model")
+        if model is None:
+            model = sr_mod.build_sr_model(
+                ledger.entries(),
+                gamma=float(hybrid.get(
+                    "sr_gamma", sr_mod.SR_GAMMA_DEFAULT)),
+                mode=hybrid.get("sr_mode", "intact"),
+                valid_hashes={f.hash for f in fragments})
+        seed_weights: dict[str, float] = {}
+        seed_sources: dict[str, list[str]] = {}
+
+        def _seed(hashes, group_weight, source):
+            hashes = [h for h in hashes if h]
+            if not hashes:
+                return
+            if hybrid.get("sr_seed_rank_decay"):
+                raw = [1.0 / (i + 1) for i in range(len(hashes))]
+                total = sum(raw)
+                shares = [group_weight * r / total for r in raw]
+            else:
+                shares = [group_weight / len(hashes)] * len(hashes)
+            for h, share in zip(hashes, shares):
+                seed_weights[h] = seed_weights.get(h, 0.0) + share
+                seed_sources.setdefault(h, []).append(source)
+
+        # Context-anchor eligibility: when the query carries a
+        # rare anchor (df <= 2, e.g. the named stage), a seed
+        # must share it — otherwise the dense top-1 is often the
+        # answer candidate itself, and seeding it boosts the
+        # stage after the answer over the answer.
+        rare_anchors = {a for a in anchors
+                        if index.df.get(a, 0) <= RARE_DF_MAX}
+
+        def _anchor_seed(ranked):
+            if not ranked:
+                return []
+            frag = ranked[0][0]
+            if rare_anchors and not (
+                    rare_anchors & set(frag.tokens)):
+                return []
+            return [frag.hash]
+
+        _seed(_anchor_seed(channels["lexical"]), 1.0, "lexical")
+        _seed(_anchor_seed(channels.get("dense", [])),
+              1.0, "dense")
+        if hybrid.get("sr_cross_ask", True):
+            prev = (sr or {}).get("previous_use")
+            if prev is None:
+                prev = sr_mod.previous_use_hashes(ledger.entries())
+            _seed(list(prev)[:3], 0.5, "previous_use")
+        seeds = sorted(seed_weights.items())
+        sr_bias, _sr_raw = sr_mod.sr_bias(model, seeds)
+        sr_trace.update({
+            "status": "shadow" if weights["sr_weight"] == 0
+            else "live",
+            "model": model.stats(),
+            "seeds": [{"hash": h, "weight": round(w, 4),
+                       "sources": seed_sources[h]}
+                      for h, w in seeds],
+            "bias_top": [[h, round(b, 4)] for h, b in sorted(
+                sr_bias.items(), key=lambda p: (-p[1], p[0]))[:10]],
+        })
+        if weights["sr_weight"] > 0 and sr_bias:
+            frag_map = {f.hash: f for f in fragments}
+            channels["sr"] = [
+                (frag_map[h], b) for h, b in sorted(
+                    sr_bias.items(),
+                    key=lambda p: (-p[1], p[0]))
+                if b > 0.05 and h in frag_map][:10]
+            sr_trace["channel"] = [f.hash
+                                   for f, _b in channels["sr"]]
+
     # Union with provenance; cap by per-channel rank interleaving,
     # protections first (spec section 3).
     provenance: dict[str, dict[str, int]] = {}
@@ -607,8 +962,8 @@ def answering_candidates_hybrid(
                 keep.append(frag.hash)
                 keep_set.add(frag.hash)
         channel_lists = [channels[name] for name in
-                         ("lexical", "dense", "actr", "settled",
-                          "semantic")
+                         ("lexical", "dense", "sr", "actr",
+                          "settled", "semantic")
                          if name in channels]
         depth = 0
         while len(keep) < hybrid["union_cap"]:
@@ -647,7 +1002,9 @@ def answering_candidates_hybrid(
             "novel": round(weights["novel_weight"] if novel else 0.0, 4),
             "exact_anchor": round(
                 weights["exact_anchor_weight"] if anchor_hit else 0.0, 4),
-            "sr": 0.0,
+            "sr": round(weights["sr_weight"]
+                        * sr_bias.get(h, 0.0), 4)
+            if hybrid.get("sr_enabled") and sr_intent else 0.0,
             "non_derived": round(
                 weights["nonderived_weight"]
                 if not frag.kind.startswith("loop:") else 0.0, 4),
@@ -673,13 +1030,171 @@ def answering_candidates_hybrid(
             "exact_anchor": anchor_hit,
             "settled": settled,
             "components": components,
+            "sr_bias": round(sr_bias.get(h, 0.0), 4)
+            if hybrid.get("sr_enabled") else 0.0,
+            "pre_sr_score": gate_score - components["sr"],
             "gate_score": gate_score,
+            "rerank_score": None,
+            "rerank_normalized": None,
+            "final_score": gate_score,
             "exception_flag": False,
         })
 
     entries.sort(key=lambda e: (-e["gate_score"], -e["activation"],
                                 e["fragment"].hash))
-    ordered, gates = _apply_truth_gates(entries, cues, k, df=index.df)
+    # SR crossing repair (spec 4/5.3) before rerank: protections
+    # and contradicting canons keep their pre-SR precedence.
+    if hybrid.get("sr_enabled") and weights["sr_weight"] > 0:
+        entries, sr_repairs = _sr_crossing_repair(entries, df=index.df)
+        sr_trace["repairs"] = sr_repairs
+    # Continuation promotion gate: on a successor query, the
+    # highest-bias candidate admitted by a non-SR channel is the
+    # predicted answer; it moves ahead of the premise seed (the
+    # lexical context anchor the query names). Non-premise
+    # protection fragments block promotion; a contested
+    # candidate cannot be promoted over a contradicting canon
+    # ahead of it. Traced as a gate firing.
+    sr_trace["promotion"] = None
+    if sr_intent and hybrid.get("sr_enabled") \
+            and weights["sr_weight"] > 0 and entries:
+        premise = None
+        for seed in sr_trace.get("seeds", []):
+            if "lexical" in seed["sources"]:
+                premise = seed["hash"]
+                break
+        eligible = [e for e in entries
+                    if e["sr_bias"] >= 0.5
+                    and e["fragment"].hash != premise
+                    and ("lexical" in e["channels"]
+                         or "dense" in e["channels"])]
+        if eligible:
+            best = max(eligible,
+                       key=lambda e: (e["sr_bias"],
+                                      e["gate_score"],
+                                      e["fragment"].hash))
+            idx = entries.index(best)
+            blocked = False
+            insert_at = 0
+            for j, ahead in enumerate(entries[:idx]):
+                if "protection" in ahead["channels"] \
+                        and ahead["fragment"].hash != premise:
+                    insert_at = j + 1
+                if best["fragment"].contested \
+                        and ahead["fragment"].canon \
+                        and not ahead["fragment"].contested \
+                        and _subject_overlap(
+                            best["fragment"], ahead["fragment"],
+                            index.df):
+                    blocked = True
+            if not blocked and insert_at < idx:
+                entries.pop(idx)
+                entries.insert(insert_at, best)
+                sr_trace["promotion"] = {
+                    "rule": "sr_continuation_promotion",
+                    "promoted": best["fragment"].hash,
+                    "bias": best["sr_bias"],
+                    "from_index": idx,
+                    "to_index": insert_at,
+                    "premise": premise,
+                }
+
+    # Selective rerank (phase 3, spec section 6). Trigger first:
+    # no trigger, no organ call — a rerank with no trigger is a
+    # bug, so the call is structurally unreachable without one.
+    # The organ reorders within the pool only; it never admits
+    # non-union candidates, and truth gates + protection floor
+    # below outrank it.
+    pool_size = max(1, int(hybrid.get("rerank_pool", 8)))
+    shortlist = entries[:pool_size]
+    triggers = rerank_triggers(
+        shortlist, channels, df=index.df,
+        margin=float(hybrid.get("rerank_margin", 0.08)),
+        confidence_floor=float(
+            hybrid.get("rerank_confidence_floor", 0.55)))
+    rerank_trace: dict = {
+        "triggered": bool(triggers),
+        "trigger": triggers,
+        "fired": False,
+        "status": "not_triggered" if not triggers else "pending",
+        "pool": [e["fragment"].hash for e in shortlist],
+        "pool_size": len(shortlist),
+        "blend": weights["rerank_blend"],
+        "deadline_ms": float(hybrid.get("rerank_deadline_ms", 3000.0)),
+        "deadline_outcome": "not_fired",
+        "cache_hits": 0,
+        "ms": 0.0,
+        "scores": {},
+        "reranker_id": None,
+        "actor": None,
+    }
+    if triggers and not hybrid.get("rerank_enabled", False):
+        rerank_trace["status"] = "disabled"
+    elif triggers and rerank is None:
+        rerank_trace["status"] = "absent"
+    elif triggers:
+        service = rerank["service"]
+        rerank_trace["reranker_id"] = service.active_id
+        rerank_trace["actor"] = service.actor
+        try:
+            envelope = service.score_pool(
+                rerank.get("query_text", query_text),
+                [(e["fragment"].hash, e["fragment"].text)
+                 for e in shortlist],
+                deadline_ms=rerank_trace["deadline_ms"])
+        except embed_mod.OrganUnavailable as exc:
+            rerank_trace.update({
+                "status": "fallback",
+                "reason_class": exc.reason_class,
+                "deadline_outcome": (
+                    "exceeded" if exc.reason_class == "timeout"
+                    else "organ_unavailable"),
+            })
+        else:
+            if envelope.ok:
+                value = envelope.value or {}
+                normalized = value.get("normalized", {})
+                raw_scores = value.get("scores", {})
+                for entry in shortlist:
+                    h = entry["fragment"].hash
+                    if h in normalized:
+                        entry["rerank_score"] = round(
+                            raw_scores[h], 4)
+                        entry["rerank_normalized"] = round(
+                            normalized[h], 4)
+                        entry["final_score"] = (
+                            entry["gate_score"]
+                            + weights["rerank_blend"]
+                            * normalized[h])
+                # Reorder within the pool only; the rest of the
+                # union keeps gate order below the pool.
+                shortlist.sort(
+                    key=lambda e: (-e["final_score"],
+                                   -e["gate_score"],
+                                   -e["activation"],
+                                   e["fragment"].hash))
+                entries = shortlist + entries[pool_size:]
+                rerank_trace.update({
+                    "fired": True,
+                    "status": "ok",
+                    "deadline_outcome": "met",
+                    "ms": value.get("ms", 0.0),
+                    "cache_hits": value.get("cache_hits", 0),
+                    "cache_misses": value.get("cache_misses", 0),
+                    "scores": {
+                        h: {"raw": round(raw_scores[h], 4),
+                            "normalized": round(normalized[h], 4)}
+                        for h in normalized},
+                })
+            else:
+                rerank_trace.update({
+                    "status": "fallback",
+                    "reason_class": envelope.reason_class,
+                    "deadline_outcome": "organ_unavailable",
+                })
+
+    ordered, gates = _apply_truth_gates(
+        entries, cues, k, df=index.df,
+        enabled=bool(hybrid.get("truth_gates_enabled", True)))
     final = ordered[:k]
     low_confidence = bool(
         final and final[0]["gate_score"] < 0.35
@@ -689,8 +1204,10 @@ def answering_candidates_hybrid(
     if trace is not None:
         trace.update({
             "cues": list(cues),
-            "pipeline": "hybrid_phase2",
+            "pipeline": "hybrid_phase4",
             "dense": dense_trace,
+            "sr": sr_trace,
+            "rerank": rerank_trace,
             "threshold": threshold,
             "stale_factor": stale_factor,
             "semantic": (None if semantic is None else {
@@ -722,8 +1239,12 @@ def answering_candidates_hybrid(
                     "dense_similarity": round(
                         dense_sims.get(e["fragment"].hash, 0.0), 4),
                     "gate_components": e["components"],
+                    "sr_bias": e["sr_bias"],
                     "gate_score": round(e["gate_score"], 4),
-                    "answer_score": round(e["gate_score"], 4),
+                    "rerank_score": e["rerank_score"],
+                    "rerank_normalized": e["rerank_normalized"],
+                    "final_score": round(e["final_score"], 4),
+                    "answer_score": round(e["final_score"], 4),
                     "novel_content": e["novel_content"],
                     "exact_anchor": e["exact_anchor"],
                     "settled": e["settled"],

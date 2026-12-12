@@ -1,0 +1,902 @@
+{
+ "schema": "rhi-mynd/hybrid-retrieval-phase4@1",
+ "version": "1.9.0",
+ "date": "2026-12-12",
+ "spec": "mynd-hybrid-retrieval-sr-spec-2026-12-11.md sections 5,9,11 phase 4",
+ "corpus": {
+  "name": "corpus-v2",
+  "sha256": "63577dd2bec2625c16bde42c71d40027cdcf4720f93158ef4161ac9c68b06b71",
+  "queries": 560,
+  "caveat": "synthetic/template-generated; mechanisms proven, external validity not claimed"
+ },
+ "design_amendments_dev_evidenced": [
+  "Seeds are top-1 lexical + top-1 dense context anchors (anchor-eligible: share a rare query anchor when present), not top-3: top-3 seeds include answer candidates and boost later successors over the expected successor (dev SR Hit@1 0.0 at every weight/gamma in the first grid).",
+  "SR score term is continuation-intent gated: always-on successor bias flipped false-gist lures on dev (lure 0.58-0.71 at weight 0.3); channel admission (recall) remains always live.",
+  "Continuation promotion gate moves the highest-bias non-SR-admitted candidate ahead of the premise seed; non-premise protection fragments block promotion and contested candidates cannot cross a contradicting canon. The capped score term alone cannot close the premise fragment's lexical/dense lead (dev median gap 0.35 vs cap 0.3).",
+  "SR model consolidates on ingest (cache keyed by input-event count): probe asks never teach SR mid-evaluation; use transitions fold in at the next rebuild after new material.",
+  "Protection demotions judged as SR-driven crossings of non-premise protection fragments (spec 4/5.3 floor+crossing rules), audited from traces; premise demotions and rank shifts below a promoted successor are reported separately, not hidden."
+ ],
+ "chosen_config": {
+  "sr_weight": 0.15,
+  "sr_gamma": 0.85,
+  "sr_seed_rank_decay": false,
+  "sr_cross_ask": true
+ },
+ "dev": {
+  "n_queries": 148,
+  "arms": {
+   "off": {
+    "n": 148,
+    "hit1": 0.7703,
+    "hit5": 0.9865,
+    "mrr": 0.8572,
+    "ndcg5": 0.8878,
+    "by_category": {
+     "direct": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "exact": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 24,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 36,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 34,
+      "hit1": 0.0,
+      "hit5": 0.9412,
+      "mrr": 0.3784,
+      "ndcg5": 0.5116
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 82.96,
+    "latency_p95_ms": 132.45,
+    "sr": {
+     "statuses": {
+      "disabled": 148
+     },
+     "repairs": 0,
+     "channel_admits_total": 0,
+     "sr_rebuilt_events": 0,
+     "model": null
+    },
+    "non_sr_hit1": 1.0,
+    "non_sr_n": 114
+   },
+   "intact": {
+    "n": 148,
+    "hit1": 1.0,
+    "hit5": 1.0,
+    "mrr": 1.0,
+    "ndcg5": 1.0,
+    "by_category": {
+     "direct": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "exact": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 24,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 36,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 34,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 97.82,
+    "latency_p95_ms": 404.03,
+    "sr": {
+     "statuses": {
+      "live": 148
+     },
+     "repairs": 8,
+     "channel_admits_total": 1480,
+     "sr_rebuilt_events": 1,
+     "model": {
+      "edges": 249,
+      "gamma": 0.85,
+      "ledger_seq_range": [
+       0,
+       502
+      ],
+      "mode": "intact",
+      "rows": 249
+     }
+    },
+    "non_sr_hit1": 1.0,
+    "non_sr_n": 114
+   },
+   "shifted": {
+    "n": 148,
+    "hit1": 0.7703,
+    "hit5": 0.9797,
+    "mrr": 0.8486,
+    "ndcg5": 0.8785,
+    "by_category": {
+     "direct": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "exact": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 24,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 36,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 34,
+      "hit1": 0.0,
+      "hit5": 0.9118,
+      "mrr": 0.3412,
+      "ndcg5": 0.4709
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 101.14,
+    "latency_p95_ms": 436.31,
+    "sr": {
+     "statuses": {
+      "live": 148
+     },
+     "repairs": 2,
+     "channel_admits_total": 1455,
+     "sr_rebuilt_events": 1,
+     "model": {
+      "edges": 249,
+      "gamma": 0.85,
+      "ledger_seq_range": [
+       0,
+       502
+      ],
+      "mode": "shifted",
+      "rows": 249
+     }
+    },
+    "non_sr_hit1": 1.0,
+    "non_sr_n": 114
+   },
+   "random": {
+    "n": 148,
+    "hit1": 0.7838,
+    "hit5": 0.9797,
+    "mrr": 0.8611,
+    "ndcg5": 0.888,
+    "by_category": {
+     "direct": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "exact": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 24,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 36,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 34,
+      "hit1": 0.0588,
+      "hit5": 0.9118,
+      "mrr": 0.3956,
+      "ndcg5": 0.5127
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 97.49,
+    "latency_p95_ms": 458.58,
+    "sr": {
+     "statuses": {
+      "live": 148
+     },
+     "repairs": 3,
+     "channel_admits_total": 1457,
+     "sr_rebuilt_events": 1,
+     "model": {
+      "edges": 249,
+      "gamma": 0.85,
+      "ledger_seq_range": [
+       0,
+       502
+      ],
+      "mode": "random",
+      "rows": 249
+     }
+    },
+    "non_sr_hit1": 1.0,
+    "non_sr_n": 114
+   },
+   "shadow": {
+    "n": 148,
+    "hit1": 0.7703,
+    "hit5": 0.9865,
+    "mrr": 0.8572,
+    "ndcg5": 0.8878,
+    "by_category": {
+     "direct": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "exact": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 24,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 36,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 18,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 34,
+      "hit1": 0.0,
+      "hit5": 0.9412,
+      "mrr": 0.3784,
+      "ndcg5": 0.5116
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 81.26,
+    "latency_p95_ms": 166.13,
+    "sr": {
+     "statuses": {
+      "shadow": 148
+     },
+     "repairs": 0,
+     "channel_admits_total": 0,
+     "sr_rebuilt_events": 1,
+     "model": {
+      "edges": 249,
+      "gamma": 0.85,
+      "ledger_seq_range": [
+       0,
+       502
+      ],
+      "mode": "intact",
+      "rows": 249
+     }
+    },
+    "non_sr_hit1": 1.0,
+    "non_sr_n": 114
+   }
+  },
+  "protection": {
+   "demotions": 0,
+   "crossing_violations": 0,
+   "crossing_repairs_fired": 8,
+   "rank_shift_non_premise": 24,
+   "premise_demotions": 34,
+   "floor_violations": 12,
+   "checked": 286
+  },
+  "determinism_replay_identical": true,
+  "note": "dev excludes sr_heldout probe ids; first dev grid (top-3 seeds, always-on term) failed SR Hit@1 0.0 with lure regression and drove the amendments above"
+ },
+ "heldout": {
+  "n_queries": 392,
+  "arms": {
+   "off": {
+    "n": 392,
+    "hit1": 0.676,
+    "hit5": 0.9923,
+    "mrr": 0.7899,
+    "ndcg5": 0.8394,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 1.0,
+      "mrr": 0.9881,
+      "ndcg5": 0.9912
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0,
+      "hit5": 0.9762,
+      "mrr": 0.3502,
+      "ndcg5": 0.5032
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 157.02,
+    "latency_p95_ms": 541.96,
+    "sr": {
+     "statuses": {
+      "disabled": 392
+     },
+     "repairs": 0,
+     "channel_admits_total": 0,
+     "sr_rebuilt_events": 0,
+     "model": null
+    },
+    "non_sr_hit1": 0.9962,
+    "non_sr_n": 266
+   },
+   "intact": {
+    "n": 392,
+    "hit1": 0.977,
+    "hit5": 1.0,
+    "mrr": 0.9835,
+    "ndcg5": 0.9875,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 1.0,
+      "mrr": 0.9881,
+      "ndcg5": 0.9912
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.9365,
+      "hit5": 1.0,
+      "mrr": 0.9526,
+      "ndcg5": 0.9639
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 199.7,
+    "latency_p95_ms": 648.23,
+    "sr": {
+     "statuses": {
+      "live": 392
+     },
+     "repairs": 96,
+     "channel_admits_total": 3920,
+     "sr_rebuilt_events": 1,
+     "model": {
+      "edges": 249,
+      "gamma": 0.85,
+      "ledger_seq_range": [
+       0,
+       502
+      ],
+      "mode": "intact",
+      "rows": 249
+     }
+    },
+    "non_sr_hit1": 0.9962,
+    "non_sr_n": 266
+   },
+   "shifted": {
+    "n": 392,
+    "hit1": 0.676,
+    "hit5": 0.9847,
+    "mrr": 0.7839,
+    "ndcg5": 0.8319,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 1.0,
+      "mrr": 0.9881,
+      "ndcg5": 0.9912
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0,
+      "hit5": 0.9524,
+      "mrr": 0.3316,
+      "ndcg5": 0.4799
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 199.48,
+    "latency_p95_ms": 725.61,
+    "sr": {
+     "statuses": {
+      "live": 392
+     },
+     "repairs": 40,
+     "channel_admits_total": 3854,
+     "sr_rebuilt_events": 1,
+     "model": {
+      "edges": 249,
+      "gamma": 0.85,
+      "ledger_seq_range": [
+       0,
+       502
+      ],
+      "mode": "shifted",
+      "rows": 249
+     }
+    },
+    "non_sr_hit1": 0.9962,
+    "non_sr_n": 266
+   },
+   "random": {
+    "n": 392,
+    "hit1": 0.6939,
+    "hit5": 0.9872,
+    "mrr": 0.7966,
+    "ndcg5": 0.8424,
+    "by_category": {
+     "direct": {
+      "n": 42,
+      "hit1": 0.9762,
+      "hit5": 1.0,
+      "mrr": 0.9881,
+      "ndcg5": 0.9912
+     },
+     "exact": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "false_gist": {
+      "n": 56,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "paraphrase": {
+      "n": 84,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "rare": {
+      "n": 42,
+      "hit1": 1.0,
+      "hit5": 1.0,
+      "mrr": 1.0,
+      "ndcg5": 1.0
+     },
+     "sr": {
+      "n": 126,
+      "hit1": 0.0556,
+      "hit5": 0.9603,
+      "mrr": 0.371,
+      "ndcg5": 0.5127
+     }
+    },
+    "false_gist_lure_top1": 0.0,
+    "rare_hit5": 1.0,
+    "exact_hit1": 1.0,
+    "latency_p50_ms": 197.86,
+    "latency_p95_ms": 777.21,
+    "sr": {
+     "statuses": {
+      "live": 392
+     },
+     "repairs": 37,
+     "channel_admits_total": 3849,
+     "sr_rebuilt_events": 1,
+     "model": {
+      "edges": 249,
+      "gamma": 0.85,
+      "ledger_seq_range": [
+       0,
+       502
+      ],
+      "mode": "random",
+      "rows": 249
+     }
+    },
+    "non_sr_hit1": 0.9962,
+    "non_sr_n": 266
+   }
+  },
+  "probe_arms": {
+   "off": {
+    "n": 60,
+    "hit1": 0.0,
+    "hit5": 0.9667,
+    "mrr": 0.3534,
+    "ndcg5": 0.5023,
+    "by_category": {
+     "sr": {
+      "n": 60,
+      "hit1": 0.0,
+      "hit5": 0.9667,
+      "mrr": 0.3534,
+      "ndcg5": 0.5023
+     }
+    },
+    "false_gist_lure_top1": null,
+    "rare_hit5": null,
+    "exact_hit1": null,
+    "latency_p50_ms": 69.92,
+    "latency_p95_ms": 91.32,
+    "sr": {
+     "statuses": {
+      "disabled": 60
+     },
+     "repairs": 0,
+     "channel_admits_total": 0,
+     "sr_rebuilt_events": 0,
+     "model": null
+    },
+    "non_sr_hit1": null,
+    "non_sr_n": 0
+   },
+   "intact": {
+    "n": 60,
+    "hit1": 0.9833,
+    "hit5": 1.0,
+    "mrr": 0.9917,
+    "ndcg5": 0.9938,
+    "by_category": {
+     "sr": {
+      "n": 60,
+      "hit1": 0.9833,
+      "hit5": 1.0,
+      "mrr": 0.9917,
+      "ndcg5": 0.9938
+     }
+    },
+    "false_gist_lure_top1": null,
+    "rare_hit5": null,
+    "exact_hit1": null,
+    "latency_p50_ms": 69.71,
+    "latency_p95_ms": 91.22,
+    "sr": {
+     "statuses": {
+      "live": 60
+     },
+     "repairs": 112,
+     "channel_admits_total": 588,
+     "sr_rebuilt_events": 1,
+     "model": {
+      "edges": 249,
+      "gamma": 0.85,
+      "ledger_seq_range": [
+       0,
+       502
+      ],
+      "mode": "intact",
+      "rows": 249
+     }
+    },
+    "non_sr_hit1": null,
+    "non_sr_n": 0
+   },
+   "shifted": {
+    "n": 60,
+    "hit1": 0.0,
+    "hit5": 0.9667,
+    "mrr": 0.341,
+    "ndcg5": 0.4927,
+    "by_category": {
+     "sr": {
+      "n": 60,
+      "hit1": 0.0,
+      "hit5": 0.9667,
+      "mrr": 0.341,
+      "ndcg5": 0.4927
+     }
+    },
+    "false_gist_lure_top1": null,
+    "rare_hit5": null,
+    "exact_hit1": null,
+    "latency_p50_ms": 69.16,
+    "latency_p95_ms": 200.77,
+    "sr": {
+     "statuses": {
+      "live": 60
+     },
+     "repairs": 62,
+     "channel_admits_total": 585,
+     "sr_rebuilt_events": 1,
+     "model": {
+      "edges": 249,
+      "gamma": 0.85,
+      "ledger_seq_range": [
+       0,
+       502
+      ],
+      "mode": "shifted",
+      "rows": 249
+     }
+    },
+    "non_sr_hit1": null,
+    "non_sr_n": 0
+   },
+   "random": {
+    "n": 60,
+    "hit1": 0.05,
+    "hit5": 0.9333,
+    "mrr": 0.371,
+    "ndcg5": 0.503,
+    "by_category": {
+     "sr": {
+      "n": 60,
+      "hit1": 0.05,
+      "hit5": 0.9333,
+      "mrr": 0.371,
+      "ndcg5": 0.503
+     }
+    },
+    "false_gist_lure_top1": null,
+    "rare_hit5": null,
+    "exact_hit1": null,
+    "latency_p50_ms": 76.69,
+    "latency_p95_ms": 99.88,
+    "sr": {
+     "statuses": {
+      "live": 60
+     },
+     "repairs": 57,
+     "channel_admits_total": 588,
+     "sr_rebuilt_events": 1,
+     "model": {
+      "edges": 249,
+      "gamma": 0.85,
+      "ledger_seq_range": [
+       0,
+       502
+      ],
+      "mode": "random",
+      "rows": 249
+     }
+    },
+    "non_sr_hit1": null,
+    "non_sr_n": 0
+   }
+  },
+  "protection": {
+   "demotions": 0,
+   "crossing_violations": 0,
+   "crossing_repairs_fired": 96,
+   "rank_shift_non_premise": 73,
+   "premise_demotions": 118,
+   "floor_violations": 48,
+   "checked": 834
+  },
+  "phase2_reference": {
+   "hit1": 0.676,
+   "hit5": 0.9923,
+   "paraphrase_hit1": 1.0,
+   "rare_hit5": 1.0,
+   "lure": 0.0,
+   "exact_hit1": 1.0
+  }
+ },
+ "bar": {
+  "probes_n": 60,
+  "intact_minus_shifted_probes": 0.9833,
+  "intact_minus_random_probes": 0.9333,
+  "margin_shifted_ge_015": true,
+  "margin_random_ge_010": true,
+  "held_sr_intact_minus_shifted": 0.9365,
+  "held_sr_intact_minus_random": 0.8809,
+  "non_sr_regression": 0.0,
+  "non_sr_regression_le_001": true,
+  "protection_demotions": 0,
+  "protection_demotions_eq_0": true,
+  "pass": true
+ },
+ "phase3_shadow": "selective rerank bar missed 2026-12-12 (evidence/hybrid_retrieval_phase3_shadow.json); rerank code rides this release default-off, owner opt-in only",
+ "pre_trial": "unchanged; no 15D scores or labels minted; RCAP constructs unchanged"
+}

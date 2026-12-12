@@ -1,0 +1,189 @@
+{
+ "schema": "rhi-mynd/conformance@1",
+ "suite": "C12 conformance (determinism, reliability, fault injection, gates, stability)",
+ "ran_at": "2026-12-12T14:04:18.950587+00:00",
+ "checks": [
+  {
+   "name": "determinism",
+   "ok": true,
+   "evidence": {
+    "events_compared": 43,
+    "memory_equal": true,
+    "oct_C": 49.0,
+    "oct_M": 21
+   }
+  },
+  {
+   "name": "restart_continuity",
+   "ok": true,
+   "evidence": {
+    "memory_preserved": true,
+    "ledger_entries": 47,
+    "ancestry_seq": 44
+   }
+  },
+  {
+   "name": "ledger_tamper_evidence",
+   "ok": true,
+   "evidence": {
+    "edit_caught_at": 2,
+    "truncation_caught_by_anchor": true
+   }
+  },
+  {
+   "name": "savepoint_corruption_recovery",
+   "ok": true,
+   "evidence": {
+    "recovery_ledgered": true,
+    "rotated_clean": 2,
+    "corrupt_latest_reported": true
+   }
+  },
+  {
+   "name": "gate_discipline",
+   "ok": true,
+   "evidence": {
+    "http_off_by_default": true,
+    "outbox_no_overwrite": true,
+    "symlink_escape_denied": true
+   }
+  },
+  {
+   "name": "trio_gates",
+   "ok": true,
+   "evidence": {
+    "reviewer_slots_null": true,
+    "composite_null": true,
+    "dimensions": 15
+   }
+  },
+  {
+   "name": "offline_core",
+   "ok": true,
+   "evidence": {
+    "core_ran_without_sockets": true
+   }
+  },
+  {
+   "name": "stability_smoke",
+   "ok": true,
+   "evidence": {
+    "idle_pulses": 200,
+    "ledger_entries": 2542,
+    "unresolved_collapses": 0
+   }
+  },
+  {
+   "name": "tool_gate_discipline",
+   "ok": true,
+   "evidence": {
+    "untriggered_denied": true,
+    "world_code_refused": true,
+    "user_run_attested": true,
+    "s4_gated": true,
+    "skill_code_refused": true
+   }
+  },
+  {
+   "name": "mcp_gate_discipline",
+   "ok": true,
+   "evidence": {
+    "server_negotiates_and_gates": true,
+    "client_denies_without_spawning": true,
+    "self_host_round_trip": true
+   }
+  },
+  {
+   "name": "reasoning_gate_discipline",
+   "ok": true,
+   "evidence": {
+    "denied_step_never_executes": true,
+    "episode_terminates": true,
+    "replan_to_compute": true
+   }
+  },
+  {
+   "name": "research_gate_discipline",
+   "ok": true,
+   "evidence": {
+    "off_allowlist_denied": true,
+    "corroboration_promotes": true,
+    "contested_held": true,
+    "contested_cannot_canonize": true,
+    "canon_eligible_completes_ladder": true
+   }
+  },
+  {
+   "name": "whoami_grounding",
+   "ok": true,
+   "evidence": {
+    "fields_grounded": true,
+    "name_ledgered": true,
+    "name_persists": true,
+    "relationships_from_record": true
+   }
+  },
+  {
+   "name": "catalog_gate_discipline",
+   "ok": true,
+   "evidence": {
+    "disabled_fetches_nothing": true,
+    "corroboration_promotes": true,
+    "rate_limit_enforced": true,
+    "abstains_on_unanswerable": true,
+    "model_tier_never_self_corroborates": true
+   }
+  },
+  {
+   "name": "hybrid_retrieval_discipline",
+   "ok": true,
+   "evidence": {
+    "lexical_union_admits": true,
+    "protection_anchor_leads": true,
+    "exception_gate_directional": true,
+    "sr_weight_live_rerank_blend_live": true,
+    "dense_organ_absent_phase1": true,
+    "traces": 4
+   }
+  },
+  {
+   "name": "dense_organ_discipline",
+   "ok": true,
+   "evidence": {
+    "envelope_single_status": true,
+    "actor_forgery_refused": true,
+    "hash_no_organ": true,
+    "organ_outage_throws": true,
+    "fallback_phase1_identical": true,
+    "fallback_ledgered_with_actor": true
+   }
+  },
+  {
+   "name": "rerank_discipline",
+   "ok": true,
+   "evidence": {
+    "blend_clamped_sr_capped": true,
+    "absent_organ_phase2": true,
+    "truth_gate_outranks_rerank": true,
+    "trigger_gates_organ_call": true,
+    "rerank_traced_with_trigger": true
+   }
+  },
+  {
+   "name": "sr_discipline",
+   "ok": true,
+   "evidence": {
+    "weight_capped": true,
+    "lesion_refused_without_evaluation": true,
+    "sr_channel_live_traced": true,
+    "continuation_promotion_fires": true,
+    "sr_rebuilt_ledgered": true,
+    "lesions_separate": true
+   }
+  }
+ ],
+ "passed": 18,
+ "failed": 0,
+ "ok": true,
+ "report_sha256": "14250a93ef264852fb4bc4d595f794721e558e7c181ecfeb4425a7b7fc208315"
+}

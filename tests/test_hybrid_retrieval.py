@@ -4,7 +4,8 @@ Claims-vs-enforcement: every gate rule has a firing test and a
 non-firing test; every gate-score weight has an ablation test that
 zeroes it and measurably changes the trace; protections outrank
 relevance; archived fragments never enter any channel; dense/SR/
-rerank weights are forced to 0 in phase 1.
+rerank terms live in their phases (organ/trigger/enablement
+gated).
 """
 import json
 import os
@@ -73,7 +74,7 @@ class TestChannelsAndTrace(unittest.TestCase):
             hits = session.ask("lighthouse guides ships fog", k=3)
             self.assertIn("lighthouse", hits[0]["text"])
             trace = _trace(session)
-            self.assertEqual(trace["pipeline"], "hybrid_phase2")
+            self.assertEqual(trace["pipeline"], "hybrid_phase4")
             self.assertIn("lexical", trace["channels"])
             top = [c for c in trace["candidates"]
                    if c["hash"] == hits[0]["hash"]][0]
@@ -254,9 +255,9 @@ class TestTruthGates(unittest.TestCase):
 
 
 class TestWeightsAndConfig(unittest.TestCase):
-    def test_sr_rerank_forced_zero_dense_live(self):
-        # Phase 2: dense weight is honored (organ-gated at call
-        # time); SR/rerank stay forced 0 until their phases.
+    def test_sr_dense_rerank_weights_live(self):
+        # Phase 4: dense weight, SR weight, and rerank blend
+        # are honored (organ/trigger/enablement gated).
         cfg = retrieval.hybrid_config_from({
             "hybrid_retrieval": True,
             "hybrid_dense_weight": 0.9,
@@ -264,8 +265,8 @@ class TestWeightsAndConfig(unittest.TestCase):
             "hybrid_rerank_blend": 0.5,
         })
         self.assertEqual(cfg["weights"]["dense_weight"], 0.9)
-        self.assertEqual(cfg["weights"]["sr_weight"], 0.0)
-        self.assertEqual(cfg["weights"]["rerank_blend"], 0.0)
+        self.assertEqual(cfg["weights"]["sr_weight"], 0.3)
+        self.assertEqual(cfg["weights"]["rerank_blend"], 0.5)
         default = retrieval.hybrid_config_from(
             {"hybrid_retrieval": True})
         self.assertEqual(default["weights"]["dense_weight"], 1.0)

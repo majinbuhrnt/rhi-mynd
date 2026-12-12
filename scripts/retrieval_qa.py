@@ -3,8 +3,10 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Retrieval QA probes (evidence generation).
 
-Runs the hybrid retrieval probe set — phase 1 gates plus phase 2
-dense-organ probes — and writes evidence/retrieval_qa_v<ver>.json.
+Runs the hybrid retrieval probe set — phase 1 gates, phase 2
+dense-organ probes, phase 3 selective-rerank probes, phase 4
+SR probes — and writes
+evidence/retrieval_qa_v<ver>.json.
 Each probe is a firing/non-firing check against the real pipeline
 (direct memory+ledger, no ingest pulses). Exit 1 if any probe
 fails, so this doubles as a release gate.
@@ -23,6 +25,7 @@ from rhi_mynd.embed import (EmbedError, EmbeddingService,  # noqa: E402
                             validate_actor)
 from rhi_mynd.ledger import Ledger  # noqa: E402
 from rhi_mynd.memory import SymbolicMemory, tokenize  # noqa: E402
+from rhi_mynd.rerank import NullReranker, RerankService  # noqa: E402
 from rhi_mynd.version import __version__  # noqa: E402
 
 AXES = [
@@ -41,6 +44,7 @@ FRAGMENTS = [
     "the same source",
     "rare backup code ZX-9917 restores the archive vault",
     "beacon vessel mist are three words in a list",
+    "the harbor beacon guides vessels through the mist",
 ]
 
 
@@ -67,7 +71,21 @@ class DownEmbedder:
         raise EmbedError("unreachable", "down (qa)")
 
 
-def _direct(config=None, service=None, fragments=FRAGMENTS):
+class KeywordReranker:
+    id = "fake:qa-rerank@r1"
+
+    def __init__(self, boosts):
+        self.boosts = boosts
+        self.calls = 0
+
+    def score(self, query, texts):
+        self.calls += 1
+        return [sum(v for w, v in self.boosts.items() if w in t)
+                for t in texts]
+
+
+def _direct(config=None, service=None, fragments=FRAGMENTS,
+            rerank_service=None):
     memory = SymbolicMemory()
     fd, path = tempfile.mkstemp(suffix=".jsonl")
     os.close(fd)
@@ -76,21 +94,26 @@ def _direct(config=None, service=None, fragments=FRAGMENTS):
     for text in fragments:
         ledger.append("input", {"kind": "text", "text": text})
         memory.add(text)
-    cfg = {"hybrid_retrieval": True}
+    cfg = {"hybrid_retrieval": True, "rerank_enabled": True}
     cfg.update(config or {})
     hybrid = retrieval.hybrid_config_from(cfg)
     svc = service if service is not None else EmbeddingService(
         FakeModelEmbedder())
     svc._ledger_getter = lambda: ledger
+    rsvc = rerank_service if rerank_service is not None \
+        else RerankService(NullReranker())
+    rsvc._ledger_getter = lambda: ledger
 
-    def ask(query, k=3, with_dense=True):
+    def ask(query, k=3, with_dense=True, with_rerank=True):
         trace = {}
         dense = ({"service": svc, "query_text": query}
                  if with_dense else None)
+        rerank = ({"service": rsvc, "query_text": query}
+                  if with_rerank else None)
         hits = retrieval.answering_candidates_hybrid(
             memory, ledger, list(tokenize(query))[:8],
             query_text=query, k=k, hybrid=hybrid, trace=trace,
-            dense=dense)
+            dense=dense, rerank=rerank)
         return [f.text for f, _a in hits], trace
 
     return ask, ledger
@@ -130,10 +153,10 @@ def probes():
 
     cfg = retrieval.hybrid_config_from({
         "hybrid_retrieval": True, "hybrid_sr_weight": 0.3,
-        "hybrid_rerank_blend": 0.5})
-    probe("sr_rerank_weights_forced_zero",
-          cfg["weights"]["sr_weight"] == 0.0
-          and cfg["weights"]["rerank_blend"] == 0.0)
+        "rerank_blend": 99})
+    probe("sr_capped_rerank_blend_clamped",
+          cfg["weights"]["sr_weight"] == 0.3
+          and cfg["weights"]["rerank_blend"] == 0.5)
 
     # Organ absent (hash): phase-1 behavior, dense absent in trace.
     ask_hash, _ = _direct(service=EmbeddingService(HashEmbedder()))
@@ -166,6 +189,109 @@ def probes():
     except EmbedError:
         forged_refused = True
     probe("actor_forgery_refused", forged_refused)
+
+    # Phase 3 selective rerank probes.
+    rr = KeywordReranker({"beacon": 10.0})
+    ask_rr, ledger_rr = _direct(
+        rerank_service=RerankService(rr))
+    hits_rr, trace_rr = ask_rr("harbor guides", k=3)
+    probe("rerank_trigger_fires_and_reorders",
+          trace_rr["rerank"]["fired"]
+          and bool(trace_rr["rerank"]["trigger"])
+          and "beacon" in hits_rr[0])
+    calls_before = rr.calls
+    _h, trace_nt = ask_rr("backup code ZX-9917 restores archive vault", k=3)
+    probe("rerank_no_trigger_no_call",
+          not trace_nt["rerank"]["fired"]
+          and rr.calls == calls_before)
+    _h2, trace_cache = ask_rr("harbor guides", k=3)
+    probe("rerank_cache_hits_counted",
+          trace_cache["rerank"]["cache_hits"]
+          == trace_cache["rerank"]["pool_size"]
+          and rr.calls == calls_before)
+    # Absent organ = phase-2 ordering, fallback ledgered once.
+    ask_abs, ledger_abs = _direct()
+    plain_abs, _ = ask_abs("harbor guides", k=3,
+                           with_rerank=False)
+    hits_abs, trace_abs = ask_abs("harbor guides", k=3)
+    ask_abs("harbor guides", k=3)
+    fallbacks_abs = [e for e in ledger_abs.entries()
+                     if e["event"] == "rerank_fallback"]
+    probe("rerank_absent_phase2_fallback_once",
+          hits_abs == plain_abs
+          and trace_abs["rerank"]["reason_class"] == "no_organ"
+          and len(fallbacks_abs) == 1)
+    # Truth gate outranks a lure-loving reranker; gates-off
+    # control flips to the lure.
+    lure = KeywordReranker({"rises": 100.0, "exception": -100.0})
+    ask_lure, _ll = _direct(config={"rerank_blend": 0.5},
+                            rerank_service=RerankService(lure))
+    hits_lure, _tl = ask_lure("when does confidence not rise",
+                              k=3)
+    probe("rerank_truth_gate_outranks_lure",
+          "exception" in hits_lure[0])
+    lure2 = KeywordReranker({"rises": 100.0, "exception": -100.0})
+    ask_off2, _lo = _direct(
+        config={"rerank_blend": 0.5,
+                "retrieval_truth_gates": False},
+        rerank_service=RerankService(lure2))
+    hits_off2, _to = ask_off2("when does confidence not rise",
+                              k=3)
+    probe("rerank_gates_off_control_lure_wins",
+          "rises" in hits_off2[0])
+
+    # Phase 4 SR probes.
+    chain = [
+        "in sequence 0 stage 0 is seed following the stage before",
+        "in sequence 0 stage 1 is sprout following the stage before",
+        "in sequence 0 stage 2 is stem following the stage before",
+        "in sequence 0 stage 3 is bloom following the stage before",
+        "harbor lighthouse guides ships through fog",
+    ]
+    ask_sr, _lsr = _direct(config={"sr_enabled": True},
+                           fragments=chain)
+    _h, trace_sr = ask_sr("in sequence 0 what stage follows seed", k=5)
+    probe("sr_channel_live_and_scored",
+          trace_sr["sr"]["status"] == "live"
+          and "sr" in trace_sr["channels"]
+          and any(c["gate_components"]["sr"] > 0
+                  for c in trace_sr["candidates"]))
+    ask_shadow, _lsh = _direct(
+        config={"sr_enabled": True, "sr_weight": 0.0},
+        fragments=chain)
+    hits_shadow, trace_shadow = ask_shadow(
+        "in sequence 0 what stage follows seed", k=5)
+    ask_off_sr, _lof = _direct(config={"sr_enabled": False},
+                               fragments=chain)
+    hits_off_sr, trace_off_sr = ask_off_sr(
+        "in sequence 0 what stage follows seed", k=5)
+    probe("sr_shadow_admits_nothing_ordering_phase2",
+          trace_shadow["sr"]["status"] == "shadow"
+          and "sr" not in trace_shadow["channels"]
+          and hits_shadow == hits_off_sr)
+    probe("sr_off_traced_disabled",
+          trace_off_sr["sr"]["status"] == "disabled"
+          and "sr" not in trace_off_sr["channels"])
+    ask_refused, _lrf = _direct(
+        config={"sr_enabled": True, "sr_mode": "random"},
+        fragments=chain)
+    _h, trace_refused = ask_refused("in sequence 0 seed", k=3)
+    hits_promo, trace_promo = ask_sr(
+        "in sequence 0 what stage follows seed", k=5)
+    probe("sr_continuation_promotion_lifts_successor",
+          trace_promo["sr"]["continuation_intent"]
+          and trace_promo["sr"]["promotion"] is not None
+          and "sprout" in hits_promo[0])
+    _h, trace_fact = ask_sr("harbor lighthouse guides ships fog",
+                            k=3)
+    probe("sr_component_gated_off_without_intent",
+          not trace_fact["sr"]["continuation_intent"]
+          and trace_fact["sr"]["promotion"] is None
+          and all(c["gate_components"]["sr"] == 0.0
+                  for c in trace_fact["candidates"]))
+    probe("sr_lesion_refused_without_evaluation_mode",
+          trace_refused["sr"]["status"]
+          == "refused_lesion_without_evaluation_mode")
 
     # Deterministic replay: two fresh direct pipelines, same asks.
     ask_a, _ = _direct()

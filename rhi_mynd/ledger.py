@@ -48,6 +48,10 @@ class Ledger:
         self._lock = threading.Lock()
         self._seq = 0
         self._prev = self.GENESIS_PREV
+        # Input-event count, maintained on append/resume so
+        # experience-keyed caches (SR model) need not re-parse
+        # the whole ledger per ask.
+        self._input_count = 0
         # Fail-closed truncation state (RHI-AUD-001): set when an
         # anchor exists but the history it anchors is gone or
         # disagrees. Appends raise rather than silently starting
@@ -66,6 +70,8 @@ class Ledger:
                 line = line.strip()
                 if line:
                     last = json.loads(line)
+                    if last.get("event") == "input":
+                        self._input_count += 1
         if last is not None:
             self._seq = int(last["seq"]) + 1
             self._prev = last["hash"]
@@ -147,8 +153,14 @@ class Ledger:
                 fh.write(json.dumps(entry, sort_keys=True) + "\n")
             self._prev = entry["hash"]
             self._seq += 1
+            if event == "input":
+                self._input_count += 1
             self._write_anchor()
             return entry
+
+    @property
+    def input_count(self) -> int:
+        return self._input_count
 
     def head(self) -> dict:
         """Current head: last sequence number and its hash."""
