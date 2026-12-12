@@ -188,9 +188,9 @@ class SavepointStore:
         seq = head.get("seq")
         ancestry_ok = False
         if isinstance(seq, int):
-            ancestry_ok = seq < 0 or (
-                seq < len(entries) and entries[seq].get("hash") == head.get("hash")
-            )
+            by_seq = {int(e["seq"]): e.get("hash") for e in entries
+                      if isinstance(e, dict) and "seq" in e}
+            ancestry_ok = seq < 0 or by_seq.get(seq) == head.get("hash")
         report["ledger_head"] = head
         report["ancestry_ok"] = ancestry_ok
         report["ok"] = bool(ancestry_ok and checksum_ok is not False)
@@ -202,7 +202,7 @@ class SavepointStore:
         ledger_ok = False
         if os.path.exists(self.ledger_path):
             ledger = Ledger(self.ledger_path)
-            entries = ledger.entries()
+            entries = ledger.all_entries() if hasattr(ledger, 'all_entries') else ledger.entries()
             ledger_ok, _bad = ledger.verify()
         reports = []
         if os.path.exists(self.latest_path):

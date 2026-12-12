@@ -177,6 +177,20 @@ class Ledger:
                     out.append(json.loads(line))
         return out
 
+    def all_entries(self) -> list[dict]:
+        """Full logical chain: reconstructed across compaction
+        checkpoints when the hot ledger starts at an anchor,
+        else the hot entries. Raises on an unverifiable
+        checkpointed home rather than returning a partial chain."""
+        entries = self.entries()
+        if entries and isinstance(entries[0], dict) and (
+                entries[0].get("data") or {}).get(
+                    "checkpoint_anchor"):
+            from .compaction import reconstructed_entries
+            home = os.path.dirname(os.path.abspath(self.path))
+            return reconstructed_entries(home)
+        return entries
+
     def verify(self) -> tuple[bool, int | None]:
         """Recompute the chain and check the head anchor.
 
@@ -190,6 +204,15 @@ class Ledger:
             entries = self.entries()
         except (OSError, ValueError):
             return (False, -1)  # unreadable/corrupt ledger line
+        if entries and isinstance(entries[0], dict) and (
+                entries[0].get("data") or {}).get(
+                    "checkpoint_anchor"):
+            # 2.0 compaction: hot ledger starts at a checkpoint
+            # anchor; the full chain spans cold storage.
+            from .compaction import verify_with_checkpoints
+            home = os.path.dirname(os.path.abspath(self.path))
+            report = verify_with_checkpoints(home)
+            return (True, None) if report.get("ok") else (False, 0)
         for i, entry in enumerate(entries):
             if not isinstance(entry, dict):
                 return (False, i)

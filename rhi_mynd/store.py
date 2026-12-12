@@ -545,11 +545,12 @@ class Store:
                 with open(self.savepoint_path, "r", encoding="utf-8") as fh:
                     snap = json.load(fh)
                 head = snap["ledger_head"]
-                entries = ledger.entries()
+                entries = ledger.all_entries()
                 seq = int(head["seq"])
-                save_ok = seq < 0 or (
-                    seq < len(entries) and entries[seq]["hash"] == head["hash"]
-                )
+                by_seq = {int(e["seq"]): e.get("hash")
+                          for e in entries
+                          if isinstance(e, dict) and "seq" in e}
+                save_ok = seq < 0 or by_seq.get(seq) == head["hash"]
                 report["savepoint_saved_at"] = snap.get("saved_at")
             except Exception as exc:
                 report["savepoint_error"] = repr(exc)

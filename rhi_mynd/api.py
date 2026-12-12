@@ -860,7 +860,7 @@ class MyndSession:
         self._require_open()
         since = self._digest_since_seq if since_seq is None \
             else int(since_seq)
-        return build_digest(self.mind.ledger.entries(), since)
+        return build_digest(self.mind.ledger.all_entries(), since)
 
     def open_digest(self) -> dict:
         """Session-open digest: computed once per session,
@@ -870,7 +870,7 @@ class MyndSession:
         self._require_open()
         if self._digest_cache is not None:
             return self._digest_cache
-        digest = build_digest(self.mind.ledger.entries(),
+        digest = build_digest(self.mind.ledger.all_entries(),
                               self._digest_since_seq)
         entry = self.mind.ledger.append("presence_session_open", {
             "since_seq": digest["since_seq"],
@@ -899,7 +899,7 @@ class MyndSession:
         return {
             "digest": self.digest(since),
             "learning": learning_since(
-                self.mind.ledger.entries(), since,
+                self.mind.ledger.all_entries(), since,
                 topic_tokens=None,
                 fragment_texts=fragment_texts),
         }
@@ -911,7 +911,7 @@ class MyndSession:
         since = self._digest_since_seq if since_seq is None \
             else int(since_seq)
         return build_self_diff(
-            self.mind.ledger.entries(), since_seq=since,
+            self.mind.ledger.all_entries(), since_seq=since,
             memory=self.mind.memory)
 
     def elicitation_answer(self, answer: str,

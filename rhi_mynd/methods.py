@@ -284,7 +284,10 @@ class MethodStore:
         self.flows: dict[str, dict] = {}
         self.canon_procedures: dict[str, dict] = {}
         self._candidate_counter = 0
-        self.recompute_from_ledger(ledger.entries())
+        self.recompute_from_ledger(
+            ledger.all_entries()
+            if hasattr(ledger, "all_entries")
+            else ledger.entries())
 
     # -- event sourcing -----------------------------------------------------
 

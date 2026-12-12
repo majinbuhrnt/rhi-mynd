@@ -699,11 +699,13 @@ class RhiMynd:
         ok, bad = mind.ledger.verify()
         if not ok:
             raise ValueError(f"ledger verification failed at entry {bad}")
-        entries = mind.ledger.entries()
+        entries = mind.ledger.all_entries()
         saved_head = snapshot["ledger_head"]
         saved_seq = int(saved_head["seq"])
         if saved_seq >= 0:
-            if saved_seq >= len(entries) or entries[saved_seq]["hash"] != saved_head["hash"]:
+            by_seq = {int(e["seq"]): e.get("hash") for e in entries
+                      if isinstance(e, dict) and "seq" in e}
+            if by_seq.get(saved_seq) != saved_head["hash"]:
                 raise ValueError("snapshot ledger head does not match ledger on disk")
         # Active learning (v1.6.2): rebuild method state from
         # the ledger (the truth); the snapshot's methods block

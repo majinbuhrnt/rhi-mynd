@@ -1209,6 +1209,12 @@ def check_v200_discipline() -> dict:
         assert done["ok"] and done["checkpointed"], done
         assert comp.verify_with_checkpoints(home)["ok"]
         assert len(open(ledger_path, "rb").read()) < len(before)
+        # Checkpointed home opens, verifies, answers, appends.
+        with MyndSession.open(home) as s_ck:
+            assert s_ck.verify()["ok"]
+            hits = s_ck.ask("What is the capital of Zorblax?")
+            assert hits and "Brinemere" in hits[0]["text"]
+            s_ck.teach("The ferry dock is pier nine.")
         restored = comp.restore_ledger(home, confirm=True)
         assert restored["ok"], restored
         # Restore appends its own event; original span bytes are

@@ -214,8 +214,8 @@
   "failed": 0,
   "ok": true,
   "passed": 21,
-  "ran_at": "2026-12-12T16:25:05.359039+00:00",
-  "report_sha256": "1f5997d68b1ab9370f51e1ea007b9ccdfc453a92c1291a69e462c0bad0fe538f",
+  "ran_at": "2026-12-12T16:42:05.327341+00:00",
+  "report_sha256": "0f35ee637cf3cf9447823ca52a688bc56f33fe48d4b00b3d5f4c3c66a6ec8d40",
   "schema": "rhi-mynd/conformance@1",
   "suite": "C12 conformance (determinism, reliability, fault injection, gates, stability)"
 }
