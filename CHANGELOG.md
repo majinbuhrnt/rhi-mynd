@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.5 — 2026-12-12
+
+- Field fix: B on 2.0.4 — it loads (Vessel, ledger 58939).
+  Two faults: (1) bare "Failed to fetch" banner named no
+  endpoint/panel; fetch failures now name the endpoint,
+  panel errors name the panel and stay panel-local for
+  background polls, stale banner clears on next success.
+  (2) Since-we-last-spoke digest was an unbounded wall
+  repeating the same answered topics; digest now dedupes
+  by normalized topic (counts keep true totals), caps
+  shown items (8 answered + "and N more", corrections
+  and pending teachings capped), face renders first 8
+  with expand, greeting rides the same capped digest.
+
 ## 2.0.4 — 2026-12-12
 
 - Field fix: B on 2.0.3, console awake, panels load

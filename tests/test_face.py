@@ -1311,5 +1311,53 @@ class TestFieldHang204(unittest.TestCase):
         self.assertTrue(any("FAILED" in l for l in lines))
 
 
+class TestFieldDigest205(unittest.TestCase):
+    """v2.0.5: digest wall dedupe/cap + named fetch errors."""
+
+    def _entries(self, topics):
+        entries = []
+        seq = 0
+        for t in topics:
+            entries.append({"seq": seq, "event": "research_goal",
+                            "data": {"topic": t}})
+            gid = seq
+            seq += 1
+            entries.append({"seq": seq,
+                            "event": "research_goal_done",
+                            "data": {"goal_id": gid}})
+            seq += 1
+        return entries
+
+    def test_digest_dedupes_and_caps(self):
+        from rhi_mynd.presence import build_digest
+        topics = (["APG III system"] * 30
+                  + ["Christenhusz botanist"] * 30
+                  + [f"Unique {i}" for i in range(20)])
+        d = build_digest(self._entries(topics), -1)
+        self.assertEqual(d["text"].count("APG III"), 1)
+        shown = [x for x in d["sentences"]
+                 if x["kind"] == "abstention_answered"]
+        self.assertEqual(len(shown), 8)
+        self.assertTrue(any("more answered" in x["text"]
+                            for x in d["sentences"]))
+        self.assertEqual(d["counts"]["abstentions_answered"], 80)
+        self.assertEqual(
+            d["counts"]["abstentions_answered_unique"], 22)
+
+    def test_digest_small_unchanged(self):
+        from rhi_mynd.presence import build_digest
+        d = build_digest(self._entries(["Alpha", "Beta"]), -1)
+        self.assertEqual(len(d["sentences"]), 2)
+        self.assertNotIn("more answered", d["text"])
+
+    def test_face_names_fetch_failure_and_caps_digest(self):
+        page = render_page("tok")
+        self.assertIn("could not be reached", page)
+        self.assertIn("PANEL_NAMES", page)
+        self.assertIn("could not load", page)
+        self.assertIn("sentences.slice(0, 8)", page)
+        self.assertIn('"Show "', page)
+
+
 if __name__ == "__main__":
     unittest.main()

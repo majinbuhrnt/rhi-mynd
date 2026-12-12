@@ -1036,17 +1036,58 @@ def build_digest(entries: list[dict], since_seq: int = -1) -> dict:
                 and goal["done_seq"] > since_seq:
             answered.append(goal)
     answered.sort(key=lambda g: g["done_seq"])
+    # v2.0.5 field fix: same topic answered many times (goal
+    # re-created per ask/research cycle) repeated verbatim in
+    # the digest wall. Dedupe by normalized topic, merge seqs,
+    # cap shown items; counts keep true totals.
+    def _norm_topic(t):
+        return " ".join(re.sub(r"[^a-z0-9 ]", " ",
+                               str(t).lower()).split())
+    deduped_answered = []
+    _seen_topics = {}
     for goal in answered:
+        key = _norm_topic(goal["topic"])
+        if key in _seen_topics:
+            _seen_topics[key]["occurrences"] += 1
+            _seen_topics[key]["seqs"].extend(
+                [goal["seq"], goal["done_seq"]])
+            continue
+        item = {"topic": goal["topic"], "seq": goal["seq"],
+                "done_seq": goal["done_seq"], "occurrences": 1,
+                "seqs": [goal["seq"], goal["done_seq"]]}
+        _seen_topics[key] = item
+        deduped_answered.append(item)
+    DIGEST_CAP = 8
+    for item in deduped_answered[:DIGEST_CAP]:
         sentences.append({
             "kind": "abstention_answered",
             "text": (f"A question I could not answer before — "
-                     f"\"{goal['topic']}\" — now has an answer "
+                     f"\"{item['topic']}\" — now has an answer "
                      f"in the record."),
-            "seqs": [goal["seq"], goal["done_seq"]],
+            "seqs": sorted(set(item["seqs"])),
+        })
+    if len(deduped_answered) > DIGEST_CAP:
+        rest = deduped_answered[DIGEST_CAP:]
+        sentences.append({
+            "kind": "abstention_answered_more",
+            "text": (f"And {len(rest)} more answered "
+                     f"question(s) in the record."),
+            "seqs": sorted({sq for it in rest
+                            for sq in it["seqs"]}),
         })
 
     corrections = _corrections(entries, since_seq)
-    for corr in corrections:
+    _seen_corr = set()
+    _uniq_corr = []
+    for _c in corrections:
+        _k = (_c.get("kind"), _c.get("question"),
+              _c.get("hash"), _c.get("new_hash"))
+        if _k in _seen_corr:
+            continue
+        _seen_corr.add(_k)
+        _uniq_corr.append(_c)
+    corrections_shown = _uniq_corr[:8]
+    for corr in corrections_shown:
         seqs = [corr["seq"]]
         if corr.get("prev_seq") is not None:
             seqs = [corr["prev_seq"], corr["seq"]]
@@ -1062,6 +1103,15 @@ def build_digest(entries: list[dict], since_seq: int = -1) -> dict:
                      + (f" (\"{corr['question']}\")" if corr["question"] else "")
                      + f".{detail}"),
             "seqs": seqs,
+        })
+
+    if len(_uniq_corr) > len(corrections_shown):
+        sentences.append({
+            "kind": "correction_more",
+            "text": (f"And {len(_uniq_corr) - len(corrections_shown)} "
+                     f"more correction(s) in the record."),
+            "seqs": sorted({c["seq"] for c in
+                            _uniq_corr[len(corrections_shown):]}),
         })
 
     conduct = _conduct(entries, since_seq)
@@ -1112,7 +1162,12 @@ def build_digest(entries: list[dict], since_seq: int = -1) -> dict:
                 tseq > seq and topic_tokens <= ttoks
                 for tseq, ttoks in teaching_texts))
         if not done:
+            if any(_norm_topic(t["topic"]) == _norm_topic(topic)
+                   for t in pending_teachings):
+                continue
             pending_teachings.append({"topic": topic, "seq": seq})
+            if len(pending_teachings) > 5:
+                continue
             sentences.append({
                 "kind": "prospective_teaching",
                 "text": (f"A promised teaching is still "
@@ -1121,6 +1176,14 @@ def build_digest(entries: list[dict], since_seq: int = -1) -> dict:
                          f"as an owner-stated claim."),
                 "seqs": [seq],
             })
+
+    if len(pending_teachings) > 5:
+        sentences.append({
+            "kind": "prospective_teaching_more",
+            "text": (f"And {len(pending_teachings) - 5} more "
+                     f"promised teaching(s) pending."),
+            "seqs": [t["seq"] for t in pending_teachings[5:]],
+        })
 
     open_goals = [g for g in goals.values()
                   if g["status"] == "open"]
@@ -1148,7 +1211,9 @@ def build_digest(entries: list[dict], since_seq: int = -1) -> dict:
         "text": text,
         "abstentions_answered": [
             {"topic": g["topic"], "goal_seq": g["seq"],
-             "done_seq": g["done_seq"]} for g in answered],
+             "done_seq": g["done_seq"],
+             "occurrences": g["occurrences"]}
+            for g in deduped_answered],
         "corrections": corrections,
         "conduct": conduct,
         "open_goals": [
@@ -1157,6 +1222,7 @@ def build_digest(entries: list[dict], since_seq: int = -1) -> dict:
         "pending_teachings": pending_teachings,
         "counts": {
             "abstentions_answered": len(answered),
+            "abstentions_answered_unique": len(deduped_answered),
             "corrections": len(corrections),
             "pending_teachings": len(pending_teachings),
             "open_goals": len(open_goals),

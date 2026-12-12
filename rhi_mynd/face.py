@@ -4717,20 +4717,30 @@ function api(path, options) {
       throw new Error(path + " timed out — Mynd may be busy; " +
         "panels retry automatically.");
     }
-    throw err;
+    // v2.0.5: bare browser "Failed to fetch" named nothing.
+    // Name the endpoint + likely cause; polls retry.
+    throw new Error(path + " could not be reached (" +
+      String(err && err.message ? err.message : err) +
+      ") — Mynd may be busy or restarting; retrying.");
   });
 }
+var PANEL_NAMES = {"status-kv": "Status", "canon-list": "Canons",
+  "goal-list": "Goals", "catalog-body": "Catalog",
+  "soul-body": "Soul", "memory-count": "Memory"};
 function panelError(id, err) {
   var node = document.getElementById(id);
+  var name = PANEL_NAMES[id] || id;
   if (node) {
     node.textContent = "";
     var p = document.createElement("p");
     p.className = "small";
-    p.textContent = "Could not load: " +
+    p.textContent = name + " could not load: " +
       String(err && err.message ? err.message : err);
     node.appendChild(p);
   }
-  showError(err);
+  // Background poll failures stay panel-local (v2.0.5): a
+  // transient fetch failure used to raise a bare global
+  // "Failed to fetch" banner over a working page.
 }
 function showError(err) {
   var banner = document.getElementById("error-banner");
@@ -5499,9 +5509,29 @@ document.getElementById("chat-form").addEventListener("submit", function (event)
 var _elicitation = null;
 function loadDigest() {
   return api("/api/digest").then(function (d) {
-    var text = (d && d.text) || "";
-    document.getElementById("digest-text").textContent =
-      text || "Nothing new since we last spoke — the record is quiet.";
+    var sentences = ((d && d.sentences) || []).map(function (x) {
+      return x.text || '';
+    }).filter(Boolean);
+    var host = document.getElementById("digest-text");
+    host.innerHTML = "";
+    if (!sentences.length) {
+      host.textContent =
+        "Nothing new since we last spoke — the record is quiet.";
+    } else {
+      // v2.0.5: cap the wall — first 8, rest behind expand.
+      host.appendChild(el("div", null,
+        sentences.slice(0, 8).join(" ")));
+      if (sentences.length > 8) {
+        var det = document.createElement("details");
+        var sum = document.createElement("summary");
+        sum.textContent = "Show " + (sentences.length - 8) +
+          " more";
+        det.appendChild(sum);
+        det.appendChild(el("div", null,
+          sentences.slice(8).join(" ")));
+        host.appendChild(det);
+      }
+    }
     var box = document.getElementById("learning-moments");
     box.innerHTML = "";
     ((d && d.learning) || []).slice(0, 5).forEach(function (item) {
@@ -5583,7 +5613,12 @@ function refresh() {
     loadCatalog().catch(function (e) { panelError("catalog-body", e); }),
     loadSoul().catch(function (e) { panelError("soul-body", e); }),
     loadMemory().catch(function (e) { panelError("memory-count", e); })
-  ]).then(function () { _refreshing = false; });
+  ]).then(function (results) {
+    _refreshing = false;
+    if (results.some(function (r) { return r.status === 'fulfilled'; })) {
+      clearError();
+    }
+  });
 }
 // Identity must not gate the panels (v2.0.2): a slow whoami
 // used to freeze every panel behind it.

@@ -780,3 +780,12 @@ claims:
     verified_by: test_suite
     boundary: "Demonstrated by TestFieldHang204 (node --check page+SW when available, searched-for/CSS pins, self-test endpoint lines, self-test failure visible not raised) + end-to-end HTTP simulation fresh/large homes. Windows field confirmation is B's re-test of 2.0.4. PRE-TRIAL unchanged."
     next_step: "B re-tests 2.0.4 on Windows: panels load; console self-test lines visible."
+
+  - id: v205_digest_wall
+    claim: "Field fix (v2.0.5, B on 2.0.4 loads, ledger 58939): bare 'Failed to fetch' banner named nothing — fetch failures now name endpoint, panel errors name panel and stay panel-local for background polls, banner clears on success. Since-we-last-spoke digest dedupes answered topics by normalized content, caps shown items (8 + 'and N more'; corrections/pending capped), counts keep true totals, face collapse/expand, greeting same cap."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-12
+    verified_by: test_suite
+    boundary: "Demonstrated by TestFieldDigest205 (80 duplicate-heavy events -> 8 shown + overflow, unique/total counts; small digest unchanged; face pins). Windows field confirmation is B's re-test of 2.0.5. PRE-TRIAL unchanged."
+    next_step: "B re-tests 2.0.5 on Windows: no bare banner, digest capped."

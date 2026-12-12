@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: "Buhrman"
     given-names: "Bryan L"
-version: "2.0.4"
+version: "2.0.5"
 # DOI below is the v2.0.4 archived release.
 doi: "10.5281/zenodo.25136648"
 date-released: "2026-12-12"
