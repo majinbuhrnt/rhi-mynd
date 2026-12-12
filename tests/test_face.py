@@ -1239,6 +1239,77 @@ class TestFieldHang203(unittest.TestCase):
                                     None, {"fetches": 0})
         self.assertNotEqual(denial, "tick_deadline")
 
+class TestFieldHang204(unittest.TestCase):
+    """v2.0.4: B on 2.0.3, console awake, panels load
+    nothing, no errors. Root cause: JS syntax error in the
+    page script — 'Searched for: "" + ...' (Python \" inside
+    the triple-quoted page rendered as a bare quote) killed
+    the whole script; no fetch ever fired. Server endpoints
+    were all healthy. Pins: page+SW script syntax, the
+    searched-for line, CSS minus escape, startup self-test."""
+
+    def _script(self, page):
+        import re
+        m = re.search(r"<script>(.*)</script>", page, re.S)
+        self.assertIsNotNone(m)
+        return m.group(1)
+
+    def test_page_script_syntax_valid(self):
+        import shutil, subprocess
+        page = render_page("tok")
+        script = self._script(page)
+        self.assertNotIn('"Searched for: ""', script)
+        self.assertIn("'Searched for: \"'", script)
+        self.assertIn('content:" \\2212"', page)
+        node = shutil.which("node")
+        if node:
+            from rhi_mynd.face import service_worker_js
+            for label, code in (("page", script),
+                                ("sw", service_worker_js())):
+                with tempfile.NamedTemporaryFile(
+                        "w", suffix=".js", delete=False) as fh:
+                    fh.write(code)
+                    fname = fh.name
+                try:
+                    proc = subprocess.run(
+                        [node, "--check", fname],
+                        capture_output=True)
+                finally:
+                    os.unlink(fname)
+                self.assertEqual(proc.returncode, 0,
+                                 label + ": " +
+                                 proc.stderr.decode()[:400])
+
+    def test_face_self_test_reports_endpoints(self):
+        from rhi_mynd.face import face_self_test
+        home = tempfile.mkdtemp(prefix="mynd-selftest-")
+        session = MyndSession.open(home)
+        server = FaceServer(session, host="127.0.0.1", port=0,
+                            pulse_interval_s=0).start()
+        try:
+            lines = face_self_test(server)
+        finally:
+            server.shutdown()
+            session.close()
+        joined = "\n".join(lines)
+        for path in ("/api/whoami", "/api/status", "/api/soul",
+                     "/api/digest", "/api/self-diff", "/sw.js"):
+            self.assertIn(path, joined)
+        self.assertNotIn("FAILED", joined)
+        self.assertNotIn("PAGE BOOT MISSING", joined)
+        self.assertIn("200", joined)
+
+    def test_face_self_test_failure_is_visible_not_raised(self):
+        from rhi_mynd.face import face_self_test
+        home = tempfile.mkdtemp(prefix="mynd-selftest-")
+        session = MyndSession.open(home)
+        server = FaceServer(session, host="127.0.0.1", port=0,
+                            pulse_interval_s=0)
+        # Never started: bound_port is 0, connections fail.
+        lines = face_self_test(server, timeout=1.0)
+        session.close()
+        self.assertTrue(any("FAILED" in l for l in lines))
+
 
 if __name__ == "__main__":
     unittest.main()

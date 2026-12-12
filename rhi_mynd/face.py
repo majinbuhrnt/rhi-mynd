@@ -3958,6 +3958,69 @@ def open_face_browser(server: FaceServer) -> bool:
         return False
 
 
+SELF_TEST_PATHS = ("/", "/sw.js", "/api/whoami", "/api/status",
+                   "/api/canons", "/api/goals", "/api/catalog",
+                   "/api/soul", "/api/memory", "/api/digest",
+                   "/api/self-diff")
+
+
+def face_self_test(server: FaceServer,
+                   timeout: float = 10.0) -> list[str]:
+    """Startup diagnostic (v2.0.4 field fix): real loopback
+    HTTP requests exactly as the browser makes them — page
+    with token exchange, service worker, every panel
+    endpoint with the token header — timed, one line each.
+
+    B's 2.0.0-2.0.3 field failure was silent: server awake,
+    panels Loading forever, console clean. The root cause
+    was a JS syntax error in the page (dead script, no
+    fetches ever fired), invisible from the console. This
+    line makes the data path visible at every launch: if
+    an endpoint hangs or errors, the console says which
+    and how long. Never raises; failure is a printed line,
+    not a failed launch."""
+    import http.client
+
+    lines: list[str] = []
+    port = server.bound_port
+    for path in SELF_TEST_PATHS:
+        shown = path
+        target = path
+        headers = {}
+        if path == "/":
+            shown = "/ (page+token)"
+            target = "/?token=" + server.token
+        elif path.startswith("/api/"):
+            headers[TOKEN_HEADER] = server.token
+        started = time.monotonic()
+        try:
+            conn = http.client.HTTPConnection(
+                "127.0.0.1", port, timeout=timeout)
+            try:
+                conn.request("GET", target, headers=headers)
+                resp = conn.getresponse()
+                body = resp.read()
+                ms = (time.monotonic() - started) * 1000
+                note = ""
+                if path == "/" and b"refresh();" not in body:
+                    note = " PAGE BOOT MISSING"
+                lines.append(
+                    f"  {shown} {resp.status} {ms:.0f}ms{note}")
+            finally:
+                conn.close()
+        except Exception as exc:
+            ms = (time.monotonic() - started) * 1000
+            lines.append(
+                f"  {shown} FAILED {ms:.0f}ms: {exc}")
+    return lines
+
+
+def print_face_self_test(server: FaceServer) -> None:
+    print("Face self-test (browser data path):", flush=True)
+    for line in face_self_test(server):
+        print(line, flush=True)
+
+
 def _make_handler(face: FaceServer):
     class FaceHandler(BaseHTTPRequestHandler):
         server_version = "RhiMyndFace/1.0"
@@ -4475,7 +4538,7 @@ details.panel > summary { cursor:pointer; font-size:15px; text-transform:upperca
   letter-spacing:.08em; color:var(--dim); list-style:none; }
 details.panel > summary::-webkit-details-marker { display:none; }
 details.panel > summary::after { content:" +"; color:var(--accent); }
-details.panel[open] > summary::after { content:" \2212"; }
+details.panel[open] > summary::after { content:" \\2212"; }
 #selfdiff-lines { font-size:14px; }
 #selfdiff-lines li { padding:4px 0; }
 </style>
@@ -5392,7 +5455,7 @@ function renderAnswer(data) {
   }
   if (data.searched_for) {
     msg.appendChild(el("div", "small",
-      "Searched for: \"" + data.searched_for + "\""));
+      'Searched for: "' + data.searched_for + '"'));
   }
   if (data.catalog_off) {
     var btn = el("button", null, "Turn catalog on and search");

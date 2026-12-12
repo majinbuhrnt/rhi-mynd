@@ -106,6 +106,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Your Mynd is awake: {server.open_url}", flush=True)
         print("(That link carries this start's token — "
               "keep it private.)", flush=True)
+        from .face import print_face_self_test
+        print_face_self_test(server)
         if server.lan:
             print("LAN mode token (shown once):", flush=True)
             print(f"  {server.token}", flush=True)

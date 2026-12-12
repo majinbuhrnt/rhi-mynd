@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.0.4 — 2026-12-12
+
+- Field fix: B on 2.0.3, console awake, panels load
+  nothing, no errors. Root cause found by execution: a
+  JavaScript syntax error in the page script
+  ('Searched for: "" + ...' — an escaped quote inside the
+  triple-quoted page rendered bare) killed the whole
+  script; no fetch ever fired, every panel sat on
+  Loading. Server endpoints were all healthy (fresh and
+  25k-entry homes, cookie/header/stale/no auth all 200,
+  <0.1s). This was the silent hang under the 2.0.1-2.0.3
+  field reports; the earlier fixes were real but could
+  not be seen through a dead script.
+- Fix: searched-for line uses single-quoted JS strings;
+  CSS minus escape corrected. Page and service-worker
+  script syntax now test-pinned (node --check when
+  available).
+- Face self-test at startup: console prints one timed
+  line per browser-path request (page+token, sw.js, every
+  panel endpoint) so field failures are visible at
+  launch instead of silent.
+
 ## 2.0.3 — 2026-12-12
 
 - Field fix: B on 2.0.2 still hanging. Two root causes the

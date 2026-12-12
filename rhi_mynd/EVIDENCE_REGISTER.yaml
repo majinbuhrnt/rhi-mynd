@@ -771,3 +771,12 @@ claims:
     verified_by: test_suite
     boundary: "Demonstrated by TestFieldHang203 (SW pins, tick deadline bound, catalog deadline deferral) + nastier synthetic probe (42MB/25k-entry ledger, endpoints <1.5s; slow-tick panel wait 24.9s before). Windows field confirmation is B's re-test of 2.0.3. PRE-TRIAL unchanged."
     next_step: "B re-tests 2.0.3 on Windows."
+
+  - id: v204_dead_script
+    claim: "Field fix (v2.0.4, B on 2.0.3 console awake panels load nothing): root cause was a JS syntax error in the face page script (searched-for line) killing the whole script — no fetch ever fired; server endpoints healthy on fresh and 25k-entry homes under cookie/header/stale/no auth. Fix: single-quoted JS strings, CSS minus escape corrected, page+SW syntax test-pinned, startup face self-test prints timed browser-path endpoint lines in console."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-12
+    verified_by: test_suite
+    boundary: "Demonstrated by TestFieldHang204 (node --check page+SW when available, searched-for/CSS pins, self-test endpoint lines, self-test failure visible not raised) + end-to-end HTTP simulation fresh/large homes. Windows field confirmation is B's re-test of 2.0.4. PRE-TRIAL unchanged."
+    next_step: "B re-tests 2.0.4 on Windows: panels load; console self-test lines visible."

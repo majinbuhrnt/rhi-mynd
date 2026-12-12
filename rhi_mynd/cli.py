@@ -1119,6 +1119,8 @@ def _dispatch(args) -> int:
                   flush=True)
             print("(That link carries this start's token — "
                   "keep it private.)", flush=True)
+            from .face import print_face_self_test
+            print_face_self_test(server)
             if server.lan:
                 print("LAN mode: non-loopback API calls need this token "
                       "(shown once):", flush=True)
