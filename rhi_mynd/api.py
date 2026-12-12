@@ -2234,7 +2234,7 @@ class MyndSession:
         self.store.save(self.mind)
         return result
 
-    def research_pulse(self) -> dict:
+    def research_pulse(self, deadline_s: float | None = None) -> dict:
         """Run one research pulse over detected gaps + open goals.
 
         Goal hygiene sweeps run before and after the pulse
@@ -2247,7 +2247,8 @@ class MyndSession:
         request = self.mind.ledger.append("research_request", {
             "topic": None, "origin": "api_pulse",
         })
-        result = self._research_organ().run_pulse(int(request["seq"]))
+        result = self._research_organ().run_pulse(
+            int(request["seq"]), deadline_s=deadline_s)
         dedupe = self._dedupe_open_goals(
             close_conversational=True)
         if dedupe["closed"]:
@@ -2304,6 +2305,13 @@ class MyndSession:
 
     def ask_catalog(self, question: str,
                     goal_id: int | None = None) -> dict:
+        # v2.0.3: inherit the research pulse deadline (if any)
+        # so background catalog fetches yield to face panels.
+        try:
+            self._catalog_organ().deadline = getattr(
+                self._research_organ(), "_pulse_deadline", None)
+        except Exception:
+            pass
         """Ask the card catalog: route, fetch, extract, corroborate.
 
         Returns {question, answer, claims: [{text, source, tier,
@@ -2422,7 +2430,7 @@ class MyndSession:
                 str(k): v for k, v in self._goal_attempts().items()},
         }
 
-    def app_tick(self) -> dict:
+    def app_tick(self, deadline_s: float | None = None) -> dict:
         """One background-life tick (v1.5.2): idle pulse,
         research pulse (which executes queued goals through
         the catalog provider when the catalog is enabled),
@@ -2444,7 +2452,7 @@ class MyndSession:
         cfg = self._app_config()
         tick_no = self._app_tick_count() + 1
         pulse = self.mind.pulse_idle()
-        research = self.research_pulse()
+        research = self.research_pulse(deadline_s=deadline_s)
         executed: list[int] = [int(g) for g in
                                (research.get("goals_done") or [])]
         attempted: list[int] = list(dict.fromkeys(

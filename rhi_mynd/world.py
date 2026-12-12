@@ -345,7 +345,8 @@ class WorldInterface:
 
     def fetch_url(self, url: str, triggered_by: int | None,
                   headers: dict | None = None,
-                  respect_robots: bool | None = None) -> WorldResult:
+                  respect_robots: bool | None = None,
+                  timeout: float = 10.0) -> WorldResult:
         allowed, reason = self._gate("fetch_url", url, triggered_by)
         if not allowed:
             return WorldResult(False, reason, source=url)
@@ -373,7 +374,7 @@ class WorldInterface:
         request_headers.update(headers or {})
         request = urllib.request.Request(url, headers=request_headers)
         try:
-            with opener.open(request, timeout=10) as resp:
+            with opener.open(request, timeout=timeout) as resp:
                 ctype = resp.headers.get_content_type()
                 if not _is_text_content_type(ctype):
                     return WorldResult(False, f"non-text content-type: {ctype}",

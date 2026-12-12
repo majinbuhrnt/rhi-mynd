@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.3 — 2026-12-12
+
+- Field fix: B on 2.0.2 still hanging. Two root causes the
+  synthetic home missed. (1) Service worker was cache-first
+  on "/" with a never-bumped cache name — browsers served a
+  stale shell (old JS, stale embedded token) against newer
+  servers forever. Now network-first, versioned cache,
+  skipWaiting + activate purge + clients.claim, sw.js and
+  page no-store, controllerchange reloads once.
+  (2) Background tick held the face lock during catalog
+  network research (3 goals x 6 fetches x 10s timeouts +
+  retry sleeps = minutes), starving every panel. Tick now
+  runs with an 8s research deadline: goals defer, fetch
+  admission/retry/timeout respect the deadline, panels
+  interleave. Nastier synthetic (42MB ledger) endpoints
+  all < 1.5s; slow-tick starvation reproduced at 24.9s
+  before, bounded by deadline after.
+
 ## 2.0.2 — 2026-12-12
 
 - Field fix from B's Windows live test of 2.0.1: face panels

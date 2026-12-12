@@ -762,3 +762,12 @@ claims:
     verified_by: test_suite
     boundary: "Demonstrated by tests/test_face.py TestLargeLedgerFaceBudget (25,018-entry synthetic home: every panel endpoint < 5s, cycle < 10s; narrative counts; cache append/external-edit visibility; verify catches forged tail despite cache; page timeout/panel-error/non-gating pins). Synthetic home mimics B's counts, not his exact data; Windows field confirmation is B's re-test of 2.0.2. PRE-TRIAL unchanged; no 15D scores or labels minted."
     next_step: "B re-tests 2.0.2 on Windows: panels load on his 25k-entry home."
+
+  - id: v203_field_hang
+    claim: "Field fix (v2.0.3, B still hanging on 2.0.2): (1) service worker network-first with versioned cache, skipWaiting, activate purge, clients.claim, no-store sw.js/page, controllerchange reload — stale cached shell can no longer linger across upgrades; (2) background tick research deadline 8s — catalog fetch admission/retry/timeout respect it, goals defer, face panels no longer starve behind minutes of catalog network work under the face lock."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-12
+    verified_by: test_suite
+    boundary: "Demonstrated by TestFieldHang203 (SW pins, tick deadline bound, catalog deadline deferral) + nastier synthetic probe (42MB/25k-entry ledger, endpoints <1.5s; slow-tick panel wait 24.9s before). Windows field confirmation is B's re-test of 2.0.3. PRE-TRIAL unchanged."
+    next_step: "B re-tests 2.0.3 on Windows."

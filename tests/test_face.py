@@ -1180,5 +1180,65 @@ class TestLargeLedgerFaceBudget(unittest.TestCase):
         self.assertNotIn("panel stays quiet on failure", page)
 
 
+class TestFieldHang203(unittest.TestCase):
+    """v2.0.3: B on 2.0.2 still hanging. Two root causes the
+    synthetic home missed: (1) service worker cache-first on
+    "/" with never-bumped cache name served stale shell
+    forever; (2) background tick held the face lock during
+    catalog network research (3 goals x 6 fetches x timeouts
+    + retry sleeps = minutes), starving every panel."""
+
+    def test_service_worker_network_first_versioned(self):
+        from rhi_mynd.face import service_worker_js
+        from rhi_mynd.version import __version__
+        sw = service_worker_js()
+        self.assertIn("mynd-face-shell-v" + __version__, sw)
+        self.assertIn("skipWaiting", sw)
+        self.assertIn("caches.delete", sw)
+        self.assertIn("clients.claim", sw)
+        # Network first: fetch before cache match.
+        self.assertLess(sw.index("fetch(event.request)"),
+                        sw.index("caches.match"))
+        page = render_page()
+        self.assertIn("controllerchange", page)
+
+    def test_tick_deadline_bounds_lock_hold(self):
+        import threading, time
+        home = tempfile.mkdtemp(prefix="mynd-tick-")
+        session = MyndSession.open(home)
+        server = FaceServer(session, host="127.0.0.1", port=0,
+                            pulse_interval_s=0)
+        # Slow research: app_tick honoring deadline_s.
+        def slow_tick(deadline_s=None):
+            time.sleep(deadline_s or 30)
+            return {"tick": 1, "deadline_s": deadline_s}
+        session.app_tick = slow_tick
+        # tick_now must pass a bounded deadline (<=10s).
+        seen = {}
+        orig = session.app_tick
+        def spy(deadline_s=None):
+            seen["deadline_s"] = deadline_s
+            return {"tick": 1}
+        session.app_tick = spy
+        server.tick_now()
+        self.assertIsNotNone(seen["deadline_s"])
+        self.assertLessEqual(seen["deadline_s"], 10.0)
+
+    def test_catalog_deadline_defers_fetch(self):
+        import time
+        home = tempfile.mkdtemp(prefix="mynd-deadline-")
+        session = MyndSession.open(home)
+        organ = session._catalog_organ()
+        organ.deadline = time.monotonic() - 1  # already past
+        entry = next(iter(organ.catalog.entries.values()))
+        denial = organ._admit_fetch(entry, "https://example.com/",
+                                    None, {"fetches": 0})
+        self.assertEqual(denial, "tick_deadline")
+        organ.deadline = None
+        denial = organ._admit_fetch(entry, "https://example.com/",
+                                    None, {"fetches": 0})
+        self.assertNotEqual(denial, "tick_deadline")
+
+
 if __name__ == "__main__":
     unittest.main()

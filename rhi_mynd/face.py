@@ -3663,7 +3663,11 @@ class FaceServer:
         calls behind the session lock. Returns the tick
         summary (also kept as `last_tick`)."""
         with self._lock:
-            result = self.session.app_tick()
+            # v2.0.3: background research must never starve
+            # the panels behind this lock for minutes
+            # (catalog fetches: 3 goals x 6 fetches x timeouts
+            # + retry sleeps). 8s budget; goals defer.
+            result = self.session.app_tick(deadline_s=8.0)
         self.last_tick = result
         return result
 
@@ -4024,7 +4028,8 @@ def _make_handler(face: FaceServer):
                       "SameSite=Strict; Path=/")
             self._send(200, render_page(face.token).encode("utf-8"),
                        "text/html; charset=utf-8",
-                       {"Set-Cookie": cookie})
+                       {"Set-Cookie": cookie,
+                        "Cache-Control": "no-store"})
 
         def _read_body(self) -> bytes | None:
             length = self.headers.get("Content-Length")
@@ -4076,8 +4081,9 @@ def _make_handler(face: FaceServer):
                     self._send_json(200, manifest_payload())
                     return
                 if path == "/sw.js":
-                    self._send(200, SERVICE_WORKER.encode("utf-8"),
-                               "text/javascript; charset=utf-8")
+                    self._send(200, service_worker_js().encode("utf-8"),
+                               "text/javascript; charset=utf-8",
+                               {"Cache-Control": "no-store"})
                     return
                 if path == "/avatar.png":
                     self._send(200, avatar_png_bytes(),
@@ -4249,26 +4255,52 @@ def avatar_png_bytes() -> bytes:
     return _AVATAR_PNG_CACHE
 
 
-SERVICE_WORKER = """\
-// RHI Mynd face service worker: cache the shell only.
-// API calls always go to the network (the local face server).
-var CACHE = "mynd-face-shell-v1";
-var SHELL = ["/", "/manifest.webmanifest", "/avatar.png", "/icon.svg"];
+def service_worker_js() -> str:
+    """Service worker: NETWORK-FIRST shell (v2.0.3 field fix).
+    Old worker was cache-first on "/" with a never-bumped
+    cache name: browsers served a stale page (old JS, stale
+    embedded token) against newer servers forever, panels
+    stuck on Loading after upgrades. Now cache name carries
+    the version, install skips waiting, activate purges old
+    caches + claims clients, shell tries network first
+    (cache is offline fallback only). API never cached."""
+    return _SERVICE_WORKER_TEMPLATE.replace(
+        "__VERSION__", __version__)
+
+
+_SERVICE_WORKER_TEMPLATE = """// RHI Mynd face service worker v__VERSION__
+// Network-first shell; API always live.
+var CACHE = "mynd-face-shell-v__VERSION__";
+var SHELL = ["/manifest.webmanifest", "/avatar.png", "/icon.svg"];
 self.addEventListener("install", function (event) {
+  self.skipWaiting();
   event.waitUntil(caches.open(CACHE).then(function (cache) {
     return cache.addAll(SHELL);
   }));
 });
+self.addEventListener("activate", function (event) {
+  event.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) {
+      return k !== CACHE;
+    }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
 self.addEventListener("fetch", function (event) {
   var url = new URL(event.request.url);
-  if (url.pathname.indexOf("/api/") === 0) {
-    return; // live data: never cached
-  }
-  event.respondWith(caches.match(event.request).then(function (hit) {
-    return hit || fetch(event.request);
+  if (url.pathname.indexOf("/api/") === 0) { return; }
+  event.respondWith(fetch(event.request).then(function (resp) {
+    var copy = resp.clone();
+    caches.open(CACHE).then(function (cache) {
+      cache.put(event.request, copy);
+    });
+    return resp;
+  }).catch(function () {
+    return caches.match(event.request);
   }));
 });
 """
+
+SERVICE_WORKER = service_worker_js()
 
 
 def icon_svg(avatar: dict) -> str:
@@ -5503,7 +5535,16 @@ loadDigest();
 loadSelfDiff();
 setInterval(refresh, 5000);
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(function () {});
+  // v2.0.3: when a new worker takes over (upgrade), reload
+  // once so a stale cached shell never lingers.
+  var _swReloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange",
+    function () {
+      if (!_swReloaded) { _swReloaded = true; location.reload(); }
+    });
+  navigator.serviceWorker.register("/sw.js").then(function (reg) {
+    if (reg && reg.update) { reg.update().catch(function () {}); }
+  }).catch(function () {});
 }
 </script>
 </body>

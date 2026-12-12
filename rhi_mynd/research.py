@@ -382,6 +382,7 @@ class ResearchOrgan:
         self.config = merged
         self.provider = provider
         self._pulse_fetches = 0
+        self._pulse_deadline = None
         self._seen_domains: set[str] | None = None
         # Catalog-backed research (v1.5.2): when no search
         # provider is configured but the card catalog is
@@ -1513,9 +1514,14 @@ class ResearchOrgan:
 
     # -- public operations ----------------------------------------------------------------------------
 
-    def run_pulse(self, triggered_by: int | None) -> dict:
+    def run_pulse(self, triggered_by: int | None,
+                  deadline_s: float | None = None) -> dict:
         """One research pulse: detect gaps, create goals, work them."""
         self._pulse_fetches = 0
+        import time as _time
+        deadline = (_time.monotonic() + deadline_s
+                    if deadline_s else None)
+        self._pulse_deadline = deadline
         summary: dict = {
             "enabled": self.enabled,
             "provider": self.provider_name,
@@ -1552,6 +1558,11 @@ class ResearchOrgan:
             max_goals = int(self.config.get(
                 "max_catalog_goals_per_pulse", 3))
             for goal in open_goals[:max_goals]:
+                if deadline is not None and \
+                        _time.monotonic() >= deadline:
+                    summary["goals_deferred"].append(goal["id"])
+                    summary["deadline_deferred"] = True
+                    continue
                 summary["goals_attempted"].append(goal["id"])
                 self._process_goal_catalog(goal, summary)
         elif self.provider is None:

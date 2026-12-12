@@ -2523,6 +2523,7 @@ class CatalogOrgan:
         for error in self.catalog.load_errors:
             self.mind.ledger.append("catalog_load_error", {"error": error})
         self._last_fetch: dict[str, float] = {}
+        self.deadline: float | None = None  # monotonic, v2.0.3
         self._seed_rate_limits()
 
     @property
@@ -2634,6 +2635,9 @@ class CatalogOrgan:
         guaranteed reference slot is exempt from the
         per-ask cap (v1.5.4): it fetches first and retries
         elsewhere cannot starve it."""
+        if self.deadline is not None and \
+                time.monotonic() >= self.deadline:
+            return "tick_deadline"
         is_guaranteed = entry.id == ask_state.get("guaranteed_id")
         if not is_guaranteed and ask_state["fetches"] >= int(
                 self.config.get("max_fetches_per_ask", 6)):
@@ -2749,6 +2753,11 @@ class CatalogOrgan:
                 "error_kind": error_kind, "status": status,
                 "delay_s": delay,
             })
+            if self.deadline is not None:
+                remaining = self.deadline - time.monotonic()
+                if remaining <= 0:
+                    return None, "tick_deadline"
+                delay = min(delay, remaining)
             if delay > 0:
                 self._sleep(delay)
 
@@ -2801,8 +2810,12 @@ class CatalogOrgan:
             ask_state["fetches_ok"] = ask_state.get("fetches_ok", 0) + 1
             return text, None, None
         try:
+            timeout = 10.0
+            if self.deadline is not None:
+                timeout = max(1.0, min(
+                    10.0, self.deadline - time.monotonic()))
             result = self.world.fetch_url(
-                url, triggered_by, headers=headers,
+                url, triggered_by, headers=headers, timeout=timeout,
                 respect_robots=False if entry.robots == "api_terms" else None)
         except Exception as exc:
             kind, status, retry_after = _classify_fetch_error(exc)

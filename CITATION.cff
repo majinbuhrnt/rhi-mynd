@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: "Buhrman"
     given-names: "Bryan L"
-version: "2.0.2"
-# DOI below is the v2.0.2 archived release.
+version: "2.0.3"
+# DOI below is the v2.0.2 archived release (2.0.3 pending).
 doi: "10.5281/zenodo.25132786"
 date-released: "2026-12-12"
 license: "MPL-2.0"
