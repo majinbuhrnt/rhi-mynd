@@ -15,10 +15,11 @@ import tempfile
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 
 from rhi_mynd.api import MyndSession
 from rhi_mynd.face import (MAX_BODY_BYTES, FaceServer, authorized,
-                           render_page)
+                           host_allowed, render_page)
 
 
 # v1.5.4: mutating routes require the face token on loopback
@@ -322,6 +323,40 @@ class TestTokenAndCaps(FaceTestBase):
             self.assertEqual(status, 200)
         finally:
             server.shutdown()
+
+    def test_lan_urls_use_lan_host_not_loopback(self):
+        # Firing: detected LAN address is what other devices
+        # are told to open, and that Host passes the allowlist.
+        with mock.patch("rhi_mynd.face._lan_addresses",
+                        return_value=["192.168.1.50"]):
+            server = FaceServer(self.session, port=0, lan=True)
+            server.start()
+            try:
+                self.assertEqual(
+                    server.lan_urls,
+                    [f"http://192.168.1.50:{server.bound_port}/"])
+                self.assertTrue(host_allowed(
+                    server, f"192.168.1.50:{server.bound_port}"))
+                # Loopback url (local auto-open) unchanged.
+                self.assertTrue(
+                    server.url.startswith("http://127.0.0.1:"))
+            finally:
+                server.shutdown()
+
+    def test_lan_urls_empty_when_undetected_or_not_lan(self):
+        # Non-firing: no detected address -> no LAN URL is
+        # invented (CLI falls back honestly); loopback mode
+        # never advertises LAN URLs.
+        with mock.patch("rhi_mynd.face._lan_addresses",
+                        return_value=[]):
+            server = FaceServer(self.session, port=0, lan=True)
+            try:
+                self.assertEqual(server.lan_urls, [])
+            finally:
+                server.shutdown()
+        self.assertEqual(self.server.lan_urls, [])
+        self.assertTrue(
+            self.server.url.startswith("http://127.0.0.1:"))
 
     def test_size_cap_rejected(self):
         big = b'{"question": "' + b"x" * MAX_BODY_BYTES + b'"}'

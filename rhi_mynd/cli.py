@@ -1094,8 +1094,18 @@ def _dispatch(args) -> int:
                 print("LAN mode: non-loopback API calls need this token "
                       "(shown once):", flush=True)
                 print(f"  {server.token}", flush=True)
-                print(f"Open with token: {server.url}?token={server.token}",
-                      flush=True)
+                lan_urls = server.lan_urls
+                if lan_urls:
+                    for lan_url in lan_urls:
+                        print("Open with token (other devices): "
+                              f"{lan_url}?token={server.token}",
+                              flush=True)
+                else:
+                    print("Could not detect a LAN address for this "
+                          "machine. From another device, open "
+                          f"http://<this-machine-LAN-IP>:{server.bound_port}/"
+                          f"?token={server.token}", flush=True)
+                print(f"This machine only: {server.url}", flush=True)
             else:
                 print("Loopback only. Use --lan to reach it from other "
                       "devices on your network (token required).",

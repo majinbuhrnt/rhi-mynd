@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.12.1 — 2026-12-12
+
+- Face LAN token URL wart fix (pre-2.0 item 4). Verified first:
+  in `--lan` mode the printed token URL carried 127.0.0.1, which
+  points at the other device itself, so copy/paste from a phone
+  or second machine could never complete the one-time cookie
+  exchange. LAN startup now prints token URLs on detected LAN
+  IPv4 addresses (preferred outbound interface + hostname
+  resolution, private addresses first), every printed host is
+  in the Host allowlist, and the loopback URL is labeled
+  "This machine only". When no LAN address can be detected it
+  says so and shows the placeholder form instead of inventing
+  one. Auth semantics unchanged: token per start, `?token=`
+  root exchange only, POSTs need header/cookie even on
+  loopback, restart invalidates, refusals ledger `face_denied`.
+  1003 tests, conformance 20/20, retrieval QA 31/31.
+
 ## 1.12.0 — 2026-12-12
 
 - Retention/consolidation (pre-2.0 item 3). Measured first at

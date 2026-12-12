@@ -65,6 +65,7 @@ respects that instead of racing it.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import os
 import secrets
@@ -3416,16 +3417,66 @@ def _parse_host_header(host_header: str | None) -> tuple[str, str | None]:
     return host, None
 
 
+def _lan_addresses() -> list[str]:
+    """Non-loopback IPv4 addresses other LAN devices can dial.
+
+    Sources, in order: the preferred outbound interface (UDP
+    connect, which sends nothing), then hostname resolution.
+    Private addresses sort first; loopback and unspecified
+    addresses never qualify. Empty means detection failed —
+    callers must say so honestly instead of printing a
+    loopback URL as if it worked from another device.
+    """
+    found: list[str] = []
+
+    def add(addr: str) -> None:
+        try:
+            ip = ipaddress.ip_address(addr)
+        except ValueError:
+            return
+        if ip.version != 4 or ip.is_loopback or ip.is_unspecified:
+            return
+        text = str(ip)
+        if text not in found:
+            found.append(text)
+
+    try:
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            probe.connect(("8.8.8.8", 80))
+            add(probe.getsockname()[0])
+        finally:
+            probe.close()
+    except OSError:
+        pass
+    try:
+        hostname = socket.gethostname()
+        for addr in socket.gethostbyname_ex(hostname)[2]:
+            add(addr)
+        for info in socket.getaddrinfo(hostname, None,
+                                       socket.AF_INET):
+            add(info[4][0])
+    except OSError:
+        pass
+    found.sort(key=lambda a: (
+        not ipaddress.ip_address(a).is_private,
+        ipaddress.ip_address(a).is_link_local))
+    return found
+
+
 def _local_hostnames() -> set[str]:
     """Names/IPs this machine answers to on the LAN."""
     names = {"127.0.0.1", "localhost", "::1"}
     try:
         hostname = socket.gethostname()
         names.add(hostname.lower())
+        names.add(hostname.lower() + ".local")
         for addr in socket.gethostbyname_ex(hostname)[2]:
             names.add(addr.lower())
     except OSError:
         pass
+    # Every address we might print must pass the Host check.
+    names.update(_lan_addresses())
     return names
 
 
@@ -3513,6 +3564,21 @@ class FaceServer:
         port = self._httpd.server_address[1] if self._httpd else self.port
         host = "127.0.0.1" if self.host in (LAN_HOST, LOOPBACK_HOST) else self.host
         return f"http://{host}:{port}/"
+
+    @property
+    def lan_urls(self) -> list[str]:
+        """URLs reachable from other devices (LAN mode only).
+
+        Empty outside LAN mode, and empty in LAN mode when no
+        LAN address could be detected — the caller reports
+        that honestly rather than printing the loopback URL
+        as if another device could open it. `url` stays
+        loopback for the local browser auto-open.
+        """
+        if not self.lan:
+            return []
+        return [f"http://{addr}:{self.bound_port}/"
+                for addr in _lan_addresses()]
 
     @property
     def bound_port(self) -> int:

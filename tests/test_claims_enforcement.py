@@ -40,6 +40,9 @@ GUARANTEES = {
     "face_query_token_never_authorizes_api": (
         "tests.test_claims_enforcement_security",
         "test_query_token_api_auth_rejected"),
+    "face_lan_token_url_reachable_host": (
+        "tests.test_face",
+        "test_lan_urls_use_lan_host_not_loopback"),
     "face_citation_scheme_allowlist": (
         "tests.test_claims_enforcement_security",
         "test_safe_source"),

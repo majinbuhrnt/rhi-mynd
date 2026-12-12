@@ -161,6 +161,14 @@ claims:
     verified_by: offline_replay
     boundary: "Retention benchmark is a fixed synthetic 50-fact/20-query harness; archive grows unbounded (ledger compaction remains future work); archive admission is lexical exact-coverage, so paraphrase-only archived facts can still miss. Corpus v2 ordering unchanged by construction (no archived fragments in harness). PRE-TRIAL unchanged; no 15D scores or labels minted."
     next_step: "Face LAN token wart, then full audit before 2.0 (B directed 2026-12-12)."
+  - id: face_lan_token_url
+    claim: "Face LAN token URL (v1.12.1, pre-2.0 item 4): LAN startup prints one-time token URLs on detected LAN IPv4 addresses (preferred outbound interface + hostname resolution, private first) instead of 127.0.0.1, every printed host passes the Host allowlist, loopback URL is labeled this-machine-only, and undetected LAN address falls back honestly with a placeholder form. Auth semantics unchanged: token per start, query token root-exchange only, POSTs require header/cookie even on loopback, restart invalidates, refusals ledger face_denied. Firing/non-firing tests: LAN URL host correct + allowlisted, undetected/non-LAN advertises no LAN URL, loopback url unchanged."
+    status: demonstrated
+    artifact: "tests/test_face.py"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "Address detection is best-effort stdlib (UDP-connect interface probe + hostname resolution); multi-homed/VPN machines may list several addresses, and a network that blocks client-to-client traffic still will not connect. LAN traffic remains cleartext HTTP. PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "Full audit before 2.0 (B directed 2026-12-12), then 2.0 face cleanup + B Windows live test."
   - id: rcap_pilot_reliability
     claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
     status: planned

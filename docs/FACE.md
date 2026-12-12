@@ -268,7 +268,11 @@ Embedders: `session.face_server(port=0)` returns a started
   Read-only status stays readable from loopback after the
   Host check.
 - **LAN is explicit.** `--lan` binds all interfaces and
-  prints the token once at startup; open the printed token
+  prints the token once at startup, with token URLs on this
+  machine's detected LAN addresses (v1.12.1; the loopback URL
+  is labeled this-machine-only, and if no LAN address can be
+  detected startup says so instead of printing a URL that
+  cannot work from another device). Open a printed LAN token
   URL once and it exchanges into the cookie, or send the
   `X-Mynd-Token` header. API calls without the token get
   `401`. The LAN Host allowlist covers this machine's
