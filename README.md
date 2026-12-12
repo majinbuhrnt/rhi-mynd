@@ -5,7 +5,7 @@
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 1.7.0](https://img.shields.io/badge/version-1.7.0-informational.svg)](CHANGELOG.md)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24990137-blue.svg)](https://doi.org/10.5281/zenodo.24990137)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25119127-blue.svg)](https://doi.org/10.5281/zenodo.25119127)
 [![Tests](https://img.shields.io/badge/tests-912%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
@@ -211,7 +211,7 @@ frontier-model fluency is claimed. Evidence:
 **Author:** Bryan L Buhrman.
 
 **Zenodo:** RHI Mynd v1.7.0, DOI
-[10.5281/zenodo.24990137](https://doi.org/10.5281/zenodo.24990137)
+[10.5281/zenodo.25119127](https://doi.org/10.5281/zenodo.25119127)
 (all versions: 10.5281/zenodo.24762731).
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
