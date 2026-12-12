@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.12.0 — 2026-12-12
+
+- Retention/consolidation (pre-2.0 item 3). Measured first at
+  v1.11.0: retention benchmark recall 8/20, every miss
+  storage-side (target absent), retrieval of retained 8/8.
+  Root cause: rebirth prune deleted fragments from the store.
+  Now prune-to-archive: heredity prune and relief drops archive
+  (provenance `archived_by`), never delete; selection pressure,
+  coherence load, and canon counts unchanged in kind. Hybrid
+  retrieval gains an archive recall channel (exact-coverage
+  admission, `archive_penalty` gate term, trace + ask-hit
+  `archived` flag; truth gates and correction gate still apply;
+  owner-rejected archived stays hidden; `archive_recall: false`
+  restores active-only exactly). Loop self-emission does not
+  revive archived fragments; owner re-ingest revives with
+  canonization evidence reset. Speak context keeps ranked order
+  (irrelevant canons no longer lead the prompt). Pre-registered
+  bar passed: benchmark hits 20/20 (bar >= 16), active 25
+  fragments / 12 canons (selection not abolished), zero
+  deletions, archived correction-flag never leads, paraphrase
+  false-rejection bar still passes. Evidence:
+  evidence/retention_consolidation_v1120.json.
+  1001 tests, conformance 20/20, retrieval QA 31/31.
+
 ## 1.11.0 — 2026-12-12
 
 - Integrity is not restriction (pre-2.0 item 2; OMNIS value

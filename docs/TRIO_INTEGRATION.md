@@ -28,8 +28,10 @@ brain until the gates below are lifted by B.
 
 ## Canonical records
 
-- Current brain release: RHI Mynd v1.11.0 (2026-12-12),
-  correction propagation to dependents (pre-2.0 item 1) on top
+- Current brain release: RHI Mynd v1.12.0 (2026-12-12),
+  retention/consolidation (pre-2.0 item 3: prune-to-archive +
+  archive recall, benchmark recall 8/20 to 20/20, selection
+  intact) and correction propagation to dependents (item 1) on top
   of hybrid retrieval phases 1-4 (successor representation
   live; phase-3 selective rerank shadow/off after missing its
   bar). Correction bar result: pre-registered 20-scenario

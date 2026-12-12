@@ -266,6 +266,10 @@ STOPWORDS = frozenset({
 ANSWER_NOVEL_WEIGHT = 0.30
 ANSWER_NONDERIVED_WEIGHT = 0.10
 ANSWER_CANON_WEIGHT = 0.10
+# Archive recall (v1.12.0): archived fragments admitted as cold
+# storage rank below active memory at equal match quality in
+# every answering order, not only the hybrid gate score.
+ANSWER_ARCHIVE_PENALTY = 0.30
 # Candidate widening: a fragment joins the answering candidate set
 # when at least this fraction of cues appear exactly in it, even
 # below the ACT-R threshold.
@@ -340,6 +344,8 @@ def answer_score(fragment: Fragment, cues: list[str],
         score += ANSWER_NONDERIVED_WEIGHT
     if fragment.canon:
         score += ANSWER_CANON_WEIGHT
+    if fragment.archived:
+        score -= ANSWER_ARCHIVE_PENALTY
     if semantic_weight:
         score += semantic_weight * max(0.0, semantic_similarity)
     return score

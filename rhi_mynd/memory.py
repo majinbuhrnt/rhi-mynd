@@ -328,11 +328,29 @@ class SymbolicMemory:
                 if not frag.used_this_cycle:
                     frag.used_this_cycle = True
                     frag.used_basis = "reoccurrence"
-                if frag.archived:
+                if frag.archived and not kind.startswith("loop:"):
                     # Re-occurrence revives an archived fragment: it is
                     # live input again, so it rejoins the spiral. The
                     # archive/restore history stays in the ledger.
+                    # Loop self-emission does NOT revive (v1.12.0):
+                    # Mynd talking to itself must not resurrect
+                    # pruned memory into the spiral — measured on
+                    # the retention benchmark, loop revival raised
+                    # rebirths 18 -> 30 and cut canons 19 -> 15.
                     frag.archived = False
+                    # Revival rejoins as a new spiral member:
+                    # canonization evidence does not carry over
+                    # the archive boundary (measured: carried
+                    # survivals let recycled fillers canonize).
+                    frag.rebirths_survived = 0
+                    frag.used_survivals = 0
+                    frag.used_this_cycle = False
+                    frag.used_basis = ""
+                    frag.count = 1
+                    frag.strength = 1.0
+                    frag.protection = 0.0
+                    frag.protection_grant_value = 0.0
+                    frag.protection_age_cycles = 0
                 if frag.canon:
                     # Canon re-occurrence: register a spiral echo so the
                     # live field still feels familiar input.
@@ -615,24 +633,35 @@ class SymbolicMemory:
 
     # -- prune ------------------------------------------------------------
 
-    def prune(self, keep_hashes: set[str]) -> list[Fragment]:
-        """Remove every active fragment not in keep_hashes. Returns dropped.
+    def prune(self, keep_hashes: set[str],
+              archived_by: str = "rebirth_prune") -> list[Fragment]:
+        """Retire every active fragment not in keep_hashes to the
+        archive. Returns dropped.
 
-        Archived fragments are exempt: rebirth prunes the spiral, never
-        the archive, so a consolidation-archived fragment survives every
-        prune (it was already retired from the spiral, not deleted).
-        Tallies are computed on demand from live fragments, so pattern
-        counts always reflect the spiral exactly after a prune.
+        Prune-to-archive (v1.12.0 retention): rebirth selection
+        removes fragments from the spiral, never from existence.
+        Dropped fragments are archived (excluded from coherence
+        load, rebirth pool, and active retrieval; reachable via
+        the archive recall channel and revived by re-ingest),
+        with provenance naming the archiving path. Nothing is
+        silently erased: the drop set is ledgered by the caller
+        (rebirth_planned / relief_drop) and the fragment remains
+        in the store. Archived fragments are exempt from further
+        pruning. Tallies are computed on demand from live
+        fragments, so pattern counts always reflect the spiral
+        exactly after a prune.
         """
         with self._lock:
             dropped = [
                 f for h, f in self._fragments.items()
                 if h not in keep_hashes and not f.archived
             ]
-            self._fragments = {
-                h: f for h, f in self._fragments.items()
-                if h in keep_hashes or f.archived
-            }
+            for frag in dropped:
+                frag.archived = True
+                prov = dict(frag.provenance or {})
+                prov["archived_by"] = archived_by
+                frag.provenance = prov
+                self._echoes.pop(frag.hash, None)
             return dropped
 
     # -- persistence ------------------------------------------------------

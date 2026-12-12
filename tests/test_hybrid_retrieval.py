@@ -107,7 +107,10 @@ class TestChannelsAndTrace(unittest.TestCase):
             query_text="case 0 report", hybrid=hybrid, trace=trace)
         self.assertNotIn("0", trace["anchors"])
 
-    def test_archived_never_enters_any_channel(self):
+    def test_archived_enters_only_via_archive_channel(self):
+        # v1.12.0: archived = cold storage. It may enter only
+        # through the archive channel, flagged + penalized;
+        # archive_recall off restores active-only exactly.
         memory, ledger, frags, hybrid = _direct(FRAGMENTS)
         target = frags[FRAGMENTS[0]]
         target.archived = True
@@ -116,8 +119,23 @@ class TestChannelsAndTrace(unittest.TestCase):
             memory, ledger, ["lighthouse", "guides", "ships"],
             query_text="lighthouse guides ships",
             hybrid=hybrid, trace=trace)
-        self.assertNotIn(target.hash, [f.hash for f, _ in hits])
-        for ranked in trace["channels"].values():
+        for name, ranked in trace["channels"].items():
+            if name != "archive":
+                self.assertNotIn(target.hash,
+                                 [row[0] for row in ranked])
+        cand = [c for c in trace["candidates"]
+                if c["hash"] == target.hash]
+        if cand:
+            self.assertTrue(cand[0]["archived"])
+            self.assertLess(cand[0]["gate_components"]["archive"], 0)
+        hybrid_off = dict(hybrid, archive_recall=False)
+        trace_off = {}
+        hits_off = retrieval.answering_candidates_hybrid(
+            memory, ledger, ["lighthouse", "guides", "ships"],
+            query_text="lighthouse guides ships",
+            hybrid=hybrid_off, trace=trace_off)
+        self.assertNotIn(target.hash, [f.hash for f, _ in hits_off])
+        for ranked in trace_off["channels"].values():
             self.assertNotIn(target.hash, [row[0] for row in ranked])
 
     def test_deterministic_replay(self):

@@ -130,6 +130,13 @@ DEFAULT_WEIGHTS = {
     # flagged fragments; unflagged corpora rank exactly as
     # before (corpus v2 has no flags).
     "correction_penalty": 0.30,
+    # Retention/consolidation (v1.12.0): archive recall channel.
+    # Archived fragments (rebirth-pruned to archive, never
+    # deleted) admitted by exact coverage take this gate
+    # penalty, so active memory outranks cold storage at equal
+    # match quality. Fires only on archived fragments; corpora
+    # with no archive rank exactly as before.
+    "archive_penalty": 0.30,
     # Phase 2: dense term live. Spec section 4 default was 0.6;
     # the dev-split ablation grid (weights 0/0.3/0.6/0.9/1.0)
     # showed hit1/lure/exact flat from 0.3 up and Hit@5 best at
@@ -168,6 +175,7 @@ _WEIGHT_CAPS = {
     "echo_penalty": (0.0, 1.0),
     "stale_penalty": (0.0, 1.0),
     "correction_penalty": (0.0, 1.0),
+    "archive_penalty": (0.0, 1.0),
     # Spec section 10 caps (dense <= 1.0, SR <= 0.3,
     # rerank blend <= 0.5).
     "dense_weight": (0.0, 1.0),
@@ -273,6 +281,12 @@ def hybrid_config_from(config: dict | None) -> dict:
             "rerank_deadline_ms", 3000.0, 1.0, 60000.0),
         "truth_gates_enabled": bool(
             cfg.get("retrieval_truth_gates", True)),
+        # Archive recall (v1.12.0): `archive_recall` (default
+        # True) admits archived fragments by exact coverage with
+        # the archive_penalty gate term; False restores
+        # active-only retrieval exactly.
+        "archive_recall": bool(cfg.get("archive_recall", True)),
+        "archive_topn": int(_num("archive_topn", 5, 1, 50)),
         **_sr_config(cfg, _num),
     }
 
@@ -874,6 +888,41 @@ def answering_candidates_hybrid(
              if sims.get(f.hash, 0.0) >= recall_threshold),
             key=lambda p: (-p[1], p[0].hash))
 
+    # Archive recall channel (v1.12.0 retention): archived
+    # fragments are cold storage, not erasure. Admission by
+    # exact coverage at the same widening floor active memory
+    # uses; scoring stats come from a separate archive index so
+    # active df/scores are untouched. The archive_penalty gate
+    # term keeps active memory ahead at equal match quality;
+    # truth gates and the correction gate still apply below.
+    archived_admitted: list[Fragment] = []
+    if hybrid.get("archive_recall", True):
+        archived = list(memory.archived_fragments())
+        if archived:
+            arch_index = _LexicalIndex(archived)
+            scored = []
+            for frag in archived:
+                # Owner-rejected fragments stay hidden: archive
+                # recall is for pruned memory, not for reversing
+                # an owner rejection.
+                if frag.tier == "rejected":
+                    continue
+                coverage = actr.exact_coverage(frag, cues)
+                if coverage >= actr.ANSWER_WIDEN_COVERAGE:
+                    scored.append((frag, coverage))
+            scored.sort(key=lambda p: (-p[1], p[0].hash))
+            admitted = scored[:hybrid.get("archive_topn", 5)]
+            if admitted:
+                channels["archive"] = admitted
+                for frag, _cov in admitted:
+                    archived_admitted.append(frag)
+                    activations[frag.hash] = _activation_cached(
+                        frag, times, now, cues, stale_factor, fans)
+                    bm25_scores[frag.hash] = arch_index.bm25(
+                        frag, content_cues)
+                    tfidf_scores[frag.hash] = arch_index.tfidf(
+                        frag, content_cues)
+
     # SR channel (phase 4, spec section 5 as amended on dev
     # evidence). Seeds: top-1 lexical and top-1 dense context
     # anchors (group weight 1.0 each) plus the previous ask's
@@ -985,7 +1034,7 @@ def answering_candidates_hybrid(
                 keep_set.add(frag.hash)
         channel_lists = [channels[name] for name in
                          ("lexical", "dense", "sr", "actr",
-                          "settled", "semantic")
+                          "settled", "semantic", "archive")
                          if name in channels]
         depth = 0
         while len(keep) < hybrid["union_cap"]:
@@ -1003,6 +1052,7 @@ def answering_candidates_hybrid(
         provenance = {h: provenance[h] for h in keep}
 
     frag_by_hash = {f.hash: f for f in fragments}
+    frag_by_hash.update({f.hash: f for f in archived_admitted})
     entries: list[dict] = []
     for h, chans in provenance.items():
         frag = frag_by_hash[h]
@@ -1040,6 +1090,9 @@ def answering_candidates_hybrid(
             "correction": round(
                 -weights["correction_penalty"]
                 if propagation_flag(frag) else 0.0, 4),
+            "archive": round(
+                -weights["archive_penalty"]
+                if frag.archived else 0.0, 4),
         }
         gate_score = sum(components.values())
         entries.append({
@@ -1276,6 +1329,7 @@ def answering_candidates_hybrid(
                     "canon": bool(e["fragment"].canon),
                     "derived": e["fragment"].kind.startswith("loop:"),
                     "exception_flag": e["exception_flag"],
+                    "archived": bool(e["fragment"].archived),
                     "correction": propagation_flag(e["fragment"]),
                 }
                 for e in sorted(entries,

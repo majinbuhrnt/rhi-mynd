@@ -1,0 +1,37 @@
+{
+ "bar": {
+  "archive_lure_control": "archived correction-flagged/contested fragment never leads over its correcting fragment on re-ask (correction gate + penalty stack)",
+  "no_regression": "corpus v2 ordering unchanged by construction (no archived fragments in harness); paraphrase false-rejection <= 0.05 and lure 0.000 stand (rerun paraphrase_acceptance_eval); full suite green; conformance + QA extended with firing/non-firing tests",
+  "pruning_invariant": "zero fragments deleted by rebirth: every dropped fragment present in archive after ingest; archive count ledgered/traceable",
+  "retention_benchmark_hits_min": "16/20 (from 8/20) on benchmarks.run task (a), same harness/inputs",
+  "selection_not_abolished": "active fragments <= 25 AND canons <= 19 on task (a) (v1.11.0: 23 active, 19 canons)"
+ },
+ "current_behavior_measured_v1110": {
+  "benchmark_task_a": "50 facts ingested, 20 queries: hits 8/20, hit@1 0.4, fragments_retained 23, canons 19, rebirths 18, targets retained 8/20, retrieval_given_retained 1.0",
+  "design": "Prune-to-archive + archive recall channel. (1) Rebirth prune/relief archives dropped fragments (archived=True, provenance archived_by) instead of deleting: selection pressure, coherence load, canon counts unchanged because archive is already excluded from tallies/pool. (2) Hybrid retrieval gains an archive channel: archived fragments admitted by exact-coverage/match-quality over a floor, gate penalty archive_penalty, flagged in trace and ask hits, truth gates + correction gate still apply. Config archive_recall (default on), archive_penalty weight. Active memory stays selective; archive is cold storage searched with penalty, never silently erased, never silently promoted.",
+  "diagnosis": "All 12 misses are storage-side: target fragment absent from memory (target_keyword_in_memory false for every miss). Retrieval of retained targets is perfect. The bottleneck is rebirth pruning during ingest, not admission or ranking.",
+  "root_cause": "memory.prune() DELETES pruned fragments from the store (only consolidation-archived fragments survive a prune). Rebirth heredity prune and proportional-relief drops erase the fragment text; the ledger keeps hashes/events but the memory itself is gone. Historical attempts to beat 8/20 by loosening protection/decay abolished selection (canon explosion, guard-rejected in retention calibration)."
+ },
+ "pre_registered": "2026-12-12, before building (bar written first, results appended after)",
+ "results": {
+  "benchmark_task_a": {
+   "hits": 20,
+   "hit_at_1_rate": 1.0,
+   "fragments_retained_active": 25,
+   "canons": 12,
+   "rebirths_during_ingest": 13,
+   "targets_keyword_retained_active": 9,
+   "retrieval_given_retained": 1.0,
+   "note": "v1.11.0 was hits 8/20, active 23, canons 19, rebirths 18. Canon count fell because loop self-emission no longer resurrects pruned fragments into canonization; selection not abolished (active set and canon count both bounded)."
+  },
+  "pruning_invariant": "zero deletions; conformance retention_archive_discipline + tests/test_retention_archive.py",
+  "archive_lure_control": "archived correction-flagged fragment never leads (test_retention_archive)",
+  "paraphrase_acceptance_rerun": "bar_pass true (false-rejection <= 0.05, lure 0.000)",
+  "tests": 1001,
+  "conformance": "20/20",
+  "retrieval_qa": "31/31",
+  "bar_pass": true
+ },
+ "schema": "rhi-mynd/retention-consolidation@1",
+ "version_target": "1.12.0"
+}

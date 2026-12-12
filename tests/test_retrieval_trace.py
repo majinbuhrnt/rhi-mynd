@@ -64,7 +64,7 @@ class TestRetrievalTrace(unittest.TestCase):
                 self.assertIn(cand["admitted_by"],
                               ("actr", "lexical", "settled",
                                "protection", "semantic",
-                               "dense", "sr"))
+                               "dense", "sr", "archive"))
                 self.assertIn("answer_score", cand)
                 self.assertIn("match_quality", cand)
                 self.assertIn("exact_coverage", cand)

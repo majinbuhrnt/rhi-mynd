@@ -118,6 +118,11 @@ DEFAULT_CONFIG = {
     "sr_gamma": 0.85,
     "sr_weight": 0.15,
     "sr_cross_ask": True,
+    # Retention/consolidation (v1.12.0): rebirth prune archives
+    # instead of deleting; archive_recall admits archived
+    # fragments as penalized cold storage in hybrid retrieval.
+    # False restores active-only retrieval exactly.
+    "archive_recall": True,
     "retrieval_trace": True,
     # MCP client (item 2): no servers callable until allowlisted.
     "mcp_servers": {},

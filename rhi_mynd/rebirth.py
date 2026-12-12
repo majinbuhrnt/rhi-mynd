@@ -526,7 +526,8 @@ def _proportional_relief(
                     protection_fraction(victim, protection_threshold), 4),
             },
         )
-        memory.prune({f.hash for f in memory.fragments()} - {victim.hash})
+        memory.prune({f.hash for f in memory.fragments()} - {victim.hash},
+                     archived_by="relief_drop")
         relief_dropped.append(victim)
         state_now = compute(memory.pattern_counts(), threshold, require_drag)
     if passes or relief_dropped:

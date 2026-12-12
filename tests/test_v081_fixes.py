@@ -274,7 +274,7 @@ class TestClaimGrace(V081TestCase):
         # Window over: prune-bait retention applies again.
         summary = self._round(claim_grace_rebirths=2)
         self.assertIn(claim.hash, summary["dropped"])
-        self.assertIsNone(self._frag(claim.text))
+        self.assertTrue(self._frag(claim.text).archived)
 
     def test_contested_claim_gets_no_grace(self):
         claim = self._make_claim(
@@ -282,7 +282,7 @@ class TestClaimGrace(V081TestCase):
         summary = self._round()
         self.assertEqual(self._events("claim_grace_started"), [])
         self.assertIn(claim.hash, summary["dropped"])
-        self.assertIsNone(self._frag(claim.text))
+        self.assertTrue(self._frag(claim.text).archived)
 
     def test_contested_mid_window_revokes_grace(self):
         claim = self._make_claim("copper veins thread the southern hills")
@@ -295,14 +295,14 @@ class TestClaimGrace(V081TestCase):
         self.assertEqual(len(expired), 1)
         self.assertEqual(expired[0]["data"]["reason"], "contested")
         self.assertIn(claim.hash, summary["dropped"])
-        self.assertIsNone(self._frag(claim.text))
+        self.assertTrue(self._frag(claim.text).archived)
 
     def test_grace_disabled_by_zero(self):
         claim = self._make_claim("amber deposits line the western creek")
         summary = self._round(claim_grace_rebirths=0)
         self.assertEqual(self._events("claim_grace_started"), [])
         self.assertIn(claim.hash, summary["dropped"])
-        self.assertIsNone(self._frag(claim.text))
+        self.assertTrue(self._frag(claim.text).archived)
 
 
 class TestPersistence(V081TestCase):

@@ -1142,6 +1142,46 @@ def check_correction_propagation_discipline() -> dict:
             "idempotent": True}
 
 
+def check_retention_archive_discipline() -> dict:
+    """Retention/consolidation (v1.12.0): rebirth prune archives
+    instead of deleting; archived fragments are reachable via
+    the archive recall channel flagged as archived; loop
+    self-emission does not revive them; owner re-ingest does."""
+    with tempfile.TemporaryDirectory() as td:
+        home = os.path.join(td, "home")
+        session = MyndSession.open(home)
+        for i in range(50):
+            session.ingest(
+                f"fact {i} the marker{i} value is token{i}",
+                source="benchmark")
+        archived = session.mind.memory.archived_fragments()
+        assert archived, "ingest rebirths should archive pruned facts"
+        # Nothing deleted: every archived fragment still held.
+        for frag in archived:
+            assert session.mind.memory.get(frag.hash) is frag
+            assert (frag.provenance or {}).get("archived_by") in (
+                "rebirth_prune", "relief_drop")
+        # Archive recall: an archived taught fact answers, flagged.
+        taught = [f for f in archived
+                  if not f.kind.startswith("loop:")]
+        assert taught
+        target = taught[0]
+        hits = session.ask(target.text, k=5)
+        arch_hits = [h for h in hits if h["hash"] == target.hash]
+        assert arch_hits and arch_hits[0]["archived"], hits
+        # Loop emission does not revive; owner re-ingest does.
+        session.mind.memory.add(target.text, kind="loop:spiral")
+        assert session.mind.memory.get(target.hash).archived
+        session.ingest(target.text, source="user")
+        assert not session.mind.memory.get(target.hash).archived
+        assert session.verify()["ok"]
+        session.close()
+    return {"prune_archives_never_deletes": True,
+            "archive_recall_flagged": True,
+            "loop_no_revive": True,
+            "owner_reingest_revives": True}
+
+
 CHECKS = [
     ("determinism", check_determinism),
     ("restart_continuity", check_restart_continuity),
@@ -1163,6 +1203,8 @@ CHECKS = [
     ("sr_discipline", check_sr_discipline),
     ("correction_propagation_discipline",
      check_correction_propagation_discipline),
+    ("retention_archive_discipline",
+     check_retention_archive_discipline),
 ]
 
 

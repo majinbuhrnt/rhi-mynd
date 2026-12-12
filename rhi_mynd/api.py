@@ -650,6 +650,7 @@ class MyndSession:
                 # web knowledge and say so; stale canons are
                 # down-weighted and flagged (research.py).
                 "tier": f.tier,
+                "archived": bool(f.archived),
                 "contested": f.contested,
                 "stale": f.stale,
                 "correction": (f.provenance or {}).get(
@@ -1837,9 +1838,17 @@ class MyndSession:
                     candidates.append((frag, hit["activation"]))
                     seen.add(frag.hash)
             extra_canons = []
+            # Extra canons join context only when they share
+            # content cues with the prompt (v1.12.0): an
+            # irrelevant canon must not lead the assembled
+            # prompt over the fragment that answers.
+            content_cues = [c for c in cues
+                            if c not in actr.STOPWORDS] or cues
             for canon in self.mind.canons():
                 frag = self.mind.memory.get(canon["hash"])
-                if frag is not None and frag.hash not in seen:
+                if frag is not None and frag.hash not in seen \
+                        and actr.exact_coverage(
+                            frag, content_cues) > 0:
                     extra_canons.append(frag)
                     seen.add(frag.hash)
             if extra_canons:
@@ -1852,7 +1861,13 @@ class MyndSession:
             ranked = actr.rank_for_answering(candidates, cues, max_context)
             for frag, _activation in ranked:
                 context_hashes.append(frag.hash)
-                (canon_texts if frag.canon else context_texts).append(frag.text)
+                # Ranked order is the context order (v1.12.0):
+                # splitting canons into a leading prompt block
+                # let an irrelevant canon lead over the fragment
+                # that answers. Canon standing is already a
+                # ranking term; the prompt keeps one ordered
+                # memory-context list.
+                context_texts.append(frag.text)
         elif context is None or context == "none":
             pass
         elif isinstance(context, (list, tuple)):

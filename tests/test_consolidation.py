@@ -141,14 +141,20 @@ class TestConsolidation(unittest.TestCase):
         self.assertEqual(self.mind.consolidate()["rules_boosted"], [])
         self.assertEqual(len(self._events("rule_confidence")), 1)
 
-    def test_archived_excluded_from_ask_and_revivable(self):
+    def test_archived_reachable_flagged_and_revivable(self):
         home = os.path.join(self.tmp.name, "brain")
         with MyndSession.open(home) as s:
             frag = s.mind.memory.add("quixotic jambalaya telescope")
             result = s.consolidate()
             self.assertIn(frag.hash, result["fragments_archived"])
+            # v1.12.0 archive recall: archived fragment is cold
+            # storage, reachable flagged as archived, never
+            # silently promoted to active standing.
             hits = s.ask("quixotic jambalaya telescope")
-            self.assertNotIn(frag.hash, [h["hash"] for h in hits])
+            arch_hits = [h for h in hits if h["hash"] == frag.hash]
+            self.assertTrue(arch_hits)
+            self.assertTrue(arch_hits[0]["archived"])
+            self.assertTrue(s.mind.memory.get(frag.hash).archived)
             self.assertTrue(s.verify()["ok"])
             # Never deleted: still held, patterns in the archive.
             self.assertIsNotNone(s.mind.memory.get(frag.hash))
@@ -194,7 +200,10 @@ class TestConsolidation(unittest.TestCase):
 
         with MyndSession.open(home) as s:
             self.assertTrue(s.mind.memory.get(weak_hash).archived)
-            self.assertNotIn(weak_hash, [h["hash"] for h in s.ask("quixotic jambalaya")])
+            # Archive recall survives restart, flagged archived.
+            hits = [h for h in s.ask("quixotic jambalaya")
+                    if h["hash"] == weak_hash]
+            self.assertTrue(hits and hits[0]["archived"])
             self.assertEqual(s.status()["clarion"]["retired_rules"], ["attend_beacon"])
             pulse = s.mind.ingest(BEACON)
             self.assertNotIn("attend_beacon", pulse.fired_productions)

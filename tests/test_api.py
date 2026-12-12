@@ -42,7 +42,8 @@ class TestMyndSession(unittest.TestCase):
             self.assertEqual(set(hits[0]), {"text", "strength", "hash",
                                             "activation", "canon",
                                             # v0.8 research trust marking
-                                            "tier", "contested", "stale",
+                                            "tier", "archived",
+                                            "contested", "stale",
                                             # v1.10 correction flag
                                             "correction",
                                             "source",

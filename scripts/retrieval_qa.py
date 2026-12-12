@@ -334,6 +334,39 @@ def probes():
                   for c in _trace["candidates"]
                   if not c["correction"]))
 
+    # Archive recall (v1.12.0 retention): archived fragment
+    # admitted only via archive channel, flagged + penalized;
+    # archive_recall off excludes it entirely.
+    _amem = SymbolicMemory()
+    _fd, _path = tempfile.mkstemp(suffix=".jsonl")
+    os.close(_fd); os.unlink(_path)
+    _aled = Ledger(_path)
+    for _t in ("the lighthouse guides ships through storms",
+               "the lighthouse guides ships through fog"):
+        _aled.append("input", {"kind": "text", "text": _t})
+        _amem.add(_t)
+    _arch = _amem.get(_ch("the lighthouse guides ships through fog"))
+    _arch.archived = True
+    _atrace = {}
+    _ahits = retrieval.answering_candidates_hybrid(
+        _amem, _aled, list(tokenize("lighthouse guides ships"))[:8],
+        query_text="lighthouse guides ships", k=5,
+        hybrid=_hybrid, trace=_atrace)
+    probe("archive_channel_admits_flagged_penalized",
+          _ahits[0][0].text.endswith("storms")
+          and any(c["hash"] == _arch.hash and c["archived"]
+                  and c["gate_components"]["archive"] < 0
+                  and c["channels"] == ["archive"]
+                  for c in _atrace["candidates"]))
+    _hybrid_off = retrieval.hybrid_config_from(
+        {"hybrid_retrieval": True, "archive_recall": False})
+    _ahits_off = retrieval.answering_candidates_hybrid(
+        _amem, _aled, list(tokenize("lighthouse guides ships"))[:8],
+        query_text="lighthouse guides ships", k=5,
+        hybrid=_hybrid_off, trace={})
+    probe("archive_recall_off_excludes_archived",
+          all(f.hash != _arch.hash for f, _a in _ahits_off))
+
     # Deterministic replay: two fresh direct pipelines, same asks.
     ask_a, _ = _direct()
     ask_b, _ = _direct()

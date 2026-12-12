@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 1.11.0](https://img.shields.io/badge/version-1.11.0-informational.svg)](CHANGELOG.md)
+[![Version 1.12.0](https://img.shields.io/badge/version-1.12.0-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25128924-blue.svg)](https://doi.org/10.5281/zenodo.25128924)
-[![Tests](https://img.shields.io/badge/tests-995%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-1001%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 995 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 1001 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -208,7 +208,7 @@ frontier-model fluency is claimed. Evidence:
 `evidence/presence_v160.json`; design:
 [docs/PRESENCE.md](docs/PRESENCE.md). PRE-TRIAL stands.
 
-**Hybrid retrieval (v1.7.0–v1.10.0):** host-facing answering is
+**Hybrid retrieval (v1.7.0–v1.12.0):** host-facing answering is
 a candidate union with provenance — lexical (BM25 + TF-IDF +
 exact-coverage widening), ACT-R, settled, protection (exact
 rare anchors), dense-organ (owner-configured local embedder,
@@ -222,7 +222,7 @@ corroborated-by, explicit depends-on, canon-merge, and loop
 echoes — contested until re-verified, ledgered, with a gate
 penalty so the corrected-away claim stops winning asks
 through its dependents (pre-registered 20-scenario probe bar
-passed 20/20; evidence/correction_propagation_v1100.json). SR occupancy is learned from experienced
+passed 20/20; evidence/correction_propagation_v1100.json). Retention (v1.12.0): rebirth prune archives instead of deleting, and an archive recall channel admits archived fragments flagged and penalized (truth gates still apply; owner-rejected stays hidden) — retention benchmark recall 8/20 to 20/20 with selection intact (evidence/retention_consolidation_v1120.json). SR occupancy is learned from experienced
 ledger transitions only; its score term and continuation
 promotion gate fire on successor queries ("what follows X"),
 while channel admission aids recall on every ask. Selective

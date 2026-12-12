@@ -153,6 +153,14 @@ claims:
     verified_by: offline_replay
     boundary: "Template scenarios with hand-written paraphrases, small fresh homes, default config without dense organ. Measures admission+ranking acceptance, not semantic understanding; heavy-synonym paraphrases with near-zero token overlap can still miss admission. PRE-TRIAL unchanged; no 15D scores or labels minted."
     next_step: "Retention/consolidation pass (pre-2.0 item 3); re-run both rates after any future gate tightening."
+  - id: retention_consolidation
+    claim: "Retention/consolidation (v1.12.0, pre-2.0 item 3): rebirth prune archives fragments instead of deleting them (provenance archived_by; selection pressure, coherence load, canon counts unchanged in kind), and hybrid retrieval admits archived fragments via an archive recall channel (exact-coverage admission, archive_penalty gate term, trace + ask-hit archived flag; truth gates and correction gate still apply; owner-rejected archived stays hidden; archive_recall false restores active-only). Loop self-emission does not revive archived fragments; owner re-ingest revives with canonization evidence reset. Measured at v1.11.0 first: retention benchmark recall 8/20, all misses storage-side, retrieval of retained 8/8. Pre-registered bar passed: benchmark hits 20/20 (bar >= 16/20), active 25 fragments / 12 canons (selection not abolished), zero deletions, archived correction-flag never leads over its correction, paraphrase false-rejection bar still passes."
+    status: demonstrated
+    artifact: "evidence/retention_consolidation_v1120.json"
+    verified: 2026-12-12
+    verified_by: offline_replay
+    boundary: "Retention benchmark is a fixed synthetic 50-fact/20-query harness; archive grows unbounded (ledger compaction remains future work); archive admission is lexical exact-coverage, so paraphrase-only archived facts can still miss. Corpus v2 ordering unchanged by construction (no archived fragments in harness). PRE-TRIAL unchanged; no 15D scores or labels minted."
+    next_step: "Face LAN token wart, then full audit before 2.0 (B directed 2026-12-12)."
   - id: rcap_pilot_reliability
     claim: "A ledger-excerpt RCAP pilot will measure external rater agreement (percent agreement and Cohen's kappa) over 10 frozen excerpts."
     status: planned
