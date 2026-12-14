@@ -798,3 +798,11 @@ claims:
     verified_by: test_suite
     boundary: "Synthetic dev corpus only; external validity unproven until attempt 2 under new pre-registration. PRE-TRIAL unchanged; no scores/labels."
     next_step: "New pre-registration, then LongMemEval-S attempt 2; attempt-1 result stays on record."
+  - id: v207_provenance_loop_echo_exclusion
+    claim: "Provenance completeness fix (v2.0.7) after LongMemEval-S attempt-2 fail (Hit@5 0.954 vs BM25 0.970 delta -0.016 margin passed; provenance 99.90% 4978/4983 bar 100%; evidence/external_benchmark_longmemeval_s_cleaned_attempt2.json). Five unmapped hits were archived loop-derived echoes (kind loop:*) admitted by widened archive recall. Loop emissions are internal metabolism with no source provenance: excluded from answering candidates (active+archived, hybrid+ACT-R), retained in memory for OCT/loops/rebirth. Compaction summaries eligible via summary_of provenance. Ask hits carry kind. Synthetic reproduction: loop echoes never answer, every hit maps to ingested source."
+    status: demonstrated
+    artifact: "tests/test_provenance_loop_echo_v207.py"
+    verified: 2026-12-14
+    verified_by: test_suite
+    boundary: "Synthetic reproduction only; external validity unproven until attempt 3 under new pre-registration. PRE-TRIAL unchanged; no scores/labels."
+    next_step: "Ship 2.0.7, new pre-registration, then LongMemEval-S attempt 3; attempts 1-2 stay on record."

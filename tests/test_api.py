@@ -39,7 +39,8 @@ class TestMyndSession(unittest.TestCase):
                      for f in s.mind.memory.fragments()}
             self.assertEqual(before, after)
             self.assertTrue(hits)
-            self.assertEqual(set(hits[0]), {"text", "strength", "hash",
+            self.assertEqual(set(hits[0]), {"text", "kind",
+                                            "strength", "hash",
                                             "activation", "canon",
                                             # v0.8 research trust marking
                                             "tier", "archived",

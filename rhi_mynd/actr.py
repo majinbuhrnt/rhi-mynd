@@ -287,6 +287,19 @@ ANSWER_WIDEN_COVERAGE = 0.5
 QUERY_CUE_CAP = 32
 
 
+def is_internal_derived(fragment: Fragment) -> bool:
+    """Loop-emission fragments (kind "loop:*") are internal
+    metabolism — derived token echoes with no source provenance.
+    They stay in memory for OCT/loops/rebirth, but they are not
+    source record and must never surface as answering hits:
+    provenance-first means every hit resolves to an ingested
+    source (v2.0.7, after LongMemEval-S attempt 2 failed its
+    100% provenance bar at 99.90% — five archived loop echoes
+    entered via the widened archive-recall channel). Compaction
+    summaries stay eligible: they carry summary_of provenance."""
+    return fragment.kind.startswith("loop:")
+
+
 def query_cues(text: str, cap: int = QUERY_CUE_CAP) -> list[str]:
     tokens = list(tokenize(text or ""))
     content = [t for t in tokens if t not in STOPWORDS]
@@ -432,8 +445,10 @@ def answering_candidates(
     changes ranking: the trace is written from the same computed
     values the ranking used."""
     if not cues:
-        hits = retrieve(memory, ledger, cues, threshold=threshold, k=k,
-                        stale_factor=stale_factor)
+        hits = [(f, a) for f, a in retrieve(
+            memory, ledger, cues, threshold=threshold, k=k * 2,
+            stale_factor=stale_factor)
+            if not is_internal_derived(f)][:k]
         if trace is not None:
             trace.update({
                 "cues": [],
@@ -458,6 +473,8 @@ def answering_candidates(
     candidates: list[tuple[Fragment, float]] = []
     admitted: dict[str, str] = {}
     for frag in memory.fragments():
+        if is_internal_derived(frag):
+            continue
         a = activation(frag, times, now, cues, stale_factor=stale_factor,
                        fans=fans)
         if a > threshold:

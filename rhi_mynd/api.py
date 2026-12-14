@@ -647,6 +647,7 @@ class MyndSession:
                    else {}),
                 **({"low_confidence": True} if low_confidence else {}),
                 "text": f.text,
+                "kind": f.kind,
                 "strength": f.strength,
                 "hash": f.hash,
                 "activation": round(a, 4),

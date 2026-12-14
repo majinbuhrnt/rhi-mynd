@@ -786,8 +786,10 @@ def answering_candidates_hybrid(
     hybrid = hybrid or hybrid_config_from({"hybrid_retrieval": True})
     weights = hybrid["weights"]
     if not cues:
-        hits = actr.retrieve(memory, ledger, cues, threshold=threshold,
-                             k=k, stale_factor=stale_factor)
+        hits = [(f, a) for f, a in actr.retrieve(
+            memory, ledger, cues, threshold=threshold,
+            k=k * 2, stale_factor=stale_factor)
+            if not actr.is_internal_derived(f)][:k]
         if trace is not None:
             trace.update({
                 "cues": [], "pipeline": "hybrid_phase4",
@@ -797,7 +799,10 @@ def answering_candidates_hybrid(
             })
         return hits
 
-    fragments = list(memory.fragments())  # archived never enter
+    # Archived never enter active channels; internal loop-derived
+    # echoes never enter answering at all (v2.0.7 provenance).
+    fragments = [f for f in memory.fragments()
+                 if not actr.is_internal_derived(f)]
     index = _LexicalIndex(fragments)
     times = actr.occurrence_times(ledger)
     now = ledger.head()["seq"]
@@ -929,6 +934,8 @@ def answering_candidates_hybrid(
                 # recall is for pruned memory, not for reversing
                 # an owner rejection.
                 if frag.tier == "rejected":
+                    continue
+                if actr.is_internal_derived(frag):
                     continue
                 score = arch_index.bm25(frag, content_cues)
                 if score > 0:

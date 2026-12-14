@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.7 — 2026-12-14
+
+- Provenance completeness fix after the LongMemEval-S
+  attempt-2 external benchmark fail: retrieval margin passed
+  (Hit@5 0.954 vs plain BM25 0.970, delta -0.016, bar
+  >= -0.02) but provenance was 99.90% (4978/4983), bar 100%.
+  The five unmapped hits were archived loop-derived echo
+  fragments (kind "loop:*") with no source provenance,
+  admitted by the v2.0.6 widened archive-recall channel.
+  Loop emissions are internal metabolism, not source record:
+  they stay in memory for OCT/loops/rebirth but never surface
+  as answering hits (active or archived, hybrid or ACT-R
+  path). Compaction summaries stay eligible (summary_of
+  provenance). Ask hits now carry fragment kind. Developed
+  and reproduced on synthetic data only; attempt 3 needs a
+  new pre-registration, attempts 1-2 stay on record.
+
 ## 2.0.6 — 2026-12-13
 
 - Retrieval recall fix after the LongMemEval-S attempt-1
