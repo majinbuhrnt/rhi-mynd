@@ -789,3 +789,12 @@ claims:
     verified_by: test_suite
     boundary: "Demonstrated by TestFieldDigest205 (80 duplicate-heavy events -> 8 shown + overflow, unique/total counts; small digest unchanged; face pins). Windows field confirmation is B's re-test of 2.0.5. PRE-TRIAL unchanged."
     next_step: "B re-tests 2.0.5 on Windows: no bare banner, digest capped."
+
+  - id: v206_recall_answer_separation
+    claim: "Retrieval recall fix (v2.0.6) after LongMemEval-S attempt-1 fail (Mynd Hit@5 0.664 vs BM25 0.970, provenance 100% 2530/2530; evidence/external_benchmark_longmemeval_s_cleaned.json). Developed on synthetic dev data only, no LongMemEval tuning. Recall separated from answering integrity: query cues are deduplicated content tokens (cap 32) not first 8 raw tokens; archive recall admits by BM25 rank top-20 any positive score (was exact-coverage>=0.5 top-5); exact-anchor rarity judged over whole record including archive. Truth gates and correction/stale/archive penalties unchanged; owner-rejected stays hidden. Synthetic dev conversation corpus 48 instances: Hit@1/5/10 0.0 -> 1.0, provenance 480/480 (evidence/dev_conversation_retrieval_v206.json)."
+    status: demonstrated
+    artifact: "tests/test_retrieval_recall_v206.py"
+    verified: 2026-12-13
+    verified_by: test_suite
+    boundary: "Synthetic dev corpus only; external validity unproven until attempt 2 under new pre-registration. PRE-TRIAL unchanged; no scores/labels."
+    next_step: "New pre-registration, then LongMemEval-S attempt 2; attempt-1 result stays on record."

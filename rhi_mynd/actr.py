@@ -56,7 +56,7 @@ import math
 import statistics
 
 from . import embed as embed_mod
-from .memory import Fragment, SymbolicMemory, content_hash
+from .memory import Fragment, SymbolicMemory, content_hash, tokenize
 
 DECAY = 0.5
 DEFAULT_THRESHOLD = -1.0
@@ -274,6 +274,32 @@ ANSWER_ARCHIVE_PENALTY = 0.30
 # when at least this fraction of cues appear exactly in it, even
 # below the ACT-R threshold.
 ANSWER_WIDEN_COVERAGE = 0.5
+
+# Query cues (v2.0.6, after the LongMemEval-S attempt-1 fail):
+# recall cues are the query's CONTENT tokens, deduplicated, up
+# to a generous cap — not the first 8 raw tokens. The old cap
+# spent most slots on question framing ("I was thinking back
+# over our earlier...") and dropped the terms that identify
+# the memory, so natural questions recalled nothing. Recall
+# (which fragments are candidates) is separated from answering
+# integrity (truth gates, correction/stale penalties, echo
+# demotion still rank and gate the candidates afterwards).
+QUERY_CUE_CAP = 32
+
+
+def query_cues(text: str, cap: int = QUERY_CUE_CAP) -> list[str]:
+    tokens = list(tokenize(text or ""))
+    content = [t for t in tokens if t not in STOPWORDS]
+    picked = content or tokens
+    seen: set[str] = set()
+    cues: list[str] = []
+    for tok in picked:
+        if tok not in seen:
+            seen.add(tok)
+            cues.append(tok)
+            if len(cues) >= cap:
+                break
+    return cues
 
 
 def retrieval_config_digest(threshold: float, stale_factor: float,

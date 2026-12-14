@@ -286,7 +286,7 @@ def hybrid_config_from(config: dict | None) -> dict:
         # the archive_penalty gate term; False restores
         # active-only retrieval exactly.
         "archive_recall": bool(cfg.get("archive_recall", True)),
-        "archive_topn": int(_num("archive_topn", 5, 1, 50)),
+        "archive_topn": int(_num("archive_topn", 20, 1, 50)),
         **_sr_config(cfg, _num),
     }
 
@@ -624,8 +624,15 @@ def _apply_truth_gates(ranked: list[dict], cues: list[str],
         # within the first 3 unless a truth gate above demoted
         # them (recorded); the floor never undoes a truth gate.
         gate_demoted = {g["demoted"] for g in gates if g["demoted"]}
+        # v2.0.6: an archived fragment carrying an exact anchor
+        # (unique token, rarity judged over the whole record)
+        # gets the same floor — it enters only via the archive
+        # channel, but near-duplicate active fragments must not
+        # crowd the exact cold-storage record out of the top 3.
         protected = [e for e in order
-                     if "protection" in e["channels"]
+                     if ("protection" in e["channels"]
+                         or (e["fragment"].archived
+                             and e.get("exact_anchor")))
                      and e["fragment"].hash not in gate_demoted]
         for entry in protected:
             if order.index(entry) > 2:
@@ -839,7 +846,18 @@ def answering_candidates_hybrid(
             else:
                 dense_trace["status"] = "fallback"
 
-    anchors = exact_anchors(query_text, cues, index.df)
+    # Anchor rarity is judged over the whole record, archive
+    # included (v2.0.6): a unique token whose only fragment was
+    # pruned to cold storage is still an exact anchor, and its
+    # fragment earns protection instead of being crowded out
+    # by near-duplicate active fragments.
+    archived_all = (list(memory.archived_fragments())
+                    if hybrid.get("archive_recall", True) else [])
+    combined_df = dict(index.df)
+    for frag in archived_all:
+        for tok in set(frag.tokens):
+            combined_df[tok] = combined_df.get(tok, 0) + 1
+    anchors = exact_anchors(query_text, cues, combined_df)
     anchor_set = set(anchors)
 
     def by_score(scores: dict) -> list[Fragment]:
@@ -888,16 +906,21 @@ def answering_candidates_hybrid(
              if sims.get(f.hash, 0.0) >= recall_threshold),
             key=lambda p: (-p[1], p[0].hash))
 
-    # Archive recall channel (v1.12.0 retention): archived
-    # fragments are cold storage, not erasure. Admission by
-    # exact coverage at the same widening floor active memory
-    # uses; scoring stats come from a separate archive index so
-    # active df/scores are untouched. The archive_penalty gate
-    # term keeps active memory ahead at equal match quality;
-    # truth gates and the correction gate still apply below.
+    # Archive recall channel (v1.12.0 retention; admission
+    # widened v2.0.6): archived fragments are cold storage,
+    # not erasure. Admission is by BM25 rank over the archive
+    # index (any positive score, top archive_topn) — the old
+    # exact-coverage >= 0.5 floor plus top-5 cap meant a
+    # session-sized memory in cold storage was effectively
+    # unreachable for natural questions, and hit lists stayed
+    # sparse (Hit@10 == Hit@5 in attempt 1). Recall admission
+    # is not answering: archive_penalty, truth gates, and the
+    # correction gate still rank/gate below. Scoring stats
+    # come from a separate archive index so active df/scores
+    # are untouched.
     archived_admitted: list[Fragment] = []
     if hybrid.get("archive_recall", True):
-        archived = list(memory.archived_fragments())
+        archived = archived_all
         if archived:
             arch_index = _LexicalIndex(archived)
             scored = []
@@ -907,11 +930,11 @@ def answering_candidates_hybrid(
                 # an owner rejection.
                 if frag.tier == "rejected":
                     continue
-                coverage = actr.exact_coverage(frag, cues)
-                if coverage >= actr.ANSWER_WIDEN_COVERAGE:
-                    scored.append((frag, coverage))
+                score = arch_index.bm25(frag, content_cues)
+                if score > 0:
+                    scored.append((frag, score))
             scored.sort(key=lambda p: (-p[1], p[0].hash))
-            admitted = scored[:hybrid.get("archive_topn", 5)]
+            admitted = scored[:hybrid.get("archive_topn", 20)]
             if admitted:
                 channels["archive"] = admitted
                 for frag, _cov in admitted:
@@ -1057,7 +1080,8 @@ def answering_candidates_hybrid(
     for h, chans in provenance.items():
         frag = frag_by_hash[h]
         mq = _match_quality_cached(frag, content_cues)
-        bm25_norm = bm25_scores[h] / max_bm25 if max_bm25 else 0.0
+        bm25_norm = min(1.0, bm25_scores[h] / max_bm25) \
+            if max_bm25 else 0.0
         lexical_quality = (
             weights["mq_weight"] * mq
             + weights["bm25_weight"] * bm25_norm

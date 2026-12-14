@@ -524,7 +524,7 @@ class MyndSession:
                 "intent": intent,
             })
             return []
-        cues = list(tokenize(query))[:8]
+        cues = actr.query_cues(query)
         research_cfg = research_config_from(self.store.config())
         stale_factor = float(
             research_cfg.get("stale_retrieval_factor",

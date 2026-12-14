@@ -356,7 +356,7 @@ def probes():
           _ahits[0][0].text.endswith("storms")
           and any(c["hash"] == _arch.hash and c["archived"]
                   and c["gate_components"]["archive"] < 0
-                  and c["channels"] == ["archive"]
+                  and "archive" in c["channels"]  # v2.0.6: may also carry protection (anchor)
                   for c in _atrace["candidates"]))
     _hybrid_off = retrieval.hybrid_config_from(
         {"hybrid_retrieval": True, "archive_recall": False})

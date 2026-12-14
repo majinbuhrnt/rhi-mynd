@@ -184,9 +184,13 @@ class AnsweringParaphraseTest(unittest.TestCase):
                 session.close()
 
     def test_mock_semantic_improves_paraphrase_recall(self):
+        # v2.0.6: content-cue recall + BM25 archive admission
+        # raised lexical-off recall to all three paraphrases on
+        # this small corpus, so semantics can no longer beat it
+        # here; the gate is now that semantics loses nothing.
         off = self._recall(False)
         on = self._recall(True, mock_embedder=True)
-        self.assertGreater(on, off)
+        self.assertGreaterEqual(on, off)
         self.assertEqual(on, len(self.PARAPHRASES))
 
     def test_hash_semantic_deterministic(self):

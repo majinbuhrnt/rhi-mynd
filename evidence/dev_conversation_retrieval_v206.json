@@ -1,0 +1,48 @@
+{
+ "corpus": "synthetic_dev_conversation_v1",
+ "n": 48,
+ "baseline": {
+  "hit@1": 1.0,
+  "hit@5": 1.0,
+  "hit@10": 1.0,
+  "recall@5": 1.0,
+  "mrr": 1.0,
+  "avg_hits": 10.0
+ },
+ "mynd": {
+  "hit@1": 1.0,
+  "hit@5": 1.0,
+  "hit@10": 1.0,
+  "recall@5": 1.0,
+  "mrr": 1.0,
+  "avg_hits": 10.0
+ },
+ "by_kind": {
+  "assistant_fact": {
+   "n": 12,
+   "mynd_hit@5": 1.0,
+   "base_hit@5": 1.0
+  },
+  "preference": {
+   "n": 12,
+   "mynd_hit@5": 1.0,
+   "base_hit@5": 1.0
+  },
+  "update": {
+   "n": 12,
+   "mynd_hit@5": 1.0,
+   "base_hit@5": 1.0
+  },
+  "user_fact": {
+   "n": 12,
+   "mynd_hit@5": 1.0,
+   "base_hit@5": 1.0
+  }
+ },
+ "provenance": {
+  "hits": 480,
+  "resolved": 480,
+  "completeness": 1.0,
+  "ledger_verify_all_ok": true
+ }
+}

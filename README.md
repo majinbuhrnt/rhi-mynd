@@ -4,9 +4,9 @@
 
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version 2.0.5](https://img.shields.io/badge/version-2.0.5-informational.svg)](CHANGELOG.md)
+[![Version 2.0.6](https://img.shields.io/badge/version-2.0.6-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25137659-blue.svg)](https://doi.org/10.5281/zenodo.25137659)
-[![Tests](https://img.shields.io/badge/tests-1073%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-1098%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart

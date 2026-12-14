@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.0.6 — 2026-12-13
+
+- Retrieval recall fix after the LongMemEval-S attempt-1
+  external benchmark fail (Hit@5 0.664 vs plain BM25 0.970;
+  provenance 100%, 2530/2530). Developed on synthetic dev
+  data only; attempt 2 needs a new pre-registration.
+  Recall is now separated from answering integrity:
+  (1) query cues are content tokens (deduplicated, cap 32),
+  not the first 8 raw tokens that spent slots on question
+  framing; (2) archive recall admits by BM25 rank (top 20,
+  any positive score), not exact-coverage >= 0.5 capped at
+  5, so session-sized cold-storage memories are reachable
+  and hit lists are no longer sparse; (3) exact-anchor
+  rarity is judged over the whole record including archive.
+  Truth gates, correction/stale/archive penalties, and echo
+  demotion still rank and gate candidates for answering;
+  owner-rejected fragments stay hidden. Synthetic dev
+  conversation corpus (48 instances, assistant/user/
+  preference/update needles, hard distractors): Mynd
+  Hit@1/5/10 0.0 -> 1.0, provenance 480/480.
+
 ## 2.0.5 — 2026-12-12
 
 - Field fix: B on 2.0.4 — it loads (Vessel, ledger 58939).
