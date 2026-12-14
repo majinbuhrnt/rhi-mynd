@@ -5,7 +5,7 @@
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 2.0.6](https://img.shields.io/badge/version-2.0.6-informational.svg)](CHANGELOG.md)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25137659-blue.svg)](https://doi.org/10.5281/zenodo.25137659)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25174920-blue.svg)](https://doi.org/10.5281/zenodo.25174920)
 [![Tests](https://img.shields.io/badge/tests-1098%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
@@ -264,13 +264,13 @@ archives (including Windows path spellings) writing nothing;
 round-trip answers are identical. Bars were pre-registered
 before building (evidence/v200_bars.json); the full audit
 fixed its mediums before release, and B's Windows live test
-follows. PRE-TRIAL stands; the DOI below is the v2.0.5
+follows. PRE-TRIAL stands; the DOI below is the v2.0.6
 archived release.
 
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v2.0.5, DOI
-[10.5281/zenodo.25137659](https://doi.org/10.5281/zenodo.25137659)
+**Zenodo:** RHI Mynd v2.0.6, DOI
+[10.5281/zenodo.25174920](https://doi.org/10.5281/zenodo.25174920)
 (all versions: 10.5281/zenodo.24762731).
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
