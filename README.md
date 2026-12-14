@@ -5,8 +5,8 @@
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 2.0.7](https://img.shields.io/badge/version-2.0.7-informational.svg)](CHANGELOG.md)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25174920-blue.svg)](https://doi.org/10.5281/zenodo.25174920)
-[![Tests](https://img.shields.io/badge/tests-1098%20passing-brightgreen.svg)](#run-it)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25191990-blue.svg)](https://doi.org/10.5281/zenodo.25191990)
+[![Tests](https://img.shields.io/badge/tests-1100%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,9 +30,23 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 1073 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 1100 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
+
+> **Provenance first, measured outside our own walls (v2.0.7).** On
+> LongMemEval-S (500 questions, external dataset, bar frozen before each
+> run), Mynd matches a plain BM25 baseline on external retrieval while
+> every hit carries verifiable provenance: Hit@5 0.954 vs BM25 0.970
+> (delta −0.016, inside the pre-registered −0.02 margin), provenance
+> 100% — 4,983 of 4,983 hits resolved to a session chunk with receipt,
+> ledger verified on all 500 homes. It took three attempts and the
+> first two failed on record: attempt 1 retrieved poorly (0.664),
+> attempt 2 missed provenance at 99.90%. The fixes were developed on
+> synthetic data only, each rerun under a new pre-registration, same
+> bar. Evidence: `evidence/external_benchmark_bars_attempt3.json`,
+> `evidence/external_benchmark_longmemeval_s_cleaned_attempt3.json`
+> (attempts 1–2 packets beside them).
 
 **Relevance is a trust feature (v1.1–v1.3).** A sourced-but-wrong
 answer is worse than "I don't know" — it wears receipts while
@@ -264,13 +278,13 @@ archives (including Windows path spellings) writing nothing;
 round-trip answers are identical. Bars were pre-registered
 before building (evidence/v200_bars.json); the full audit
 fixed its mediums before release, and B's Windows live test
-follows. PRE-TRIAL stands; the DOI below is the v2.0.6
+follows. PRE-TRIAL stands; the DOI below is the v2.0.7
 archived release.
 
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v2.0.6, DOI
-[10.5281/zenodo.25174920](https://doi.org/10.5281/zenodo.25174920)
+**Zenodo:** RHI Mynd v2.0.7, DOI
+[10.5281/zenodo.25191990](https://doi.org/10.5281/zenodo.25191990)
 (all versions: 10.5281/zenodo.24762731).
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
@@ -404,7 +418,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 1073 tests
+python -m unittest discover -s tests -v   # 1100 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)
