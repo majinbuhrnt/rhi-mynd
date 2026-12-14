@@ -1,0 +1,90 @@
+{
+ "anti_rigging": {
+  "bug_rule": "Harness bug found after a headline run voids the run; bug + fix logged; rerun reported as rerun with voided numbers kept in evidence. No silent reruns, no picking the better run.",
+  "chunk_unit": "One chunk = one session, identical for Mynd and baseline. Chunk text = 'Session date: <haystack_date>' line + one '<Role>: <content>' line per turn, verbatim. No summarization, extraction, enrichment, or relevance filtering for either system.",
+  "harness_debugging": "Harness built/debugged on synthetic LongMemEval-shaped data only. Headline file downloaded once, sha256 recorded, stored outside repo, never redistributed in repo.",
+  "namespace_isolation": "Fresh Mynd home and fresh SQLite DB per question instance. No cross-question bleed, no learning from earlier questions.",
+  "no_background_learning": "Catalog off (library default), no tick, no research fetching (search provider none), no consolidation/compaction during eval. Store static between ingest and query, same as baseline. Mynd ingest pulse cycle itself is shipped behavior and stays on.",
+  "no_label_leakage": "Questions, answers, evidence session IDs, category labels, and per-turn has_answer flags are never ingested. Only haystack history a real deployment would have seen.",
+  "no_tuning_on_test": "No config changes between first headline run and report. Improvements developed on synthetic/dev data only, then a NEW pre-registration before any rerun, labeled a second attempt in public with the first result still on record.",
+  "query_as_is": "Benchmark question verbatim for both systems. No rewriting, expansion, or per-category prompting. Mynd shipped query handling (cue cap, intent layer, gates) is part of the system under test.",
+  "timestamps_symmetric": "Session date is inside the chunk text for BOTH systems (indexed identically); neither system gets temporal metadata the other lacks. Question date is not given to either system (query is the question verbatim)."
+ },
+ "attempt": 2,
+ "attempt1_on_record": {
+  "baseline_hit@5": 0.97,
+  "ci95": [
+   -0.348,
+   -0.262
+  ],
+  "delta": -0.306,
+  "evidence": "evidence/external_benchmark_longmemeval_s_cleaned.json",
+  "mynd_hit@5": 0.664,
+  "note": "Attempt-1 fail stays on record regardless of attempt-2 outcome; no repositioning was earned.",
+  "provenance": "100% 2530/2530",
+  "result": "FAIL"
+ },
+ "bar": {
+  "fail": "Below the non-inferiority margin, or provenance below 100% at any hit rate. No repositioning, no cherry-picked category headline. Number published in evidence register either way (Phase 3 shadow precedent).",
+  "note_on_naming": "Task shorthand said 'Recall@5'; the frozen gate is Hit@5 per plan (at-least-one gold in top 5), with true Recall@5 reported alongside. Gate metric name is deliberate and does not move after download.",
+  "pass": "Mynd primary Hit@5 >= baseline Hit@5 - 0.02 (non-inferiority margin) on LongMemEval-S cleaned, AND provenance test passes at 100%. Wording earned: 'matches a plain BM25 baseline on external retrieval while every hit carries verifiable provenance.'",
+  "strong_pass": "Mynd primary Hit@5 >= baseline Hit@5 + 0.03 AND paired bootstrap 95% CI on the delta excludes zero, AND provenance 100%. Wording earned: 'beats plain BM25 on LongMemEval-S retrieval, with provenance on every hit.'"
+ },
+ "baseline": {
+  "code": "benchmarks/external_benchmark.py (ships in evidence packet; anyone can rerun)",
+  "spec": "SQLite FTS5, BM25 ranking (bm25() auxiliary), default unicode61 tokenizer, one row per session chunk, session_id/date UNINDEXED columns. Query = alphanumeric terms of the verbatim question, OR-joined quoted terms (FTS5 syntax safety only, no stemming/synonyms/embeddings/reranking beyond FTS5 defaults)."
+ },
+ "evidence_out": "evidence/external_benchmark_longmemeval_s_cleaned_attempt2.json",
+ "headline_dataset": {
+  "license_expected": "MIT per official repo + HF card; MUST re-verify from source at download and record what was read before publishing any number (one third-party catalog claimed CC-BY-NC)",
+  "name": "LongMemEval-S (cleaned)",
+  "secondary": "LoCoMo categories 1-4 (CC BY-NC 4.0, confirmatory only, reported separately, never averaged with LongMemEval, cannot rescue a LongMemEval fail). Not part of this freeze's headline gate.",
+  "size": "500 questions, ~40-48 sessions / ~115k tokens per question",
+  "source": "Hugging Face xiaowu0162/longmemeval-cleaned (Sept 2025 cleaned release); repo github.com/xiaowu0162/LongMemEval (Wu et al., ICLR 2025)",
+  "variant_naming": "Every published number names the variant (LongMemEval-S cleaned); cleaned vs original scores are not comparable."
+ },
+ "known_risks_recorded_before_download": [
+  "Synthetic probe 2026-12-13: session-sized ingests are archived by rebirth pruning (45/45 archived, 0 active); retrieval runs through the archive-recall channel and hit lists are sparse (often 1-5 of k=10). This is shipped behavior measured as-is, not adjusted for the benchmark.",
+  "Mynd ask caps cues at first 8 tokens and applies truth gates; natural questions can return zero hits. Baseline returns up to 10 whenever any term matches. Hit@5 comparison is therefore system-vs-system, not ranker-vs-ranker, and is reported that way.",
+  "Ingest cost synthetic estimate: ~4-7s per 45-session instance; 500 instances x 2 arms is roughly 1-2 hours single-process. Harness supports per-instance isolation so the run can parallelize across processes without changing semantics."
+ ],
+ "metrics": {
+  "abstention_operationalization": "Abstention questions (question_type containing 'abstention' or empty gold set) are excluded from Hit@k denominators and scored separately: Mynd abstains iff ask returns zero hits OR every hit carries low_confidence. Baseline has no abstention mechanism (always returns ranked hits when terms match); that asymmetry is reported as a result, not scored as a Mynd win by default.",
+  "also_reported": [
+   "Hit@1",
+   "Hit@10",
+   "Recall@5",
+   "MRR (first gold session)",
+   "per-category Hit@5 (knowledge-update and abstention called out)",
+   "median/p95 query latency",
+   "ingest time",
+   "home/DB size on disk"
+  ],
+  "primary": "Hit@5: fraction of non-abstention questions with at least one gold evidence session in top 5. Named Hit, not Recall (multiple gold units possible; at-least-one is a success rate). True Recall@5 (mean fraction of gold sessions in top 5) also reported.",
+  "uncertainty": "Paired bootstrap 95% CI on Hit@5 delta (Mynd primary - baseline), same questions, 10000 resamples, seed 20261213. A delta whose CI includes zero is reported as a tie, not a win."
+ },
+ "mynd_arms": {
+  "ablation_reported_not_headline": "Same but sr_enabled=false and dense_retrieval=false (pure lexical hybrid, no SR, no organ) via eval-home config.json written before first open. Reported alongside, never substituted for the primary arm.",
+  "hit_mapping": "A returned hit maps to a session iff its fragment hash equals content_hash(chunk) of an ingested session. Unmapped hits (derived fragments) occupy their rank slot as non-gold and count against provenance completeness. No post-filtering of the rank list.",
+  "primary": "Shipped defaults as a user gets them: hybrid lexical retrieval on, SR on, rerank OFF (shadow as shipped), dense organ in shipped default state (hash embedder = organ absent, zero model dependency; if that changes before the run it is stated in the report), archive_recall on, compaction OFF. Ingest via MyndSession.ingest(chunk, source='benchmark:<session_id>'); query via MyndSession.ask(question, k=10). Exact version + config snapshot hashed into evidence at run time."
+ },
+ "mynd_frozen_config": {
+  "arms": "Primary shipped defaults + ablation as attempt 1, frozen harness benchmarks/external_benchmark.py unchanged in semantics",
+  "change_since_attempt1": "Retrieval recall fix developed on synthetic dev data only (evidence/dev_conversation_retrieval_v206.json): deduped content-token cues cap 32, archive recall BM25-rank top-20 any positive score, exact-anchor rarity over whole record. No LongMemEval tuning.",
+  "harness_sha256": "e8ebb3ee22c3c79540af7350f2434022f77e4d0ee4cadaf70b2df68c4b9eeec0",
+  "retrieval_sha256": "67fd8236deef3a5be7e423249914bc93bc4e25c98f7a6ea6ddac8b39686f4e02",
+  "version": "2.0.6"
+ },
+ "origin": "Claude suggestion approved by B 2026-12-13: reposition front page as 'provenance-first memory for agents' only if earned on an external retrieval benchmark vs plain SQLite + BM25. Plan: mynd-external-benchmark-plan-2026-12-13.md (goal files).",
+ "pre_registered": "2026-12-13, before attempt-2 rerun; dataset already downloaded once for attempt 1 and reused byte-identical (sha256 d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442, stored outside repo)",
+ "provenance_test": {
+  "chain_verification": "Ledger verify() passes on every eval home after ingest+query; tamper check on synthetic homes: flipping one ledger entry in a copy is detected (firing), untampered copy verifies (non-firing).",
+  "correction_behavior_reported_not_gated": "On knowledge-update questions, rate at which top-5 contains a gold (updated-fact) session; plus whether any returned hit carries correction provenance. Reported, not gated, first run.",
+  "manual_audit_sample": "20 hits sampled with seed 20261213 traced from receipt to source chunk text by hand; results in evidence packet.",
+  "receipt_completeness_gate": "100% of Mynd primary returned hits (top 10, all questions incl. abstention) resolve to an ingested session chunk with receipt: namespace (question instance), session_id, session date, ledger input seq for that chunk, fragment content hash. Baseline hits carry row IDs only; contrast stated plainly."
+ },
+ "results": null,
+ "schema": "rhi-mynd/external-benchmark-bars-attempt2@1",
+ "sequencing_gate": "This file committed/pushed BEFORE rerun. Rerun uses existing dataset file, sha256 verified before harness opens it. Evidence packet written before interpretation.",
+ "status": "PRE-REGISTERED ATTEMPT 2. Same bar as attempt 1: pass Hit@5 >= baseline-0.02 AND provenance 100%; strong +0.03 CI excl 0. No tuning between this commit and the rerun. PRE-TRIAL stands; no scores/labels minted."
+}
