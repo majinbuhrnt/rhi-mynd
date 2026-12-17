@@ -697,6 +697,12 @@ class MyndSession:
         for frag in self.mind.memory.fragments():
             if frag.hash in seen or frag.archived:
                 continue
+            # Derived fragments (loop:*/voicing:*/bare summary)
+            # are never answering hits, settled or not: canon
+            # standing does not launder internal metabolism into
+            # source record (actr.is_internal_derived, v2.0.7).
+            if actr.is_internal_derived(frag):
+                continue
             if not self._hit_settled(frag):
                 continue
             prov = frag.provenance or {}
@@ -1035,6 +1041,12 @@ class MyndSession:
             scored = []
             for frag in self.mind.memory.fragments():
                 if frag.archived:
+                    continue
+                # Same derived exclusion as answering retrieval:
+                # the fallback scan must not surface loop echoes,
+                # voicing artifacts, or provenance-less summaries
+                # as recalled source record (v2.0.7).
+                if actr.is_internal_derived(frag):
                     continue
                 overlap = len(cues & set(frag.tokens))
                 if overlap >= 2:

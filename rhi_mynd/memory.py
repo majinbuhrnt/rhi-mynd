@@ -320,6 +320,25 @@ class SymbolicMemory:
             else:
                 frag.count += 1
                 frag.last_seen_seq = self._seq
+                # Source promotion: identical text first encoded
+                # as internal derived matter (loop echo / voicing
+                # artifact) and later genuinely presented by a
+                # source ingest becomes source record — the loop
+                # having said it first must not permanently block
+                # the source from citability. Promotion only ever
+                # runs derived -> source: a derived re-occurrence
+                # never retypes a source fragment, and derived
+                # kinds never promote each other. The promoting
+                # ingest is ledgered by the caller (mynd.ingest
+                # appends kind_promotion); the origin kind is
+                # kept on the fragment's provenance.
+                if frag.kind.startswith(("loop:", "voicing:")) \
+                        and not kind.startswith(("loop:", "voicing:")):
+                    prov = dict(frag.provenance or {})
+                    prov["kind_promotion"] = {
+                        "from_kind": frag.kind, "to_kind": kind}
+                    frag.provenance = prov
+                    frag.kind = kind
                 # Re-occurrence is use (v0.8.1 Fix 1b): the live
                 # field encountered this content again — loop
                 # emission match, owner re-ingest, or canon echo.
@@ -328,11 +347,13 @@ class SymbolicMemory:
                 if not frag.used_this_cycle:
                     frag.used_this_cycle = True
                     frag.used_basis = "reoccurrence"
-                if frag.archived and not kind.startswith("loop:"):
+                if frag.archived and not kind.startswith(
+                        ("loop:", "voicing:")):
                     # Re-occurrence revives an archived fragment: it is
                     # live input again, so it rejoins the spiral. The
                     # archive/restore history stays in the ledger.
-                    # Loop self-emission does NOT revive (v1.12.0):
+                    # Loop self-emission does NOT revive (v1.12.0),
+                    # and neither does a voicing artifact:
                     # Mynd talking to itself must not resurrect
                     # pruned memory into the spiral — measured on
                     # the retention benchmark, loop revival raised

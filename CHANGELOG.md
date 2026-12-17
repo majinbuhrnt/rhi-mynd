@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.8 — 2026-12-17
+
+- Type discipline: derived fragments (loop:*/voicing:*/
+  provenance-less summaries) never surface as answering hits
+  on any path; source promotion ledgered when a source ingest
+  presents text first encoded as derived matter.
+- Voicing gate module (citation lock, verbatim/entity/number/
+  negation checks, abstain always allowed) and sufficiency
+  router (ANSWER/CAVEAT/ABSTAIN/ASK/REPAIR); not yet wired
+  into the ask path. Decay derived-layer pinning tests.
+- 1,164 tests.
+
 ## 2.0.7 — 2026-12-14
 
 - Provenance completeness fix after the LongMemEval-S

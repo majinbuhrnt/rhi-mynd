@@ -6,7 +6,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 2.0.7](https://img.shields.io/badge/version-2.0.7-informational.svg)](CHANGELOG.md)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25191990-blue.svg)](https://doi.org/10.5281/zenodo.25191990)
-[![Tests](https://img.shields.io/badge/tests-1100%20passing-brightgreen.svg)](#run-it)
+[![Tests](https://img.shields.io/badge/tests-1164%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
 ## 60-second quickstart
@@ -30,7 +30,7 @@ the brain a thing anyone can run: a local, offline, zero-dependency
 shell around the Stage C core. Free for everyone, average-user
 defaults, zero LLM tokens (pure stdlib Python).
 
-Status: **PRE-TRIAL.** Working code, 1100 tests, real run logs, measured
+Status: **PRE-TRIAL.** Working code, 1164 tests, real run logs, measured
 calibration — and honest limits below. Nothing is validated, and no
 15D score ships.
 
@@ -418,7 +418,7 @@ On Windows, use `py` in place of `python` if `python` doesn't respond
 (see USER_GUIDE.md).
 
 ```
-python -m unittest discover -s tests -v   # 1100 tests
+python -m unittest discover -s tests -v   # 1164 tests
 python demo_rebirth.py                    # Stage B core demo
 python demo_stage_c.py                    # full brain, calibrated vs chain config
 python demo_stage_d.py                    # standalone shell acceptance (restart + crash recovery)

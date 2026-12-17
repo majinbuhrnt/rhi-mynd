@@ -47,7 +47,7 @@ from .consolidation import (
 from .lattice import Gate, LatticeFailure
 from .ledger import Ledger
 from .loops import LoopEngine
-from .memory import SymbolicMemory, tokenize
+from .memory import SymbolicMemory, content_hash, tokenize
 from .methods import MethodStore
 from .oct1 import DEFAULT_THRESHOLD, OctMonitor, OctState
 from .rebirth import (
@@ -246,7 +246,17 @@ class RhiMynd:
     def ingest(self, text: str, kind: str = "text") -> PulseResult:
         input_entry = self.ledger.append("input", {"kind": kind, "text": text})
         triggered_by = int(input_entry["seq"])
-        self.memory.add(text, kind=kind)
+        existing = self.memory.get(content_hash(text))
+        prior_kind = existing.kind if existing is not None else None
+        frag = self.memory.add(text, kind=kind)
+        if prior_kind is not None and frag.kind != prior_kind:
+            # Source promotion (memory.add): identical text first
+            # encoded as a loop/voicing derived fragment, now
+            # presented by a source ingest. Ledgered so the kind
+            # change is re-derivable from the record, never silent.
+            self.ledger.append("kind_promotion", {
+                "hash": frag.hash, "from_kind": prior_kind,
+                "to_kind": frag.kind, "input_seq": triggered_by})
         state = self.oct.update(self.memory)
         self.ledger.append("oct_update", state.to_json())
         result = PulseResult(oct_state=state)

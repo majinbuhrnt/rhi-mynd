@@ -799,8 +799,9 @@ def answering_candidates_hybrid(
             })
         return hits
 
-    # Archived never enter active channels; internal loop-derived
-    # echoes never enter answering at all (v2.0.7 provenance).
+    # Archived never enter active channels; internal derived
+    # fragments (loop:*/voicing:*/provenance-less summaries)
+    # never enter answering at all (v2.0.7 provenance).
     fragments = [f for f in memory.fragments()
                  if not actr.is_internal_derived(f)]
     index = _LexicalIndex(fragments)
@@ -1110,7 +1111,7 @@ def answering_candidates_hybrid(
             if hybrid.get("sr_enabled") and sr_intent else 0.0,
             "non_derived": round(
                 weights["nonderived_weight"]
-                if not frag.kind.startswith("loop:") else 0.0, 4),
+                if not actr.is_internal_derived(frag) else 0.0, 4),
             "canon": round(
                 weights["canon_weight"] if frag.canon else 0.0, 4),
             "settled": round(
@@ -1358,7 +1359,7 @@ def answering_candidates_hybrid(
                     "exact_anchor": e["exact_anchor"],
                     "settled": e["settled"],
                     "canon": bool(e["fragment"].canon),
-                    "derived": e["fragment"].kind.startswith("loop:"),
+                    "derived": actr.is_internal_derived(e["fragment"]),
                     "exception_flag": e["exception_flag"],
                     "archived": bool(e["fragment"].archived),
                     "correction": propagation_flag(e["fragment"]),

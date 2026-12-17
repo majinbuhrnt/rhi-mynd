@@ -288,16 +288,29 @@ QUERY_CUE_CAP = 32
 
 
 def is_internal_derived(fragment: Fragment) -> bool:
-    """Loop-emission fragments (kind "loop:*") are internal
+    """Derived fragments with no source authority of their own.
+
+    Loop-emission fragments (kind "loop:*") are internal
     metabolism — derived token echoes with no source provenance.
-    They stay in memory for OCT/loops/rebirth, but they are not
-    source record and must never surface as answering hits:
-    provenance-first means every hit resolves to an ingested
-    source (v2.0.7, after LongMemEval-S attempt 2 failed its
-    100% provenance bar at 99.90% — five archived loop echoes
-    entered via the widened archive-recall channel). Compaction
-    summaries stay eligible: they carry summary_of provenance."""
-    return fragment.kind.startswith("loop:")
+    Voicing artifacts (kind "voicing:*") are the same type one
+    organ over: a paraphrase of retrieved hits, never source
+    record. Both stay in memory for OCT/loops/rebirth, but they
+    must never surface as answering hits: provenance-first means
+    every hit resolves to an ingested source (v2.0.7, after
+    LongMemEval-S attempt 2 failed its 100% provenance bar at
+    99.90% — five archived loop echoes entered via the widened
+    archive-recall channel).
+
+    A compaction summary (kind "summary") is eligible only
+    because its summary_of provenance names its sources; the
+    kind label alone is not the credential, so a summary with
+    no summary_of pointers is derived text with no authority
+    and is excluded the same way."""
+    if fragment.kind.startswith(("loop:", "voicing:")):
+        return True
+    if fragment.kind == "summary":
+        return not (fragment.provenance or {}).get("summary_of")
+    return False
 
 
 def query_cues(text: str, cap: int = QUERY_CUE_CAP) -> list[str]:
@@ -379,7 +392,7 @@ def answer_score(fragment: Fragment, cues: list[str],
     score = match_quality(fragment, cues)
     if novel_content_tokens(fragment, cues):
         score += ANSWER_NOVEL_WEIGHT
-    if not fragment.kind.startswith("loop:"):
+    if not is_internal_derived(fragment):
         score += ANSWER_NONDERIVED_WEIGHT
     if fragment.canon:
         score += ANSWER_CANON_WEIGHT
@@ -513,7 +526,7 @@ def answering_candidates(
                         semantic_weight=weight), 4),
                     "novel_content": bool(novel_content_tokens(frag, cues)),
                     "canon": bool(frag.canon),
-                    "derived": frag.kind.startswith("loop:"),
+                    "derived": is_internal_derived(frag),
                 }
                 for frag, a in sorted(candidates,
                                       key=lambda pair: pair[0].hash)
