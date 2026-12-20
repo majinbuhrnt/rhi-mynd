@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 2026-12-20
+## 2.0.9 — 2026-12-20
 
 - Voicing gate and sufficiency router wired into the ask path:
   every factual turn surfaces and ledgers a sufficiency route
@@ -11,6 +11,9 @@
   a factual claim alone. Frozen synthetic voicing bake-off harness
   added; no live-model materials existed, so it measures gate
   behaviour only, with a role-swap fidelity limitation preserved.
+- 1,169 tests; claims-versus-enforcement gate 61 tests.
+- First public release including the 2.0.8 changes below
+  (2.0.8 was pushed to GitHub but not released to Zenodo/PyPI).
 
 ## 2.0.8 — 2026-12-17
 
