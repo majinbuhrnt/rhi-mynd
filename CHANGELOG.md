@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — 2026-12-20
+
+- Voicing gate and sufficiency router wired into the ask path:
+  every factual turn surfaces and ledgers a sufficiency route
+  (uncalibrated v1 thresholds, named as such), only ANSWER/CAVEAT
+  may voice, voice claims form a frozen packet first, derived
+  loop/voicing artifacts are refused as source, and accepted
+  voicings carry a typed derived artifact that does not authorize
+  a factual claim alone. Frozen synthetic voicing bake-off harness
+  added; no live-model materials existed, so it measures gate
+  behaviour only, with a role-swap fidelity limitation preserved.
+
 ## 2.0.8 — 2026-12-17
 
 - Type discipline: derived fragments (loop:*/voicing:*/

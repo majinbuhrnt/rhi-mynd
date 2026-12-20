@@ -1180,12 +1180,29 @@ class MyndSession:
         """
         from .presence import (build_voice_prompt, sha256_text,
                                unvoiced_rendering, verify_voicing)
+        from .voicing_gate import build_packet, make_artifact, verify as gate_verify
         self._require_open()
         claims = [dict(c) for c in claims or []]
         unvoiced = unvoiced_rendering(claims)
         if not claims:
             return {"text": unvoiced, "voiced": False,
                     "reason": "no_claims", "verification": None}
+        # Voicing gate wiring (2026-12-20): claims become a frozen
+        # packet before any model sees them. Derived loop/voicing
+        # artifacts refuse loudly here and can never be voiced as
+        # source record; rejection returns the unvoiced rendering.
+        try:
+            packet = build_packet(claims)
+        except ValueError as exc:
+            self.mind.ledger.append("voice_rejected", {
+                "model": model_id, "reason": "derived_source",
+                "failures": [str(exc)],
+                "claim_hashes": [str(c.get("hash") or "")
+                                 for c in claims]})
+            return {"text": unvoiced, "voiced": False,
+                    "reason": "derived_source",
+                    "verification": {"ok": False,
+                                     "failures": [str(exc)]}}
         prompt = build_voice_prompt(question, claims)
         voiced_text = None
         used_model = model_id
@@ -1207,6 +1224,25 @@ class MyndSession:
                     "reason": "language_disabled",
                     "verification": None}
         verification = verify_voicing(claims, voiced_text)
+        # Mechanical gate over the same frozen packet: the voiced
+        # text is one candidate claim citing every opened hit, so
+        # citation lock and entity/number/negation containment are
+        # enforced in addition to presence Q4 checks.
+        candidate = {"status": "voiced", "claims": [{
+            "text": str(voiced_text or ""),
+            "citations": list(packet.ids)}]}
+        gate = gate_verify(packet, candidate)
+        verification = dict(verification)
+        verification["voicing_gate"] = {
+            "ok": gate.ok, "abstained": gate.abstained,
+            "failures": list(gate.failures),
+            "cited_ids": list(gate.cited_ids),
+            "packet_digest": packet.digest()}
+        if not gate.ok:
+            verification["ok"] = False
+            verification["failures"] = list(
+                verification.get("failures") or []) + [
+                f"voicing_gate: {f}" for f in gate.failures]
         record = {
             "model": used_model,
             "prompt_hash": sha256_text(prompt),
@@ -1214,10 +1250,16 @@ class MyndSession:
             "claim_hashes": [str(c.get("hash") or "")
                              for c in claims],
         }
+        record["packet_digest"] = packet.digest()
+        record["source_hashes"] = [h.hash for h in packet.hits]
         if verification["ok"]:
+            artifact = make_artifact(packet, candidate, gate,
+                                     model_id=used_model,
+                                     prompt_hash=record["prompt_hash"])
+            record["artifact"] = artifact
             self.mind.ledger.append("voice_accepted", record)
             return {"text": voiced_text, "voiced": True,
-                    "model": used_model,
+                    "model": used_model, "artifact": artifact,
                     "verification": verification}
         record["failures"] = verification["failures"]
         self.mind.ledger.append("voice_rejected", record)
@@ -1339,6 +1381,9 @@ class MyndSession:
                                    "memory_hash": None,
                                    "catalog_claims": 0},
                     "catalog": None, "conversation": reply,
+                    "sufficiency": {"route": "ASK", "reasons": [
+                        "query is ambiguous; clarify before answering"],
+                        "thresholds": "uncalibrated_v1"},
                     "thread": {"kind": "ambiguous",
                                "original": question,
                                "trigger": outcome.get("trigger"),
@@ -1443,6 +1488,39 @@ class MyndSession:
         result["corrections"] = [
             errors[h["hash"]] for h in hits
             if h.get("hash") in errors]
+        # Sufficiency router wiring (2026-12-20): every factual
+        # turn routes its packet before voicing. The decision is
+        # surfaced and ledgered; ANSWER/CAVEAT may voice, while
+        # ABSTAIN/ASK/REPAIR never voice. Thresholds remain the
+        # router's uncalibrated v1 defaults, named as such.
+        from .sufficiency import route as sufficiency_route
+        from .sufficiency import signals_from_hits
+        top_quality = None
+        if hits:
+            top_frag = self.mind.memory.get(hits[0].get("hash"))
+            if top_frag is not None:
+                top_quality = actr.match_quality(
+                    top_frag, actr.query_cues(effective))
+        decision = sufficiency_route(signals_from_hits(
+            hits, top_match_quality=top_quality))
+        result["sufficiency"] = {
+            "route": decision.route,
+            "reasons": list(decision.reasons),
+            "thresholds": "uncalibrated_v1",
+            "signals": {
+                "hit_count": decision.signals.hit_count,
+                "top_match_quality": round(
+                    decision.signals.top_match_quality, 4),
+                "margin": decision.signals.margin,
+                "provenance_fraction": round(
+                    decision.signals.provenance_fraction, 4),
+                "contradiction_count":
+                    decision.signals.contradiction_count,
+                "derived_only": decision.signals.derived_only}}
+        self.mind.ledger.append("sufficiency_route", {
+            "question": effective, "route": decision.route,
+            "reasons": list(decision.reasons),
+            "hit_hashes": [h.get("hash") for h in hits]})
         if abstained:
             goal_id = catalog.get("goal_id")
             elicitation = build_elicitation(
@@ -1473,7 +1551,8 @@ class MyndSession:
             except Exception:
                 pass
         # Verified voicing when a local model is configured.
-        if not abstained and self._language_config.is_enabled:
+        if not abstained and self._language_config.is_enabled \
+                and decision.route in ("ANSWER", "CAVEAT"):
             claims = []
             for hit in hits:
                 if claim_answers_shape(
@@ -1484,6 +1563,7 @@ class MyndSession:
                     frag = self.mind.memory.get(hit["hash"])
                     claims.append({
                         "text": hit["text"], "hash": hit["hash"],
+                        "kind": hit.get("kind") or "",
                         "tier": hit.get("tier"),
                         "canon": bool(hit.get("canon")),
                         "contested": bool(hit.get("contested")),
