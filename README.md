@@ -5,7 +5,7 @@
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![Version 2.0.9](https://img.shields.io/badge/version-2.0.9-informational.svg)](CHANGELOG.md)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25191990-blue.svg)](https://doi.org/10.5281/zenodo.25191990)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25465826-blue.svg)](https://doi.org/10.5281/zenodo.25465826)
 [![Tests](https://img.shields.io/badge/tests-1169%20passing-brightgreen.svg)](#run-it)
 [![PyPI](https://img.shields.io/pypi/v/rhi-mynd.svg)](https://pypi.org/project/rhi-mynd/)
 
@@ -283,8 +283,8 @@ archived release.
 
 **Author:** Bryan L Buhrman.
 
-**Zenodo:** RHI Mynd v2.0.7, DOI
-[10.5281/zenodo.25191990](https://doi.org/10.5281/zenodo.25191990)
+**Zenodo:** RHI Mynd v2.0.9, DOI
+[10.5281/zenodo.25465826](https://doi.org/10.5281/zenodo.25465826)
 (all versions: 10.5281/zenodo.24762731).
 
 **Academia.edu:** [Bryan Buhrman profile](https://independent.academia.edu/BuhrmanBryan)
